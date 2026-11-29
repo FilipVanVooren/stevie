@@ -1,0 +1,76 @@
+# Stevie
+
+A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 assembly and
+built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
+cartridge (16 banks) that keeps mutable state in SAMS memory, so nearly all RAM is available
+to the file you are editing.
+
+Version 2.2.3 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+
+## Features
+
+**Editing** — Insert and overwrite modes, with Auto-Insert so ENTER opens a new line instead of
+overwriting at end of line. Character and line operations, word and page navigation, horizontal
+scroll, tab stops, goto line (`^g`), read-only lock, unsaved-changes guard. Two-speed key
+autorepeat: cursor motion is fast, catalog browsing repeats gently enough to stop on one entry.
+
+**Blocks** — `^SPACE` sets M1/M2 markers; copy, move, delete, save, print and clipboard copy act
+on the marked range. Copy and move refuse a destination inside it.
+
+**Search** — Find scans the whole buffer into a match index; `^,` and `^.` walk the matches.
+
+**Files** — Load, save, insert and append DV80 text, with a configurable line-termination
+character. Print a file or block to any device. Catalog browser with columns and pages, device
+shortcuts on the command line (`^0` TIPI, `^1`–`^9` DSK, `^a`–`^c` SCS, `^i`/`^f`/`^g` IDE),
+three file-backed clipboards, load and run EA5 images. Break aborts a long operation; failures
+report the DSR status code.
+
+**TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
+editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go
+back. Tokenized programs are decoded through the full token table.
+
+**Display** — 24×80 and 30×80 on F18a or PICO9918, 48×80 and 60×80 on PICO9918. Per-character
+color from F18a position attributes, switchable color schemes (`^z`), selectable fonts, column
+ruler, and a clock when a `PI.CLOCK` device is present.
+
+**Scale** — Editor buffer and line index live in SAMS pages rather than CPU RAM: about 65 000
+indexable lines, copy-on-write storage, buffer growing across every free page. A crash banner
+reports the ROM bank that was active.
+
+## Requirements
+
+TI-99/4A, or classic99 / js99er, with an F18a or PICO9918 VDP, a 32 KB memory expansion and at
+least 1 MB of SAMS memory. Stevie halts with a clear message when no supported VDP is found.
+FinalGROM 99 hardware is needed only for cartridge switching.
+
+## Build
+
+    build/build.sh                        # default 30x80 image -> build/bin/stevie30_8.bin
+    build/build.sh 2480 3080 4880 6080
+    build/buildrpk.sh 3080                # cartridge image + RPK package
+
+You need Docker with an `easyxdt99` image (or `xas99.py` on `$PATH`), `python3`, and a Spectra2
+checkout at `../spectra2`. Details: [docs/devs/building.md](./docs/devs/building.md).
+
+## Layout
+
+    src/        TMS9900 sources: one main file per ROM bank, plus modules/, macros/, assets/
+    build/      build scripts, Python tools, vector registry, outputs
+    docs/devs/  developer documentation
+
+Start with [docs/devs/code-map.md](./docs/devs/code-map.md): how the banks fit together, module
+naming, calling across banks, and what a change usually touches.
+
+| Document | About |
+| --- | --- |
+| [building.md](./docs/devs/building.md) | Toolchain, entry points, trampoline tooling, definition of done |
+| [code-map.md](./docs/devs/code-map.md) | Architecture, conventions, where to start |
+| [function-bank-overview.md](./docs/devs/function-bank-overview.md) | Which routine lives in which bank, headroom playbook |
+| [memory-map.md](./docs/devs/memory-map.md) | CPU-side RAM layout and struct ownership |
+| [sams.md](./docs/devs/sams.md) | SAMS page usage per mode |
+| [function-table.md](./docs/devs/function-table.md) | Per-function banks, registers, parameters, calls |
+
+## License
+
+Copyright © 2018-2026 Filip van Vooren. Licensed under GPLv3 or later; see
+[COPYING.md](./COPYING.md). This program comes with ABSOLUTELY NO WARRANTY.
