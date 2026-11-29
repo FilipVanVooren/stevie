@@ -69,6 +69,7 @@ naming, calling across banks, and what a change usually touches.
 | [memory-map.md](./docs/devs/memory-map.md) | CPU-side RAM layout and struct ownership |
 | [sams.md](./docs/devs/sams.md) | SAMS page usage per mode |
 | [function-table.md](./docs/devs/function-table.md) | Per-function banks, registers, parameters, calls |
+| [known-issues.md](./docs/devs/known-issues.md) | Behaviour known to be wrong and not fixed yet |
 
 ## Atariage threads
 
