@@ -92,6 +92,8 @@ main:
         copy  "dialog.shortcuts.asm"    ; Dialog "Shortcuts"
         copy  "dialog.goto.asm"         ; Dialog "Goto"
         copy  "dialog.find.asm"         ; Dialog "Find"
+        copy  "dialog.replace.asm"      ; Dialog "Replace"
+        copy  "edk.cmdb.replace.asm"    ; Actions in dialog "Replace"
         ;-----------------------------------------------------------------------
         ; Command buffer handling
         ;-----------------------------------------------------------------------

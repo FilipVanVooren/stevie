@@ -49,6 +49,16 @@ edb.line.unpack.vector:
         data  vec.4
 
 ***************************************************************
+* Stub for "edb.line.pack.fb"
+* bank1 vec.3
+********|*****|*********************|**************************
+edb.line.pack.fb:
+        mov   @edb.line.pack.fb.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+edb.line.pack.fb.vector:
+        data  vec.3
+
+***************************************************************
 * Stub for "fb.vdpdump"
 * bank1 vec.7
 ********|*****|*********************|**************************
@@ -57,6 +67,16 @@ fb.vdpdump:
         jmp   _trampoline.bank1.ret ; Longjump
 fb.vdpdump.vector:
         data  vec.7
+
+***************************************************************
+* Stub for "pane.cursor.hide"
+* bank1 vec.10
+********|*****|*********************|**************************
+pane.cursor.hide:
+        mov   @pane.cursor.hide.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+pane.cursor.hide.vector:
+        data  vec.10
 
 ***************************************************************
 * Stub for "pane.errline.show"
@@ -137,6 +157,16 @@ fb.goto.nextmatch:
         jmp   _trampoline.bank4.ret ; Longjump
 fb.goto.nextmatch.vector:
         data  vec.22
+
+***************************************************************
+* Stub for "pane.topline"
+* bank4 vec.23
+********|*****|*********************|**************************
+pane.topline:
+        mov   @pane.topline.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+pane.topline.vector:
+        data  vec.23
 
 ***************************************************************
 * Stub for "pane.botline.busy.on"

@@ -55,6 +55,8 @@ id.dialog.print           equ  40      ; "Print file"
 id.dialog.printblock      equ  50      ; "Print block"
 id.dialog.goto            equ  60      ; "Goto"
 id.dialog.find            equ  70      ; "Find"
+id.dialog.replace         equ  71      ; "Replace" - text to replace
+id.dialog.replace.with    equ  72      ; "Replace" - replacement text
 id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
 ;-------------------------------------------------------------------------------
 ;   Dialog ID's >= 100 indicate that command prompt should be
@@ -71,6 +73,7 @@ id.dialog.basic           equ  107     ; "TI Basic"
 id.dialog.opt             equ  108     ; "Options"
 id.dialog.font            equ  110     ; "Configure font"
 id.dialog.shortcuts       equ  111     ; "Shortcuts"
+id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
 ;-------------------------------------------------------------------------------
 ; Suffix characters for clipboards
 ;-------------------------------------------------------------------------------
@@ -413,11 +416,28 @@ sp2.stktop        equ  >a900           ; \
 ;-------------------------------------------------------------------------------
 ; FREE                                 @>a900-adff                  (1280 bytes)
 ;------------------------------------------------------------------------------- 
-free.a900         equ  >a900           ; **free** 256
+free.a900         equ  >a900           ; **free** 256 minus edb.rpl.* below
 free.aa00         equ  >aa00           ; **free** 256
 free.ab00         equ  >ab00           ; **free** 256
 free.ac00         equ  >ac00           ; **free** 256
 free.ad00         equ  >ad00           ; **free** 256
+;-------------------------------------------------------------------------------
+; Replace functionality              @>a900-a95d                    (94 bytes)
+;
+; The replacement string is stored in the same layout as a command
+; buffer line (length byte + characters) so it can be swapped with
+; the command buffer as-is, just like the search string.
+;-------------------------------------------------------------------------------
+edb.rpl.str       equ  free.a900       ; 80 characters replacement string buffer
+edb.rpl.strlen    equ  free.a900 + 80  ; Length of replacement string
+edb.rpl.count     equ  free.a900 + 82  ; Number of replacements performed
+edb.rpl.line      equ  free.a900 + 84  ; Line in editor buffer being replaced
+edb.rpl.col       equ  free.a900 + 86  ; Column of match in replaced line
+edb.rpl.oldlen    equ  free.a900 + 88  ; Length of line before replacement
+edb.rpl.newlen    equ  free.a900 + 90  ; Length of line after replacement
+edb.rpl.delta     equ  free.a900 + 92  ; Difference in line length new - old
+edb.rpl.entry     equ  free.a900 + 94  ; Entry being inspected while shifting
+edb.rpl.free      equ  free.a900 + 96  ; **free** up to >a9ff
 ;-------------------------------------------------------------------------------
 ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
 ;-------------------------------------------------------------------------------

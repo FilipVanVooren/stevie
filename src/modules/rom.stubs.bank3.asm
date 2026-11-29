@@ -49,6 +49,16 @@ edb.line.pack.vector:
         data  vec.3
 
 ***************************************************************
+* Stub for "cmdb.dialog.close"
+* bank1 vec.6
+********|*****|*********************|**************************
+cmdb.dialog.close:
+        mov   @cmdb.dialog.close.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+cmdb.dialog.close.vector:
+        data  vec.6
+
+***************************************************************
 * Stub for "edk.act.cmdb.show"
 * bank1 vec.5
 ********|*****|*********************|**************************
@@ -297,6 +307,46 @@ pane.clock.time:
         jmp   _trampoline.bank5.ret ; Longjump
 pane.clock.time.vector:
         data  vec.15
+
+***************************************************************
+* Stub for "edb.find.replace.start"
+* bank5 vec.18
+********|*****|*********************|**************************
+edb.find.replace.start:
+        mov   @edb.find.replace.start.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+edb.find.replace.start.vector:
+        data  vec.18
+
+***************************************************************
+* Stub for "edb.find.replace.one"
+* bank5 vec.19
+********|*****|*********************|**************************
+edb.find.replace.one:
+        mov   @edb.find.replace.one.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+edb.find.replace.one.vector:
+        data  vec.19
+
+***************************************************************
+* Stub for "edb.find.replace.all"
+* bank5 vec.20
+********|*****|*********************|**************************
+edb.find.replace.all:
+        mov   @edb.find.replace.all.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+edb.find.replace.all.vector:
+        data  vec.20
+
+***************************************************************
+* Stub for "edb.find.replace.skip"
+* bank5 vec.21
+********|*****|*********************|**************************
+edb.find.replace.skip:
+        mov   @edb.find.replace.skip.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+edb.find.replace.skip.vector:
+        data  vec.21
 
 ***************************************************************
 * Trampoline bank 6 with return

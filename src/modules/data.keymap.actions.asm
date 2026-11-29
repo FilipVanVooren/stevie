@@ -211,6 +211,9 @@ keymap_actions.editor:
         byte  key.ctrl.r, pane.focus.fb
         data  dialog.run
 
+        byte  key.ctrl.t, pane.focus.fb
+        data  dialog.replace
+
         ;
         ; FCTN-9 has multiple purposes, if block mode is on
         ; reset block, otherwise show dialog "Main Menu".
@@ -546,6 +549,27 @@ keymap_actions.cmdb:
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.find
         data  edk.act.cmdb.find.search
+        ;-------------------------------------------------------
+        ; Dialog: replace (step 1 = text to replace,
+        ; step 2 = replacement text, then confirm per match)
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.replace
+        data  edk.act.cmdb.replace.enter
+
+        byte  key.enter, id.dialog.replace.with
+        data  edk.act.cmdb.replace.enter
+
+        byte  key.space, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.one
+
+        byte  key.uc.n, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.skip
+
+        byte  key.uc.a, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.all
+
+        byte  key.fctn.9, id.dialog.replace.confirm
+        data  cmdb.dialog.close
         ;-------------------------------------------------------
         ; Dialog: Help
         ;-------------------------------------------------------

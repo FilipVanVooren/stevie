@@ -82,6 +82,7 @@ main:
         copy  "edb.find.asm"        ; Initialize for find function
         copy  "edb.find.search.asm" ; Find functionality
         copy  "edb.find.scan.asm"   ; Scan editor buffer for matches
+        copy  "edb.find.replace.asm" ; Replace matches found by search
         ;-----------------------------------------------------------------------
         ; Clock device support
         ;-----------------------------------------------------------------------                    

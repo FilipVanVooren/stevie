@@ -22,10 +22,10 @@ vec.14  data  edb.find.search       ;
 vec.15  data  pane.clock.time       ;
 vec.16  data  fm.clock.off          ;
 vec.17  data  tv.flash.screen       ;
-vec.18  data  cpu.crash             ;
-vec.19  data  cpu.crash             ;
-vec.20  data  cpu.crash             ;
-vec.21  data  cpu.crash             ;
+vec.18  data  edb.find.replace.start ; Scan and position on first match to replace
+vec.19  data  edb.find.replace.one  ; Replace current match and goto next
+vec.20  data  edb.find.replace.all  ; Replace current match and all that follow
+vec.21  data  edb.find.replace.skip ; Goto next match without replacing
 vec.22  data  cpu.crash             ;
 vec.23  data  cpu.crash             ;
 vec.24  data  cpu.crash             ;

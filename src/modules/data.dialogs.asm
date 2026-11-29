@@ -340,3 +340,27 @@ txt.hint.find2     stri 'Enter search string.'
 txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL'
 col.keys.find      byte 0,2,9,2,19,2,28,2,>ff
                    even
+
+;--------------------------------------------------------------
+; Dialog "Replace"
+;--------------------------------------------------------------
+txt.head.replace   byte 11,4,1
+                   text ' Replace '
+txt.hint.replace   stri 'Enter text to replace.'
+                   even
+txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
+                   even
+txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
+col.keys.replace   equ col.keys.find
+                   even
+
+;--------------------------------------------------------------
+; Dialog "Replace" - confirm each match
+;--------------------------------------------------------------
+txt.info.replace.confirm stri 'Replace current match?'
+                   even
+txt.hint.replace.confirm stri 'A replaces the match and all matches after it.'
+                   even
+txt.keys.replace.confirm stri 'F9 Done  SPACE Replace  N Skip  A All'
+col.keys.replace.confirm byte 0,2,9,5,24,1,32,1,>ff
+                   even

@@ -90,7 +90,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank3   # 39/48 slots used  [extension island]
+@vectors bank3   # 44/48 slots used  [extension island]
 slot  1 dialog.help  Dialog "Help"
 slot  2 dialog.open  Dialog "Open file"
 slot  3 dialog.save  Dialog "Save file"
@@ -130,11 +130,11 @@ slot 36 dialog  Dialog initialisation code
 slot 37 dialog.find  Dialog "Find"
 slot 38 dialog.delete  Dialog "Delete file"
 slot 39 dialog.cart.fg99  Dialog "FinalGROM 99 Cartridge"
-slot 40 TRAP
-slot 41 TRAP
-slot 42 TRAP
-slot 43 TRAP
-slot 44 TRAP
+slot 40 dialog.replace  Dialog "Replace"
+slot 41 edk.act.cmdb.replace.enter  ENTER in dialog "Replace"
+slot 42 edk.act.cmdb.replace.one  Replace match and next in dialog "Replace"
+slot 43 edk.act.cmdb.replace.all  Replace remaining matches in dialog "Replace"
+slot 44 edk.act.cmdb.replace.skip  Skip match in dialog "Replace"
 slot 45 TRAP
 slot 46 TRAP
 slot 47 TRAP
@@ -190,7 +190,7 @@ slot 46 TRAP
 slot 47 TRAP
 slot 48 TRAP
 
-@vectors bank5   # 17/48 slots used
+@vectors bank5   # 21/48 slots used
 slot  1 edb.clear.sams
 slot  2 edb.block.mark
 slot  3 edb.block.mark.m1
@@ -208,10 +208,10 @@ slot 14 edb.find.search
 slot 15 pane.clock.time
 slot 16 fm.clock.off
 slot 17 tv.flash.screen
-slot 18 TRAP
-slot 19 TRAP
-slot 20 TRAP
-slot 21 TRAP
+slot 18 edb.find.replace.start  Scan and position on first match to replace
+slot 19 edb.find.replace.one  Replace current match and goto next
+slot 20 edb.find.replace.all  Replace current match and all that follow
+slot 21 edb.find.replace.skip  Goto next match without replacing
 slot 22 TRAP
 slot 23 TRAP
 slot 24 TRAP
@@ -600,6 +600,7 @@ raw  bank1-04-dialog.main.blk bank3 vec.27
 stub dialog.find bank3 vec.37 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Find"
 stub dialog.delete bank3 vec.38 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Delete File"
 stub dialog.cart.fg99 bank3 vec.39 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "FinalGROM 99 Cartridge"
+stub dialog.replace bank3 vec.40 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Replace"
 raw  bank1-05-_trampoline.bank3.blk
 stub pane.show_hintx bank3 vec.19 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=bindirect
@@ -619,6 +620,10 @@ stub tv.autoinsert.toggle bank3 vec.31 lean form=jmp
 stub tv.clock.toggle bank3 vec.32 lean form=jmp
 stub tv.linelen.toggle bank3 vec.33 lean form=jmp
 stub dialog bank3 vec.36 lean form=jmp
+stub edk.act.cmdb.replace.enter bank3 vec.41 lean form=jmp
+stub edk.act.cmdb.replace.one bank3 vec.42 lean form=jmp
+stub edk.act.cmdb.replace.all bank3 vec.43 lean form=jmp
+stub edk.act.cmdb.replace.skip bank3 vec.44 lean form=jmp
 stub error.display bank4 vec.35 lean form=bindirect
 helper bank3
 stub fb.ruler.init bank4 vec.1 lean form=bindirect
@@ -718,6 +723,7 @@ stub mem.run.ea5 bank7 vec.6 inline variant=exitlabel
 helper bank1
 stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.pack bank1 vec.3 lean form=jmp
+stub cmdb.dialog.close bank1 vec.6 lean form=jmp
 stub edk.act.cmdb.show bank1 vec.5 lean form=jmp
 helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
@@ -740,6 +746,10 @@ stub pane.filebrowser.colbar bank4 vec.39 lean form=jmp
 stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=jmp
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
+stub edb.find.replace.start bank5 vec.18 lean form=jmp
+stub edb.find.replace.one bank5 vec.19 lean form=jmp
+stub edb.find.replace.all bank5 vec.20 lean form=jmp
+stub edb.find.replace.skip bank5 vec.21 lean form=jmp
 helper bank6
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 helper banke
@@ -769,13 +779,16 @@ stub mem.sams.dialogs.off banke vec.3 lean form=jmp
 helper bank1
 stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.unpack bank1 vec.4 lean form=jmp
+stub edb.line.pack.fb bank1 vec.3 lean form=jmp
 stub fb.vdpdump bank1 vec.7 lean form=jmp
+stub pane.cursor.hide bank1 vec.10 lean form=jmp
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank2
 stub fm.savefile bank2 vec.4 lean form=jmp
 helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
 stub fb.goto.nextmatch bank4 vec.22 lean form=jmp
+stub pane.topline bank4 vec.23 lean form=jmp
 stub pane.botline.busy.on bank4 vec.28 lean form=jmp
 stub pane.botline.busy.off bank4 vec.29 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp

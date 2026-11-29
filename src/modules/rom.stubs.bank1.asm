@@ -410,6 +410,16 @@ dialog.cart.fg99.vector:
         data  bankx.exttab+12
 
 ***************************************************************
+* Stub for dialog "Replace"
+* bank3 vec.40
+********|*****|*********************|**************************
+dialog.replace:
+        mov   @dialog.replace.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Show dialog
+dialog.replace.vector:
+        data  bankx.exttab+14
+
+***************************************************************
 * Trampoline 1 (bank 3, dialog)
 ********|*****|*********************|**************************
 _trampoline.bank3:
@@ -607,6 +617,46 @@ dialog:
         jmp   _trampoline.bank3.ret ; Longjump
 dialog.vector:
         data  bankx.exttab+6
+
+***************************************************************
+* Stub for "edk.act.cmdb.replace.enter"
+* bank3 vec.41
+********|*****|*********************|**************************
+edk.act.cmdb.replace.enter:
+        mov   @edk.act.cmdb.replace.enter.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.enter.vector:
+        data  bankx.exttab+16
+
+***************************************************************
+* Stub for "edk.act.cmdb.replace.one"
+* bank3 vec.42
+********|*****|*********************|**************************
+edk.act.cmdb.replace.one:
+        mov   @edk.act.cmdb.replace.one.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.one.vector:
+        data  bankx.exttab+18
+
+***************************************************************
+* Stub for "edk.act.cmdb.replace.all"
+* bank3 vec.43
+********|*****|*********************|**************************
+edk.act.cmdb.replace.all:
+        mov   @edk.act.cmdb.replace.all.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.all.vector:
+        data  bankx.exttab+20
+
+***************************************************************
+* Stub for "edk.act.cmdb.replace.skip"
+* bank3 vec.44
+********|*****|*********************|**************************
+edk.act.cmdb.replace.skip:
+        mov   @edk.act.cmdb.replace.skip.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.skip.vector:
+        data  bankx.exttab+22
 
 ***************************************************************
 * Stub for "error.display"
