@@ -31,10 +31,19 @@ tests/run.sh --no-build 2480 3080 4880 6080
 tests/run.sh --no-build      # use the images already in build/bin
 tests/run.sh editing         # one case file (tests/cases/editing.test.cjs)
 
-npm test                                    # node --test cases/, default mode
-STEVIE_TEST_MODE=4880 node --test tests/cases/    # one mode, no build step
-STEVIE_TEST_VERBOSE=1 node --test tests/cases/    # stream js99er's own log
+# from the repository root
+STEVIE_TEST_MODE=4880 node --test tests/cases/       # one mode, no build step
+STEVIE_TEST_VERBOSE=1 node --test tests/cases/       # stream js99er's own log
+
+# from this directory
+cd tests
+npm test                                             # node --test cases/, default mode
+node --test cases/navigation.test.cjs                # a single case file
 ```
+
+A full run is 20 cases and takes about two seconds per mode. Failures print the
+screen the emulator rendered, so there is rarely a reason to re-run under
+`STEVIE_TEST_VERBOSE=1` first.
 
 Cases are plain `node:test` files (`*.test.cjs`); assertions come from Node plus
 `tests/harness/assert.cjs`, which puts the screen dump in the failure message.
