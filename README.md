@@ -2,8 +2,7 @@
 
 A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 assembly and
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
-cartridge (16 banks) that keeps mutable state in SAMS memory, so nearly all RAM is available
-to the file you are editing.
+cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
 Version 2.2.3 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
@@ -39,9 +38,8 @@ reports the ROM bank that was active.
 
 ## Requirements
 
-TI-99/4A, or classic99 / js99er, with an F18a or PICO9918 VDP, a 32 KB memory expansion and at
-least 1 MB of SAMS memory. Stevie halts with a clear message when no supported VDP is found.
-FinalGROM 99 hardware is needed only for cartridge switching.
+TI-99/4A, or classic99 / js99er, with an F18a or PICO9918 VDP and at least 1 MB of SAMS memory.
+FinalGROM99 cartridge for running Stevie cartridge image on the TI-99/4a.
 
 ## Build
 
@@ -49,8 +47,8 @@ FinalGROM 99 hardware is needed only for cartridge switching.
     build/build.sh 2480 3080 4880 6080
     build/buildrpk.sh 3080                # cartridge image + RPK package
 
-You need Docker with an `easyxdt99` image (or `xas99.py` on `$PATH`), `python3`, and a Spectra2
-checkout at `../spectra2`. Details: [docs/devs/building.md](./docs/devs/building.md).
+You need Docker with an `easyxdt99` image (or `xas99.py` on `$PATH`), `python3`, and Spectra2.
+Details: [docs/devs/building.md](./docs/devs/building.md).
 
 ## Layout
 
