@@ -68,6 +68,13 @@ naming, calling across banks, and what a change usually touches.
 | [sams.md](./docs/devs/sams.md) | SAMS page usage per mode |
 | [function-table.md](./docs/devs/function-table.md) | Per-function banks, registers, parameters, calls |
 
+## Atariage threads
+
+Discussions regarding Stevie mainly take place on Atariage
+
+- Development of Stevie: https://forums.atariage.com/topic/286304-stevie-development-thread/
+- Release announcements and general questions: https://forums.atariage.com/topic/316847-stevie-v1910-released/#comment-4746341
+
 ## License
 
 Copyright © 2018-2026 Filip van Vooren. Licensed under GPLv3 or later; see
