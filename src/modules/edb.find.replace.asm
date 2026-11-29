@@ -103,13 +103,6 @@ edb.find.replace.prepare:
 
         bl    @edb.line.unpack      ; Unpack line from editor buffer
 
-        seto  @>ab1a                ; DBG unpacked
-        mov   @edb.rpl.oldlen,@>ab00
-        mov   @edb.rpl.col,@>ab02
-        mov   @edb.rpl.line,@>ab04
-        mov   @outparm1,@>ab06      ; outparm1 straight after unpack
-        mov   @edb.srch.strlen,@>ab08
-
         mov   @outparm1,@edb.rpl.oldlen
         ;------------------------------------------------------
         ; Assert that the frame buffer holds the complete line and
@@ -143,7 +136,6 @@ edb.find.replace.prepare.verify:
 
         dec   tmp2                  ; Last character of the search string?
         jne   edb.find.replace.prepare.verify
-        seto  @>ab1c                ; DBG verified
         ;------------------------------------------------------
         ; Assert that the line still fits in a row after replacement
         ;------------------------------------------------------
@@ -155,7 +147,6 @@ edb.find.replace.prepare.verify:
         jlt   edb.find.replace.prepare.exit
 
         mov   tmp0,@edb.rpl.newlen
-        seto  @>ab1e                ; DBG accepted
         seto  @outparm1             ; Line can be replaced
         ;------------------------------------------------------
         ; Exit
@@ -539,13 +530,9 @@ edb.find.replace.one:
 
         clr   @outparm1             ; Nothing replaced
 edb.find.replace.one.next:
-        mov   @fb.row.dirty,@>ab20  ; DBG row dirty before goto
-        mov   @fb.topline,@>ab22    ; DBG topline before goto
-        mov   @fb.row,@>ab24        ; DBG row before goto
         bl    @fb.goto.nextmatch    ; Show next match (wraps around)
-        seto  @>ab26                ; DBG back from goto
 
-        bl    @edb.find.replace.dump; Redraw with dialog on screen
+        bl    @edb.find.replace.dump; Redraw the editor pane
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
@@ -571,7 +558,7 @@ edb.find.replace.skip:
         .pushregs 0                 ; Push return address and registers on stack
         bl    @fb.goto.nextmatch    ; Show next match (wraps around)
 
-        bl    @edb.find.replace.dump; Redraw with dialog on screen
+        bl    @edb.find.replace.dump; Redraw the editor pane
 
         .popregs 0                  ; Pop registers and return to caller
 

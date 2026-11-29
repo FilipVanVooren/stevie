@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261129-2011350
+0002               * BUILD: 261129-2115220
 0003               ***************************************************************
                    < stevie_b0.asm
 0025                       ;-----------------------------------------------------------------------
@@ -142,33 +142,37 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0011                   copy 'equ.vdp.3080.asm' ; Character cursor
-     **** ****     > equ.vdp.3080.asm
-0001               * FILE......: equ.vdp.3080.asm
-0002               * Purpose...: F18a/PICO9918 30x80 mode
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
+0021                   copy 'equ.vdp.6080.asm' ; Character cursor
+     **** ****     > equ.vdp.6080.asm
+0001               * FILE......: equ.vdp.6080.asm
+0002               * Purpose...: PICO9918 60x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie)
+0007               * Video mode configuration (stevie) - Graphics mode 48x80
 0008               *--------------------------------------------------------------
-0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
-0010      001D     pane.botrow               equ  29      ; Bottom row on screen
-0011      0050     colrow                    equ  80      ; Columns per row
-0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
-0013               
-0014               *--------------------------------------------------------------
-0015               * Video mode configuration (stevie) - Graphics mode 30x80
-0016               *--------------------------------------------------------------
-0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
-0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
-0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
+0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
+0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0014               
+0015               *--------------------------------------------------------------
+0016               * Video mode configuration (stevie)
+0017               *--------------------------------------------------------------
+0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
+0019      003B     pane.botrow               equ  59      ; Bottom row on screen
+0020      0050     colrow                    equ  80      ; Columns per row
+0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -194,10 +198,6 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_b0.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -1022,16 +1022,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0032                                                   ; 15 /
 0033               
 0037               
-0039 6010 0F53                 stri 'STEVIE 2.2.3-30'
+0041               
+0045               
+0047 6010 0F53                 stri 'STEVIE 2.2.3-60'
      6012 5445     
      6014 5649     
      6016 4520     
      6018 322E     
      601A 322E     
      601C 332D     
-     601E 3330     
-0041               
-0045               
+     601E 3630     
                    < stevie_b0.asm
 0049               
 0050               ***************************************************************
@@ -6654,7 +6654,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0396 71B2 0262  22 runlie  ori   config,>0040          ; Enable kernel thread (bit 9 on)
      71B4 0040     
 0397 71B6 0460  28         b     @main                 ; Give control to main program
-     71B8 3E04     
+     71B8 3E34     
                    < stevie_b0.asm
 0135                       copy  "ram.resident.asm"    ; Resident modules relocated to RAM
      **** ****     > ram.resident.asm
@@ -6930,7 +6930,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7296 A310     
 0033               
 0034 7298 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     729A 001C     
+     729A 003A     
 0035 729C C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      729E A320     
 0036               
@@ -7547,7 +7547,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7482 A45C     
 0047               
 0048 7484 0204  20         li    tmp0,txt.filetype.none
-     7486 3C74     
+     7486 3CA4     
 0049 7488 C804  38         mov   tmp0,@edb.filetype.ptr
      748A A516     
 0050                       ;------------------------------------------------------
@@ -7605,7 +7605,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 74A8 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      74AA A702     
 0030 74AC 0204  20         li    tmp0,cmdb.rows
-     74AE 0007     
+     74AE 000C     
 0031 74B0 C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      74B2 A706     
 0032 74B4 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7623,7 +7623,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 74C8 0204  20         li    tmp0,pane.botrow      ; \
-     74CA 001D     
+     74CA 003B     
 0042 74CC 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      74CE A706     
 0043 74D0 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -7775,19 +7775,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038                       ;------------------------------------------------------
 0039 754C 06A0  32         bl    @cpym2m
      754E 253A     
-0040 7550 3DAC                   data def.printer.fname,tv.printer.fname,7
+0040 7550 3DDC                   data def.printer.fname,tv.printer.fname,7
      7552 F7F0     
      7554 0007     
 0041               
 0042 7556 06A0  32         bl    @cpym2m
      7558 253A     
-0043 755A 3DB3                   data def.clip.fname.a,tv.clip.fname,10
+0043 755A 3DE3                   data def.clip.fname.a,tv.clip.fname,10
      755C F840     
      755E 000A     
 0044               
 0045 7560 06A0  32         bl    @cpym2m
      7562 253A     
-0046 7564 3DF8                   data def.device,tv.devpath,6
+0046 7564 3E28                   data def.device,tv.devpath,6
      7566 A294     
      7568 0006     
 0047               
@@ -9708,293 +9708,320 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7C9C 6E65     
 0087      3B39     col.keys.defaultd  equ col.keys.default
 0088                                  even
-0089               
-0090 7C9E 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
+0089               ; Walking the matches to replace them has no panel of its own, so its
+0090               ; keys borrow the bottom shortcut bar (see edk.act.cmdb.replace.enter).
+0091 7C9E 2546     txt.keys.replace.prompt stri 'F9 Done  SPACE Replace  N Skip  A All'
      7CA0 3920     
-     7CA2 4578     
-     7CA4 6974     
+     7CA2 446F     
+     7CA4 6E65     
      7CA6 2020     
-     7CA8 5E43     
-     7CAA 6F70     
-     7CAC 7920     
-     7CAE 205E     
-     7CB0 4D6F     
-     7CB2 7665     
-     7CB4 2020     
-     7CB6 5E44     
-     7CB8 656C     
-     7CBA 2020     
-     7CBC 5E53     
-     7CBE 6176     
-     7CC0 6520     
-     7CC2 205E     
-     7CC4 5072     
-     7CC6 696E     
-     7CC8 7420     
-     7CCA 205E     
-     7CCC 312D     
-     7CCE 3320     
-     7CD0 436C     
-     7CD2 6970     
-     7CD4 62       
-0091 7CD5   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
-     7CD6 0209     
-     7CD8 0210     
-     7CDA 0217     
-     7CDC 021D     
-     7CDE 0224     
-     7CE0 022C     
-     7CE2 04FF     
-0092                                  even
-0093 7CE4 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
-     7CE6 3920     
-     7CE8 4578     
-     7CEA 6974     
-     7CEC 2020     
-     7CEE 5E53     
-     7CF0 6176     
-     7CF2 6520     
-     7CF4 205E     
-     7CF6 5072     
-     7CF8 696E     
-     7CFA 7420     
-     7CFC 205E     
-     7CFE 312D     
-     7D00 3320     
-     7D02 436C     
-     7D04 6970     
-     7D06 626F     
-     7D08 6172     
-     7D0A 64       
-0094 7D0B   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
-     7D0C 0209     
-     7D0E 0210     
-     7D10 0218     
+     7CA8 5350     
+     7CAA 4143     
+     7CAC 4520     
+     7CAE 5265     
+     7CB0 706C     
+     7CB2 6163     
+     7CB4 6520     
+     7CB6 204E     
+     7CB8 2053     
+     7CBA 6B69     
+     7CBC 7020     
+     7CBE 2041     
+     7CC0 2041     
+     7CC2 6C6C     
+0092 7CC4 0002     col.keys.replace.prompt byte 0,2,9,5,24,1,32,1,>ff
+     7CC6 0905     
+     7CC8 1801     
+     7CCA 2001     
+     7CCC FF       
+0093                                  even
+0094               
+0095 7CCE 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
+     7CD0 3920     
+     7CD2 4578     
+     7CD4 6974     
+     7CD6 2020     
+     7CD8 5E43     
+     7CDA 6F70     
+     7CDC 7920     
+     7CDE 205E     
+     7CE0 4D6F     
+     7CE2 7665     
+     7CE4 2020     
+     7CE6 5E44     
+     7CE8 656C     
+     7CEA 2020     
+     7CEC 5E53     
+     7CEE 6176     
+     7CF0 6520     
+     7CF2 205E     
+     7CF4 5072     
+     7CF6 696E     
+     7CF8 7420     
+     7CFA 205E     
+     7CFC 312D     
+     7CFE 3320     
+     7D00 436C     
+     7D02 6970     
+     7D04 62       
+0096 7D05   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
+     7D06 0209     
+     7D08 0210     
+     7D0A 0217     
+     7D0C 021D     
+     7D0E 0224     
+     7D10 022C     
      7D12 04FF     
-0095                                  even
-0096               
-0097 7D14 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+0097                                  even
+0098 7D14 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
      7D16 3920     
-     7D18 4261     
-     7D1A 636B     
+     7D18 4578     
+     7D1A 6974     
      7D1C 2020     
-     7D1E 4635     
-     7D20 2041     
-     7D22 7574     
-     7D24 6F55     
-     7D26 6E70     
-     7D28 6163     
-     7D2A 6B20     
-     7D2C 2053     
-     7D2E 5041     
-     7D30 4345     
-     7D32 2055     
-     7D34 6E70     
-     7D36 6163     
-     7D38 6B20     
-     7D3A 7072     
-     7D3C 6F67     
-     7D3E 7261     
-     7D40 6D       
-0098 7D41   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
-     7D42 0209     
-     7D44 0218     
-     7D46 05FF     
-0099                                  even
-0100 7D48 020E     txt.alpha.down     data >020e,>0f00
-     7D4A 0F00     
-0101 7D4C 0110     txt.vertline       data >0110
-0102 7D4E 011C     txt.keymarker      byte 1,28
-0103                                  even
-0104 7D50 0120     txt.ws1            stri ' '
-0105                                  even
-0106 7D52 0220     txt.ws2            stri '  '
-     7D54 20       
-0107                                  even
-0108 7D56 0420     txt.ws4            stri '    '
-     7D58 2020     
-     7D5A 20       
-0109                                  even
-0110      3C74     txt.filetype.none  equ txt.ws4
-0111               
-0112 7D5C 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
-     7D5E 4920     
-     7D60 4261     
-     7D62 7369     
-     7D64 6320     
-     7D66 6D6F     
-     7D68 6465     
-     7D6A 2061     
-     7D6C 6374     
-     7D6E 6976     
-     7D70 652E     
-0113                                  even
-0114               ;--------------------------------------------------------------
-0115               ; Strings for error line pane
-0116               ;--------------------------------------------------------------
-0117 7D72 1546     txt.ioerr.load     stri 'Failed loading file: '
-     7D74 6169     
-     7D76 6C65     
-     7D78 6420     
-     7D7A 6C6F     
-     7D7C 6164     
-     7D7E 696E     
-     7D80 6720     
-     7D82 6669     
-     7D84 6C65     
-     7D86 3A20     
+     7D1E 5E53     
+     7D20 6176     
+     7D22 6520     
+     7D24 205E     
+     7D26 5072     
+     7D28 696E     
+     7D2A 7420     
+     7D2C 205E     
+     7D2E 312D     
+     7D30 3320     
+     7D32 436C     
+     7D34 6970     
+     7D36 626F     
+     7D38 6172     
+     7D3A 64       
+0099 7D3B   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
+     7D3C 0209     
+     7D3E 0210     
+     7D40 0218     
+     7D42 04FF     
+0100                                  even
+0101               
+0102 7D44 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+     7D46 3920     
+     7D48 4261     
+     7D4A 636B     
+     7D4C 2020     
+     7D4E 4635     
+     7D50 2041     
+     7D52 7574     
+     7D54 6F55     
+     7D56 6E70     
+     7D58 6163     
+     7D5A 6B20     
+     7D5C 2053     
+     7D5E 5041     
+     7D60 4345     
+     7D62 2055     
+     7D64 6E70     
+     7D66 6163     
+     7D68 6B20     
+     7D6A 7072     
+     7D6C 6F67     
+     7D6E 7261     
+     7D70 6D       
+0103 7D71   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
+     7D72 0209     
+     7D74 0218     
+     7D76 05FF     
+0104                                  even
+0105 7D78 020E     txt.alpha.down     data >020e,>0f00
+     7D7A 0F00     
+0106 7D7C 0110     txt.vertline       data >0110
+0107 7D7E 011C     txt.keymarker      byte 1,28
+0108                                  even
+0109 7D80 0120     txt.ws1            stri ' '
+0110                                  even
+0111 7D82 0220     txt.ws2            stri '  '
+     7D84 20       
+0112                                  even
+0113 7D86 0420     txt.ws4            stri '    '
+     7D88 2020     
+     7D8A 20       
+0114                                  even
+0115      3CA4     txt.filetype.none  equ txt.ws4
+0116               
+0117 7D8C 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
+     7D8E 4920     
+     7D90 4261     
+     7D92 7369     
+     7D94 6320     
+     7D96 6D6F     
+     7D98 6465     
+     7D9A 2061     
+     7D9C 6374     
+     7D9E 6976     
+     7DA0 652E     
 0118                                  even
-0119 7D88 1446     txt.ioerr.save     stri 'Failed saving file: '
-     7D8A 6169     
-     7D8C 6C65     
-     7D8E 6420     
-     7D90 7361     
-     7D92 7669     
-     7D94 6E67     
-     7D96 2066     
-     7D98 696C     
-     7D9A 653A     
-     7D9C 20       
-0120                                  even
-0121 7D9E 1B46     txt.ioerr.print    stri 'Failed printing to device: '
-     7DA0 6169     
-     7DA2 6C65     
-     7DA4 6420     
-     7DA6 7072     
-     7DA8 696E     
-     7DAA 7469     
-     7DAC 6E67     
-     7DAE 2074     
-     7DB0 6F20     
-     7DB2 6465     
-     7DB4 7669     
-     7DB6 6365     
-     7DB8 3A20     
-0122                                  even
-0123 7DBA 1646     txt.ioerr.delete   stri 'Failed deleting file: '
-     7DBC 6169     
-     7DBE 6C65     
-     7DC0 6420     
-     7DC2 6465     
-     7DC4 6C65     
-     7DC6 7469     
-     7DC8 6E67     
-     7DCA 2066     
-     7DCC 696C     
-     7DCE 653A     
-     7DD0 20       
-0124                                  even
-0125 7DD2 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
-     7DD4 6169     
-     7DD6 6C65     
-     7DD8 6420     
-     7DDA 636F     
-     7DDC 7079     
-     7DDE 696E     
-     7DE0 6720     
-     7DE2 746F     
-     7DE4 2063     
-     7DE6 6C69     
-     7DE8 7062     
-     7DEA 6F61     
-     7DEC 7264     
-     7DEE 3A20     
-0126 7DF0 164E     txt.io.nofile      stri 'No filename specified.'
-     7DF2 6F20     
-     7DF4 6669     
-     7DF6 6C65     
-     7DF8 6E61     
-     7DFA 6D65     
-     7DFC 2073     
-     7DFE 7065     
-     7E00 6369     
-     7E02 6669     
-     7E04 6564     
-     7E06 2E       
+0119               ;--------------------------------------------------------------
+0120               ; Strings for error line pane
+0121               ;--------------------------------------------------------------
+0122 7DA2 1546     txt.ioerr.load     stri 'Failed loading file: '
+     7DA4 6169     
+     7DA6 6C65     
+     7DA8 6420     
+     7DAA 6C6F     
+     7DAC 6164     
+     7DAE 696E     
+     7DB0 6720     
+     7DB2 6669     
+     7DB4 6C65     
+     7DB6 3A20     
+0123                                  even
+0124 7DB8 1446     txt.ioerr.save     stri 'Failed saving file: '
+     7DBA 6169     
+     7DBC 6C65     
+     7DBE 6420     
+     7DC0 7361     
+     7DC2 7669     
+     7DC4 6E67     
+     7DC6 2066     
+     7DC8 696C     
+     7DCA 653A     
+     7DCC 20       
+0125                                  even
+0126 7DCE 1B46     txt.ioerr.print    stri 'Failed printing to device: '
+     7DD0 6169     
+     7DD2 6C65     
+     7DD4 6420     
+     7DD6 7072     
+     7DD8 696E     
+     7DDA 7469     
+     7DDC 6E67     
+     7DDE 2074     
+     7DE0 6F20     
+     7DE2 6465     
+     7DE4 7669     
+     7DE6 6365     
+     7DE8 3A20     
 0127                                  even
-0128 7E08 0B49     txt.memfull.load   stri 'Index full.'
-     7E0A 6E64     
-     7E0C 6578     
-     7E0E 2066     
-     7E10 756C     
-     7E12 6C2E     
+0128 7DEA 1646     txt.ioerr.delete   stri 'Failed deleting file: '
+     7DEC 6169     
+     7DEE 6C65     
+     7DF0 6420     
+     7DF2 6465     
+     7DF4 6C65     
+     7DF6 7469     
+     7DF8 6E67     
+     7DFA 2066     
+     7DFC 696C     
+     7DFE 653A     
+     7E00 20       
 0129                                  even
-0130 7E14 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
-     7E16 6F70     
-     7E18 792F     
-     7E1A 4D6F     
-     7E1C 7665     
-     7E1E 2074     
-     7E20 6172     
-     7E22 6765     
-     7E24 7420     
-     7E26 6D75     
-     7E28 7374     
-     7E2A 2062     
-     7E2C 6520     
-     7E2E 6F75     
-     7E30 7473     
-     7E32 6964     
-     7E34 6520     
-     7E36 4D31     
-     7E38 2D4D     
-     7E3A 3220     
-     7E3C 7261     
-     7E3E 6E67     
-     7E40 65       
-0131                                  even
-0132 7E42 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
-     7E44 696C     
-     7E46 6520     
-     7E48 6F70     
-     7E4A 6572     
-     7E4C 6174     
-     7E4E 696F     
-     7E50 6E20     
-     7E52 6162     
-     7E54 6F72     
-     7E56 7465     
-     7E58 6420     
-     7E5A 6279     
-     7E5C 2075     
-     7E5E 7365     
-     7E60 7220     
-     7E62 2862     
-     7E64 7265     
-     7E66 616B     
-     7E68 292E     
-0133                                  even
-0134 7E6A 0F49     txt.ioerr.code     stri 'I/O error code:'
-     7E6C 2F4F     
-     7E6E 2065     
-     7E70 7272     
-     7E72 6F72     
-     7E74 2063     
-     7E76 6F64     
-     7E78 653A     
-0135                                  even
-0136               ;--------------------------------------------------------------
-0137               ; Strings for command buffer
-0138               ;--------------------------------------------------------------
-0139 7E7A 013E     txt.cmdb.prompt    stri '>'
+0130 7E02 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
+     7E04 6169     
+     7E06 6C65     
+     7E08 6420     
+     7E0A 636F     
+     7E0C 7079     
+     7E0E 696E     
+     7E10 6720     
+     7E12 746F     
+     7E14 2063     
+     7E16 6C69     
+     7E18 7062     
+     7E1A 6F61     
+     7E1C 7264     
+     7E1E 3A20     
+0131 7E20 164E     txt.io.nofile      stri 'No filename specified.'
+     7E22 6F20     
+     7E24 6669     
+     7E26 6C65     
+     7E28 6E61     
+     7E2A 6D65     
+     7E2C 2073     
+     7E2E 7065     
+     7E30 6369     
+     7E32 6669     
+     7E34 6564     
+     7E36 2E       
+0132                                  even
+0133 7E38 0B49     txt.memfull.load   stri 'Index full.'
+     7E3A 6E64     
+     7E3C 6578     
+     7E3E 2066     
+     7E40 756C     
+     7E42 6C2E     
+0134                                  even
+0135 7E44 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
+     7E46 6F70     
+     7E48 792F     
+     7E4A 4D6F     
+     7E4C 7665     
+     7E4E 2074     
+     7E50 6172     
+     7E52 6765     
+     7E54 7420     
+     7E56 6D75     
+     7E58 7374     
+     7E5A 2062     
+     7E5C 6520     
+     7E5E 6F75     
+     7E60 7473     
+     7E62 6964     
+     7E64 6520     
+     7E66 4D31     
+     7E68 2D4D     
+     7E6A 3220     
+     7E6C 7261     
+     7E6E 6E67     
+     7E70 65       
+0136                                  even
+0137 7E72 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
+     7E74 696C     
+     7E76 6520     
+     7E78 6F70     
+     7E7A 6572     
+     7E7C 6174     
+     7E7E 696F     
+     7E80 6E20     
+     7E82 6162     
+     7E84 6F72     
+     7E86 7465     
+     7E88 6420     
+     7E8A 6279     
+     7E8C 2075     
+     7E8E 7365     
+     7E90 7220     
+     7E92 2862     
+     7E94 7265     
+     7E96 616B     
+     7E98 292E     
+0138                                  even
+0139 7E9A 0F49     txt.ioerr.code     stri 'I/O error code:'
+     7E9C 2F4F     
+     7E9E 2065     
+     7EA0 7272     
+     7EA2 6F72     
+     7EA4 2063     
+     7EA6 6F64     
+     7EA8 653A     
 0140                                  even
-0141 7E7C 0D43     txt.colorscheme    stri 'Color scheme:'
-     7E7E 6F6C     
-     7E80 6F72     
-     7E82 2073     
-     7E84 6368     
-     7E86 656D     
-     7E88 653A     
-0142                                  even
+0141               ;--------------------------------------------------------------
+0142               ; Strings for command buffer
 0143               ;--------------------------------------------------------------
-0144               ; Strings for command buffer
-0145               ;--------------------------------------------------------------
-0146 7E8A 0102     txt.picker.icon1   byte 1,2
+0144 7EAA 013E     txt.cmdb.prompt    stri '>'
+0145                                  even
+0146 7EAC 0D43     txt.colorscheme    stri 'Color scheme:'
+     7EAE 6F6C     
+     7EB0 6F72     
+     7EB2 2073     
+     7EB4 6368     
+     7EB6 656D     
+     7EB8 653A     
 0147                                  even
-0148 7E8C 0103     txt.picker.icon2   byte 1,3
-0149                                  even
-0150               
-0151               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
+0148               ;--------------------------------------------------------------
+0149               ; Strings for command buffer
+0150               ;--------------------------------------------------------------
+0151 7EBA 0102     txt.picker.icon1   byte 1,2
+0152                                  even
+0153 7EBC 0103     txt.picker.icon2   byte 1,3
+0154                                  even
+0155               
+0156               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
                    < ram.resident.asm
 0055                       copy  "data.defaults.asm"           ; Default values (devices, ...)
      **** ****     > data.defaults.asm
@@ -10004,55 +10031,55 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                     Default values
 0006               ********|*****|*********************|**************************
-0007 7E8E 0650     def.printer.fname   stri 'PI.PIO'
-     7E90 492E     
-     7E92 5049     
-     7E94 4F       
-0008 7E95   09     def.clip.fname.a    stri 'DSK1.CLIP'
-     7E96 4453     
-     7E98 4B31     
-     7E9A 2E43     
-     7E9C 4C49     
-     7E9E 50       
-0009                                   even
-0010 7EA0 0954     def.clip.fname.b    stri 'TIPI.CLIP'
-     7EA2 4950     
-     7EA4 492E     
-     7EA6 434C     
-     7EA8 4950     
-0011                                   even
-0012 7EAA 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
-     7EAC 4453     
-     7EAE 4B2C     
-     7EB0 4844     
-     7EB2 582C     
-     7EB4 4944     
-     7EB6 452C     
-     7EB8 5049     
-     7EBA 2E2C     
-     7EBC 5049     
-     7EBE 4F2C     
-     7EC0 5449     
+0007 7EBE 0650     def.printer.fname   stri 'PI.PIO'
+     7EC0 492E     
      7EC2 5049     
-     7EC4 2E2C     
-     7EC6 5244     
-     7EC8 2C53     
-     7ECA 4353     
-     7ECC 2C53     
-     7ECE 4444     
-     7ED0 2C57     
-     7ED2 4453     
-     7ED4 2C52     
-     7ED6 5332     
-     7ED8 3332     
+     7EC4 4F       
+0008 7EC5   09     def.clip.fname.a    stri 'DSK1.CLIP'
+     7EC6 4453     
+     7EC8 4B31     
+     7ECA 2E43     
+     7ECC 4C49     
+     7ECE 50       
+0009                                   even
+0010 7ED0 0954     def.clip.fname.b    stri 'TIPI.CLIP'
+     7ED2 4950     
+     7ED4 492E     
+     7ED6 434C     
+     7ED8 4950     
+0011                                   even
+0012 7EDA 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
+     7EDC 4453     
+     7EDE 4B2C     
+     7EE0 4844     
+     7EE2 582C     
+     7EE4 4944     
+     7EE6 452C     
+     7EE8 5049     
+     7EEA 2E2C     
+     7EEC 5049     
+     7EEE 4F2C     
+     7EF0 5449     
+     7EF2 5049     
+     7EF4 2E2C     
+     7EF6 5244     
+     7EF8 2C53     
+     7EFA 4353     
+     7EFC 2C53     
+     7EFE 4444     
+     7F00 2C57     
+     7F02 4453     
+     7F04 2C52     
+     7F06 5332     
+     7F08 3332     
 0013                                   even
-0014 7EDA 0554     def.device          stri 'TIPI.'
-     7EDC 4950     
-     7EDE 492E     
+0014 7F0A 0554     def.device          stri 'TIPI.'
+     7F0C 4950     
+     7F0E 492E     
 0015                                   even
-0016 7EE0 0546     def.fg99.fname      stri 'FCMDC'
-     7EE2 434D     
-     7EE4 4443     
+0016 7F10 0546     def.fg99.fname      stri 'FCMDC'
+     7F12 434D     
+     7F14 4443     
 0017                                   even
                    < ram.resident.asm
                    < stevie_b0.asm
@@ -10060,16 +10087,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0137                       ; Stevie main entry point
 0138                       ;------------------------------------------------------
 0139               main:
-0140 7EE6 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
-     7EE8 6002     
+0140 7F16 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
+     7F18 6002     
 0141               
 0145               
-0146 7EEA 0460  28         b     @kickstart.code2      ; Jump to entry routine
-     7EEC 6000     
+0146 7F1A 0460  28         b     @kickstart.code2      ; Jump to entry routine
+     7F1C 6000     
 0147                       ;------------------------------------------------------
 0148                       ; Memory full check
 0149                       ;------------------------------------------------------
-0153 7EEE 3E0C                   data $                ; Bank 0 ROM size OK.
+0153 7F1E 3E3C                   data $                ; Bank 0 ROM size OK.
 0155                       ;-----------------------------------------------------------------------
 0156                       ; Show ROM bank in CPU crash screen
 0157                       ;-----------------------------------------------------------------------
@@ -10119,7 +10146,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0045 7FC8 04              byte   >04
+0051 7FC8 0C              byte   >0c
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -10431,7 +10458,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >0007 :     
+    cmdb.rows........... >000c :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -10442,13 +10469,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.yxprompt....... >a714 :     
     cmdb.yxsave......... >a70c :     
     cmdb.yxtop.......... >a712 :     
-    col.keys.basic1..... >3c5f :     
-    col.keys.block...... >3bf3 :     
-    col.keys.blocklock.. >3c29 :     
+    col.keys.basic1..... >3c8f :     
+    col.keys.block...... >3c23 :     
+    col.keys.blocklock.. >3c59 :     
     col.keys.default.... >3b39 :     
     col.keys.defaultb... >3b39 :     
     col.keys.defaultc... >3b39 :     
     col.keys.defaultd... >3b39 :     
+    col.keys.replace.prompt >3be2 :     
     colrow.............. >0050 :     
     config.............. >0002 :     
     const.0............. >2000 :     
@@ -10518,12 +10546,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cpyodd.............. >2594 :     
     cpyv2m.............. >2518 :     
     debug............... >0000 :     
-    def.clip.fname.a.... >3db3 :     
-    def.clip.fname.b.... >3dbe :     
-    def.device.......... >3df8 :     
-    def.devices......... >3dc8 :     
-    def.fg99.fname...... >3dfe :     
-    def.printer.fname... >3dac :     
+    def.clip.fname.a.... >3de3 :     
+    def.clip.fname.b.... >3dee :     
+    def.device.......... >3e28 :     
+    def.devices......... >3df8 :     
+    def.fg99.fname...... >3e2e :     
+    def.printer.fname... >3ddc :     
     device.f18a......... >0001 :     
     device.fg99.mode.adv >0000 :     
     dofill.............. >2280 :     
@@ -11089,7 +11117,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     loadmc.............. >221a :     
     macvar1............. >a000 :     
     macvar2............. >a002 :     
-    main................ >3e04 :     
+    main................ >3e34 :     
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
@@ -11131,7 +11159,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm6............ >a022 :     
     outparm7............ >a024 :     
     palon............... >201c :     
-    pane.botrow......... >001d :     
+    pane.botrow......... >003b :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >3898 :     
@@ -11472,17 +11500,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.uint16.unpack.exit >3574 :     
     tx4024.............. >21fc :     
     tx8024.............. >2206 :     
-    txt.alpha.down...... >3c66 :     
+    txt.alpha.down...... >3c96 :     
     txt.block.clip...... >39c4 :     
     txt.block.copy...... >398e :     
     txt.block.del....... >397a :     
-    txt.block.inside.... >3d32 :     
+    txt.block.inside.... >3d62 :     
     txt.block.move...... >39a0 :     
     txt.block.print..... >39de :     
     txt.block.save...... >39b2 :     
     txt.clearmem........ >39f0 :     
-    txt.cmdb.prompt..... >3d98 :     
-    txt.colorscheme..... >3d9a :     
+    txt.cmdb.prompt..... >3dc8 :     
+    txt.colorscheme..... >3dca :     
     txt.deleting........ >3968 :     
     txt.done.append..... >3a3a :     
     txt.done.clipboard.. >3a8a :     
@@ -11494,34 +11522,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.done.print...... >3a6c :     
     txt.done.save....... >3a4c :     
     txt.filetype.dv80... >3b1a :     
-    txt.filetype.none... >3c74 :     
-    txt.io.nofile....... >3d0e :     
-    txt.ioerr.break..... >3d60 :     
-    txt.ioerr.clipboard. >3cf0 :     
-    txt.ioerr.code...... >3d88 :     
-    txt.ioerr.delete.... >3cd8 :     
-    txt.ioerr.load...... >3c90 :     
-    txt.ioerr.print..... >3cbc :     
-    txt.ioerr.save...... >3ca6 :     
+    txt.filetype.none... >3ca4 :     
+    txt.io.nofile....... >3d3e :     
+    txt.ioerr.break..... >3d90 :     
+    txt.ioerr.clipboard. >3d20 :     
+    txt.ioerr.code...... >3db8 :     
+    txt.ioerr.delete.... >3d08 :     
+    txt.ioerr.load...... >3cc0 :     
+    txt.ioerr.print..... >3cec :     
+    txt.ioerr.save...... >3cd6 :     
     txt.kb.............. >3ada :     
-    txt.keymarker....... >3c6c :     
-    txt.keys.basic1..... >3c32 :     
-    txt.keys.block...... >3bbc :     
-    txt.keys.blocklock.. >3c02 :     
+    txt.keymarker....... >3c9c :     
+    txt.keys.basic1..... >3c62 :     
+    txt.keys.block...... >3bec :     
+    txt.keys.blocklock.. >3c32 :     
     txt.keys.default.... >3b28 :     
     txt.keys.defaultb... >3b3a :     
     txt.keys.defaultc... >3b58 :     
     txt.keys.defaultd... >3b84 :     
+    txt.keys.replace.prompt >3bbc :     
     txt.lines........... >3ade :     
     txt.loading......... >3934 :     
     txt.m1.............. >3b20 :     
     txt.m2.............. >3b24 :     
-    txt.memfull.load.... >3d26 :     
-    txt.msg.tibasic..... >3c7a :     
+    txt.memfull.load.... >3d56 :     
+    txt.msg.tibasic..... >3caa :     
     txt.newfile......... >3ae4 :     
     txt.nodisk.......... >3aa8 :     
-    txt.picker.icon1.... >3da8 :     
-    txt.picker.icon2.... >3daa :     
+    txt.picker.icon1.... >3dd8 :     
+    txt.picker.icon2.... >3dda :     
     txt.printing........ >394c :     
     txt.readdir......... >3a04 :     
     txt.saving.......... >3940 :     
@@ -11531,10 +11560,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.tib2............ >3afe :     
     txt.tib3............ >3b0c :     
     txt.uncrunching..... >3abc :     
-    txt.vertline........ >3c6a :     
-    txt.ws1............. >3c6e :     
-    txt.ws2............. >3c70 :     
-    txt.ws4............. >3c74 :     
+    txt.vertline........ >3c9a :     
+    txt.ws1............. >3c9e :     
+    txt.ws2............. >3ca0 :     
+    txt.ws4............. >3ca4 :     
     uint16.packed....... >a032 :     
     uint16.unpacked..... >a02c :     
     up.................. >2734 :     
@@ -11542,21 +11571,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >0910 :     
-    vdp.botrow.tat...... >1bd0 :     
+    vdp.botrow.sit...... >1270 :     
+    vdp.botrow.tat...... >2530 :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >0960 :     
+    vdp.sit.size........ >12c0 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >0960 :     
+    vdp.tat.size........ >12c0 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >0c08 :     
+    vdpmode............. >17c0 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     

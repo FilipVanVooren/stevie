@@ -32,6 +32,27 @@ keymap_repeat.actions.end equ $
 *---------------------------------------------------------------
 keymap_actions.editor:
         ;-------------------------------------------------------
+        ; Replace prompt. Walking the matches keeps the command
+        ; buffer hidden, so focus is on the frame buffer and the
+        ; prompt is scoped to its dialog ID. These entries have to
+        ; come first: ENTER, SPACE and F9 would otherwise insert
+        ; text or open the main menu.
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.one
+
+        byte  key.space, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.one
+
+        byte  key.uc.n, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.skip
+
+        byte  key.uc.a, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.all
+
+        byte  key.fctn.9, id.dialog.replace.confirm
+        data  cmdb.dialog.close
+        ;-------------------------------------------------------
         ; Movement keys
         ;-------------------------------------------------------
         byte  key.enter, pane.focus.fb
@@ -521,11 +542,22 @@ keymap_actions.cmdb:
         data  edk.act.cmdb.file.run
         ;-------------------------------------------------------
         ; Dialog: Shortcuts
+        ; Entries follow the menu line "Colors Find/Replace Goto Ruler
+        ; M1 M2"; ruler is on 'U' because 'R' opens Replace
         ;-------------------------------------------------------
         byte  key.uc.c, id.dialog.shortcuts
         data  pane.colorscheme.cycle
 
+        byte  key.uc.f, id.dialog.shortcuts
+        data  dialog.find
+
         byte  key.uc.r, id.dialog.shortcuts
+        data  dialog.replace
+
+        byte  key.uc.g, id.dialog.shortcuts
+        data  dialog.goto
+
+        byte  key.uc.u, id.dialog.shortcuts
         data  edk.act.toggle.ruler
 
         byte  key.num.1, id.dialog.shortcuts
@@ -533,12 +565,6 @@ keymap_actions.cmdb:
 
         byte  key.num.2, id.dialog.shortcuts
         data  edk.act.block.m2
-
-        byte  key.uc.f, id.dialog.shortcuts
-        data  dialog.find
-
-        byte  key.uc.g, id.dialog.shortcuts
-        data  dialog.goto
         ;-------------------------------------------------------
         ; Dialog: Goto
         ;-------------------------------------------------------
@@ -550,26 +576,15 @@ keymap_actions.cmdb:
         byte  key.enter, id.dialog.find
         data  edk.act.cmdb.find.search
         ;-------------------------------------------------------
-        ; Dialog: replace (step 1 = text to replace,
-        ; step 2 = replacement text, then confirm per match)
+        ; Dialog: replace (step 1 = text to replace, step 2 =
+        ; replacement text; the prompt that follows has no panel and
+        ; is mapped in keymap_actions.editor)
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.replace
         data  edk.act.cmdb.replace.enter
 
         byte  key.enter, id.dialog.replace.with
         data  edk.act.cmdb.replace.enter
-
-        byte  key.space, id.dialog.replace.confirm
-        data  edk.act.cmdb.replace.one
-
-        byte  key.uc.n, id.dialog.replace.confirm
-        data  edk.act.cmdb.replace.skip
-
-        byte  key.uc.a, id.dialog.replace.confirm
-        data  edk.act.cmdb.replace.all
-
-        byte  key.fctn.9, id.dialog.replace.confirm
-        data  cmdb.dialog.close
         ;-------------------------------------------------------
         ; Dialog: Help
         ;-------------------------------------------------------

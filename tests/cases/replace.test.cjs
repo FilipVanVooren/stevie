@@ -1,6 +1,8 @@
 'use strict';
-// Replacing search matches: the two-step dialog, replacing one match at a
-// time, skipping matches, and replacing everything that is left.
+// Replacing search matches: the two-step input dialog, then the prompt that
+// walks the matches - which has no panel of its own and lives in the status
+// lines - replacing one match at a time, skipping matches, and replacing
+// everything that is left.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,6 +21,9 @@ function prepare(text) {
     return machine;
 }
 
+/** The prompt is armed when its keys own the bottom status line. */
+const ARMED = /F9 Done\s+SPACE Replace\s+N Skip\s+A All/;
+
 /** Open the replace dialog for `search`, then ask for `replacement`. */
 function replaceWith(machine, search, replacement) {
     machine.combo('ctrl+t').run(10);
@@ -28,16 +33,16 @@ function replaceWith(machine, search, replacement) {
     machine.waitForText(/Enter replacement text/, {timeout: 200});
 
     machine.type(replacement).press('enter').run(60);
-    machine.waitForText(/Replace current match/, {timeout: 400});
+    machine.waitForText(ARMED, {timeout: 400});
 }
 
-/** Close the dialog (if it is still open) and show the first line. */
+/** Disarm the prompt (if it is still armed) and show the first line. */
 function closeDialog(machine) {
-    if (/Replace current match/.test(machine.text())) {
-        machine.press('f9').run(20);           // 'A' closes the dialog itself
+    if (ARMED.test(machine.text())) {
+        machine.press('f9').run(20);           // 'A' disarms it itself
     }
-    machine.waitFor((m) => !/Replace current match/.test(m.text()),
-                    {timeout: 300, message: 'the replace dialog to close'});
+    machine.waitFor((m) => !ARMED.test(m.text()),
+                    {timeout: 300, message: 'the replace prompt to close'});
     machine.combo('ctrl+v').run(10);           // Goto top of file
 }
 
@@ -107,8 +112,54 @@ test('a search string that matches nothing leaves the text alone', () => {
     machine.waitForText(/Enter replacement text/, {timeout: 200});
 
     machine.press('enter').run(60);                          // nothing to confirm
-    machine.waitFor((m) => !/Replace current match|Enter replacement text/.test(m.text()),
+    machine.waitFor((m) => !ARMED.test(m.text()) && !/Enter replacement text/.test(m.text()),
                     {timeout: 300, message: 'the replace dialog to close'});
 
     assertions.lineEquals(machine, 1, 'CAT DOG CAT');
+});
+
+test('ENTER replaces too, instead of opening a new line', () => {
+    const machine = prepare('cat dog cat\nbird cat');
+
+    replaceWith(machine, 'cat', 'fox');
+    machine.press('enter').run(20);
+    assertions.lineEquals(machine, 1, 'FOX DOG CAT');   // no newline inserted
+
+    closeDialog(machine);                               // F9 leaves the walk
+    assertions.lineEquals(machine, 1, 'FOX DOG CAT');   // only what was replaced
+});
+
+test('a search reset while armed leaves nothing to replace', () => {
+    const machine = prepare('cat dog cat\nbird cat');
+
+    replaceWith(machine, 'cat', 'fox');
+    machine.combo('ctrl+4').run(30);                       // reset the search results
+    assertions.screenContains(machine, ARMED);             // the prompt waits to be answered
+
+    machine.press('space').run(30);                        // nothing left to replace
+    machine.waitFor((m) => !ARMED.test(m.text()),
+                    {timeout: 300, message: 'the prompt to give up'});
+    assertions.screenContains(machine, /F9-Menu/);         // the editor keys are back
+
+    machine.type('n').run(20);                             // so 'n' types again
+    assertions.lineEquals(machine, 1, 'NCAT DOG CAT');
+});
+
+test('the prompt keeps the screen: status lines only, no panel', () => {
+    // Enough lines that a panel would cover the last one that is on screen.
+    const lastLine = config.MODES[mode].rows - 4;
+    const lines = Array.from({length: lastLine + 1}, (_, n) => `line ${n} cat`).join('\n');
+    const machine = prepare(lines);
+
+    replaceWith(machine, 'cat', 'fox');
+
+    assertions.screenContains(machine, ARMED);        // keys in the bottom line
+    assertions.screenLacks(machine, /Stevie/);        // no command buffer pane
+    assert.match(machine.screen()[0], new RegExp(`1/${lastLine + 1}`));  // match counter
+    assert.ok(machine.screen().some((row) => row.includes(`LINE ${lastLine}`)),
+              assertions.describe(machine, `Expected 'LINE ${lastLine}' to stay on screen.`));
+
+    machine.press('space').run(20);                   // replace and walk on
+    assertions.lineEquals(machine, 1, 'LINE 1 CAT');  // next match comes to the top
+    closeDialog(machine);
 });

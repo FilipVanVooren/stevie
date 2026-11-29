@@ -318,9 +318,13 @@ col.keys.font      byte 0,2,9,5,>ff
 ;--------------------------------------------------------------
 txt.head.shortcuts byte 13,4,1
                    text ' Shortcuts '
-txt.info.shortcuts stri 'Colors   Find   Goto   Ruler   M1   M2'
+txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   M1   M2'
                    even
-pos.info.shortcuts byte 0,9,16,23,32,37,>ff
+                   ; "Find/Replace" carries two markers (F and R) like
+                   ; "Insert/Append" in the File menu; ruler is marked on its
+                   ; 'U' because 'R' opens Replace. Last markers are the
+                   ; digits of M1/M2.
+pos.info.shortcuts byte 0,9,14,24,32,40,45,>ff
                    even
 txt.hint.shortcuts stri ' '
                    even
@@ -354,13 +358,3 @@ txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
 col.keys.replace   equ col.keys.find
                    even
 
-;--------------------------------------------------------------
-; Dialog "Replace" - confirm each match
-;--------------------------------------------------------------
-txt.info.replace.confirm stri 'Replace current match?'
-                   even
-txt.hint.replace.confirm stri 'A replaces the match and all matches after it.'
-                   even
-txt.keys.replace.confirm stri 'F9 Done  SPACE Replace  N Skip  A All'
-col.keys.replace.confirm byte 0,2,9,5,24,1,32,1,>ff
-                   even

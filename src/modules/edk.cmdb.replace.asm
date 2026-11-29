@@ -4,8 +4,8 @@
 ***************************************************************
 * edk.act.cmdb.replace.enter
 * ENTER in dialog "Replace". Step 1 keeps the text to replace and
-* asks for the replacement text. Step 2 keeps the replacement text
-* and starts replacing.
+* asks for the replacement text. Step 2 keeps the replacement text,
+* scans, and arms the prompt that walks the matches.
 ***************************************************************
 * b   @edk.act.cmdb.replace.enter
 *--------------------------------------------------------------
@@ -45,15 +45,28 @@ edk.act.cmdb.replace.enter:
               data edb.srch.str,cmdb.cmdall,80
                                     ; Restore text to replace
         ;-------------------------------------------------------
+        ; Arm the prompt that walks the matches, then hide the
+        ; command buffer. The prompt has no panel of its own - the
+        ; matches have to stay on screen - so it keeps a dialog ID
+        ; to scope its keys (see keymap_actions.editor) and shows
+        ; its key list in the bottom status line (pane.botline).
+        ; Hiding before the scan lets edb.find.replace.dump use the
+        ; whole screen, and leaves the cursor on the first match.
+        ;-------------------------------------------------------
+        li    tmp0,id.dialog.replace.confirm
+        mov   tmp0,@cmdb.dialog     ; Arm the prompt keys
+
+        bl    @pane.cmdb.hide       ; Full screen for the matches
+        seto  @fb.status.dirty      ; Show the prompt in the bottom line
+        ;-------------------------------------------------------
         ; Scan for matches and position on the first one
         ;-------------------------------------------------------
         bl    @edb.find.replace.start
 
         mov   @outparm1,tmp0        ; Anything to replace?
         jeq   edk.act.cmdb.replace.nohits
+                                    ; No, disarm and back to the editor
 
-        bl    @dialog.replace.confirm
-                                    ; Ask per match what to do
         jmp   edk.act.cmdb.replace.enter.exit
         ;-------------------------------------------------------
         ; Step 1 - keep the text to replace and continue
@@ -103,7 +116,17 @@ edk.act.cmdb.replace.enter.exit:
 ********|*****|*********************|**************************
 edk.act.cmdb.replace.one:
         .pushregs 0                 ; Push return address and registers on stack
+        abs   @edb.srch.matches     ; Any match left? <FCTN-4> resets them
+        jeq   edk.act.cmdb.replace.one.disarm
+        ;-------------------------------------------------------
         bl    @edb.find.replace.one ; Replace current match, next match
+        jmp   edk.act.cmdb.replace.one.exit
+        ;-------------------------------------------------------
+        ; Nothing left to replace, so give the keys back to the editor
+        ;-------------------------------------------------------
+edk.act.cmdb.replace.one.disarm:
+        bl    @cmdb.dialog.close    ; Disarm the prompt
+edk.act.cmdb.replace.one.exit:
         .popregs 0                  ; Pop registers and back to editor main
 
 ***************************************************************
@@ -123,7 +146,17 @@ edk.act.cmdb.replace.one:
 ********|*****|*********************|**************************
 edk.act.cmdb.replace.skip:
         .pushregs 0                 ; Push return address and registers on stack
+        abs   @edb.srch.matches     ; Any match left? <FCTN-4> resets them
+        jeq   edk.act.cmdb.replace.skip.disarm
+        ;-------------------------------------------------------
         bl    @edb.find.replace.skip; Walk on to the next match
+        jmp   edk.act.cmdb.replace.skip.exit
+        ;-------------------------------------------------------
+        ; Nothing left to walk, so give the keys back to the editor
+        ;-------------------------------------------------------
+edk.act.cmdb.replace.skip.disarm:
+        bl    @cmdb.dialog.close    ; Disarm the prompt
+edk.act.cmdb.replace.skip.exit:
         .popregs 0                  ; Pop registers and back to editor main
 
 ***************************************************************
@@ -144,8 +177,8 @@ edk.act.cmdb.replace.skip:
 edk.act.cmdb.replace.all:
         .pushregs 0                 ; Push return address and registers on stack
         ;-------------------------------------------------------
-        ; Close the dialog first, so replacing has the full screen
-        ; for its busy indicator and for the result.
+        ; Disarm the prompt first, so the busy indicator and the
+        ; result report own the status lines.
         ;-------------------------------------------------------
         bl    @cmdb.dialog.close    ; Back to the editor
 

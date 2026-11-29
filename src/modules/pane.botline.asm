@@ -24,7 +24,7 @@ pane.botline.mc:
         abs   @tv.specmsg.ptr       ; \ 
                                     ; / Check if special message set
                                        
-        jeq   pane.botline.shortcuts
+        jeq   pane.botline.replace.check
                                     ; No, skip message
 
         mov   @tv.cmdb.hcolor,@parm1
@@ -63,6 +63,29 @@ pane.botline.mc:
         bl    @xutst0               ; Display string
                                     ; \ i  tmp1 = Pointer to string
                                     ; / i  @wyx = Cursor position at
+        ;------------------------------------------------------
+        ; Replace prompt armed? It has no panel of its own (see
+        ; edk.act.cmdb.replace.enter), so its key list takes this
+        ; line, ahead of the block shortcuts.
+        ;------------------------------------------------------
+pane.botline.replace.check:
+        mov   @cmdb.dialog,tmp0     ; Replace prompt armed?
+        ci    tmp0,id.dialog.replace.confirm
+        jne   pane.botline.shortcuts
+
+        bl    @putat
+              byte pane.botrow,0
+              data txt.keys.replace.prompt ; Show the prompt keys
+
+        li    tmp0,col.keys.replace.prompt ; \
+        mov   tmp0,@cmdb.keycolors  ; | Colorize key markers
+        bl    @pane.botline.keycolor; /
+
+        bl    @hchar
+              byte pane.botrow,37,32,27
+              data EOL              ; Remove any leftover junk
+
+        jmp   pane.botline.vertlines
         ;------------------------------------------------------
         ; Show block shortcuts if set
         ;------------------------------------------------------
