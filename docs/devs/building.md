@@ -66,10 +66,15 @@ python3 build/tools/gen_vectors.py check   # registry and generated files agree 
 build/build.sh 2480 3080 4880 6080         # all four modes must assemble
 python3 build/tools/bank_report.py         # no bank past its ceiling, no new TIGHT bank
 python3 build/tools/vector_report.py       # no dangling references or dead slots
+tests/run.sh                               # behaviour tests on an emulated console
 ```
 
-There is no automated test suite. Behavior is verified by loading `build/bin/stevie*_8.bin`
-(or an RPK from `buildrpk.sh`) in classic99 or js99er and exercising the changed flow in every
-affected VDP mode. When functions are added or moved, refresh
+`tests/run.sh` assembles the image, boots it in js99er headless and asserts what the
+editor draws; see [tests/README.md](../../tests/README.md) for setup (one-time js99er
+checkout) and how to write a case. It covers the flows that are cheap to drive from
+the keyboard; interactive or hardware-specific behaviour (real FinalGROM99 media,
+disk devices, F18a GPU effects) is still verified by loading `build/bin/stevie*_8.bin`
+(or an RPK from `buildrpk.sh`) in classic99 or js99er and exercising the changed flow
+in every affected VDP mode. When functions are added or moved, refresh
 [function-table.md](./function-table.md) and bump the version string in
 `src/modules/data.dialogs.asm` (four menu headers plus the About line).

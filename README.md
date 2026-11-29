@@ -46,6 +46,7 @@ FinalGROM99 cartridge for running Stevie cartridge image on the TI-99/4a.
     build/build.sh                        # default 30x80 image -> build/bin/stevie30_8.bin
     build/build.sh 2480 3080 4880 6080
     build/buildrpk.sh 3080                # cartridge image + RPK package
+    tests/run.sh                          # assemble, then test on an emulated console
 
 You need Docker with an `easyxdt99` image (or `xas99.py` on `$PATH`), `python3`, and Spectra2.
 Details: [docs/devs/building.md](./docs/devs/building.md).
@@ -54,6 +55,7 @@ Details: [docs/devs/building.md](./docs/devs/building.md).
 
     src/        TMS9900 sources: one main file per ROM bank, plus modules/, macros/, assets/
     build/      build scripts, Python tools, vector registry, outputs
+    tests/      behaviour tests: the cartridge image booted in an emulated TI-99/4A (js99er)
     docs/devs/  developer documentation
 
 Start with [docs/devs/code-map.md](./docs/devs/code-map.md): how the banks fit together, module

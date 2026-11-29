@@ -1,0 +1,16 @@
+{
+  "name": "stevie-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Emulated-hardware test harness for the Stevie TI-99/4A cartridge (js99er)",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test cases/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.0"
+  }
+}
