@@ -76,7 +76,7 @@ id.dialog.shortcuts       equ  111     ; "Shortcuts"
 ;-------------------------------------------------------------------------------
 clip1                     equ  >3100   ; '1'
 clip2                     equ  >3200   ; '2'
-clip3                     equ  >3300   ; '3's
+clip3                     equ  >3300   ; '3'
 ;-------------------------------------------------------------------------------
 ; Keyboard flags in Stevie
 ;-------------------------------------------------------------------------------
@@ -129,6 +129,12 @@ keycode2          equ  core1.top + 42  ; Previous key scanned
 uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
 uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
 trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
+;---------------------------------------------------------------
+; 2nd repeat speed classes. The dispatcher arms the class of the
+; action it runs; the repeat engine maps it to an interval.
+;---------------------------------------------------------------
+key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
+key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
 kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
 kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
 kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
@@ -136,7 +142,9 @@ kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
 kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
 kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
 kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
-core1.free1       equ  core1.top + 68  ; 68-99 **free**
+kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
+kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
+core1.free1       equ  core1.top + 72  ; 72-99 **free**
 timers            equ  core1.top + 100 ; Timers (80 bytes)
 rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
 ;------------------------------------------------------------------------------
@@ -244,7 +252,8 @@ fb.scrrows        equ  fb.struct + 30  ; Rows on physical screen for framebuffer
 fb.scrrows.max    equ  fb.struct + 32  ; Max # of rows on physical screen for fb
 fb.ruler.sit      equ  fb.struct + 34  ; 80 char ruler  (no length-prefix!)
 fb.ruler.tat      equ  fb.struct + 114 ; 80 char colors (no length-prefix!)
-fb.free           equ  fb.struct + 194 ; **free** up to 256
+fb.scroll         equ  fb.struct + 194 ; Shift 1 row on the next refresh (>ffff)
+fb.free           equ  fb.struct + 196 ; **free** up to 256
 ;-------------------------------------------------------------------------------
 ; File handle structure                @>a400-a4ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

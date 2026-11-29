@@ -4,14 +4,27 @@
 * Actions that may repeat while held. Resolve the normal keymap first,
 * so printable menu choices, SPACE actions, toggles and commands stay
 * single-press. ENTER repeats only as the editor's newline action.
+* Each entry is the action followed by its 2nd repeat speed class:
+* catalog browsing repeats more gently than cursor motion, so that a
+* held key can still be stopped on one entry.
 keymap_repeat.actions:
-        data  edk.act.left,edk.act.right,edk.act.up,edk.act.down
-        data  edk.act.del_char
-        data  edk.act.enter,edk.act.nword,edk.act.pword
-        data  edk.act.npage,edk.act.ppage
-        data  edk.act.goto.nmatch,edk.act.goto.pmatch
-        data  edk.act.cmdb.left,edk.act.cmdb.right,edk.act.cmdb.del_char
-        data  edk.act.cmdb.pick.prev,edk.act.cmdb.pick.next
+        data  edk.act.left,key.repeat.class.fast
+        data  edk.act.right,key.repeat.class.fast
+        data  edk.act.up,key.repeat.class.fast
+        data  edk.act.down,key.repeat.class.fast
+        data  edk.act.del_char,key.repeat.class.fast
+        data  edk.act.enter,key.repeat.class.fast
+        data  edk.act.nword,key.repeat.class.fast
+        data  edk.act.pword,key.repeat.class.fast
+        data  edk.act.npage,key.repeat.class.fast
+        data  edk.act.ppage,key.repeat.class.fast
+        data  edk.act.goto.nmatch,key.repeat.class.fast
+        data  edk.act.goto.pmatch,key.repeat.class.fast
+        data  edk.act.cmdb.left,key.repeat.class.fast
+        data  edk.act.cmdb.right,key.repeat.class.fast
+        data  edk.act.cmdb.del_char,key.repeat.class.fast
+        data  edk.act.cmdb.pick.prev,key.repeat.class.list
+        data  edk.act.cmdb.pick.next,key.repeat.class.list
 keymap_repeat.actions.end equ $
 
 *---------------------------------------------------------------
