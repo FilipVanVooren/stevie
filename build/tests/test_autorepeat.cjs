@@ -193,7 +193,7 @@ for (const pal of [false, true]) {
     const hz = pal ? 50 : 60;
     const delay = pal ? 25 : 30;
     const rate1 = pal ? 4 : 5;
-    const rate2 = 1;              // one repeat per frame: the engine's ceiling
+    const rate2 = 1;              // fast class: one repeat per frame, the ceiling
     const slowQuota = 8;
     test(`${hz} Hz: immediate type, 500 ms delay, repeat interval, idle pacing, release`, () => {
         const m = machine(pal);
@@ -220,6 +220,20 @@ for (const pal of [false, true]) {
         assert(m.events.every(e => e.key === 97 && e.action === 'character'));
         // One repeat per frame from then on: 60 actions/s at 60 Hz, 50 at 50 Hz.
         assert(m.events.length > 1 + slowQuota + 4, 'the 2nd speed must add repeats');
+        assert.equal(m.get('kb.repeat.class'), 0, 'typing keeps the fastest class');
+    });
+    test(`${hz} Hz: held catalog key accelerates to the gentle list 2nd speed`, () => {
+        const rate2List = 3;      // key.repeat.list.* in src/modules/edk.key.repeat.asm
+        const m = machine(pal);
+        m.set('tv.pane.focus', 1);            // Command pane with a catalog open.
+        m.set('cmdb.dialog', s['id.dialog.open']);
+        m.press(18, 88); m.frames(90);        // FCTN-X: pick the next file.
+        assert.equal(m.get('kb.repeat.class'), 1, 'catalog browsing arms the list class');
+        const expected = [1, ...Array.from({length: slowQuota}, (_, i) => 1 + delay + rate1 * i)];
+        // Same long delay and 1st speed; only the 2nd speed differs from typing.
+        for (let frame = expected.at(-1) + rate1; frame <= 90; frame += rate2List) expected.push(frame);
+        assert.deepEqual(m.events.map(e => e.frame), expected);
+        assert(m.events.every(e => e.address === s['edk.act.cmdb.pick.next']), 'FCTN-X browses');
     });
     test(`${hz} Hz: a fresh press restarts the delay and the 1st speed`, () => {
         const m = machine(pal);

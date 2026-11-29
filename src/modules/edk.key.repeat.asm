@@ -9,18 +9,22 @@
 * No Spectra2 changes are needed. State is cleared at Stevie startup.
 * Repeat is two-speed: a held key starts at the slow speed and,
 * once its slow quota is used up, stays at the fast speed until it
-* is released or pressed again. The hook runs at most once per VDP
-* frame, so a 2nd-speed interval of 1 frame (one repeat per frame)
-* is the fastest the engine can go. Slow handlers, such as paging,
-* still pace themselves to their own redraw time.
+* is released or pressed again. How fast that 2nd speed is depends
+* on the repeat class of the action, which the dispatcher arms in
+* kb.repeat.class: cursor and text use the ceiling of one repeat
+* per VDP frame, while browsing a catalog stays slow enough to
+* stop on a single entry. Slow handlers, such as paging, still
+* pace themselves to their own redraw time.
 
 key.repeat.delay.ntsc  equ  30      ; 500 ms at 60 Hz
 key.repeat.delay.pal   equ  25      ; 500 ms at 50 Hz
 key.repeat.rate1.ntsc  equ  5       ; 12 repeats/second (1st speed)
 key.repeat.rate1.pal   equ  4       ; 12.5 repeats/second (1st speed)
 key.repeat.slow.count  equ  8       ; Slow repeats, 2nd speed after ~1.2 s
-key.repeat.rate2.ntsc  equ  1       ; 60 repeats/second (2nd speed)
-key.repeat.rate2.pal   equ  1       ; 50 repeats/second (2nd speed)
+key.repeat.fast.ntsc   equ  1       ; 60 repeats/second (cursor and text)
+key.repeat.fast.pal    equ  1       ; 50 repeats/second (cursor and text)
+key.repeat.list.ntsc   equ  3       ; 20 repeats/second (catalog browsing)
+key.repeat.list.pal    equ  3       ; 17 repeats/second (catalog browsing)
 
 edkey.key.repeat:
         clr   @kb.repeat.emit
@@ -86,13 +90,19 @@ edkey.key.repeat.check:
         li    tmp1,key.repeat.rate1.pal
         jmp   edkey.key.repeat.rate
         ;-------------------------------------------------------
-        ; 2nd speed, after the slow quota is used up
+        ; 2nd speed, after the slow quota is used up. The class
+        ; of the repeated action selects the interval, so that
+        ; catalog browsing stays far below the engine's ceiling.
         ;-------------------------------------------------------
 edkey.key.repeat.fast:
-        li    tmp1,key.repeat.rate2.ntsc
+        mov   @kb.repeat.class,tmp1 ; Class armed by the dispatcher
+        sla   tmp1,2                ; 4 bytes per class in key.repeat.rate2
+        ai    tmp1,key.repeat.rate2
         coc   @wbit2,config         ; Spectra2 PAL flag
-        jne   edkey.key.repeat.rate
-        li    tmp1,key.repeat.rate2.pal
+        jne   edkey.key.repeat.fast.select
+        ai    tmp1,2                ; Use the PAL interval
+edkey.key.repeat.fast.select:
+        mov   *tmp1,tmp1            ; Frames until the next repeat
 edkey.key.repeat.rate:
         mov   tmp1,@kb.repeat.count
         mov   @kb.repeat.key,tmp0   ; Keep first press's translated code
@@ -129,3 +139,14 @@ edkey.key.repeat.cancel:
         clr   @kb.repeat.allow
         clr   @kb.repeat.count
         b     *r11
+
+*---------------------------------------------------------------
+* 2nd repeat speed, in frames between repeats. The class armed by
+* the dispatcher indexes one entry per class (4 bytes), NTSC first.
+* Cursor and text run at the ceiling of one repeat per VDP frame;
+* catalog browsing keeps a third of that so a held key can still be
+* stopped on the wanted entry.
+*---------------------------------------------------------------
+key.repeat.rate2:
+        data  key.repeat.fast.ntsc,key.repeat.fast.pal
+        data  key.repeat.list.ntsc,key.repeat.list.pal

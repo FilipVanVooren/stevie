@@ -3,6 +3,16 @@
 This local build adds autorepeat to upstream Stevie commit
 `2d470961f5c5a6d3bf6b9ba4438921f8c9c039a3`.
 
+Revision 13 slows down the second speed of catalog browsing. Every repeatable
+action now carries a repeat speed class, and the two file-catalog actions
+(FCTN-E/FCTN-X in Open, Insert, Append, Run and the other catalog dialogs)
+belong to the list class: after the same 500 ms delay and the same eight
+first-speed repeats they accelerate to 3 frames per repeat instead of one.
+That is about 20 files/second on NTSC and 17 on PAL, still faster than the
+first speed but slow enough to stop on the wanted entry. Cursor motion, text
+and command input keep the previous second speed of one repeat per frame.
+See *Implementation* below for where to tune it.
+
 Revision 12 makes scrolling one line cheaper. Cursor up/down now shifts the
 frame buffer by a single row and unpacks only the newly exposed line, instead
 of unpacking every visible row again, and unpacking a row erases only the
@@ -221,9 +231,10 @@ The keyboard hook now runs once per VDP frame after the console KSCAN.
 ROM bank 8 holds the repeat state machine because bank 1 has little space
 left. Bank 8 vector 1 is its entry point; its previously unused bank ID is
 corrected to `bank8.rom`. The existing ROM trampoline restores bank 1 and
-both stacks after each call. Sixteen bytes of previously free core RAM,
-`>a036` through `>a045`, hold repeat state, including the remaining count
-of first-speed repeats.
+both stacks after each call. Eighteen bytes of previously free core RAM,
+`>a036` through `>a047`, hold repeat state: the held key and its context,
+the remaining count of first-speed repeats and the speed class that the
+action armed for its second speed.
 
 The first decoded key is retained during a hold. Spectra2's RKSCAN resets
 the console's modifier cache before each scan; reading its later translated
@@ -233,18 +244,32 @@ modifier changes and replays the original decoded event. Spectra2 is
 unchanged.
 
 The normal dispatcher resolves the active keymap before arming repeat.
-Only the approved action addresses in `keymap_repeat.actions` and validated
+Only the approved actions in `keymap_repeat.actions` and validated
 character input handlers enable it. This keeps printable menu shortcuts and
-context-dependent SPACE commands from repeating.
+context-dependent SPACE commands from repeating. Each entry of
+`keymap_repeat.actions` is an action address followed by its second-speed
+class, which the dispatcher arms in `kb.repeat.class`. Typing and command
+input do not come from that table: the dispatcher clears the class for
+every key event, so they keep `key.repeat.class.fast`.
 
 Timing constants are at the top of `src/modules/edk.key.repeat.asm`:
 `key.repeat.delay.*`, `key.repeat.rate1.*` (first speed),
-`key.repeat.slow.count` (repeats before accelerating) and
-`key.repeat.rate2.*` (second speed). They are frame counts; rebuild after
-changing them. A rate of 1 is the fastest possible interval, because the
-engine only runs once per VDP frame; `key.repeat.rate2.*` is already at
-that limit. Setting `key.repeat.slow.count` to zero repeats at the second
-speed from the first repeat onwards.
+`key.repeat.slow.count` (repeats before accelerating) and the second-speed
+intervals `key.repeat.fast.*` (cursor, text and command input) and
+`key.repeat.list.*` (catalog browsing). The engine selects one of them with
+`kb.repeat.class`, using the `key.repeat.rate2` table at the end of the
+module: each class occupies two frame counts, NTSC first. All of these are
+frame counts; rebuild after changing them. A rate of 1 is the fastest
+possible interval, because the engine only runs once per VDP frame;
+`key.repeat.fast.*` is already at that limit. Setting
+`key.repeat.slow.count` to zero repeats at the second speed from the first
+repeat onwards.
+
+To make catalog browsing slower or brisker, change `key.repeat.list.*`. To
+give another action the same gentle second speed, give it
+`key.repeat.class.list` in `keymap_repeat.actions`. A class value is an
+index into the interval table, so a third class only needs one more entry
+of two frame counts; no engine code changes.
 
 ## Build and validation
 
@@ -399,6 +424,12 @@ two-speed schedule, checks that the 8 first-speed repeats are followed by
 second-speed gaps of a single frame, and checks that a fresh press restores
 the long delay and the first speed. The pre-existing pacing tests still measure
 only the first eight repeats, so their expected counts are unchanged.
+
+Revision 13 adds two checks to the same suite, again at both rates: holding
+FCTN-X with the Open dialog focused arms the list class and accelerates to
+second-speed gaps of three frames instead of one, while typing keeps class
+zero and the single-frame gap. The existing catalog pacing test still stops
+after eight repeats, so it is unaffected by the new second speed.
 Rebuild with `python build/tests/build_autorepeat.py` and rerun
 `node build/tests/test_autorepeat.cjs <mode>` for all four display modes,
 plus `build/validate/validate_r10.py BASE IMPORT`, which also runs the real

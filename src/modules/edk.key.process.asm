@@ -6,6 +6,7 @@
 ****************************************************************
 edkey.key.process:
         clr   @kb.repeat.allow      ; Only approved handlers re-arm repeat
+        clr   @kb.repeat.class      ; Typing repeats at the fastest 2nd speed
         .pushregs 1                 ; Push return address and registers on stack
 
         bl    @rsslot               ; \ Reset loop counter slot 1
@@ -149,11 +150,13 @@ edkey.key.process.action:
 edkey.key.process.repeat.check:
         c     *tmp0+,tmp2           ; Repeat only explicitly allowed actions
         jeq   edkey.key.process.repeat.allow
+        ai    tmp0,2                ; Skip the class of this action
         ci    tmp0,keymap_repeat.actions.end
         jne   edkey.key.process.repeat.check
         jmp   edkey.key.process.repeat.done
 edkey.key.process.repeat.allow:
         seto  @kb.repeat.allow
+        mov   *tmp0,@kb.repeat.class ; 2nd speed matching the action
 edkey.key.process.repeat.done:
 
         li    tmp0,id.dialog.unsaved
