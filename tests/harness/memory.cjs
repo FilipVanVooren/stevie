@@ -1,0 +1,67 @@
+'use strict';
+// Peek and poke CPU-visible memory through the emulator's own address decoder,
+// so SAMS mapping, cartridge banking and scratch pad all behave as the CPU sees
+// them. Also exposes the raw SAMS page array for white-box checks.
+
+function mem(machine) {
+    return machine.memory();
+}
+
+/** 16-bit word at a CPU address (respects SAMS pages and banked cartridges). */
+function peek16(machine, addr) {
+    return mem(machine).readWord(addr & 0xffff, machine.console.getCPU());
+}
+
+/** 8-bit byte at a CPU address. */
+function peek8(machine, addr) {
+    return mem(machine).getByte(addr & 0xffff);
+}
+
+function poke16(machine, addr, value) {
+    mem(machine).writeWord(addr & 0xffff, value & 0xffff, machine.console.getCPU());
+    return machine;
+}
+
+function poke8(machine, addr, value) {
+    mem(machine).setByte(addr & 0xffff, value & 0xff);
+    return machine;
+}
+
+/** Read `length` bytes of CPU memory. */
+function read(machine, addr, length) {
+    const out = new Uint8Array(length);
+    for (let i = 0; i < length; i++) out[i] = peek8(machine, addr + i);
+    return out;
+}
+
+/** ASCII text from CPU memory, stopped at NUL or `length`. */
+function readText(machine, addr, length, terminator = 0x00) {
+    let text = '';
+    for (let i = 0; i < length; i++) {
+        const byte = peek8(machine, addr + i);
+        if (byte === terminator) break;
+        text += String.fromCharCode(byte);
+    }
+    return text;
+}
+
+/** The SAMS card's raw 1 MB (or 4/16 MB) page array, or null without SAMS. */
+function samsRam(machine) {
+    const card = machine.console.getCardById('SAMS');
+    return card ? card.ram : null;
+}
+
+/** Raw SAMS page contents: page numbers are 4 KB pages (page 0 = >2000 boot). */
+function readSamsPage(machine, page, offset = 0, length = 4096) {
+    const ram = samsRam(machine);
+    if (!ram) throw new Error('No SAMS card in this machine');
+    return ram.subarray((page << 12) + offset, (page << 12) + offset + length);
+}
+
+/** Which physical page is currently mapped to a CPU 4 KB block (>2000..>FFFF). */
+function samsMapping(machine) {
+    const card = machine.console.getCardById('SAMS');
+    return card ? Array.from(card.map ?? []) : [];
+}
+
+module.exports = {peek8, peek16, poke8, poke16, read, readText, samsRam, readSamsPage, samsMapping};

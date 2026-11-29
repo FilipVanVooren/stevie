@@ -1,0 +1,147 @@
+# Stevie test harness
+
+Behaviour tests that run the real cartridge image on an emulated TI-99/4A. There is
+no unit-test framework for 65 000 lines of TMS9900 assembly; instead the image built
+by `build/build.sh` is booted in [js99er](https://github.com/Rasmus-M/js99er-angular),
+keys are pressed, and the screen that the VDP would show is read back and asserted.
+
+Everything runs headless in Node — no browser, no wall-clock waiting. Frames are
+stepped explicitly, so a test that passes twice sees the same machine state.
+
+## One-time setup
+
+```sh
+git clone https://github.com/Rasmus-M/js99er-angular.git ../js99er   # sibling of this repo
+(cd ../js99er && npm install --legacy-peer-deps)                     # Angular's own peer pins conflict
+npm install                                                          # in tests/, installs jsdom
+```
+
+The checkout defaults to `../js99er` (a sibling of the `ti994a` workspace); point
+`JS99ER_HOME` somewhere else if you keep it in another place. The harness loads
+js99er's TypeScript sources through its own `ts-node`, the same way js99er's
+`tools/*-test.cjs` scripts do, and instantiates `src/assets/wasm/index.wasm` (the VDP
+scanline renderers) with Node's WebAssembly API.
+
+## Running
+
+```sh
+tests/run.sh                 # assemble 3080, then run all cases
+tests/run.sh 2480 3080       # several VDP modes (all four are covered)
+tests/run.sh --no-build 2480 3080 4880 6080
+tests/run.sh --no-build      # use the images already in build/bin
+tests/run.sh editing         # one case file (tests/cases/editing.test.cjs)
+
+# from the repository root
+STEVIE_TEST_MODE=4880 node --test tests/cases/       # one mode, no build step
+STEVIE_TEST_VERBOSE=1 node --test tests/cases/       # stream js99er's own log
+
+# from this directory
+cd tests
+npm test                                             # node --test cases/, default mode
+node --test cases/navigation.test.cjs                # a single case file
+```
+
+A full run is 20 cases and takes about two seconds per mode. Failures print the
+screen the emulator rendered, so there is rarely a reason to re-run under
+`STEVIE_TEST_VERBOSE=1` first.
+
+Cases are plain `node:test` files (`*.test.cjs`); assertions come from Node plus
+`tests/harness/assert.cjs`, which puts the screen dump in the failure message.
+
+## Configuration
+
+Everything is opt-in; with no configuration at all the harness assembles `3080`,
+boots `build/bin/stevie30_8.bin` on an F18A + 1 MB SAMS console and runs silently.
+
+### Environment
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `JS99ER_HOME` | `<repo>/../../js99er` | js99er checkout; must contain `src/app/emulator/classes/ti994a.ts` and `node_modules/ts-node`. Errors name both paths if wrong. |
+| `STEVIE_TEST_MODE` | `3080` | VDP mode under test: `2480`, `3080`, `4880`, `6080`. Selects the image in `build/bin`, the hardware (F18A or PICO9918) and the row count used to read the screen. `run.sh` sets it per mode. |
+| `STEVIE_TEST_VERBOSE` | unset | `1` streams js99er's own log (VDP mode switches, SAMS writes, GPU start) on stderr. The last messages are in every failure message either way. |
+
+The harness sets `TS_NODE_TRANSPILE_ONLY` and `TS_NODE_COMPILER_OPTIONS` itself
+(CommonJS output, decorators on) before loading js99er's sources; overriding them
+from the shell will break the TypeScript require hook.
+
+### Per machine
+
+`bootStevie(options)` — and the underlying `createMachine(options)` in
+`harness/machine.cjs` — take:
+
+| Option | Default | About |
+| --- | --- | --- |
+| `mode` | `STEVIE_TEST_MODE` | as above |
+| `image` | `build/bin/stevie<mode>_8.bin` | any cartridge image, e.g. a `buildrpk.sh` payload |
+| `vdp` | from the mode table | `F18A`, `PICO9918`, `TMS9918A`, `V9938` |
+| `ram` | `SAMS1M` | Stevie needs SAMS; `32K`/`NONE` only for harness experiments |
+| `disk`, `disks` | `NONE` | `GENERIC`/`TIFDC`/`MYARC` plus `disks: {DSK1: buffer}` for file-I/O cases |
+| `tipi`, `sound` | off | TIPI mode / PSG enabled |
+| `loadCartridge`, `boot` | true | false gives a bare console (see `cases/harness.test.cjs`) |
+| `timeout` | 900 frames | how long to wait for the editor during boot |
+| `menuEntry` | any | assert which cartridge-menu number started Stevie |
+
+### Key timing
+
+`harness/input.cjs` exports `DEFAULTS = {hold: 6, gap: 10}` — frames a key stays
+down and stays up. A press must span several Spectra2 keyboard scans on both
+sides, and the tall modes burn more work per frame, so shrinking these values
+makes cases fail intermittently rather than faster. Individual calls accept
+`{hold, gap}` when a case really needs it.
+
+### Adding a VDP mode
+
+One entry in `MODES` in `harness/config.cjs` (image name, hardware, rows), and the
+mode added to the accepted list in `tests/run.sh` (`2480 | 3080 | 4880 | 6080`).
+`build/build.sh` already knows all four.
+
+## How a test looks
+
+```js
+const {bootStevie} = require('../harness/stevie.cjs');
+const machine = bootStevie({mode: '3080'});   // console menu → Stevie, empty buffer
+
+machine.type('hello');                        // through the emulated key matrix
+machine.screen()[1];                          // 'HELLO' - read from VDP RAM
+machine.cursor();                             // {line: 1, col: 6} - status line
+machine.press('f9');                          // TI function keys: fctn + digit
+machine.waitForText('Main Menu');
+```
+
+## Layout
+
+| Path | About |
+| --- | --- |
+| `run.sh` | entry point: checks prerequisites, assembles, runs the cases per mode |
+| `harness/config.cjs` | where js99er and the images live, VDP mode table, `STEVIE_TEST_MODE` |
+| `harness/dom.cjs` | headless DOM: jsdom globals, canvas stub, virtual timers |
+| `harness/wasm.cjs` | instantiates js99er's VDP wasm with an imported memory |
+| `harness/machine.cjs` | builds the console (SAMS + F18A/PICO9918), steps frames, helper wiring |
+| `harness/stevie.cjs` | Stevie-specific boot: title screen → cartridge menu → editor |
+| `harness/screen.cjs` | character grid, colours, status line, cursor position from VDP RAM |
+| `harness/input.cjs` | key matrix driver: named keys, chords, typing, alpha lock |
+| `harness/memory.cjs` | peek/poke through the CPU address decoder, raw SAMS pages |
+| `harness/log.cjs` | js99er's own log in a ring buffer, for failure messages |
+| `harness/assert.cjs` | screen assertions that fail with a screen dump |
+| `cases/` | the tests themselves |
+
+## Notes and sharp edges
+
+* **Frames, not milliseconds.** `machine.run(n)` steps n frames of TI time; key
+  presses are held for a few frames and released for a few, which is how Spectra2's
+  KSCAN loop notices them. Timers on the emulated `window` never fire on their own.
+* **Keys are TI keys.** Stevie binds most actions to `fctn` + key; `harness/input.cjs`
+  names them (`f9`, `home`, `del`, `down`) and `combo('ctrl+g')` handles control chords.
+  Letter case follows the emulated alpha lock (`machine.alphaLock(true|false)`).
+* **Rows come from the mode.** `harness/config.cjs` maps each VDP mode to its row
+  count (24/30/48/60) and Stevie's rows are read from the name table even where the
+  emulated VDP reports fewer text rows, which is what the tall modes need.
+* **What the screen says.** The name table is read straight from VDP RAM, so text
+  appears in Stevie's own font encoding — upper case ASCII for normal text, and box
+  or icon glyphs render as `·` in dumps.
+* **Reading Stevie internals** (SAMS pages, the Spectra2 CONFIG word) is available
+  through `harness/memory.cjs`, but prefer screen observations: they survive a
+  refactor of the memory map.
+* js99er reaches its own private fields here (`vdp.nameTable`, `keyboard.columns`,
+  `memory.sams`); if an update renames one, the harness fails loudly at that call.
