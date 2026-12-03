@@ -31,6 +31,29 @@ tv.colorize.reset         equ  >9900    ; Colorization off
 tv.1timeonly              equ  254      ; One-time only flag indicator
 tv.sams.maxpage           equ  256      ; Max SAMS pages supported
 ;-------------------------------------------------------------------------------
+; Settings file "STEVIECFG" on DSK1
+;-------------------------------------------------------------------------------
+cfg.key.width             equ  13       ; Key column width in the settings file
+cfg.value.col             equ  15       ; Column where values start (width + "= ")
+cfg.string.max            equ  60       ; Longest string value accepted
+cfg.line.max              equ  80       ; Longest line read/written (DIS/VAR 80)
+cfg.entry.size            equ  10       ; Bytes per entry in settings table
+;---------------------------------------------------------------
+; Kind of value stored by a settings table entry
+;---------------------------------------------------------------
+cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
+cfg.kind.number           equ  1        ; Unsigned decimal number
+cfg.kind.string           equ  2        ; Length-prefixed string
+cfg.kind.lineterm         equ  3        ; Line termination mode + character
+;---------------------------------------------------------------
+; Characters compared in the settings file (byte in MSB)
+;---------------------------------------------------------------
+cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
+cfg.ch.space              equ  >2000    ; ' '   Padding character
+cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
+cfg.ch.zero               equ  >3000    ; '0'
+cfg.ch.nine               equ  >3900    ; '9'
+;-------------------------------------------------------------------------------
 ; Stevie Dialog / Pane specific equates
 ;-------------------------------------------------------------------------------
 pane.focus.fb             equ  0       ; Editor pane has focus
@@ -144,7 +167,8 @@ kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
 kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
 kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
 kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
-core1.free1       equ  core1.top + 72  ; 72-99 **free**
+tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
+core1.free1       equ  core1.top + 74  ; 74-99 **free**
 timers            equ  core1.top + 100 ; Timers (80 bytes)
 rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
 ;------------------------------------------------------------------------------
@@ -411,9 +435,30 @@ sp2.stktop        equ  >a900           ; \
                                        ; | user hook "edkey.keyscan.hook"
                                        ; /
 ;-------------------------------------------------------------------------------
-; FREE                                 @>a900-adff                  (1280 bytes)
+; Settings file structures             @>a900-a9ff                  (256 bytes)
+;-------------------------------------------------------------------------------
+* All fields are word-aligned: the TMS9900 requires even
+* addresses for word operands. Only @cfg.line holds bytes.
+cfg.struct        equ  >a900           ; Structure begin
+cfg.line          equ  cfg.struct      ; Work line, read or written (80 bytes)
+cfg.linelen       equ  cfg.struct + 80 ; Number of characters in work line
+cfg.key.ptr       equ  cfg.struct + 82 ; Pointer to key in work line
+cfg.keylen        equ  cfg.struct + 84 ; Number of characters in key
+cfg.val.ptr       equ  cfg.struct + 86 ; Pointer to value in work line
+cfg.vallen        equ  cfg.struct + 88 ; Number of characters in value
+cfg.sep.ptr       equ  cfg.struct + 90 ; Pointer to "=" separator in work line
+cfg.entry         equ  cfg.struct + 92 ; Pointer to current table entry
+cfg.list.ptr      equ  cfg.struct + 94 ; Pointer to current list entry
+cfg.var.ptr       equ  cfg.struct + 96 ; Address of option variable
+cfg.kind          equ  cfg.struct + 98 ; Kind of option value
+cfg.entry.max     equ  cfg.struct +100 ; Maximum value read from file
+cfg.number        equ  cfg.struct +102 ; Work variable for decimal numbers
+cfg.numbuf        equ  cfg.struct +104 ; Work buffer for number conversion (5)
+cfg.rem.ptr       equ  cfg.struct +110 ; Pointer to trailing remark of entry
+cfg.free          equ  cfg.struct +112 ; End of structure
+;-------------------------------------------------------------------------------
+; FREE                                 @>aa00-adff                  (1024 bytes)
 ;------------------------------------------------------------------------------- 
-free.a900         equ  >a900           ; **free** 256
 free.aa00         equ  >aa00           ; **free** 256
 free.ab00         equ  >ab00           ; **free** 256
 free.ac00         equ  >ac00           ; **free** 256

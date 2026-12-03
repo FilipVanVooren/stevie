@@ -37,6 +37,10 @@ tv.set.font:
         ; Set pointer to font
         ;------------------------------------------------------
 tv.set.font.ptr:
+        mov   @parm1,tmp0           ; \ Remember selected font (base 1)
+        inc   tmp0                  ; | Used when saving the settings file
+        mov   tmp0,@tv.fontidx      ; /
+                                    ;
         li    tmp0,784              ; Size of font dump (in bytes)
         mpy   @parm1,tmp0           ; Result is in tmp1
         ai    tmp1,font1            ; Add font base address

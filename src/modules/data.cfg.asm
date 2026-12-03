@@ -1,0 +1,181 @@
+* FILE......: data.cfg.asm
+* Purpose...: Settings file "DSK1.STEVCFG" definitions
+
+***************************************************************
+* Device and filename of the settings file
+*--------------------------------------------------------------
+* The TI-99/4A operating system reserves "." as directory
+* separator, so a filename cannot contain one and is limited to
+* 8 characters. Hence "STEVIE CFG" shortens to "STEVCFG".
+********|*****|*********************|**************************
+cfg.fname:
+        stri  'DSK1.STEVCFG'
+        even
+
+***************************************************************
+* PAB template for reading/writing the settings file
+********|*****|*********************|**************************
+        even                        ; Must always start on even address!!
+cfg.pab.header:
+        byte  io.op.open            ;  0    - OPEN
+        byte  io.seq.out.dis.var    ;  1    - Overwritten by caller
+        data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
+        byte  80                    ;  4    - Record length (80 chars max)
+        byte  00                    ;  5    - Character count
+        data  >0000                 ;  6-7  - Seek record (only for fixed recs)
+        byte  >00                   ;  8    - Screen offset (cassette DSR only)
+
+***************************************************************
+* Remark lines written on top of the settings file
+********|*****|*********************|**************************
+cfg.remarks:
+        data  cfg.txt.rem1
+        data  cfg.txt.rem2
+        data  cfg.txt.rem3
+        data  cfg.txt.rem4
+        data  eol
+
+cfg.txt.rem1   stri '# STEVIE SETTINGS FILE (DSK1.STEVCFG)'
+               even
+cfg.txt.rem2   stri '# READ FROM DSK1 AT STARTUP, WRITTEN BY MENU "OPTIONS".'
+               even
+cfg.txt.rem3   stri '# A HASH SIGN STARTS A REMARK, BLANK LINES ARE IGNORED.'
+               even
+cfg.txt.rem4   stri '# UNKNOWN OPTIONS AND VALUES OUT OF RANGE ARE SKIPPED.'
+               even
+
+***************************************************************
+* Settings table
+*--------------------------------------------------------------
+* Each entry is 5 words (see cfg.entry.size):
+*
+* data key name      Pointer to length-prefixed key (uppercase)
+* data variable      Address holding the value of the option
+* data kind          cfg.kind.flag, .number, .string, .lineterm
+* data maximum       Highest accepted number (0 = no range check)
+* data remark        Pointer to trailing remark, >0000 for none
+********|*****|*********************|**************************
+cfg.settings:
+        ;------------------------------------------------------
+        ; Flags
+        ;------------------------------------------------------
+        data  cfg.key.autoinsert, edb.autoinsert, cfg.kind.flag
+              data 0,               cfg.rem.autoinsert
+
+        data  cfg.key.linelen,      tv.show.linelen, cfg.kind.flag
+              data 0,               cfg.rem.linelen
+
+        data  cfg.key.clock,        tv.clock.state, cfg.kind.flag
+              data 0,               cfg.rem.clock
+
+        data  cfg.key.ruler,        tv.ruler.visible, cfg.kind.flag
+              data 0,               cfg.rem.ruler
+
+        data  cfg.key.skipbrowser,  tv.skip.browser, cfg.kind.flag
+              data 0,               cfg.rem.skipbrowser
+
+        data  cfg.key.autounpack,   tib.autounpk, cfg.kind.flag
+              data 0,               cfg.rem.autounpack
+        ;------------------------------------------------------
+        ; Numbers
+        ;------------------------------------------------------
+        data  cfg.key.font,         tv.fontidx, cfg.kind.number
+              data 2,               cfg.rem.font
+
+        data  cfg.key.colorscheme,  tv.colorscheme, cfg.kind.number
+              data tv.colorscheme.entries, cfg.rem.colorscheme
+        ;------------------------------------------------------
+        ; Line termination
+        ;------------------------------------------------------
+        data  cfg.key.lineterm,     tv.lineterm, cfg.kind.lineterm
+              data 0,               cfg.rem.lineterm
+        ;------------------------------------------------------
+        ; Strings
+        ;------------------------------------------------------
+        data  cfg.key.device,       tv.devpath, cfg.kind.string
+              data 0,               cfg.rem.device
+
+        data  cfg.key.clipboard,    tv.clip.fname, cfg.kind.string
+              data 0,               cfg.rem.clipboard
+
+        data  cfg.key.printer,      tv.printer.fname, cfg.kind.string
+              data 0,               cfg.rem.printer
+        ;------------------------------------------------------
+        ; End of table
+        ;------------------------------------------------------
+        data  eol
+
+*--------------------------------------------------------------
+* Keys as written to and read from the settings file
+*--------------------------------------------------------------
+cfg.key.autoinsert   stri 'AUTOINSERT'
+                     even
+cfg.key.linelen      stri 'LINELEN'
+                     even
+cfg.key.clock        stri 'CLOCK'
+                     even
+cfg.key.ruler        stri 'RULER'
+                     even
+cfg.key.skipbrowser  stri 'SKIPBROWSER'
+                     even
+cfg.key.autounpack   stri 'AUTOUNPACK'
+                     even
+cfg.key.font         stri 'FONT'
+                     even
+cfg.key.colorscheme  stri 'COLORSCHEME'
+                     even
+cfg.key.lineterm     stri 'LINETERM'
+                     even
+cfg.key.device       stri 'DEVICE'
+                     even
+cfg.key.clipboard    stri 'CLIPBOARD'
+                     even
+cfg.key.printer      stri 'PRINTER'
+                     even
+*--------------------------------------------------------------
+* Trailing remarks as written to the settings file
+*--------------------------------------------------------------
+cfg.rem.autoinsert   stri 'OPEN A NEW LINE ON ENTER'
+                     even
+cfg.rem.linelen      stri 'SHOW LENGTH OF CURRENT LINE'
+                     even
+cfg.rem.clock        stri 'NEEDS A PI.CLOCK DEVICE'
+                     even
+cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
+                     even
+cfg.rem.skipbrowser  stri 'SKIP FILE BROWSER WHEN BROWSING A CATALOG'
+                     even
+cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
+                     even
+cfg.rem.font         stri 'FONT 1-2'
+                     even
+cfg.rem.colorscheme  stri 'COLOR SCHEME 1-12'
+                     even
+cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
+                     even
+cfg.rem.device       stri 'DEFAULT DEVICE IN FILE DIALOGS'
+                     even
+cfg.rem.clipboard    stri 'DEVICE AND FILENAME PREFIX OF CLIPBOARD'
+                     even
+cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
+                     even
+
+*--------------------------------------------------------------
+* Values and literals used while reading/writing the file
+*--------------------------------------------------------------
+cfg.txt.on           stri 'ON'
+                     even
+cfg.txt.off          stri 'OFF'
+                     even
+cfg.txt.one          stri '1'
+                     even
+cfg.txt.zero         stri '0'
+                     even
+cfg.text.equal       stri '= '
+                     even
+cfg.text.hash        stri '   # '
+                     even
+
+cfg.text.pad:
+        text    '                '  ; Padding characters for the key column
+        even

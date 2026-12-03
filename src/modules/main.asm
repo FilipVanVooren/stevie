@@ -94,6 +94,9 @@ main.continue:
         bl    @mem.sams.setup.stevie
                                     ; Load SAMS pages for stevie
         bl    @tv.init              ; Initialize editor configuration
+        bl    @cfg.load             ; Load options from DSK1.STEVCFG
+                                    ; \ i  none
+                                    ; / o  @outparm1 = File not available
         bl    @tv.reset             ; Reset editor
         bl    @dialog               ; Setup memory for shared dialogs stringa
         ;------------------------------------------------------
