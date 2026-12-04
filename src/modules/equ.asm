@@ -80,6 +80,7 @@ id.dialog.delete          equ  15      ; "Delete file"
 id.dialog.opt.clip        equ  20      ; "Configure clipboard"
 id.dialog.cat             equ  25      ; "Catalog"
 id.dialog.run             equ  30      ; "Run program file"
+id.dialog.hist            equ  35      ; "File history"
 ;-------------------------------------------------------------------------------
 ;   Dialog ID's > 30 means file catalog is unsupported
 ;-------------------------------------------------------------------------------

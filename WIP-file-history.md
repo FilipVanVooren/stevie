@@ -108,14 +108,88 @@ remembering:
   start of the work line, producing `   DSK1.` out of `   DSK1.AAA`. Now the
   first character is remembered in `@cfg.hist.src`.
 
+## Second part: the picker (menu File → History)
+
+Recording without recall is half a feature, so follow-up 1 below is now built.
+
+### Decisions
+
+- **Own dialog, not the catalog browser.** The ask was "maybe reuse browser logic" and one
+  column, because a TIPI path with subdirectories runs far past the twelve characters a catalog
+  column fits. `pane.filebrowser` lays out a packed list of fixed-size records in columns and
+  pages; one column is its `cat.maxcol=1` case, but it reads `@cat.*` state that belongs to a
+  real catalog (file types, sizes, dates, AU map). Faking all of that costs more than drawing ten
+  rows. The new dialog uses the same screen area (`pane.brrow` .. `pane.botrow-3`, one path per
+  row) and reuses what is genuinely shared: `pane.colorscheme.load`, `dialog.cursor.on/off`,
+  `mem.sams.dialogs.on/off`, `cmdb.cmd.set` and the dialog keymap machinery.
+- **The selection lives in `@cmdb.dialog.var`.** That field exists for per-dialog state (a free
+  word inside `cmdb.struct`), so no new RAM was claimed and nothing else can use it. It holds a
+  row number, base 0.
+- **The chosen path is offered in the command line.** ENTER is then the ordinary
+  `edk.act.cmdb.load` action — no load code duplicated, and the "Load completed" message plus
+  history recording come for free. Typing still replaces the selection: `edk.key.process` clears
+  the command on an ordinary printable key *before* running any action, and a digit does not
+  reach the picker's keymap at all, so paging keys cannot eat what the user types.
+- **Keys**: `^E`/`^X` move the selection and wrap around both ends, ENTER opens. No paging — ten
+  paths need ten rows and the smallest mode (2480) has twelve rows of browser area.
+- **The row is painted, not cursor-drawn.** `dialog.hist.mark` / `.unmark` fill the row with the
+  scheme's selected colors using `yx2pnt` + `xfilv` and restore ink/paper afterwards; the text
+  cursor stays at the end of the path in the command line (`cmdb.cmd.cursor_eol`).
+
+### Files touched
+
+| File | Change |
+| --- | --- |
+| `src/modules/dialog.hist.asm` | **new**: open, prev/next, pick (shared move), show (list), command, mark/unmark/paint, rowxy |
+| `src/stevie_b3.asm` | `copy "dialog.hist.asm"` — bank 3 had room, bank 1 is at 98% |
+| `src/modules/equ.asm` | `id.dialog.hist equ 35` (next free dialog id) |
+| `src/modules/data.dialogs.asm` | title, hints, key strings, column header, empty-list message; `History` in both File menu variants plus the two marker positions that follow each item |
+| `src/modules/data.keymap.actions.asm` | `h` in the File menu → `dialog.hist`; the dialog's own map (ENTER → `edk.act.cmdb.load`, FE/X → prev/next) |
+| `build/vector-registry.txt` + generated bank 3 table / bank 1 stubs | slots 40, 41, 42. **Order matters**: the generated `_trampoline.bank3` helper has to stay within reach of every stub that jumps to it, so the new dialog stubs are listed after that group — same rule as bank 7's dialog stubs |
+| `tests/cases/history.test.cjs` | four picker cases (list order, selection + wrap, ENTER loads and re-records, empty list explains itself) |
+| `README.md`, `docs/devs/function-table.md`, `docs/devs/function-bank-overview.md`, `tests/README.md` | documented |
+
+### Bugs hit while building it
+
+- **`dect` subtracts two** (`DECT Rn, Rm` computes `Rm - 2*Rn`). Used for "index of the last row"
+  it walked off the end of the list and drew a row of leftover VDP memory.
+- **`MPY`/`DIV` take a register *pair*** (even register = high word, odd = low word). Computing
+  `entry * 62` as `mpy tmp0,tmp1` read a garbage multiplicand and left the product's low half in
+  `tmp2`. The picker walks the list instead: ten slots at most, no pair bookkeeping.
+- **A far call through a vector brings nothing back in registers.** First attempt exported
+  `cfg.hist.entry` (bank 5) for the picker to call; the trampoline jumps, so the pointer result is
+  lost — and bank 1 would have had to switch SAMS pages to reach bank 5's workspace anyway. The
+  walk is duplicated locally instead, with a comment saying why.
+- **`pane.cmdb.draw` turns the dialog SAMS pages off** (`mem.sams.dialogs.off`) when the command
+  buffer is drawn as part of a whole-pane refresh. Loading the color scheme before that left the
+  list drawing in the wrong bank: header visible, paths missing, no crash. Re-enable the pages
+  after the command line is set up.
+- **`putlst` expects packed length-prefixed strings**; history entries are fixed-size slots with a
+  separate length byte, so the loop calls `xutst0` itself and pushes its walk registers around it
+  (`xutst0` clobbers temporaries).
+- Comment continuations must use a leading `;` in column 1 (documented in
+  `function-bank-overview.md`); a bare `* text` is parsed as an operand.
+
+### Definition of done for this part
+
+- `IMAGE=easyxdt99:3.6.5-cpython3.14-slim build/build.sh 2480 3080 4880 6080` — clean.
+- `python3 build/tools/gen_vectors.py check` — src matches the registry.
+- `python3 build/tools/vector_report.py` — section D empty, no dead slots.
+- `tests/run.sh --no-build 2480 3080 4880 6080` — **40/40 in every mode**, 13 of them history
+  cases (`history.test.cjs`).
+- Bank report: bank 3 has ~2.1 KB free; **bank 1 is down to 84 bytes**, worth knowing before the
+  next feature that needs a trampoline there.
+
 ## Open follow-ups
 
-1. **Nothing reads the history back through the UI.** The list is displayed
-   nowhere and no key walks it. Recording without a recall is half a feature —
-   the natural next step is a "Recent files" dialog (reuse the browser pane or
-   a numbered command-buffer prompt) and, later, `STEVHIST` entries selectable
-   from ^O's file-name field.
+1. **Recall exists; editing it does not.** Menu **File → History** walks the
+   list and opens an entry, but nothing deletes one yet — a stale path stays in
+   `STEVHIST` until the tenth newer file pushes it out. A delete key in the
+   picker would want `cfg.hist.remove`, which already exists.
 2. **The history is not trimmed when `HISTFILE` changes.** Two devices then
    hold two lists; each is read back only for the name currently configured.
-3. **Ten is a constant** (`cfg.hist.max`). If it ever becomes an option, note
-   that the list must keep fitting in page 0 below `>f7f0`.
+3. **Ten is a constant** (`cfg.hist.max`). If it ever grows, the list must keep
+   fitting in page 0 below `>f7f0`, and the picker needs paging: it draws from row
+   0 with no scrolling because ten paths fit the twelve browser rows of 2480.
+4. **Digits in the picker go to the command line on purpose** (typing a path must
+   still work), so selecting an entry with `1`-`9` would need another modifier.

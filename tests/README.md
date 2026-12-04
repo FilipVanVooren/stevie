@@ -160,7 +160,7 @@ instead of asserting on the wrong memory. Flags are "on" when non-zero: Stevie w
 | `harness/symbols.cjs` | label → address from `build/list/*.lst`, to guard copied addresses |
 | `harness/log.cjs` | js99er's own log in a ring buffer, for failure messages |
 | `harness/assert.cjs` | screen assertions that fail with a screen dump |
-| `cases/` | the tests themselves: `settings.test.cjs` for the options file, `history.test.cjs` for the file history (recording, the ten-entry cap, `HISTFILE`, reading the list back after a reboot) |
+| `cases/` | the tests themselves: `settings.test.cjs` for the options file, `history.test.cjs` for the file history (recording, the ten-entry cap, `HISTFILE`, reading the list back after a reboot, the **File → History** picker) |
 
 ## Notes and sharp edges
 

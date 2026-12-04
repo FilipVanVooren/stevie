@@ -130,9 +130,9 @@ slot 36 dialog  Dialog initialisation code
 slot 37 dialog.find  Dialog "Find"
 slot 38 dialog.delete  Dialog "Delete file"
 slot 39 dialog.cart.fg99  Dialog "FinalGROM 99 Cartridge"
-slot 40 TRAP
-slot 41 TRAP
-slot 42 TRAP
+slot 40 dialog.hist  Dialog "File history"
+slot 41 dialog.hist.prev  Select the more recent file
+slot 42 dialog.hist.next  Select the less recent file
 slot 43 TRAP
 slot 44 TRAP
 slot 45 TRAP
@@ -211,7 +211,6 @@ slot 17 tv.flash.screen
 slot 18 cfg.load  Load options from settings file
 slot 19 edk.act.cmdb.cfg.save  Save options to settings file
 slot 20 cfg.hist.add  Record a loaded or saved file in the history
-slot 21 TRAP
 slot 21 TRAP
 slot 22 TRAP
 slot 23 TRAP
@@ -602,6 +601,9 @@ stub dialog.find bank3 vec.37 trmp helper=_trampoline.bank3 form=jmp comment="Sh
 stub dialog.delete bank3 vec.38 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Delete File"
 stub dialog.cart.fg99 bank3 vec.39 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "FinalGROM 99 Cartridge"
 raw  bank1-05-_trampoline.bank3.blk
+stub dialog.hist bank3 vec.40 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File history"
+stub dialog.hist.prev bank3 vec.41 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
+stub dialog.hist.next bank3 vec.42 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
 stub pane.show_hintx bank3 vec.19 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=bindirect
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp

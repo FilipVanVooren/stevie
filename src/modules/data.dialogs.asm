@@ -219,14 +219,27 @@ col.keys.menu2     equ  col.keys.menu
 ;--------------------------------------------------------------
 txt.head.file      byte 8,4,1
                    text ' File '
-txt.info.file      stri 'New   Open   Save   Insert/Append   Delete   Print   Run   Catalog'
-pos.info.file      byte 0,6,13,20,27,36,45,53,59,>ff
+txt.info.file      stri 'New   Open   Save   Insert/Append   Delete   Print   Run   Catalog   History'
+pos.info.file      byte 0,6,13,20,27,36,45,53,59,69,>ff
                    even
-txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Catalog'
-pos.info.filelock  byte 0,6,13,20,29,37,43,>ff
+txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Catalog   History'
+pos.info.filelock  byte 0,6,13,20,29,37,43,53,>ff
                    even
 txt.keys.file      stri 'F9 Back  SPACE Close menu'
 col.keys.file      byte 0,2,9,5,>ff
+                   even
+
+;--------------------------------------------------------------
+; Dialog "File history"
+;--------------------------------------------------------------
+txt.head.hist      byte 16,4,1
+                   text ' File history '
+txt.hint.hist      stri 'FE/X select file  ENTER open'
+txt.keys.hist      stri 'F9 Menu  ENTER Open  FE/X Select'
+col.keys.hist      byte 0,2,9,5,21,4,>ff
+                   even
+txt.hist.columns   stri ' Device and filename (most recent first)'
+txt.hist.empty     stri ' Nothing recorded yet - switch HISTORY on in DSK1.STEVCFG'
                    even
 
 ;--------------------------------------------------------------

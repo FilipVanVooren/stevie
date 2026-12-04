@@ -259,6 +259,12 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
 
 - `dialog`, `dialog.main`, `dialog.file`, `dialog.cart.type`, `dialog.cart.fg99`, `dialog.help` — Stevie function: dialog framework and specific dialogs.
 - `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.cat`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
+- `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next` — Stevie function: the "File history"
+  picker (vector slots 40-42; menu **File → History**). It draws one path per row in the area the
+  catalog browser uses - a single column, because a TIPI path with subdirectories runs far past
+  the twelve characters a catalog column holds - and copies the selected path into the command
+  line, so ENTER stays the ordinary `edk.act.cmdb.load` action and typing still replaces the
+  selection. The list itself belongs to `cfg.hist` (bank 5); this dialog only reads it.
 - `pane.show_hintx`, `pane.cmdb.draw`, `pane.cmdb.statlines` — Stevie function: pane and status display helpers.
 - `cmdb.refresh_prompt`, `cmdb.cmd.clear`, `cmdb.cmd.set`, `cmdb.cmd.preset`, `cmdb.cfg.fname` — Stevie function: command-buffer management.
 - `fm.lineterm`, `tv.clock.toggle`, `tv.autoinsert.toggle`, `tv.linelen.toggle` — Stevie function: editor toggles.

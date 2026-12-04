@@ -49,9 +49,9 @@ extvec.36 data  dialog              ; Dialog initialisation code
 extvec.37 data  dialog.find         ; Dialog "Find"
 extvec.38 data  dialog.delete       ; Dialog "Delete file"
 extvec.39 data  dialog.cart.fg99    ; Dialog "FinalGROM 99 Cartridge"
-extvec.40 data  cpu.crash           ;
-extvec.41 data  cpu.crash           ;
-extvec.42 data  cpu.crash           ;
+extvec.40 data  dialog.hist         ; Dialog "File history"
+extvec.41 data  dialog.hist.prev    ; Select the more recent file
+extvec.42 data  dialog.hist.next    ; Select the less recent file
 extvec.43 data  cpu.crash           ;
 extvec.44 data  cpu.crash           ;
 extvec.45 data  cpu.crash           ;

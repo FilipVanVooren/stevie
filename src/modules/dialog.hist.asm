@@ -1,0 +1,384 @@
+* FILE......: dialog.hist.asm
+* Purpose...: Dialog "File history" - pick a file that was loaded or saved
+
+* The list itself is owned by cfg.hist (bank 5); this module only shows it.
+* One path per row, most recent first, in a single column because a path on a
+* device with subdirectories ("HDIR.SUBDIR.SOURCE") easily reaches 40
+* characters and would not fit the three columns of the catalog browser.
+*
+* The selected path is copied into the command line, so ENTER can be the
+* regular "load the file named in the command line" action and typing still
+* replaces the selection with a path of your own.
+
+*---------------------------------------------------------------
+* Rows of the history pane (the area above the command buffer)
+*---------------------------------------------------------------
+dialog.hist.head   equ  0           ; Column header
+dialog.hist.first  equ  2           ; First path of the list
+dialog.hist.width  equ  76          ; Characters per row, for padding
+
+***************************************************************
+* dialog.hist
+* Open Dialog "File history"
+***************************************************************
+* bl @dialog.hist
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0
+*--------------------------------------------------------------
+* Notes
+********|*****|*********************|**************************
+dialog.hist:
+        .pushregs 0                 ; Push return address and registers on stack
+        ;-------------------------------------------------------
+        ; Set SAMS pages that have dialog data
+        ;-------------------------------------------------------
+        bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
+        ;-------------------------------------------------------
+        ; Setup dialog
+        ;-------------------------------------------------------
+        li    tmp0,id.dialog.hist
+        mov   tmp0,@cmdb.dialog     ; Set dialog ID
+
+        li    tmp0,txt.head.hist
+        mov   tmp0,@cmdb.panhead    ; Header for dialog
+
+        clr   @cmdb.paninfo         ; No info message, do input prompt
+
+        li    tmp0,txt.hint.hist
+        mov   tmp0,@cmdb.panhint    ; Hint in bottom line
+
+        clr   @cmdb.panhint2        ; No extra hint to display
+
+        clr   @cmdb.panmarkers      ; No key markers
+
+        li    tmp0,txt.keys.hist
+        mov   tmp0,@cmdb.pankeys    ; Keylist in status line
+
+        li    tmp0,col.keys.hist
+        mov   tmp0,@cmdb.keycolors  ; Color position for key markers
+        ;-------------------------------------------------------
+        ; Show the list with the most recent file selected
+        ;-------------------------------------------------------
+        clr   @cmdb.dialog.var      ; Base 0 index of the selected entry
+
+        bl    @dialog.hist.show     ; Header, rule and paths
+        bl    @dialog.hist.mark     ; Color bar on the selected path
+        bl    @dialog.hist.command  ; Path in the command line
+
+        bl    @pane.cursor.blink    ; Show cursor
+        ;------------------------------------------------------
+        ; Restore current SAMS pages
+        ;------------------------------------------------------
+        bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
+        ;-------------------------------------------------------
+        ; Exit
+        ;-------------------------------------------------------
+dialog.hist.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.hist.prev
+* Select the more recent file
+***************************************************************
+* b   @dialog.hist.prev      (keyboard action, via vector)
+********|*****|*********************|**************************
+dialog.hist.prev:
+        clr   @parm1                ; Move up in the list
+        jmp   dialog.hist.pick      ; Shared code
+
+***************************************************************
+* dialog.hist.next
+* Select the less recent file
+***************************************************************
+* b   @dialog.hist.next      (keyboard action, via vector)
+********|*****|*********************|**************************
+dialog.hist.next:
+        seto  @parm1                ; Move down in the list
+        jmp   dialog.hist.pick      ; Shared code
+
+***************************************************************
+* dialog.hist.pick
+* Select the previous or next file in the list
+***************************************************************
+* bl  @dialog.hist.pick
+*--------------------------------------------------------------
+* INPUT
+* @parm1 = >0000 select a more recent file, >ffff a less recent one
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,tmp3
+*--------------------------------------------------------------
+* Notes
+* The command buffer pane is redrawn by the caller, which is what shows
+* the newly selected path in the input line.
+********|*****|*********************|**************************
+dialog.hist.pick:
+        .pushregs 3                 ; Push return address and registers on stack
+        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        jeq   dialog.hist.pick.exit ; Nothing to select
+        ;------------------------------------------------------
+        ; Remove the color bar from the current row
+        ;------------------------------------------------------
+        bl    @dialog.hist.unmark   ; Normal colors again (destroys tmp0-tmp3)
+
+        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        dec   tmp0                  ; Last row of the list (DECT would step two)
+        mov   @cmdb.dialog.var,tmp1 ; Current row
+        ;------------------------------------------------------
+        ; Move one row, wrapping around at both ends
+        ;------------------------------------------------------
+        mov   @parm1,tmp2           ; Direction of the move
+        jne   dialog.hist.pick.down
+        dec   tmp1                  ; One row up
+        ci    tmp1,0                ; Above the top of the list?
+        jlt   dialog.hist.pick.wrap ; Yes, wrap around
+        jmp   dialog.hist.pick.mark
+dialog.hist.pick.wrap:
+        mov   tmp0,tmp1             ; Continue at the least recent file
+        jmp   dialog.hist.pick.mark
+dialog.hist.pick.down:
+        inc   tmp1                  ; One row down
+        c     tmp1,tmp0             ; Past the last entry?
+        jle   dialog.hist.pick.mark ; No, keep the new row
+        clr   tmp1                  ; Yes, continue at the most recent file
+        ;------------------------------------------------------
+        ; Highlight the selected file and show its path
+        ;------------------------------------------------------
+dialog.hist.pick.mark:
+        mov   tmp1,@cmdb.dialog.var ; Selected row
+        bl    @dialog.hist.mark     ; Color bar on the new row
+        bl    @dialog.hist.command  ; Path in the command line
+dialog.hist.pick.exit:
+        .popregs 3                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.hist.show
+* Draw the header, the rule and one path per row
+***************************************************************
+* bl  @dialog.hist.show
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,tmp3,tmp4
+********|*****|*********************|**************************
+dialog.hist.show:
+        .pushregs 4                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; Clear the area above the command buffer
+        ;------------------------------------------------------
+        bl    @filv
+              data vdp.sit.base,32,vdp.sit.size - ((cmdb.rows + 1) * 80)
+                                    ; Clear screen (up to CMDB)
+        ;------------------------------------------------------
+        ; Load colorscheme and turn on screen
+        ;------------------------------------------------------
+        clr   @parm1                ; Screen on while reloading color scheme
+        seto  @parm2                ; Skip colorizing marked lines
+        clr   @parm3                ; Colorize all panes
+
+        bl    @pane.colorscheme.load
+                                    ; Reload color scheme
+                                    ; \ i  @parm1 = Skip screen off if >FFFF
+                                    ; | i  @parm2 = Skip colorizing marked lines
+                                    ; |             if >FFFF
+                                    ; | i  @parm3 = Only colorize CMDB pane
+                                    ; /             if >FFFF
+
+        bl    @mem.sams.dialogs.on  ; Reload the dialog pages, drawing the
+                                    ; command buffer pane turns them off
+        ;------------------------------------------------------
+        ; Column header and rule
+        ;------------------------------------------------------
+        bl    @putat
+              byte dialog.hist.head,1
+              data txt.hist.columns
+
+        bl    @hchar
+              byte dialog.hist.head+1,1,1,dialog.hist.width
+              data EOL              ; Horizontal line below the header
+        ;------------------------------------------------------
+        ; The paths, most recent first - one entry per row. Not putlst:
+        ; that walks a list of packed strings, while the history keeps
+        ; fixed-size slots so an entry can grow when it is recorded.
+        ;------------------------------------------------------
+        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        jeq   dialog.hist.show.empty
+
+        li    tmp3,cfg.hist.list    ; First path of the list
+        clr   tmp4                  ; Row of the list being drawn
+dialog.hist.show.loop:
+        dect  stack
+        mov   tmp3,*stack           ; \ The walk state is kept on the stack,
+        dect  stack                 ; / because displaying uses tmp0-tmp4
+        mov   tmp4,*stack           ; /
+
+        mov   tmp4,tmp0             ; Row of the list
+        ai    tmp0,dialog.hist.first; Row on screen
+        sla   tmp0,8                ; Row in the MSB of the YX position
+        ori   tmp0,2                ; One column inside the pane
+        mov   tmp0,@wyx             ; Set cursor position
+
+        mov   tmp3,tmp1             ; Path to display
+        bl    @xutst0               ; Display the length-prefixed path
+                                    ; \ i  tmp1 = Pointer to the path
+                                    ; / i  @wyx = Cursor position
+
+        mov   *stack+,tmp4          ; Pop the row
+        mov   *stack+,tmp3          ; Pop the entry pointer
+
+        ai    tmp3,cfg.hist.entry.size
+                                    ; Next entry of the list
+        inc   tmp4                  ; Next row
+        c     tmp4,@cfg.hist.count  ; All entries drawn?
+        jlt   dialog.hist.show.loop ; No, continue with the next one
+        jmp   dialog.hist.show.exit ; Ready
+        ;------------------------------------------------------
+        ; Nothing recorded yet
+        ;------------------------------------------------------
+dialog.hist.show.empty:
+        bl    @putat
+              byte dialog.hist.first,2
+              data txt.hist.empty
+dialog.hist.show.exit:
+        .popregs 4                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.hist.command
+* Show the selected path in the command line
+***************************************************************
+* bl  @dialog.hist.command
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog.var = Selected entry (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2
+********|*****|*********************|**************************
+dialog.hist.command:
+        .pushregs 2                 ; Push return address and registers on stack
+        li    tmp0,cfg.hist.list    ; \ Walk the list to the selected entry.
+        clr   tmp1                  ; / cfg.hist.entry is not called because a
+                                    ; trampoline jump brings no registers back.
+dialog.hist.command.walk:
+        c     tmp1,@cmdb.dialog.var ; At the selected entry?
+        jeq   dialog.hist.command.set
+        ai    tmp0,cfg.hist.entry.size
+                                    ; Next entry of the list
+        inc   tmp1                  ; One entry further
+        jmp   dialog.hist.command.walk
+dialog.hist.command.set:
+        mov   tmp0,@parm1           ; Path of the selected file
+        bl    @cmdb.cmd.set         ; Set command value
+                                    ; \ i  @parm1 = Pointer to string
+                                    ; /
+        bl    @cmdb.cmd.cursor_eol  ; Cursor at end of input
+dialog.hist.command.exit:
+        .popregs 2                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.hist.mark
+* Color bar on the selected row
+***************************************************************
+* bl  @dialog.hist.mark
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog.var = Selected entry (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,tmp3
+********|*****|*********************|**************************
+dialog.hist.mark:
+        .pushregs 3                 ; Push return address and registers on stack
+        bl    @dialog.hist.rowxy    ; Cursor position of the selected row
+
+        mov   @tv.color,tmp3        ; Color combination (low byte is the bar)
+        jmp   dialog.hist.paint     ; Paint the row
+
+***************************************************************
+* dialog.hist.unmark
+* Remove the color bar from the selected row
+***************************************************************
+* bl  @dialog.hist.unmark
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog.var = Selected entry (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,tmp3
+********|*****|*********************|**************************
+dialog.hist.unmark:
+        .pushregs 3                 ; Push return address and registers on stack
+        bl    @dialog.hist.rowxy    ; Cursor position of the selected row
+
+        mov   @tv.color,tmp3        ; Color combination
+        swpb  tmp3                  ; Swap to the colors of a normal row
+
+dialog.hist.paint:
+        ;------------------------------------------------------
+        ; Paint one row of the list - entered from mark and unmark,
+        ; which pushed the registers that are popped below
+        ;------------------------------------------------------
+        ; @wyx = Position of the row, tmp3 = color combination
+        ;------------------------------------------------------
+        bl    @yx2pnt               ; Get VDP PNT address for current YX pos.
+                                    ; \ i  @wyx = Cursor position
+                                    ; / o  tmp0 = VDP target address
+
+        ai    tmp0,vdp.tat.base     ; Position in the color table
+        mov   tmp3,tmp1             ; Color combination (low byte is used)
+        li    tmp2,dialog.hist.width+1
+                                    ; One row plus the column on the left
+
+        bl    @xfilv                ; Fill colors
+                                    ; i \  tmp0 = Start address in VDP memory
+                                    ; i |  tmp1 = Byte to fill with
+                                    ; i /  tmp2 = Number of bytes to fill
+
+        .popregs 3                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.hist.rowxy
+* Screen position of the selected row
+***************************************************************
+* bl  @dialog.hist.rowxy
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog.var = Selected entry (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* @wyx = Position of that row
+*--------------------------------------------------------------
+* Register usage
+* tmp0
+********|*****|*********************|**************************
+dialog.hist.rowxy:
+        mov   @cmdb.dialog.var,tmp0 ; Selected entry
+        ai    tmp0,dialog.hist.first; Row on screen
+        sla   tmp0,8                ; Row in the MSB of the YX position
+        ori   tmp0,1                ; First column of the pane
+        mov   tmp0,@wyx             ; Set cursor position
+        b     *r11                  ; Return to caller

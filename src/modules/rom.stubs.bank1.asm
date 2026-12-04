@@ -429,6 +429,36 @@ _trampoline.bank3:
                                     ; Show dialog in CMDB pane
 
 ***************************************************************
+* Stub for dialog "File history"
+* bank3 vec.40
+********|*****|*********************|**************************
+dialog.hist:
+        mov   @dialog.hist.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Show dialog
+dialog.hist.vector:
+        data  bankx.exttab+14
+
+***************************************************************
+* Stub for "dialog.hist.prev"
+* bank3 vec.41
+********|*****|*********************|**************************
+dialog.hist.prev:
+        mov   @dialog.hist.prev.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Select file
+dialog.hist.prev.vector:
+        data  bankx.exttab+16
+
+***************************************************************
+* Stub for "dialog.hist.next"
+* bank3 vec.42
+********|*****|*********************|**************************
+dialog.hist.next:
+        mov   @dialog.hist.next.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Select file
+dialog.hist.next.vector:
+        data  bankx.exttab+18
+
+***************************************************************
 * Stub for "pane.show_hintx"
 * bank3 vec.19
 ********|*****|*********************|**************************

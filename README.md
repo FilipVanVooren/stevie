@@ -36,7 +36,8 @@ icon in the status line and the message on the top line say why typing does noth
 rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) after each of
 those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a file moves it to
 the front instead of listing it twice; the file is read back at startup, so the list grows
-across sessions.
+across sessions. Menu **File → History** picks from that list: one path per line, `^E`/`^X` to
+choose, ENTER to open — the chosen path also appears in the input line, so you can type over it.
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go

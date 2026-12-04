@@ -288,6 +288,9 @@ keymap_actions.cmdb:
 
         byte  key.uc.r, id.dialog.file
         data  dialog.run
+
+        byte  key.uc.h, id.dialog.file
+        data  dialog.hist
         ;-------------------------------------------------------
         ; Dialog: Open file
         ;-------------------------------------------------------
@@ -381,6 +384,17 @@ keymap_actions.cmdb:
 
         byte  key.enter, id.dialog.cat        
         data  edk.act.cmdb.file.directory.device 
+        ;-------------------------------------------------------
+        ; Dialog: File history
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.hist
+        data  edk.act.cmdb.load
+
+        byte  key.fctn.e, id.dialog.hist
+        data  dialog.hist.prev
+
+        byte  key.fctn.x, id.dialog.hist
+        data  dialog.hist.next
         ;-------------------------------------------------------
         ; Dialog: Options
         ;-------------------------------------------------------

@@ -11,6 +11,7 @@ const {bootStevie} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const assertions = require('../harness/assert.cjs');
+const {cellColors} = require('../harness/screen.cjs');
 
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 const HEADER = 2;                       // Remark records on top of the file
@@ -34,6 +35,26 @@ function reboot(machine, settings) {
     const image = disk.snapshot(machine);
     const again = bootStevie({mode, disk: 'TIFDC', disks: {DSK1: image}, ...settings});
     return again;
+}
+
+/** The path in the command line of the dialog pane, or null when absent. */
+function commandLine(machine) {
+    const match = machine.screen().join('\n').match(/^\S\s>(.*)$/m);
+    if (!match) return null;
+    return match[1].replace(/\s*\u00b7\s*$/, '').trimEnd();   // drop the pane border
+}
+
+/** Open the history picker through menu File → History. */
+function picker(machine) {
+    machine.press('f9').run(10).type('f').run(10).type('h').run(40);
+    return machine;
+}
+
+/** Rows of the list: the pane starts with a header, a rule, then one path. */
+function listed(machine, rows = 10) {
+    return machine.screen().slice(2, 2 + rows)
+                  .map((line) => line.trimEnd().trimStart())
+                  .filter((line) => line !== '');
 }
 
 test('history is off and nothing is written unless the file asks for it', () => {
@@ -161,4 +182,76 @@ test('menu Options writes HISTORY and HISTFILE to the settings file', () => {
         assert.match(line.replace(/\s+/g, ' '), new RegExp(`^${key} = ${value}(\\s|$)`),
                      `${key} should read "${key} = ${value}", found "${line.trimEnd()}".`);
     }
+});
+
+test('menu File History lists the recorded files, most recent first', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+
+    picker(machine);
+
+    assert.ok(machine.screen().join('\n').includes('File history'),
+              assertions.describe(machine, 'The dialog header should read "File history".'));
+    assert.deepEqual(listed(machine), ['DSK1.CCC', 'DSK1.BBB', 'DSK1.AAA'],
+                     assertions.describe(machine, 'The list should be most recent first.'));
+    assert.equal(commandLine(machine), 'DSK1.CCC',
+                 assertions.describe(machine, 'The most recent file should be offered in the command line.'));
+});
+
+test('FE/X moves the selection and offers that path', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+
+    picker(machine);
+    const bar = (row) => cellColors(machine, row, 4);
+    assert.notDeepEqual(bar(2), bar(3),
+                        assertions.describe(machine, 'The selected path should be highlighted.'));
+
+    machine.press('down').run(60);
+    assert.equal(commandLine(machine), 'DSK1.BBB',
+                 assertions.describe(machine, 'One row down should offer the second file.'));
+    assert.notDeepEqual(bar(3), bar(2), 'The highlight should follow the selection.');
+    assert.deepEqual(bar(2), cellColors(machine, 4, 4),
+                     'The row left behind should look like an unselected row again.');
+
+    machine.press('up').run(60).press('up').run(60);
+    assert.equal(commandLine(machine), 'DSK1.AAA',
+                 assertions.describe(machine, 'Above the first entry the list should wrap to the last one.'));
+});
+
+test('ENTER loads the highlighted file and records it as most recent', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+
+    picker(machine);
+    machine.press('down').run(60);
+    machine.press('enter').run(90);
+
+    assert.equal(machine.screen()[0].split(' ')[0], 'DSK1.BBB',
+                 assertions.describe(machine, 'ENTER should open the highlighted file.'));
+    assert.match(machine.screen()[1], /^SECOND/,
+                 assertions.describe(machine, 'The buffer should hold the opened file.'));
+
+    disk.flushWrites(machine);
+    assert.deepEqual(saved(machine), ['DSK1.BBB', 'DSK1.CCC', 'DSK1.AAA'],
+                     'A file picked from the history becomes the most recent one.');
+});
+
+test('the picker says so when nothing was recorded', () => {
+    const machine = boot({settings: ['linelen = on'], files: {AAA: ['FIRST']}});
+    machine.openFile('DSK1.AAA');
+
+    picker(machine);
+
+    assert.match(machine.screen()[2], /Nothing recorded yet/,
+                 assertions.describe(machine, 'With HISTORY off the list is empty and should say why.'));
+    machine.press('enter').run(60);
+    const screen = machine.screen().join('\n');
+    assert.match(screen, /File history/,
+                 assertions.describe(machine, 'ENTER on an empty list should keep the dialog open.'));
+    assert.doesNotMatch(screen, /crashed/i,
+                        assertions.describe(machine, 'ENTER on an empty list must not crash.'));
 });
