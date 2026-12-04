@@ -137,7 +137,10 @@ that installs the runtime copy:
 - `data.cfg.asm` — settings table (`cfg.settings`), key names and remarks; lives only in
   bank 5 with the code that walks it. Both directions read the same table: `cfg.line.parse`
   matches a key and applies the value to the entry's variable, `cfg.save.line` writes that
-  variable back, so adding an option is one table entry (plus a remark string).
+  variable back, so adding an option is one table entry (plus a remark string). One caveat:
+  `cfg.load` must stay **after** `tv.reset` in `main.asm`, since `tv.reset` clears
+  `@edb.locked` — options whose variable some init routine resets need their apply point
+  checked against the boot order.
 
 ## Rebalancing tight banks (playbook)
 

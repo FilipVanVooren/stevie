@@ -16,8 +16,14 @@
 * tmp0,tmp1
 *--------------------------------------------------------------
 * Remarks
-* Called once at startup. A missing settings file is not an
-* error: the default options are kept and Stevie boots normally.
+* Called once at startup, after tv.reset (which clears
+* @edb.locked). A missing settings file is not an error: the
+* default options are kept and Stevie boots normally.
+*
+* LOCKED only sets the flag; the interactive message that
+* edb.lock shows belongs to a key press, not to a boot. The
+* locked icon in the status line tells the user why typing
+* does nothing, and the main menu offers "Unlock".
 ********|*****|*********************|**************************
 cfg.load:
         .pushregs 1                 ; Push return address and registers on stack

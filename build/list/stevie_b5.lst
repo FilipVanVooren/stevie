@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261204-0900510
+0002               * BUILD: 261204-0931250
 0003               ***************************************************************
                    < stevie_b5.asm
 0025                       ;-----------------------------------------------------------------------
@@ -13089,7 +13089,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6BEE 000D     
 0132 6BF0 1204  14         jle   cfg.save.line.equal   ; No padding needed
 0133 6BF2 0205  20         li    tmp1,cfg.text.pad     ; Padding characters (spaces)
-     6BF4 7616     
+     6BF4 7654     
 0134 6BF6 06A0  32         bl    @cfg.line.put         ; Append the padding
      6BF8 6A08     
 0135                       ;------------------------------------------------------
@@ -13097,7 +13097,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0137                       ;------------------------------------------------------
 0138               cfg.save.line.equal:
 0139 6BFA 0205  20         li    tmp1,cfg.text.equal   ; "= "
-     6BFC 760C     
+     6BFC 764A     
 0140 6BFE 06A0  32         bl    @cfg.line.puts        ; Append the separator
      6C00 6A38     
 0141                       ;------------------------------------------------------
@@ -13142,11 +13142,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C3A 0000     
 0169 6C3C 1303  14         jeq   cfg.save.line.flag.off
 0170 6C3E 0205  20         li    tmp1,cfg.txt.on       ; Flag is on
-     6C40 7600     
+     6C40 763E     
 0171 6C42 1002  14         jmp   cfg.save.line.flag.put
 0172               cfg.save.line.flag.off:
 0173 6C44 0205  20         li    tmp1,cfg.txt.off      ; Flag is off
-     6C46 7604     
+     6C46 7642     
 0174               cfg.save.line.flag.put:
 0175 6C48 06A0  32         bl    @cfg.line.puts        ; Append the value
      6C4A 6A38     
@@ -13194,7 +13194,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0207 6C82 1004  14         jmp   cfg.save.line.remark  ; Continue with the remark
 0208               cfg.save.line.lineterm.off:
 0209 6C84 0205  20         li    tmp1,cfg.txt.off      ; Line termination is off
-     6C86 7604     
+     6C86 7642     
 0210 6C88 06A0  32         bl    @cfg.line.puts        ; Append the value
      6C8A 6A38     
 0211                       ;------------------------------------------------------
@@ -13207,7 +13207,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C92 0000     
 0217 6C94 1308  14         jeq   cfg.save.line.exit    ; No, the work line is complete
 0218 6C96 0205  20         li    tmp1,cfg.text.hash    ; "   # "
-     6C98 7610     
+     6C98 764E     
 0219 6C9A 06A0  32         bl    @cfg.line.puts        ; Append the remark separator
      6C9C 6A38     
 0220 6C9E C160  34         mov   @cfg.rem.ptr,tmp1     ; Pointer to the remark
@@ -13347,11 +13347,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016               * tmp0,tmp1
 0017               *--------------------------------------------------------------
 0018               * Remarks
-0019               * Called once at startup. A missing settings file is not an
-0020               * error: the default options are kept and Stevie boots normally.
-0021               ********|*****|*********************|**************************
-0022               cfg.load:
-0023                       .pushregs 1                 ; Push return address and registers on stack
+0019               * Called once at startup, after tv.reset (which clears
+0020               * @edb.locked). A missing settings file is not an error: the
+0021               * default options are kept and Stevie boots normally.
+0022               *
+0023               * LOCKED only sets the flag; the interactive message that
+0024               * edb.lock shows belongs to a key press, not to a boot. The
+0025               * locked icon in the status line tells the user why typing
+0026               * does nothing, and the main menu offers "Unlock".
+0027               ********|*****|*********************|**************************
+0028               cfg.load:
+0029                       .pushregs 1                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
 0001 6D10 0229  22         ai    stack,-(1 * 2 + 4)   ; Make room on stack for registers
      6D12 FFFA     
@@ -13361,112 +13367,112 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6D1A 0229  22         ai    stack,-(1 * 2 + 2)   ; Set stack pointer back to original position
      6D1C FFFC     
                    < cfg.load.asm
-0024               
-0025 6D1E 04E0  34         clr   @outparm1             ; Assume the settings are loaded
+0030               
+0031 6D1E 04E0  34         clr   @outparm1             ; Assume the settings are loaded
      6D20 A018     
-0026                       ;------------------------------------------------------
-0027                       ; Open settings file for input
-0028                       ;------------------------------------------------------
-0029 6D22 0204  20         li    tmp0,fh.fopmode.readfile
+0032                       ;------------------------------------------------------
+0033                       ; Open settings file for input
+0034                       ;------------------------------------------------------
+0035 6D22 0204  20         li    tmp0,fh.fopmode.readfile
      6D24 0001     
-0030 6D26 C804  38         mov   tmp0,@fh.fopmode      ; We are going to read a file
+0036 6D26 C804  38         mov   tmp0,@fh.fopmode      ; We are going to read a file
      6D28 A44A     
-0031               
-0032 6D2A 06A0  32         bl    @file.vmem            ; Setup VDP memory ranges
-     6D2C 71DC     
-0033                                                   ; \ i  none (same setup as after boot)
-0034               
-0035 6D2E 0204  20         li    tmp0,io.seq.inp.dis.var
-     6D30 0014     
-0036 6D32 C804  38         mov   tmp0,@parm1           ; Input mode for DIS/VAR 80
-     6D34 A016     
 0037               
-0038 6D36 06A0  32         bl    @cfg.file.open        ; Open DSK1.STEVCFG for input
+0038 6D2A 06A0  32         bl    @file.vmem            ; Setup VDP memory ranges
+     6D2C 71DC     
+0039                                                   ; \ i  none (same setup as after boot)
+0040               
+0041 6D2E 0204  20         li    tmp0,io.seq.inp.dis.var
+     6D30 0014     
+0042 6D32 C804  38         mov   tmp0,@parm1           ; Input mode for DIS/VAR 80
+     6D34 A016     
+0043               
+0044 6D36 06A0  32         bl    @cfg.file.open        ; Open DSK1.STEVCFG for input
      6D38 6A94     
-0039                                                   ; \ i  @parm1 = File type/mode
-0040                                                   ; / o  @outparm1 = Result of open operation
-0041               
-0042 6D3A C120  34         mov   @outparm1,tmp0        ; Get result of the open operation
+0045                                                   ; \ i  @parm1 = File type/mode
+0046                                                   ; / o  @outparm1 = Result of open operation
+0047               
+0048 6D3A C120  34         mov   @outparm1,tmp0        ; Get result of the open operation
      6D3C A018     
-0043 6D3E 0284  22         ci    tmp0,0                ; Could the file be opened?
+0049 6D3E 0284  22         ci    tmp0,0                ; Could the file be opened?
      6D40 0000     
-0044 6D42 1301  14         jeq   cfg.load.read         ; Yes, read the settings
-0045 6D44 1013  14         jmp   cfg.load.exit         ; No, keep the default options
-0046                       ;------------------------------------------------------
-0047                       ; Read the file line by line
-0048                       ;------------------------------------------------------
-0049               cfg.load.read:
-0050 6D46 06A0  32         bl    @cfg.line.read        ; Read next line of the settings file
+0050 6D42 1301  14         jeq   cfg.load.read         ; Yes, read the settings
+0051 6D44 1013  14         jmp   cfg.load.exit         ; No, keep the default options
+0052                       ;------------------------------------------------------
+0053                       ; Read the file line by line
+0054                       ;------------------------------------------------------
+0055               cfg.load.read:
+0056 6D46 06A0  32         bl    @cfg.line.read        ; Read next line of the settings file
      6D48 6D82     
-0051 6D4A C120  34         mov   @outparm1,tmp0        ; Get result of the read operation
+0057 6D4A C120  34         mov   @outparm1,tmp0        ; Get result of the read operation
      6D4C A018     
-0052 6D4E 0284  22         ci    tmp0,0                ; Is there a line to process?
+0058 6D4E 0284  22         ci    tmp0,0                ; Is there a line to process?
      6D50 0000     
-0053 6D52 1603  14         jne   cfg.load.close        ; No, end-of-file or I/O error reached
-0054               
-0055 6D54 06A0  32         bl    @cfg.line.parse       ; Apply the option in the work line
+0059 6D52 1603  14         jne   cfg.load.close        ; No, end-of-file or I/O error reached
+0060               
+0061 6D54 06A0  32         bl    @cfg.line.parse       ; Apply the option in the work line
      6D56 6E2C     
-0056 6D58 10F6  14         jmp   cfg.load.read         ; Continue with the next line
-0057                       ;------------------------------------------------------
-0058                       ; All lines processed
-0059                       ;------------------------------------------------------
-0060               cfg.load.close:
-0061 6D5A 06A0  32         bl    @cfg.file.close       ; Close the settings file
+0062 6D58 10F6  14         jmp   cfg.load.read         ; Continue with the next line
+0063                       ;------------------------------------------------------
+0064                       ; All lines processed
+0065                       ;------------------------------------------------------
+0066               cfg.load.close:
+0067 6D5A 06A0  32         bl    @cfg.file.close       ; Close the settings file
      6D5C 6AF0     
-0062                       ;------------------------------------------------------
-0063                       ; Dump the selected font to the VDP
-0064                       ;------------------------------------------------------
-0065 6D5E C120  34         mov   @tv.fontidx,tmp0      ; Get current font (base 1)
+0068                       ;------------------------------------------------------
+0069                       ; Dump the selected font to the VDP
+0070                       ;------------------------------------------------------
+0071 6D5E C120  34         mov   @tv.fontidx,tmp0      ; Get current font (base 1)
      6D60 A048     
-0066 6D62 0604  14         dec   tmp0                  ; Internally work with base 0
-0067 6D64 C804  38         mov   tmp0,@parm1           ; Pass index of the font
+0072 6D62 0604  14         dec   tmp0                  ; Internally work with base 0
+0073 6D64 C804  38         mov   tmp0,@parm1           ; Pass index of the font
      6D66 A016     
-0068               
-0069 6D68 06A0  32         bl    @tv.set.font          ; Set current font (dumps font to VDP)
+0074               
+0075 6D68 06A0  32         bl    @tv.set.font          ; Set current font (dumps font to VDP)
      6D6A 723E     
-0070                                                   ; \ i  @parm1 = Font index (0-5)
-0071                                                   ; / o  @tv.font.ptr = Pointer to font
-0072               cfg.load.exit:
-0073 6D6C 04E0  34         clr   @fh.fopmode           ; Set FOP mode to idle operation
+0076                                                   ; \ i  @parm1 = Font index (0-5)
+0077                                                   ; / o  @tv.font.ptr = Pointer to font
+0078               cfg.load.exit:
+0079 6D6C 04E0  34         clr   @fh.fopmode           ; Set FOP mode to idle operation
      6D6E A44A     
-0074                       ;------------------------------------------------------
-0075                       ; Clear garbage left-over by the DSR call
-0076                       ;------------------------------------------------------
-0077 6D70 06A0  32         bl    @film
+0080                       ;------------------------------------------------------
+0081                       ; Clear garbage left-over by the DSR call
+0082                       ;------------------------------------------------------
+0083 6D70 06A0  32         bl    @film
      6D72 2236     
-0078 6D74 83A0                   data >83a0,>00,96     ; Clear scratchpad memory
+0084 6D74 83A0                   data >83a0,>00,96     ; Clear scratchpad memory
      6D76 0000     
      6D78 0060     
-0079                       ;------------------------------------------------------
-0080                       ; Exit
-0081                       ;------------------------------------------------------
-0082               cfg.load.exit.rtn:
-0083                       .popregs 1                  ; Pop registers and return to caller
+0085                       ;------------------------------------------------------
+0086                       ; Exit
+0087                       ;------------------------------------------------------
+0088               cfg.load.exit.rtn:
+0089                       .popregs 1                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0011 6D7A C179  30         mov   *stack+,tmp1          ; Pop tmp1
 0014 6D7C C139  30         mov   *stack+,tmp0          ; Pop tmp0
 0016 6D7E C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6D80 045B  20         b     *r11                  ; Return
                    < cfg.load.asm
-0084               
-0085               ***************************************************************
-0086               * cfg.line.read - Read a line from the settings file
-0087               ***************************************************************
-0088               * bl  @cfg.line.read
-0089               *--------------------------------------------------------------
-0090               * INPUT
-0091               * none (file must be open)
-0092               *--------------------------------------------------------------
-0093               * OUTPUT
-0094               * @cfg.line    = Line, uppercased
-0095               * @cfg.linelen = Number of characters in the line
-0096               * @outparm1    = >0000 line read, >ffff end-of-file or I/O error
-0097               *--------------------------------------------------------------
-0098               * Register usage
-0099               * tmp0,tmp1,tmp2
-0100               ********|*****|*********************|**************************
-0101               cfg.line.read:
-0102                       .pushregs 2                 ; Push return address and registers on stack
+0090               
+0091               ***************************************************************
+0092               * cfg.line.read - Read a line from the settings file
+0093               ***************************************************************
+0094               * bl  @cfg.line.read
+0095               *--------------------------------------------------------------
+0096               * INPUT
+0097               * none (file must be open)
+0098               *--------------------------------------------------------------
+0099               * OUTPUT
+0100               * @cfg.line    = Line, uppercased
+0101               * @cfg.linelen = Number of characters in the line
+0102               * @outparm1    = >0000 line read, >ffff end-of-file or I/O error
+0103               *--------------------------------------------------------------
+0104               * Register usage
+0105               * tmp0,tmp1,tmp2
+0106               ********|*****|*********************|**************************
+0107               cfg.line.read:
+0108                       .pushregs 2                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
 0001 6D82 0229  22         ai    stack,-(2 * 2 + 4)   ; Make room on stack for registers
      6D84 FFF8     
@@ -13477,102 +13483,102 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6D8E 0229  22         ai    stack,-(2 * 2 + 2)   ; Set stack pointer back to original position
      6D90 FFFA     
                    < cfg.load.asm
-0103                       ;------------------------------------------------------
-0104                       ; Read next record of the file
-0105                       ;------------------------------------------------------
-0106 6D92 06A0  32         bl    @file.record.read     ; Read file record
+0109                       ;------------------------------------------------------
+0110                       ; Read next record of the file
+0111                       ;------------------------------------------------------
+0112 6D92 06A0  32         bl    @file.record.read     ; Read file record
      6D94 2E28     
-0107 6D96 2580                   data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-0108                                                   ; | o  tmp0 = Status byte of VDP PAB
-0109                                                   ; | o  tmp1 = Number of bytes read
-0110                                                   ; / o  tmp2 = Status register contents
-0111               
-0112 6D98 0984  32         srl   tmp0,8                ; Right align VDP PAB status byte
-0113 6D9A C804  38         mov   tmp0,@fh.pabstat      ; Save copy of VDP PAB status byte
+0113 6D96 2580                   data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
+0114                                                   ; | o  tmp0 = Status byte of VDP PAB
+0115                                                   ; | o  tmp1 = Number of bytes read
+0116                                                   ; / o  tmp2 = Status register contents
+0117               
+0118 6D98 0984  32         srl   tmp0,8                ; Right align VDP PAB status byte
+0119 6D9A C804  38         mov   tmp0,@fh.pabstat      ; Save copy of VDP PAB status byte
      6D9C A438     
-0114 6D9E C805  38         mov   tmp1,@fh.reclen       ; Save number of bytes read
+0120 6D9E C805  38         mov   tmp1,@fh.reclen       ; Save number of bytes read
      6DA0 A43E     
-0115 6DA2 C806  38         mov   tmp2,@fh.ioresult     ; Save status register contents
+0121 6DA2 C806  38         mov   tmp2,@fh.ioresult     ; Save status register contents
      6DA4 A43A     
-0116                       ;------------------------------------------------------
-0117                       ; Check for end-of-file or an I/O error
-0118                       ;------------------------------------------------------
-0119 6DA6 0204  20         li    tmp0,>ffff            ; Flag no more records
+0122                       ;------------------------------------------------------
+0123                       ; Check for end-of-file or an I/O error
+0124                       ;------------------------------------------------------
+0125 6DA6 0204  20         li    tmp0,>ffff            ; Flag no more records
      6DA8 FFFF     
-0120 6DAA 21A0  34         coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
+0126 6DAA 21A0  34         coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
      6DAC 201C     
-0121 6DAE 1330  14         jeq   cfg.line.read.done    ; No, the file is read completely
-0122               
-0123 6DB0 04C4  14         clr   tmp0                  ; Yes, a record was read
-0124 6DB2 C804  38         mov   tmp0,@outparm1        ; Return result of the operation
+0127 6DAE 1330  14         jeq   cfg.line.read.done    ; No, the file is read completely
+0128               
+0129 6DB0 04C4  14         clr   tmp0                  ; Yes, a record was read
+0130 6DB2 C804  38         mov   tmp0,@outparm1        ; Return result of the operation
      6DB4 A018     
-0125 6DB6 C805  38         mov   tmp1,@cfg.linelen     ; Length of the work line
+0131 6DB6 C805  38         mov   tmp1,@cfg.linelen     ; Length of the work line
      6DB8 A950     
-0126 6DBA 0285  22         ci    tmp1,0                ; Empty record?
+0132 6DBA 0285  22         ci    tmp1,0                ; Empty record?
      6DBC 0000     
-0127 6DBE 132A  14         jeq   cfg.line.read.exit    ; Yes, there is nothing to copy
-0128                       ;------------------------------------------------------
-0129                       ; Copy record from VDP memory to the work line
-0130                       ;------------------------------------------------------
-0131 6DC0 0206  20         li    tmp2,cfg.line.max     ; Maximum length of a line
+0133 6DBE 132A  14         jeq   cfg.line.read.exit    ; Yes, there is nothing to copy
+0134                       ;------------------------------------------------------
+0135                       ; Copy record from VDP memory to the work line
+0136                       ;------------------------------------------------------
+0137 6DC0 0206  20         li    tmp2,cfg.line.max     ; Maximum length of a line
      6DC2 0050     
-0132 6DC4 81A0  34         c     @fh.reclen,tmp2       ; Record longer than 80 characters?
+0138 6DC4 81A0  34         c     @fh.reclen,tmp2       ; Record longer than 80 characters?
      6DC6 A43E     
-0133 6DC8 1202  14         jle   cfg.line.read.copy    ; No, copy the whole record
-0134 6DCA C806  38         mov   tmp2,@fh.reclen       ; Yes, truncate the record
+0139 6DC8 1202  14         jle   cfg.line.read.copy    ; No, copy the whole record
+0140 6DCA C806  38         mov   tmp2,@fh.reclen       ; Yes, truncate the record
      6DCC A43E     
-0135               cfg.line.read.copy:
-0136 6DCE C1A0  34         mov   @fh.reclen,tmp2       ; Number of characters to copy
+0141               cfg.line.read.copy:
+0142 6DCE C1A0  34         mov   @fh.reclen,tmp2       ; Number of characters to copy
      6DD0 A43E     
-0137 6DD2 C806  38         mov   tmp2,@cfg.linelen     ; Length of the work line (truncated)
+0143 6DD2 C806  38         mov   tmp2,@cfg.linelen     ; Length of the work line (truncated)
      6DD4 A950     
-0138               
-0139 6DD6 0204  20         li    tmp0,fh.vrecbuf       ; VDP source address
+0144               
+0145 6DD6 0204  20         li    tmp0,fh.vrecbuf       ; VDP source address
      6DD8 2620     
-0140 6DDA 0205  20         li    tmp1,cfg.line         ; CPU destination
+0146 6DDA 0205  20         li    tmp1,cfg.line         ; CPU destination
      6DDC A900     
-0141 6DDE C1A0  34         mov   @fh.reclen,tmp2       ; Number of bytes to copy
+0147 6DDE C1A0  34         mov   @fh.reclen,tmp2       ; Number of bytes to copy
      6DE0 A43E     
-0142               
-0143 6DE2 06A0  32         bl    @xpyv2m               ; Copy VDP memory to CPU memory
+0148               
+0149 6DE2 06A0  32         bl    @xpyv2m               ; Copy VDP memory to CPU memory
      6DE4 251E     
-0144                                                   ; \ i  tmp0 = VDP source address
-0145                                                   ; | i  tmp1 = RAM target address
-0146                                                   ; / i  tmp2 = Number of bytes to copy
-0147                       ;------------------------------------------------------
-0148                       ; Uppercase the line so keys can be matched case-insensitive
-0149                       ;------------------------------------------------------
-0150 6DE6 0205  20         li    tmp1,cfg.line         ; First character of the line
+0150                                                   ; \ i  tmp0 = VDP source address
+0151                                                   ; | i  tmp1 = RAM target address
+0152                                                   ; / i  tmp2 = Number of bytes to copy
+0153                       ;------------------------------------------------------
+0154                       ; Uppercase the line so keys can be matched case-insensitive
+0155                       ;------------------------------------------------------
+0156 6DE6 0205  20         li    tmp1,cfg.line         ; First character of the line
      6DE8 A900     
-0151 6DEA C1A0  34         mov   @cfg.linelen,tmp2     ; Number of characters
+0157 6DEA C1A0  34         mov   @cfg.linelen,tmp2     ; Number of characters
      6DEC A950     
-0152               cfg.line.read.upper:
-0153 6DEE 0286  22         ci    tmp2,0                ; All characters processed?
+0158               cfg.line.read.upper:
+0159 6DEE 0286  22         ci    tmp2,0                ; All characters processed?
      6DF0 0000     
-0154 6DF2 1310  14         jeq   cfg.line.read.exit    ; Yes, the line is ready
-0155 6DF4 04C4  14         clr   tmp0                  ; Only the MSB holds the character
-0156 6DF6 D115  26         movb  *tmp1,tmp0            ; Get character
-0157 6DF8 0284  22         ci    tmp0,>6100            ; Lower case 'a' or above?
+0160 6DF2 1310  14         jeq   cfg.line.read.exit    ; Yes, the line is ready
+0161 6DF4 04C4  14         clr   tmp0                  ; Only the MSB holds the character
+0162 6DF6 D115  26         movb  *tmp1,tmp0            ; Get character
+0163 6DF8 0284  22         ci    tmp0,>6100            ; Lower case 'a' or above?
      6DFA 6100     
-0158 6DFC 1106  14         jlt   cfg.line.read.next    ; No, leave the character as-is
-0159 6DFE 0284  22         ci    tmp0,>7a00            ; Lower case 'z' or below?
+0164 6DFC 1106  14         jlt   cfg.line.read.next    ; No, leave the character as-is
+0165 6DFE 0284  22         ci    tmp0,>7a00            ; Lower case 'z' or below?
      6E00 7A00     
-0160 6E02 1503  14         jgt   cfg.line.read.next    ; No, leave the character as-is
-0161 6E04 0224  22         ai    tmp0,->2000           ; Make the character upper case
+0166 6E02 1503  14         jgt   cfg.line.read.next    ; No, leave the character as-is
+0167 6E04 0224  22         ai    tmp0,->2000           ; Make the character upper case
      6E06 E000     
-0162 6E08 D544  30         movb  tmp0,*tmp1            ; Store the character
-0163               cfg.line.read.next:
-0164 6E0A 0585  14         inc   tmp1                  ; Next character
-0165 6E0C 0606  14         dec   tmp2                  ; One character less to process
-0166 6E0E 10EF  14         jmp   cfg.line.read.upper   ; Continue with next character
-0167                       ;------------------------------------------------------
-0168                       ; Exit
-0169                       ;------------------------------------------------------
-0170               cfg.line.read.done:
-0171 6E10 C804  38         mov   tmp0,@outparm1        ; Return result of the operation
+0168 6E08 D544  30         movb  tmp0,*tmp1            ; Store the character
+0169               cfg.line.read.next:
+0170 6E0A 0585  14         inc   tmp1                  ; Next character
+0171 6E0C 0606  14         dec   tmp2                  ; One character less to process
+0172 6E0E 10EF  14         jmp   cfg.line.read.upper   ; Continue with next character
+0173                       ;------------------------------------------------------
+0174                       ; Exit
+0175                       ;------------------------------------------------------
+0176               cfg.line.read.done:
+0177 6E10 C804  38         mov   tmp0,@outparm1        ; Return result of the operation
      6E12 A018     
-0172               cfg.line.read.exit:
-0173                       .popregs 2                  ; Pop registers and return to caller
+0178               cfg.line.read.exit:
+0179                       .popregs 2                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0008 6E14 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 6E16 C179  30         mov   *stack+,tmp1          ; Pop tmp1
@@ -13904,7 +13910,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0237                       ; Check for "ON"
 0238                       ;------------------------------------------------------
 0239 6FA8 0205  20         li    tmp1,cfg.txt.on       ; Expected value
-     6FAA 7600     
+     6FAA 763E     
 0240 6FAC 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FAE 7086     
 0241 6FB0 0284  22         ci    tmp0,0                ; Matched?
@@ -13917,7 +13923,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0247                       ;------------------------------------------------------
 0248               cfg.apply.flag.one:
 0249 6FBA 0205  20         li    tmp1,cfg.txt.one      ; Expected value
-     6FBC 7608     
+     6FBC 7646     
 0250 6FBE 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FC0 7086     
 0251 6FC2 0284  22         ci    tmp0,0                ; Matched?
@@ -13930,7 +13936,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0257                       ;------------------------------------------------------
 0258               cfg.apply.flag.off:
 0259 6FCC 0205  20         li    tmp1,cfg.txt.off      ; Expected value
-     6FCE 7604     
+     6FCE 7642     
 0260 6FD0 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FD2 7086     
 0261 6FD4 0284  22         ci    tmp0,0                ; Matched?
@@ -13943,7 +13949,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0267                       ;------------------------------------------------------
 0268               cfg.apply.flag.zero:
 0269 6FDE 0205  20         li    tmp1,cfg.txt.zero     ; Expected value
-     6FE0 760A     
+     6FE0 7648     
 0270 6FE2 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FE4 7086     
 0271 6FE6 0284  22         ci    tmp0,0                ; Matched?
@@ -14060,7 +14066,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0369                       ; "OFF" disables line termination
 0370                       ;------------------------------------------------------
 0371 7046 0205  20         li    tmp1,cfg.txt.off      ; Expected value
-     7048 7604     
+     7048 7642     
 0372 704A 06A0  32         bl    @cfg.value.match      ; Compare the value read
      704C 7086     
 0373 704E 0284  22         ci    tmp0,0                ; Matched?
@@ -14897,406 +14903,440 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0063                       ;------------------------------------------------------
 0064                       ; Flags
 0065                       ;------------------------------------------------------
-0066 7388 7402             data  cfg.key.autoinsert, edb.autoinsert, cfg.kind.flag
+0066 7388 740C             data  cfg.key.autoinsert, edb.autoinsert, cfg.kind.flag
      738A A50C     
      738C 0000     
 0067 738E 0000             data  0, cfg.rem.autoinsert         ; Open a new line on ENTER
-     7390 7470     
+     7390 7482     
 0068               
-0069 7392 740E             data  cfg.key.linelen, tv.show.linelen, cfg.kind.flag
+0069 7392 7418             data  cfg.key.linelen, tv.show.linelen, cfg.kind.flag
      7394 A23E     
      7396 0000     
 0070 7398 0000             data  0, cfg.rem.linelen            ; Show length of current line
-     739A 748A     
+     739A 749C     
 0071               
-0072 739C 7416             data  cfg.key.clock, tv.clock.state, cfg.kind.flag
+0072 739C 7420             data  cfg.key.clock, tv.clock.state, cfg.kind.flag
      739E A240     
      73A0 0000     
 0073 73A2 0000             data  0, cfg.rem.clock              ; Needs a PI.CLOCK device
-     73A4 74A6     
+     73A4 74B8     
 0074               
-0075 73A6 741C             data  cfg.key.ruler, tv.ruler.visible, cfg.kind.flag
+0075 73A6 7426             data  cfg.key.ruler, tv.ruler.visible, cfg.kind.flag
      73A8 A210     
      73AA 0000     
 0076 73AC 0000             data  0, cfg.rem.ruler              ; Show tab positions
-     73AE 74BE     
+     73AE 74D0     
 0077               
-0078 73B0 7422             data  cfg.key.skipbrowser, tv.skip.browser, cfg.kind.flag
+0078 73B0 742C             data  cfg.key.skipbrowser, tv.skip.browser, cfg.kind.flag
      73B2 A242     
      73B4 0000     
 0079 73B6 0000             data  0, cfg.rem.skipbrowser        ; Skip file browser in catalog
-     73B8 74E2     
+     73B8 74F4     
 0080               
-0081 73BA 742E             data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
+0081 73BA 7438             data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
      73BC A0C0     
      73BE 0000     
 0082 73C0 0000             data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
-     73C2 750C     
-0083                       ;------------------------------------------------------
-0084                       ; Numbers
-0085                       ;------------------------------------------------------
-0086 73C4 743A             data  cfg.key.font, tv.fontidx, cfg.kind.number
-     73C6 A048     
-     73C8 0001     
-0087 73CA 0002             data  2, cfg.rem.font               ; Font 1-2 (dialog "Font")
-     73CC 7536     
-0088               
-0089 73CE 7440             data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
-     73D0 A212     
+     73C2 751E     
+0083               
+0084 73C4 7444             data  cfg.key.locked, edb.locked, cfg.kind.flag
+     73C6 A5DA     
+     73C8 0000     
+0085 73CA 0000             data  0, cfg.rem.locked             ; Editor is read-only
+     73CC 7548     
+0086                       ;------------------------------------------------------
+0087                       ; Numbers
+0088                       ;------------------------------------------------------
+0089 73CE 744C             data  cfg.key.font, tv.fontidx, cfg.kind.number
+     73D0 A048     
      73D2 0001     
-0090 73D4 000B             data  tv.colorscheme.entries-1, cfg.rem.colorscheme
-     73D6 7540     
-0091                                                           ; Color scheme 1-11 (^z shows it)
-0092                       ;------------------------------------------------------
-0093                       ; Line termination
-0094                       ;------------------------------------------------------
-0095 73D8 744C             data  cfg.key.lineterm, tv.lineterm, cfg.kind.lineterm
-     73DA A23C     
-     73DC 0003     
-0096 73DE 0000             data  0, cfg.rem.lineterm           ; ASCII code of terminator
-     73E0 756C     
+0090 73D4 0002             data  2, cfg.rem.font               ; Font 1-2 (dialog "Font")
+     73D6 7574     
+0091               
+0092 73D8 7452             data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
+     73DA A212     
+     73DC 0001     
+0093 73DE 000B             data  tv.colorscheme.entries-1, cfg.rem.colorscheme
+     73E0 757E     
+0094                                                           ; Color scheme 1-11 (^z shows it)
+0095                       ;------------------------------------------------------
+0096                       ; Line termination
 0097                       ;------------------------------------------------------
-0098                       ; Strings
-0099                       ;------------------------------------------------------
-0100 73E2 7456             data  cfg.key.device, tv.devpath, cfg.kind.string
-     73E4 A294     
-     73E6 0002     
-0101 73E8 0000             data  0, cfg.rem.device             ; Default device in dialogs
-     73EA 7592     
-0102               
-0103 73EC 745E             data  cfg.key.clipboard, tv.clip.fname, cfg.kind.string
-     73EE F840     
+0098 73E2 745E             data  cfg.key.lineterm, tv.lineterm, cfg.kind.lineterm
+     73E4 A23C     
+     73E6 0003     
+0099 73E8 0000             data  0, cfg.rem.lineterm           ; ASCII code of terminator
+     73EA 75AA     
+0100                       ;------------------------------------------------------
+0101                       ; Strings
+0102                       ;------------------------------------------------------
+0103 73EC 7468             data  cfg.key.device, tv.devpath, cfg.kind.string
+     73EE A294     
      73F0 0002     
-0104 73F2 0000             data  0, cfg.rem.clipboard          ; Prefix of clipboard file
-     73F4 75B2     
+0104 73F2 0000             data  0, cfg.rem.device             ; Default device in dialogs
+     73F4 75D0     
 0105               
-0106 73F6 7468             data  cfg.key.printer, tv.printer.fname, cfg.kind.string
-     73F8 F7F0     
+0106 73F6 7470             data  cfg.key.clipboard, tv.clip.fname, cfg.kind.string
+     73F8 F840     
      73FA 0002     
-0107 73FC 0000             data  0, cfg.rem.printer            ; Device used when printing
-     73FE 75DA     
-0108                       ;------------------------------------------------------
-0109                       ; End of table
-0110                       ;------------------------------------------------------
-0111 7400 FFFF             data  eol
-0112               
-0113               *--------------------------------------------------------------
-0114               * Keys as written to and read from the settings file
-0115               *--------------------------------------------------------------
-0116 7402 0A41     cfg.key.autoinsert   stri 'AUTOINSERT'
-     7404 5554     
-     7406 4F49     
-     7408 4E53     
-     740A 4552     
-     740C 54       
-0117                                    even
-0118 740E 074C     cfg.key.linelen      stri 'LINELEN'
-     7410 494E     
-     7412 454C     
-     7414 454E     
-0119                                    even
-0120 7416 0543     cfg.key.clock        stri 'CLOCK'
-     7418 4C4F     
-     741A 434B     
-0121                                    even
-0122 741C 0552     cfg.key.ruler        stri 'RULER'
-     741E 554C     
-     7420 4552     
-0123                                    even
-0124 7422 0B53     cfg.key.skipbrowser  stri 'SKIPBROWSER'
-     7424 4B49     
-     7426 5042     
-     7428 524F     
-     742A 5753     
-     742C 4552     
-0125                                    even
-0126 742E 0A41     cfg.key.autounpack   stri 'AUTOUNPACK'
-     7430 5554     
-     7432 4F55     
-     7434 4E50     
-     7436 4143     
-     7438 4B       
-0127                                    even
-0128 743A 0446     cfg.key.font         stri 'FONT'
-     743C 4F4E     
-     743E 54       
-0129                                    even
-0130 7440 0B43     cfg.key.colorscheme  stri 'COLORSCHEME'
-     7442 4F4C     
-     7444 4F52     
-     7446 5343     
-     7448 4845     
-     744A 4D45     
-0131                                    even
-0132 744C 084C     cfg.key.lineterm     stri 'LINETERM'
-     744E 494E     
-     7450 4554     
-     7452 4552     
-     7454 4D       
-0133                                    even
-0134 7456 0644     cfg.key.device       stri 'DEVICE'
-     7458 4556     
-     745A 4943     
-     745C 45       
-0135                                    even
-0136 745E 0943     cfg.key.clipboard    stri 'CLIPBOARD'
-     7460 4C49     
-     7462 5042     
-     7464 4F41     
-     7466 5244     
-0137                                    even
-0138 7468 0750     cfg.key.printer      stri 'PRINTER'
-     746A 5249     
-     746C 4E54     
-     746E 4552     
-0139                                    even
-0140               *--------------------------------------------------------------
-0141               * Trailing remarks as written to the settings file
-0142               *--------------------------------------------------------------
-0143 7470 184F     cfg.rem.autoinsert   stri 'OPEN A NEW LINE ON ENTER'
-     7472 5045     
-     7474 4E20     
-     7476 4120     
-     7478 4E45     
-     747A 5720     
-     747C 4C49     
-     747E 4E45     
-     7480 204F     
-     7482 4E20     
-     7484 454E     
-     7486 5445     
-     7488 52       
+0107 73FC 0000             data  0, cfg.rem.clipboard          ; Prefix of clipboard file
+     73FE 75F0     
+0108               
+0109 7400 747A             data  cfg.key.printer, tv.printer.fname, cfg.kind.string
+     7402 F7F0     
+     7404 0002     
+0110 7406 0000             data  0, cfg.rem.printer            ; Device used when printing
+     7408 7618     
+0111                       ;------------------------------------------------------
+0112                       ; End of table
+0113                       ;------------------------------------------------------
+0114 740A FFFF             data  eol
+0115               
+0116               *--------------------------------------------------------------
+0117               * Keys as written to and read from the settings file
+0118               *--------------------------------------------------------------
+0119 740C 0A41     cfg.key.autoinsert   stri 'AUTOINSERT'
+     740E 5554     
+     7410 4F49     
+     7412 4E53     
+     7414 4552     
+     7416 54       
+0120                                    even
+0121 7418 074C     cfg.key.linelen      stri 'LINELEN'
+     741A 494E     
+     741C 454C     
+     741E 454E     
+0122                                    even
+0123 7420 0543     cfg.key.clock        stri 'CLOCK'
+     7422 4C4F     
+     7424 434B     
+0124                                    even
+0125 7426 0552     cfg.key.ruler        stri 'RULER'
+     7428 554C     
+     742A 4552     
+0126                                    even
+0127 742C 0B53     cfg.key.skipbrowser  stri 'SKIPBROWSER'
+     742E 4B49     
+     7430 5042     
+     7432 524F     
+     7434 5753     
+     7436 4552     
+0128                                    even
+0129 7438 0A41     cfg.key.autounpack   stri 'AUTOUNPACK'
+     743A 5554     
+     743C 4F55     
+     743E 4E50     
+     7440 4143     
+     7442 4B       
+0130                                    even
+0131 7444 064C     cfg.key.locked       stri 'LOCKED'
+     7446 4F43     
+     7448 4B45     
+     744A 44       
+0132                                    even
+0133 744C 0446     cfg.key.font         stri 'FONT'
+     744E 4F4E     
+     7450 54       
+0134                                    even
+0135 7452 0B43     cfg.key.colorscheme  stri 'COLORSCHEME'
+     7454 4F4C     
+     7456 4F52     
+     7458 5343     
+     745A 4845     
+     745C 4D45     
+0136                                    even
+0137 745E 084C     cfg.key.lineterm     stri 'LINETERM'
+     7460 494E     
+     7462 4554     
+     7464 4552     
+     7466 4D       
+0138                                    even
+0139 7468 0644     cfg.key.device       stri 'DEVICE'
+     746A 4556     
+     746C 4943     
+     746E 45       
+0140                                    even
+0141 7470 0943     cfg.key.clipboard    stri 'CLIPBOARD'
+     7472 4C49     
+     7474 5042     
+     7476 4F41     
+     7478 5244     
+0142                                    even
+0143 747A 0750     cfg.key.printer      stri 'PRINTER'
+     747C 5249     
+     747E 4E54     
+     7480 4552     
 0144                                    even
-0145 748A 1B53     cfg.rem.linelen      stri 'SHOW LENGTH OF CURRENT LINE'
-     748C 484F     
-     748E 5720     
-     7490 4C45     
-     7492 4E47     
-     7494 5448     
-     7496 204F     
-     7498 4620     
-     749A 4355     
-     749C 5252     
-     749E 454E     
-     74A0 5420     
-     74A2 4C49     
-     74A4 4E45     
-0146                                    even
-0147 74A6 174E     cfg.rem.clock        stri 'NEEDS A PI.CLOCK DEVICE'
-     74A8 4545     
-     74AA 4453     
-     74AC 2041     
-     74AE 2050     
-     74B0 492E     
-     74B2 434C     
-     74B4 4F43     
-     74B6 4B20     
-     74B8 4445     
-     74BA 5649     
-     74BC 4345     
-0148                                    even
-0149 74BE 2353     cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
-     74C0 484F     
-     74C2 5720     
-     74C4 5441     
-     74C6 4220     
-     74C8 504F     
-     74CA 5349     
-     74CC 5449     
-     74CE 4F4E     
-     74D0 5320     
-     74D2 4142     
-     74D4 4F56     
-     74D6 4520     
-     74D8 5448     
-     74DA 4520     
-     74DC 4355     
-     74DE 5253     
-     74E0 4F52     
-0150                                    even
-0151 74E2 2953     cfg.rem.skipbrowser  stri 'SKIP FILE BROWSER WHEN BROWSING A CATALOG'
-     74E4 4B49     
-     74E6 5020     
-     74E8 4649     
-     74EA 4C45     
-     74EC 2042     
-     74EE 524F     
-     74F0 5753     
-     74F2 4552     
-     74F4 2057     
-     74F6 4845     
-     74F8 4E20     
-     74FA 4252     
-     74FC 4F57     
-     74FE 5349     
-     7500 4E47     
-     7502 2041     
-     7504 2043     
-     7506 4154     
-     7508 414C     
-     750A 4F47     
-0152                                    even
-0153 750C 2855     cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
-     750E 4E43     
-     7510 5255     
-     7512 4E43     
-     7514 4820     
-     7516 5449     
-     7518 2042     
-     751A 4153     
-     751C 4943     
-     751E 2050     
-     7520 524F     
-     7522 4752     
-     7524 414D     
-     7526 2057     
-     7528 4845     
-     752A 4E20     
-     752C 5245     
-     752E 5455     
-     7530 524E     
-     7532 494E     
-     7534 47       
-0154                                    even
-0155 7536 0846     cfg.rem.font         stri 'FONT 1-2'
-     7538 4F4E     
-     753A 5420     
-     753C 312D     
-     753E 32       
-0156                                    even
-0157 7540 2A43     cfg.rem.colorscheme  stri 'COLOR SCHEME 1-11, SAME NUMBER AS ^Z SHOWS'
-     7542 4F4C     
-     7544 4F52     
-     7546 2053     
-     7548 4348     
-     754A 454D     
-     754C 4520     
-     754E 312D     
-     7550 3131     
-     7552 2C20     
-     7554 5341     
-     7556 4D45     
-     7558 204E     
-     755A 554D     
-     755C 4245     
-     755E 5220     
-     7560 4153     
-     7562 205E     
-     7564 5A20     
-     7566 5348     
-     7568 4F57     
-     756A 53       
-0158                                    even
-0159 756C 2541     cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
-     756E 5343     
-     7570 4949     
-     7572 2043     
-     7574 4F44     
-     7576 4520     
-     7578 4F46     
-     757A 204C     
-     757C 494E     
-     757E 4520     
-     7580 5445     
-     7582 524D     
-     7584 494E     
-     7586 4154     
-     7588 4F52     
-     758A 2C20     
-     758C 4F52     
-     758E 204F     
-     7590 4646     
-0160                                    even
-0161 7592 1E44     cfg.rem.device       stri 'DEFAULT DEVICE IN FILE DIALOGS'
-     7594 4546     
-     7596 4155     
-     7598 4C54     
-     759A 2044     
-     759C 4556     
-     759E 4943     
-     75A0 4520     
-     75A2 494E     
-     75A4 2046     
-     75A6 494C     
-     75A8 4520     
-     75AA 4449     
-     75AC 414C     
-     75AE 4F47     
-     75B0 53       
-0162                                    even
-0163 75B2 2744     cfg.rem.clipboard    stri 'DEVICE AND FILENAME PREFIX OF CLIPBOARD'
-     75B4 4556     
-     75B6 4943     
-     75B8 4520     
-     75BA 414E     
-     75BC 4420     
-     75BE 4649     
-     75C0 4C45     
-     75C2 4E41     
-     75C4 4D45     
-     75C6 2050     
-     75C8 5245     
-     75CA 4649     
-     75CC 5820     
-     75CE 4F46     
-     75D0 2043     
-     75D2 4C49     
-     75D4 5042     
-     75D6 4F41     
-     75D8 5244     
-0164                                    even
-0165 75DA 2544     cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
-     75DC 4556     
-     75DE 4943     
-     75E0 4520     
-     75E2 4F52     
-     75E4 2046     
-     75E6 494C     
-     75E8 454E     
-     75EA 414D     
-     75EC 4520     
-     75EE 5553     
-     75F0 4544     
-     75F2 2057     
-     75F4 4845     
-     75F6 4E20     
-     75F8 5052     
-     75FA 494E     
-     75FC 5449     
-     75FE 4E47     
-0166                                    even
-0167               
-0168               *--------------------------------------------------------------
-0169               * Values and literals used while reading/writing the file
-0170               *--------------------------------------------------------------
-0171 7600 024F     cfg.txt.on           stri 'ON'
-     7602 4E       
-0172                                    even
-0173 7604 034F     cfg.txt.off          stri 'OFF'
-     7606 4646     
-0174                                    even
-0175 7608 0131     cfg.txt.one          stri '1'
-0176                                    even
-0177 760A 0130     cfg.txt.zero         stri '0'
-0178                                    even
-0179 760C 023D     cfg.text.equal       stri '= '
-     760E 20       
-0180                                    even
-0181 7610 0520     cfg.text.hash        stri '   # '
-     7612 2020     
-     7614 2320     
-0182                                    even
-0183               
-0184               cfg.text.pad:
-0185 7616 2020             text    '                '  ; Padding characters for the key column
-     7618 2020     
-     761A 2020     
-     761C 2020     
-     761E 2020     
-     7620 2020     
-     7622 2020     
-     7624 2020     
-0186                       even
+0145               *--------------------------------------------------------------
+0146               * Trailing remarks as written to the settings file
+0147               *--------------------------------------------------------------
+0148 7482 184F     cfg.rem.autoinsert   stri 'OPEN A NEW LINE ON ENTER'
+     7484 5045     
+     7486 4E20     
+     7488 4120     
+     748A 4E45     
+     748C 5720     
+     748E 4C49     
+     7490 4E45     
+     7492 204F     
+     7494 4E20     
+     7496 454E     
+     7498 5445     
+     749A 52       
+0149                                    even
+0150 749C 1B53     cfg.rem.linelen      stri 'SHOW LENGTH OF CURRENT LINE'
+     749E 484F     
+     74A0 5720     
+     74A2 4C45     
+     74A4 4E47     
+     74A6 5448     
+     74A8 204F     
+     74AA 4620     
+     74AC 4355     
+     74AE 5252     
+     74B0 454E     
+     74B2 5420     
+     74B4 4C49     
+     74B6 4E45     
+0151                                    even
+0152 74B8 174E     cfg.rem.clock        stri 'NEEDS A PI.CLOCK DEVICE'
+     74BA 4545     
+     74BC 4453     
+     74BE 2041     
+     74C0 2050     
+     74C2 492E     
+     74C4 434C     
+     74C6 4F43     
+     74C8 4B20     
+     74CA 4445     
+     74CC 5649     
+     74CE 4345     
+0153                                    even
+0154 74D0 2353     cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
+     74D2 484F     
+     74D4 5720     
+     74D6 5441     
+     74D8 4220     
+     74DA 504F     
+     74DC 5349     
+     74DE 5449     
+     74E0 4F4E     
+     74E2 5320     
+     74E4 4142     
+     74E6 4F56     
+     74E8 4520     
+     74EA 5448     
+     74EC 4520     
+     74EE 4355     
+     74F0 5253     
+     74F2 4F52     
+0155                                    even
+0156 74F4 2953     cfg.rem.skipbrowser  stri 'SKIP FILE BROWSER WHEN BROWSING A CATALOG'
+     74F6 4B49     
+     74F8 5020     
+     74FA 4649     
+     74FC 4C45     
+     74FE 2042     
+     7500 524F     
+     7502 5753     
+     7504 4552     
+     7506 2057     
+     7508 4845     
+     750A 4E20     
+     750C 4252     
+     750E 4F57     
+     7510 5349     
+     7512 4E47     
+     7514 2041     
+     7516 2043     
+     7518 4154     
+     751A 414C     
+     751C 4F47     
+0157                                    even
+0158 751E 2855     cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
+     7520 4E43     
+     7522 5255     
+     7524 4E43     
+     7526 4820     
+     7528 5449     
+     752A 2042     
+     752C 4153     
+     752E 4943     
+     7530 2050     
+     7532 524F     
+     7534 4752     
+     7536 414D     
+     7538 2057     
+     753A 4845     
+     753C 4E20     
+     753E 5245     
+     7540 5455     
+     7542 524E     
+     7544 494E     
+     7546 47       
+0159                                    even
+0160 7548 2B52     cfg.rem.locked       stri 'READ-ONLY EDITOR, UNLOCK WITH THE MAIN MENU'
+     754A 4541     
+     754C 442D     
+     754E 4F4E     
+     7550 4C59     
+     7552 2045     
+     7554 4449     
+     7556 544F     
+     7558 522C     
+     755A 2055     
+     755C 4E4C     
+     755E 4F43     
+     7560 4B20     
+     7562 5749     
+     7564 5448     
+     7566 2054     
+     7568 4845     
+     756A 204D     
+     756C 4149     
+     756E 4E20     
+     7570 4D45     
+     7572 4E55     
+0161                                    even
+0162 7574 0846     cfg.rem.font         stri 'FONT 1-2'
+     7576 4F4E     
+     7578 5420     
+     757A 312D     
+     757C 32       
+0163                                    even
+0164 757E 2A43     cfg.rem.colorscheme  stri 'COLOR SCHEME 1-11, SAME NUMBER AS ^Z SHOWS'
+     7580 4F4C     
+     7582 4F52     
+     7584 2053     
+     7586 4348     
+     7588 454D     
+     758A 4520     
+     758C 312D     
+     758E 3131     
+     7590 2C20     
+     7592 5341     
+     7594 4D45     
+     7596 204E     
+     7598 554D     
+     759A 4245     
+     759C 5220     
+     759E 4153     
+     75A0 205E     
+     75A2 5A20     
+     75A4 5348     
+     75A6 4F57     
+     75A8 53       
+0165                                    even
+0166 75AA 2541     cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
+     75AC 5343     
+     75AE 4949     
+     75B0 2043     
+     75B2 4F44     
+     75B4 4520     
+     75B6 4F46     
+     75B8 204C     
+     75BA 494E     
+     75BC 4520     
+     75BE 5445     
+     75C0 524D     
+     75C2 494E     
+     75C4 4154     
+     75C6 4F52     
+     75C8 2C20     
+     75CA 4F52     
+     75CC 204F     
+     75CE 4646     
+0167                                    even
+0168 75D0 1E44     cfg.rem.device       stri 'DEFAULT DEVICE IN FILE DIALOGS'
+     75D2 4546     
+     75D4 4155     
+     75D6 4C54     
+     75D8 2044     
+     75DA 4556     
+     75DC 4943     
+     75DE 4520     
+     75E0 494E     
+     75E2 2046     
+     75E4 494C     
+     75E6 4520     
+     75E8 4449     
+     75EA 414C     
+     75EC 4F47     
+     75EE 53       
+0169                                    even
+0170 75F0 2744     cfg.rem.clipboard    stri 'DEVICE AND FILENAME PREFIX OF CLIPBOARD'
+     75F2 4556     
+     75F4 4943     
+     75F6 4520     
+     75F8 414E     
+     75FA 4420     
+     75FC 4649     
+     75FE 4C45     
+     7600 4E41     
+     7602 4D45     
+     7604 2050     
+     7606 5245     
+     7608 4649     
+     760A 5820     
+     760C 4F46     
+     760E 2043     
+     7610 4C49     
+     7612 5042     
+     7614 4F41     
+     7616 5244     
+0171                                    even
+0172 7618 2544     cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
+     761A 4556     
+     761C 4943     
+     761E 4520     
+     7620 4F52     
+     7622 2046     
+     7624 494C     
+     7626 454E     
+     7628 414D     
+     762A 4520     
+     762C 5553     
+     762E 4544     
+     7630 2057     
+     7632 4845     
+     7634 4E20     
+     7636 5052     
+     7638 494E     
+     763A 5449     
+     763C 4E47     
+0173                                    even
+0174               
+0175               *--------------------------------------------------------------
+0176               * Values and literals used while reading/writing the file
+0177               *--------------------------------------------------------------
+0178 763E 024F     cfg.txt.on           stri 'ON'
+     7640 4E       
+0179                                    even
+0180 7642 034F     cfg.txt.off          stri 'OFF'
+     7644 4646     
+0181                                    even
+0182 7646 0131     cfg.txt.one          stri '1'
+0183                                    even
+0184 7648 0130     cfg.txt.zero         stri '0'
+0185                                    even
+0186 764A 023D     cfg.text.equal       stri '= '
+     764C 20       
+0187                                    even
+0188 764E 0520     cfg.text.hash        stri '   # '
+     7650 2020     
+     7652 2320     
+0189                                    even
+0190               
+0191               cfg.text.pad:
+0192 7654 2020             text    '                '  ; Padding characters for the key column
+     7656 2020     
+     7658 2020     
+     765A 2020     
+     765C 2020     
+     765E 2020     
+     7660 2020     
+     7662 2020     
+0193                       even
                    < stevie_b5.asm
 0113                       ;-----------------------------------------------------------------------
 0114                       ; Bank full check
@@ -15640,19 +15680,20 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.file.open.exit.. >6ae6 :     
     cfg.fname........... >7298 :     
     cfg.free............ >a970 :     
-    cfg.key.autoinsert.. >7402 :     
-    cfg.key.autounpack.. >742e :     
-    cfg.key.clipboard... >745e :     
-    cfg.key.clock....... >7416 :     
-    cfg.key.colorscheme. >7440 :     
-    cfg.key.device...... >7456 :     
-    cfg.key.font........ >743a :     
-    cfg.key.linelen..... >740e :     
-    cfg.key.lineterm.... >744c :     
-    cfg.key.printer..... >7468 :     
+    cfg.key.autoinsert.. >740c :     
+    cfg.key.autounpack.. >7438 :     
+    cfg.key.clipboard... >7470 :     
+    cfg.key.clock....... >7420 :     
+    cfg.key.colorscheme. >7452 :     
+    cfg.key.device...... >7468 :     
+    cfg.key.font........ >744c :     
+    cfg.key.linelen..... >7418 :     
+    cfg.key.lineterm.... >745e :     
+    cfg.key.locked...... >7444 :     
+    cfg.key.printer..... >747a :     
     cfg.key.ptr......... >a952 :     
-    cfg.key.ruler....... >741c :     
-    cfg.key.skipbrowser. >7422 :     
+    cfg.key.ruler....... >7426 :     
+    cfg.key.skipbrowser. >742c :     
     cfg.key.width....... >000d :     
     cfg.keylen.......... >a954 :     
     cfg.kind............ >a962 :     
@@ -15717,19 +15758,20 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.parse.number.exit >70ee :     
     cfg.parse.number.fail >70ec :     
     cfg.parse.number.loop >70c4 :     
-    cfg.rem.autoinsert.. >7470 :     
-    cfg.rem.autounpack.. >750c :     
-    cfg.rem.clipboard... >75b2 :     
-    cfg.rem.clock....... >74a6 :     
-    cfg.rem.colorscheme. >7540 :     
-    cfg.rem.device...... >7592 :     
-    cfg.rem.font........ >7536 :     
-    cfg.rem.linelen..... >748a :     
-    cfg.rem.lineterm.... >756c :     
-    cfg.rem.printer..... >75da :     
+    cfg.rem.autoinsert.. >7482 :     
+    cfg.rem.autounpack.. >751e :     
+    cfg.rem.clipboard... >75f0 :     
+    cfg.rem.clock....... >74b8 :     
+    cfg.rem.colorscheme. >757e :     
+    cfg.rem.device...... >75d0 :     
+    cfg.rem.font........ >7574 :     
+    cfg.rem.linelen..... >749c :     
+    cfg.rem.lineterm.... >75aa :     
+    cfg.rem.locked...... >7548 :     
+    cfg.rem.printer..... >7618 :     
     cfg.rem.ptr......... >a96e :     
-    cfg.rem.ruler....... >74be :     
-    cfg.rem.skipbrowser. >74e2 :     
+    cfg.rem.ruler....... >74d0 :     
+    cfg.rem.skipbrowser. >74f4 :     
     cfg.remarks......... >72b0 :     
     cfg.save............ >6b16 :     
     cfg.save.close...... >6bb2 :     
@@ -15757,17 +15799,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.settings........ >7388 :     
     cfg.string.max...... >003c :     
     cfg.struct.......... >a900 :     
-    cfg.text.equal...... >760c :     
-    cfg.text.hash....... >7610 :     
-    cfg.text.pad........ >7616 :     
-    cfg.txt.off......... >7604 :     
-    cfg.txt.on.......... >7600 :     
-    cfg.txt.one......... >7608 :     
+    cfg.text.equal...... >764a :     
+    cfg.text.hash....... >764e :     
+    cfg.text.pad........ >7654 :     
+    cfg.txt.off......... >7642 :     
+    cfg.txt.on.......... >763e :     
+    cfg.txt.one......... >7646 :     
     cfg.txt.rem1........ >72ba :     
     cfg.txt.rem2........ >72e0 :     
     cfg.txt.rem3........ >7318 :     
     cfg.txt.rem4........ >7350 :     
-    cfg.txt.zero........ >760a :     
+    cfg.txt.zero........ >7648 :     
     cfg.val.ptr......... >a956 :     
     cfg.vallen.......... >a958 :     
     cfg.value.col....... >000f :     

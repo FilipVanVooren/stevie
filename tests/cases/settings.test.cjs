@@ -31,7 +31,7 @@ function bootWithoutSettings(options = {}) {
 /** The option values Stevie starts with when no file overrides them. */
 const DEFAULTS = {
     autoinsert: false, lineLength: false, clock: false, ruler: false,
-    skipBrowser: false, autoUnpack: false,
+    skipBrowser: false, autoUnpack: false, locked: false,
     font: 1, colorScheme: 1, lineTerm: 0x000d,
     device: 'TIPI.', clipboard: 'DSK1.CLIP', printer: 'PI.PIO'
 };
@@ -125,9 +125,32 @@ test('a hand-edited file is read tolerantly and junk is skipped', () => {
     assertions.screenContains(machine, '[New file]');
 });
 
+test('LOCKED = ON boots with a read-only editor', () => {
+    const machine = bootWithSettings(['locked = on']);
+    assert.equal(machine.option('locked'), true,
+                 assertions.describe(machine, 'LOCKED = ON should lock the editor.'));
+
+    // Typing is refused, with a message instead of characters.
+    machine.type('abc');
+    machine.waitForText('Editor locked', {timeout: 60});
+    assert.equal(machine.screen()[1].trim(), '',
+                 assertions.describe(machine, 'A locked editor must not take text.'));
+
+    // The main menu says "Unlock", and its key restores editing.
+    machine.press('f9');
+    machine.waitForText(/Unlock/, {timeout: 60});
+    machine.type('u').run(10);
+    assert.equal(machine.option('locked'), false,
+                 'The main menu must unlock an editor the settings file locked.');
+    machine.type('abc').run(10);
+    assert.match(machine.screen()[1], /ABC/,
+                 assertions.describe(machine, 'After unlocking, typing has to work again.'));
+});
+
 test('menu Options writes the options back to DSK1.STEVCFG', () => {
     const machine = bootWithSettings([
         '# STEVIE SETTINGS FILE (DSK1.STEVCFG)',
+        'locked = on',
         'linelen = on',
         'font = 2',
         'colorscheme = 4',
@@ -145,7 +168,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     const find = (key) => saved.find((line) => line.trimStart().startsWith(key));
 
     assert.match(saved[0], /^# STEVIE SETTINGS FILE/, 'The file should start with remarks.');
-    for (const [key, value] of [['AUTOINSERT', 'OFF'], ['LINELEN', 'ON'], ['FONT', '2'],
+    for (const [key, value] of [['AUTOINSERT', 'OFF'], ['LOCKED', 'ON'], ['LINELEN', 'ON'], ['FONT', '2'],
                                 ['COLORSCHEME', '4'], ['LINETERM', '10'], ['DEVICE', 'DSK2.'],
                                 ['PRINTER', 'PGM2']]) {
         const line = find(key);
@@ -160,8 +183,8 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
 
     // What Stevie writes must be what Stevie reads.
     const again = bootWithSettings(saved.map((line) => line.trimEnd()));
-    for (const name of ['autoinsert', 'lineLength', 'font', 'colorScheme', 'lineTerm',
-                        'device', 'printer']) {
+    for (const name of ['autoinsert', 'locked', 'lineLength', 'font', 'colorScheme',
+                        'lineTerm', 'device', 'printer']) {
         assert.deepEqual(again.option(name), machine.option(name),
                          `Saving and reloading should keep ${name} at ${
                              JSON.stringify(machine.option(name))}, found ${

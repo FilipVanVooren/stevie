@@ -68,10 +68,10 @@ Also fixed while here:
 
 * `build/build.sh 2480 3080 4880 6080` **assembles clean**, `gen_vectors.py check` passes,
   `vector_report.py` shows no dead/dangling slots.
-* `tests/run.sh` (all four modes): **26/26 pass** — including the six cases in
+* `tests/run.sh` (all four modes): **27/27 pass** — including the seven cases in
   `tests/cases/settings.test.cjs`, which boot with and without DSK1.STEVCFG, check every kind
-  of option where Stevie keeps it, save through menu Options → S, read the records back and
-  boot again from what was written.
+  of option where Stevie keeps it, verify a locked boot refuses typing and unlocks again, save
+  through menu Options → S, read the records back and boot again from what was written.
 * Bank headroom after the change: **bank 5 = 2416 B free** (70 % full), **bank 1 = 130 B**
   (TIGHT, as it was before this feature); banks 0 and 7 are TIGHT too and untouched.
 * Feature is functionally complete; what is left is the version bump and the docs (below).
@@ -85,7 +85,8 @@ Also fixed while here:
   Reader uppercases each line, so table keys are uppercase and matching is exact.
 * **Options covered** (key → variable → kind):
   autoinsert→@edb.autoinsert, linelen→@tv.show.linelen, clock→@tv.clock.state,
-  ruler→@tv.ruler.visible, skipbrowser→@tv.skip.browser, autounpack→@tib.autounpk (flag);
+  ruler→@tv.ruler.visible, skipbrowser→@tv.skip.browser, autounpack→@tib.autounpk,
+  locked→@edb.locked (flag);
   font→@tv.fontidx (num 1-2), colorscheme→@tv.colorscheme (num 1-11, the number ^z shows);
   lineterm→@tv.lineterm (kind lineterm: "OFF" or ASCII code → >ff00|code);
   device→@tv.devpath, clipboard→@tv.clip.fname, printer→@tv.printer.fname (string).
@@ -95,10 +96,20 @@ Also fixed while here:
   Exception found: **`file.vmem` is NOT RAM-resident** for Stevie
   (`skip_fio_memprep equ 1` in `equ.rom.build.asm`; it lives in bank 2 = vec.13), so a
   stub is required — that is the only reason bank 5 needs one to bank 2 for this code.
-* Startup order in `main.asm`: `tv.init` → **`cfg.load`** → `tv.reset` → … Verified that
+* Startup order in `main.asm`: `tv.init` → `tv.reset` → **`cfg.load`** → … Verified that
   `tv.init` (in `tv.asm`) sets colorscheme=1, lineterm=>000d, autoinsert/linelen/
-  skip.browser = off and never touches `tv.ruler.visible` (RAM cleared ⇒ off); `tv.reset`
-  does not touch any of them either — so setting the variable in `cfg.load` is enough.
+  skip.browser = off and never touches `tv.ruler.visible` (RAM cleared ⇒ off).
+* **`cfg.load` must run after `tv.reset`**, because `tv.reset` ends with `clr @edb.locked`:
+  loading the options first made `LOCKED = ON` impossible (the reset undid it on every boot).
+  Nothing else in `tv.reset` (`cmdb/edb/find/idx/fb/errpane.init`) reads an option; the only
+  reader is `fb.init` → `fb.calc.scrrows`, which uses `@tv.ruler.visible` to size the pane and
+  is re-run by every consumer (`pane.vdpdump` et al.), so the ruler still boots on (asserted in
+  `settings.test.cjs`).
+* `LOCKED` sets `@edb.locked` only — it does **not** call `edb.lock`, whose "Editor locked"
+  message belongs to a key press. Feedback at boot comes from the locked icon in the status
+  line (`pane.botline`) and the message Stevie shows when a key is pressed while locked;
+  menu **Unlock** (`^u`) restores editing, and loading/creating a file clears the lock (that is
+  pre-existing `tv.reset` behaviour).
 * `cfg.load` re-dumps the font at the end (only when the file was opened) via `tv.set.font`.
 * New variable `tv.fontidx` (base 1) in core1 free space; set by `tv.set.font`.
 
@@ -127,7 +138,9 @@ Also fixed while here:
 | `tests/harness/memory.cjs` | `poke8` was dead code calling a non-existent `setByte`; now a read-modify-write of the enclosing word (js99er only exposes `writeWord`). |
 | `tests/harness/stevie.cjs` | `OPTIONS` table + `machine.option(name)` for the twelve settings-file options (flags as boolean, TI strings decoded). |
 | `tests/harness/symbols.cjs` | new: looks labels up in `build/list/*.lst`, so the addresses in `OPTIONS` are checked against the image under test. |
-| `tests/cases/settings.test.cjs` | new: 6 cases (address guard, no file, empty disk, every kind of option, junk/tolerance, save + reload round trip). |
+| `src/modules/main.asm` | `bl @cfg.load` moved after `bl @tv.reset` (see the startup-order note above) with a comment saying why. |
+| `src/modules/data.cfg.asm` | new option `LOCKED` → `@edb.locked` (flag) + remark; 13 options now. |
+| `tests/cases/settings.test.cjs` | new: 7 cases (address guard, no file, empty disk, every kind of option, junk/tolerance, locked boot incl. unlock, save + reload round trip). |
 
 `build/bin/*`, `build/list/*`, `build/.buildinfo/*` are dirty from the verification runs.
 

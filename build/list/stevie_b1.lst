@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261204-0900510
+0002               * BUILD: 261204-0931250
 0003               ***************************************************************
                    < stevie_b1.asm
 0025                       copy  "equ.rom.build.asm"   ; Cartridge build options
@@ -9999,104 +9999,109 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0095                                                   ; Load SAMS pages for stevie
 0096 605E 06A0  32         bl    @tv.init              ; Initialize editor configuration
      6060 343E     
-0097 6062 06A0  32         bl    @cfg.load             ; Load options from DSK1.STEVCFG
-     6064 7ABC     
-0098                                                   ; \ i  none
-0099                                                   ; / o  @outparm1 = File not available
-0100 6066 06A0  32         bl    @tv.reset             ; Reset editor
-     6068 7B82     
-0101 606A 06A0  32         bl    @dialog               ; Setup memory for shared dialogs stringa
+0097 6062 06A0  32         bl    @tv.reset             ; Reset editor
+     6064 7B82     
+0098               *--------------------------------------------------------------
+0099               * The options are applied to the *reset* editor: tv.reset clears @edb.locked,
+0100               * so a settings file that asks for a locked (read-only) editor must be read
+0101               * after it, otherwise the lock is cleared again on every boot.
+0102               *--------------------------------------------------------------
+0103 6066 06A0  32         bl    @cfg.load             ; Load options from DSK1.STEVCFG
+     6068 7ABC     
+0104                                                   ; \ i  none
+0105                                                   ; / o  @outparm1 = File not available
+0106 606A 06A0  32         bl    @dialog               ; Setup memory for shared dialogs stringa
      606C 78AA     
-0102                       ;------------------------------------------------------
-0103                       ; Load dialogs data to ram
-0104                       ;------------------------------------------------------
-0105 606E 06A0  32         bl    @rom.dialogs2ram      ; Load dialogs into RAM area
+0107                       ;------------------------------------------------------
+0108                       ; Load dialogs data to ram
+0109                       ;------------------------------------------------------
+0110 606E 06A0  32         bl    @rom.dialogs2ram      ; Load dialogs into RAM area
      6070 7BA6     
-0106                       ;------------------------------------------------------
-0107                       ; Load colorscheme and turn on screen
-0108                       ;------------------------------------------------------
-0109 6072 04E0  34         clr   @parm1                ; Screen off while reloading color scheme
+0111                       ;------------------------------------------------------
+0112                       ; Load colorscheme and turn on screen
+0113                       ;------------------------------------------------------
+0114 6072 04E0  34         clr   @parm1                ; Screen off while reloading color scheme
      6074 A016     
-0110 6076 04E0  34         clr   @parm2                ; Don't skip colorizing marked lines
+0115 6076 04E0  34         clr   @parm2                ; Don't skip colorizing marked lines
      6078 A014     
-0111 607A 04E0  34         clr   @parm3                ; Colorize all panes
+0116 607A 04E0  34         clr   @parm3                ; Colorize all panes
      607C A012     
-0112               
-0113 607E 0204  20         li    tmp0,col.keys.default
+0117               
+0118 607E 0204  20         li    tmp0,col.keys.default
      6080 3B39     
-0114 6082 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
+0119 6082 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
      6084 A72E     
-0115               
-0116 6086 06A0  32         bl    @pane.colorscheme.load
+0120               
+0121 6086 06A0  32         bl    @pane.colorscheme.load
      6088 79EC     
-0117                                                   ; Reload color scheme
-0118                                                   ; \ i  @parm1 = Skip screen off if >FFFF
-0119                                                   ; | i  @parm2 = Skip colorizing marked lines
-0120                                                   ; |             if >FFFF
-0121                                                   ; | i  @parm3 = Only colorize CMDB pane
-0122                                                   ; /             if >FFFF
-0123                       ;-------------------------------------------------------
-0124                       ; Setup editor tasks
-0125                       ;-------------------------------------------------------
-0126 608A 06A0  32         bl    @at
+0122                                                   ; Reload color scheme
+0123                                                   ; \ i  @parm1 = Skip screen off if >FFFF
+0124                                                   ; | i  @parm2 = Skip colorizing marked lines
+0125                                                   ; |             if >FFFF
+0126                                                   ; | i  @parm3 = Only colorize CMDB pane
+0127                                                   ; /             if >FFFF
+0128                       ;-------------------------------------------------------
+0129                       ; Setup editor tasks
+0130                       ;-------------------------------------------------------
+0131 608A 06A0  32         bl    @at
      608C 2726     
-0127 608E 0000                   data  >0000           ; Cursor YX position = >0000
-0128               
-0129 6090 0204  20         li    tmp0,timers           ; \ Set pointer to timers table
+0132 608E 0000                   data  >0000           ; Cursor YX position = >0000
+0133               
+0134 6090 0204  20         li    tmp0,timers           ; \ Set pointer to timers table
      6092 A064     
-0130 6094 C804  30         mov   tmp0,@wtitab          ; /
+0135 6094 C804  30         mov   tmp0,@wtitab          ; /
      6096 832C     
-0131               
-0132 6098 06A0  32         bl    @mkslot                      ; Setup Task Scheduler slots
+0136               
+0137 6098 06A0  32         bl    @mkslot                      ; Setup Task Scheduler slots
      609A 2FE0     
-0133 609C 0002                   data >0002,task.vdp.panes    ; \ Task 0 - Draw VDP editor panes
+0138 609C 0002                   data >0002,task.vdp.panes    ; \ Task 0 - Draw VDP editor panes
      609E 750A     
-0134 60A0 017F                   data >017f,task.clock        ; | Task 1 - Read clock device
+0139 60A0 017F                   data >017f,task.clock        ; | Task 1 - Read clock device
      60A2 7518     
-0135 60A4 020F                   data >020f,task.vdp.cursor   ; | Task 2 - Toggle VDP cursor shape
+0140 60A4 020F                   data >020f,task.vdp.cursor   ; | Task 2 - Toggle VDP cursor shape
      60A6 38D8     
-0136 60A8 0360                   data >0360,task.oneshot      ; | Task 3 - One shot task
+0141 60A8 0360                   data >0360,task.oneshot      ; | Task 3 - One shot task
      60AA 38EC     
-0137 60AC FFFF                   data eol                     ; /
-0138               
-0139 60AE 0204  20         li    tmp0,>0300            ; \ Set highest slot to use in MSB.
+0142 60AC FFFF                   data eol                     ; /
+0143               
+0144 60AE 0204  20         li    tmp0,>0300            ; \ Set highest slot to use in MSB.
      60B0 0300     
-0140 60B2 C804  30         mov   tmp0,@btihi           ; / Tell Task Scheduler
+0145 60B2 C804  30         mov   tmp0,@btihi           ; / Tell Task Scheduler
      60B4 8314     
-0141               
-0142 60B6 C120  34         mov   @tv.clock.state,tmp0  ; Show clock?
+0146               
+0147 60B6 C120  34         mov   @tv.clock.state,tmp0  ; Show clock?
      60B8 A240     
-0143 60BA 1603  14         jne   !                     ; Yes
-0144               
-0145 60BC 06A0  32         bl    @clslot
+0148 60BA 1603  14         jne   !                     ; Yes
+0149               
+0150 60BC 06A0  32         bl    @clslot
      60BE 2FFE     
-0146 60C0 0001                   data 1                ; Disable clock task slot
-0147                       ;-------------------------------------------------------
-0148                       ; Setup keyboard scanning and start kernel/timers
-0149                       ;-------------------------------------------------------
-0150 60C2 06A0  32 !       bl    @mkhook
+0151 60C0 0001                   data 1                ; Disable clock task slot
+0152                       ;-------------------------------------------------------
+0153                       ; Setup keyboard scanning and start kernel/timers
+0154                       ;-------------------------------------------------------
+0155 60C2 06A0  32 !       bl    @mkhook
      60C4 2FCC     
-0151 60C6 611A                   data edkey.keyscan.hook
-0152                                                   ; Setup keyboard scanning hook
-0153                       ;-------------------------------------------------------
-0154                       ; Initialisation complete
-0155                       ;-------------------------------------------------------
-0156 60C8 0204  20         li    tmp0,>37D7            ; \ Silence classic99 debugger console,
+0156 60C6 611A                   data edkey.keyscan.hook
+0157                                                   ; Setup keyboard scanning hook
+0158                       ;-------------------------------------------------------
+0159                       ; Initialisation complete
+0160                       ;-------------------------------------------------------
+0161 60C8 0204  20         li    tmp0,>37D7            ; \ Silence classic99 debugger console,
      60CA 37D7     
-0157 60CC C804  30         mov   tmp0,@>8370           ; | otherwise message flood with text
+0162 60CC C804  30         mov   tmp0,@>8370           ; | otherwise message flood with text
      60CE 8370     
-0158 60D0 04C4  14         clr   tmp0                  ; / "VDP disk buffer header corrupted at PC"
-0159                       ;-------------------------------------------------------
-0160                       ; Start kernel
-0161                       ;-------------------------------------------------------
-0162 60D2 0460  28         b     @tmgr                 ; Run kernel and timers
+0163 60D0 04C4  14         clr   tmp0                  ; / "VDP disk buffer header corrupted at PC"
+0164                       ;-------------------------------------------------------
+0165                       ; Start kernel
+0166                       ;-------------------------------------------------------
+0167 60D2 0460  28         b     @tmgr                 ; Run kernel and timers
      60D4 2F18     
-0163               
-0164               
 0168               
-0172               
-0176               
-0178 60D6 1E4E     txt.nof18a stri 'NO PICO9918 FOUND. CANNOT RUN.'
+0169               
+0173               
+0177               
+0181               
+0183 60D6 1E4E     txt.nof18a stri 'NO PICO9918 FOUND. CANNOT RUN.'
      60D8 4F20     
      60DA 5049     
      60DC 434F     

@@ -80,6 +80,9 @@ cfg.settings:
 
         data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
         data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
+
+        data  cfg.key.locked, edb.locked, cfg.kind.flag
+        data  0, cfg.rem.locked             ; Editor is read-only
         ;------------------------------------------------------
         ; Numbers
         ;------------------------------------------------------
@@ -125,6 +128,8 @@ cfg.key.skipbrowser  stri 'SKIPBROWSER'
                      even
 cfg.key.autounpack   stri 'AUTOUNPACK'
                      even
+cfg.key.locked       stri 'LOCKED'
+                     even
 cfg.key.font         stri 'FONT'
                      even
 cfg.key.colorscheme  stri 'COLORSCHEME'
@@ -151,6 +156,8 @@ cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
 cfg.rem.skipbrowser  stri 'SKIP FILE BROWSER WHEN BROWSING A CATALOG'
                      even
 cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
+                     even
+cfg.rem.locked       stri 'READ-ONLY EDITOR, UNLOCK WITH THE MAIN MENU'
                      even
 cfg.rem.font         stri 'FONT 1-2'
                      even

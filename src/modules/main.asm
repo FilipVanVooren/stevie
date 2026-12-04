@@ -94,10 +94,15 @@ main.continue:
         bl    @mem.sams.setup.stevie
                                     ; Load SAMS pages for stevie
         bl    @tv.init              ; Initialize editor configuration
+        bl    @tv.reset             ; Reset editor
+*--------------------------------------------------------------
+* The options are applied to the *reset* editor: tv.reset clears @edb.locked,
+* so a settings file that asks for a locked (read-only) editor must be read
+* after it, otherwise the lock is cleared again on every boot.
+*--------------------------------------------------------------
         bl    @cfg.load             ; Load options from DSK1.STEVCFG
                                     ; \ i  none
                                     ; / o  @outparm1 = File not available
-        bl    @tv.reset             ; Reset editor
         bl    @dialog               ; Setup memory for shared dialogs stringa
         ;------------------------------------------------------
         ; Load dialogs data to ram

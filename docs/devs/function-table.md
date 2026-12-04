@@ -258,7 +258,7 @@
 | isr.scan.end | — | — | — | — | — | — | — |
 | isr.scan.old | — | — | — | — | — | — | — |
 | isr.showid | — | — | — | — | — | — | — |
-| main.continue | — | — | — | — | .ifeq, .endif | mute, scroff, filv, film, f18unl, putvr, vdp.dump.patterns, tv.set.font, mem.sams.setup.stevie, tv.init, tv.reset, dialog, rom.dialogs2ram, pane.colorscheme.load, at, mkslot, clslot, mkhook | at, clslot, f18unl, film, filv, mkhook, mkslot, mute, putvr, scroff, tmgr |
+| main.continue | — | — | — | — | .ifeq, .endif | mute, scroff, filv, film, f18unl, putvr, vdp.dump.patterns, tv.set.font, mem.sams.setup.stevie, tv.init, tv.reset, cfg.load, dialog, rom.dialogs2ram, pane.colorscheme.load, at, mkslot, clslot, mkhook | at, clslot, f18unl, film, filv, mkhook, mkslot, mute, putvr, scroff, tmgr |
 | main.stevie | — | — | — | — | — | putstr | putstr |
 | mem.run.ea5 | 7 | — | — | — | — | rom.farjump | 6040, cpym2v, f18rst, filv, ldfnt, scroff, scron, vidtab |
 | mem.sams.dialogs.off | e | — | @tv.sams.b000, @tv.sams.c000 | — | .pushregs | rom.farjump | xsams.page.set |

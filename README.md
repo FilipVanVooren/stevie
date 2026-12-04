@@ -28,7 +28,9 @@ report the DSR status code.
 menu choices that survive a reboot: menu **Options → Save settings** writes `DSK1.STEVCFG`
 (DIS/VAR 80) and Stevie reads it back from DSK1 at startup. One option per line as
 `KEY = VALUE   # remark`; blank lines, unknown keys and values out of range are skipped, so a
-hand-edited file never blocks the editor.
+hand-edited file never blocks the editor. `LOCKED = ON` starts the editor read-only — the locked
+icon in the status line and the message on the top line say why typing does nothing, and menu
+**Unlock** (`^u`) restores editing; loading or creating a file clears the lock too.
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go
