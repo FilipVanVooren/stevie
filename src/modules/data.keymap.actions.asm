@@ -398,6 +398,9 @@ keymap_actions.cmdb:
 
         byte  key.uc.l, id.dialog.opt
         data  edk.act.cmdb.linelen
+
+        byte  key.uc.s, id.dialog.opt
+        data  edk.act.cmdb.cfg.save
         ;-------------------------------------------------------
         ; Dialog: Configure clipboard
         ;-------------------------------------------------------

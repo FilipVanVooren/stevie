@@ -1119,6 +1119,26 @@ tv.flash.screen.vector:
         data  vec.17
 
 ***************************************************************
+* Stub for "cfg.load"
+* bank5 vec.18
+********|*****|*********************|**************************
+cfg.load:
+        mov   @cfg.load.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+cfg.load.vector:
+        data  vec.18
+
+***************************************************************
+* Stub for "edk.act.cmdb.cfg.save"
+* bank5 vec.19
+********|*****|*********************|**************************
+edk.act.cmdb.cfg.save:
+        mov   @edk.act.cmdb.cfg.save.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+edk.act.cmdb.cfg.save.vector:
+        data  vec.19
+
+***************************************************************
 * Trampoline bank 5 with return
 ********|*****|*********************|**************************
 _trampoline.bank5.ret:

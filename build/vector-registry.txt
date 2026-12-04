@@ -190,7 +190,7 @@ slot 46 TRAP
 slot 47 TRAP
 slot 48 TRAP
 
-@vectors bank5   # 17/48 slots used
+@vectors bank5   # 19/48 slots used
 slot  1 edb.clear.sams
 slot  2 edb.block.mark
 slot  3 edb.block.mark.m1
@@ -208,8 +208,8 @@ slot 14 edb.find.search
 slot 15 pane.clock.time
 slot 16 fm.clock.off
 slot 17 tv.flash.screen
-slot 18 TRAP
-slot 19 TRAP
+slot 18 cfg.load  Load options from settings file
+slot 19 edk.act.cmdb.cfg.save  Save options to settings file
 slot 20 TRAP
 slot 21 TRAP
 slot 22 TRAP
@@ -668,6 +668,8 @@ stub edb.unlock bank5 vec.12 lean form=jmp
 stub edb.find.init bank5 vec.13 lean form=jmp
 stub edb.find.search bank5 vec.14 lean form=jmp
 stub tv.flash.screen bank5 vec.17 lean form=jmp
+stub cfg.load bank5 vec.18 lean form=jmp
+stub edk.act.cmdb.cfg.save bank5 vec.19 lean form=jmp
 helper bank5
 stub vdp.dump.patterns bank6 vec.1 lean form=jmp
 stub vdp.dump.font bank6 vec.2 lean form=jmp
@@ -771,8 +773,10 @@ stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.unpack bank1 vec.4 lean form=jmp
 stub fb.vdpdump bank1 vec.7 lean form=jmp
 stub pane.errline.show bank1 vec.11 lean form=jmp
+stub cmdb.dialog.close bank1 vec.6 lean form=jmp
 helper bank2
 stub fm.savefile bank2 vec.4 lean form=jmp
+stub file.vmem bank2 vec.13 lean form=jmp
 helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
 stub fb.goto.nextmatch bank4 vec.22 lean form=jmp
@@ -781,6 +785,7 @@ stub pane.botline.busy.off bank4 vec.29 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
 stub pane.cmdb.hide bank4 vec.36 lean form=jmp
+stub tv.set.font bank6 vec.7 inline variant=plain
 
 @stubs bank6
 stub pane.colorscheme.index bank4 vec.33 inline variant=plain

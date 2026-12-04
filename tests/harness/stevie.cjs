@@ -12,6 +12,13 @@ const {modeInfo} = require('./config.cjs');
 const NO_VDP = /CANNOT RUN/;
 /** Bottom help line, present in every VDP mode. */
 const READY = /F9-Menu/;
+/**
+ * Frames to let the editor settle after its first sign of life. The panes are
+ * drawn by a task (`task.vdp.panes`) and the top line lands a frame before the
+ * status line, so reading the screen the instant it says "[New file]" sees a
+ * half-drawn UI.
+ */
+const SETTLE = 8;
 
 /**
  * A few CPU addresses Stevie keeps state in, for white-box assertions.
@@ -21,6 +28,48 @@ const READY = /F9-Menu/;
 const LAYOUT = {
     configWord: 0x8304        // Spectra2 CONFIG flags, bit 1 = F18A present
 };
+
+/**
+ * The options the settings file (DSK1.STEVCFG) controls.
+ *
+ * Addresses are the labels of src/modules/equ.asm; cases/settings.test.cjs
+ * compares them with the assembler's listing (harness/symbols.cjs) so a moved
+ * struct fails a test instead of silently asserting on the wrong memory.
+ *
+ * A flag is "on" when it is not zero: Stevie stores >ffff but fb.calc.scrrows
+ * normalises the ruler flag to >0001 with ABS, so tests must not compare with
+ * >ffff. Numbers are as Stevie keeps them (fonts count from one, the line
+ * termination word holds mode in the MSB and the ASCII code in the LSB). Text
+ * options are TI strings: a length byte followed by the characters.
+ */
+const OPTIONS = {
+    autoinsert:  {symbol: 'edb.autoinsert',   address: 0xa50c, kind: 'flag'},
+    lineLength:  {symbol: 'tv.show.linelen',  address: 0xa23e, kind: 'flag'},
+    clock:       {symbol: 'tv.clock.state',   address: 0xa240, kind: 'flag'},
+    ruler:       {symbol: 'tv.ruler.visible', address: 0xa210, kind: 'flag'},
+    skipBrowser: {symbol: 'tv.skip.browser',  address: 0xa242, kind: 'flag'},
+    autoUnpack:  {symbol: 'tib.autounpk',     address: 0xa0c0, kind: 'flag'},
+    font:        {symbol: 'tv.fontidx',       address: 0xa048, kind: 'number'},
+    colorScheme: {symbol: 'tv.colorscheme',   address: 0xa212, kind: 'number'},
+    lineTerm:    {symbol: 'tv.lineterm',      address: 0xa23c, kind: 'number'},
+    device:      {symbol: 'tv.devpath',       address: 0xa294, kind: 'text'},
+    clipboard:   {symbol: 'tv.clip.fname',    address: 0xf840, kind: 'text'},
+    printer:     {symbol: 'tv.printer.fname', address: 0xf7f0, kind: 'text'}
+};
+
+/** Current value of a Stevie option: boolean, number or string. */
+function option(machine, name) {
+    const entry = OPTIONS[name];
+    if (!entry) {
+        throw new Error(`Unknown Stevie option ${name} (known: ${Object.keys(OPTIONS).join(', ')})`);
+    }
+    if (entry.kind === 'flag') return machine.peek16(entry.address) !== 0;
+    if (entry.kind === 'number') return machine.peek16(entry.address);
+    const length = machine.peek8(entry.address);
+    let text = '';
+    for (let i = 0; i < length; i++) text += String.fromCharCode(machine.peek8(entry.address + 1 + i));
+    return text;
+}
 
 /**
  * Boot into the Stevie editor with an empty buffer.
@@ -61,6 +110,8 @@ function bootStevie(options = {}) {
         throw new Error(why ? `${error.message}\n${why}` : error.message);
     }
 
+    machine.run(SETTLE);
+
     machine.stevie = {
         mode,
         rows: modeInfo(mode).rows,
@@ -70,6 +121,8 @@ function bootStevie(options = {}) {
     };
     /** Spectra2's CONFIG flags word (bit 1 = F18A/PICO9918 found). */
     machine.stevieConfig = () => machine.peek16(LAYOUT.configWord);
+    /** Current value of an option from the settings file (see OPTIONS). */
+    machine.option = (name) => option(machine, name);
     return machine;
 }
 
@@ -112,7 +165,7 @@ function describeFailure(machine) {
     return log.length ? `Last emulator log: ${log.join(' | ')}` : '';
 }
 
-/** Which menu number starts Stevie? ("2 FOR STEVIE 2.2.3-30" → "2") */
+/** Which menu number starts Stevie? ("2 FOR STEVIE 2.2.4-30" → "2") */
 function stevieMenuEntry(machine) {
     const match = machine.text({rows: 12}).match(/\b(\d)\s+FOR\s+STEVIE\b/i);
     if (!match) throw new Error(`Cannot find the Stevie entry in the cartridge menu:\n${machine.dump()}`);
@@ -126,5 +179,5 @@ function typeLines(machine, lines, options) {
     return machine;
 }
 
-module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, LAYOUT,
-                  READY, NO_VDP};
+module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, option,
+                  LAYOUT, OPTIONS, READY, NO_VDP, SETTLE};

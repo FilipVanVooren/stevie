@@ -92,6 +92,9 @@ cfg.save.close:
         bl    @cfg.file.close       ; Close the settings file
 cfg.save.exit:
         clr   @fh.fopmode           ; Set FOP mode to idle operation
+
+        bl    @film
+              data >83a0,>00,96     ; Clear garbage left-over by DSR calls
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
@@ -160,7 +163,8 @@ cfg.save.line.equal:
         ; Flag is either ON or OFF
         ;------------------------------------------------------
 cfg.save.line.flag:
-        mov   @cfg.var.ptr,tmp0     ; Get current flag
+        mov   @cfg.var.ptr,tmp0     ; Address of the flag
+        mov   *tmp0,tmp0            ; Get current flag
         ci    tmp0,0                ; Flag is off?
         jeq   cfg.save.line.flag.off
         li    tmp1,cfg.txt.on       ; Flag is on
@@ -174,7 +178,8 @@ cfg.save.line.flag.put:
         ; Unsigned number in decimal notation
         ;------------------------------------------------------
 cfg.save.line.number:
-        mov   @cfg.var.ptr,@parm1   ; Pointer to the number
+        mov   @cfg.var.ptr,tmp0     ; Address of the number
+        mov   *tmp0,@parm1          ; Pass the value on to MKNUM
         bl    @cfg.line.putnum      ; Append the number
         jmp   cfg.save.line.remark  ; Continue with the remark
         ;------------------------------------------------------
@@ -188,15 +193,16 @@ cfg.save.line.string:
         ; Line termination mode and character
         ;------------------------------------------------------
 cfg.save.line.lineterm:
-        mov   @cfg.var.ptr,tmp0     ; Get line termination mode + character
+        mov   @cfg.var.ptr,tmp0     ; Address of mode + character
+        mov   *tmp0,tmp0            ; Get line termination mode + character
         srl   tmp0,8                ; Mode in LSB (>00 = off)
         jeq   cfg.save.line.lineterm.off
                                     ; Yes, line termination mode is off
-        mov   @cfg.var.ptr,@cfg.number
-                                    ; Copy of mode + character
-        andi  @cfg.number,>00ff     ; Only keep the ASCII code
-        li    tmp1,cfg.number       ; Pointer to the ASCII code
-        mov   tmp1,@parm1           ; Pass it on to MKNUM
+
+        mov   @cfg.var.ptr,tmp0     ; Address of mode + character
+        mov   *tmp0,tmp0            ; Get line termination mode + character
+        andi  tmp0,>00ff            ; Only keep the ASCII code
+        mov   tmp0,@parm1           ; Pass it on to MKNUM
         bl    @cfg.line.putnum      ; Append the number
         jmp   cfg.save.line.remark  ; Continue with the remark
 cfg.save.line.lineterm.off:
@@ -259,8 +265,8 @@ cfg.save.record:
         ; Write the record
         ;------------------------------------------------------
 cfg.save.record.write:
-        mov   @cfg.linelen,@fh.reclen
-                                    ; Set length of record
+        mov   @cfg.linelen,tmp2     ; Number of characters in the line
+        mov   tmp2,@fh.reclen       ; Set length of record
 
         bl    @file.record.write    ; Write file record
               data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
@@ -273,9 +279,9 @@ cfg.save.record.write:
         mov   tmp2,@fh.ioresult     ; Save status register contents
 
         li    tmp0,>ffff            ; Flag I/O error
-        coc   @wbit2,tmp2           ; Equal bit reset?
-        jne   cfg.save.record.done  ; Yes, an I/O error occured
-        clr   tmp0                  ; No, the record is written
+        coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
+        jeq   cfg.save.record.done  ; No, an I/O error occured
+        clr   tmp0                  ; Yes, the record is written
 cfg.save.record.done:
         mov   tmp0,@outparm1        ; Return result of the operation
         ;------------------------------------------------------

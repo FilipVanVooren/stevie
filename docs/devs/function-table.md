@@ -15,6 +15,26 @@
 | cmdb.dialog.close | 1 | — | — | — | — | rom.farjump | — |
 | cmdb.init | — | — | — | — | .pushregs, .popregs | film | film |
 | cmdb.refresh_prompt | 3 | — | @cmdb.yxprompt, @cmdb.cmd | — | .pushregs, .popregs | rom.farjump | putstr, xpym2v, yx2pnt |
+| cfg.apply.flag | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.var.ptr, @cfg.val.ptr, @cfg.vallen | — | .popregs (via cfg.apply.store) | cfg.value.match, cfg.apply.store | — |
+| cfg.apply.lineterm | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.var.ptr | — | .popregs (via cfg.apply.store) | cfg.parse.number, cfg.apply.store | — |
+| cfg.apply.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.var.ptr, @cfg.entry.max | — | .popregs (via cfg.apply.store) | cfg.parse.number, cfg.apply.store | — |
+| cfg.apply.store | 5 | — | tmp2 | — | .popregs | — | — |
+| cfg.apply.string | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.var.ptr | — | .popregs (via cfg.apply.store) | cfg.apply.store | — |
+| cfg.file.close | 5 | tmp0,tmp1,tmp2 | — | — | .pushregs, .popregs | — | file.close, film |
+| cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1 | @outparm1, @fh.pabstat | .pushregs, .popregs | — | cpym2v, xfile.open, xpym2v |
+| cfg.line.clear | 5 | — | — | @cfg.linelen | .pushregs, .popregs | — | — |
+| cfg.line.parse | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 (stack) | @cfg.line, @cfg.linelen | — | .pushregs, .popregs | cfg.line.setlen, cfg.apply.flag, cfg.apply.number, cfg.apply.string, cfg.apply.lineterm | — |
+| cfg.line.put | 5 | tmp0,tmp1,tmp2,tmp3 | tmp1, tmp2 | @cfg.linelen | — | — | — |
+| cfg.line.putnum | 5 | tmp0,tmp1,tmp2, R11 (stack) | @parm1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | mknum |
+| cfg.line.puts | 5 | R11 (stack) | tmp1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | — |
+| cfg.line.read | 5 | tmp0,tmp1,tmp2 | — | @cfg.line, @cfg.linelen, @outparm1 | .pushregs, .popregs | — | file.record.read, xpyv2m |
+| cfg.line.setlen | 5 | tmp3 | tmp1 | @cfg.linelen, tmp1 | — | — | — |
+| cfg.load | 5 | tmp0,tmp1 | — | @outparm1 | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, tv.set.font | file.vmem, film |
+| cfg.parse.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.val.ptr, @cfg.vallen | tmp1, tmp2 | — | — | — |
+| cfg.save | 5 | tmp0,tmp1 | — | @outparm1, @fh.pabstat | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.save.line, cfg.save.record | film |
+| cfg.save.line | 5 | tmp0,tmp1,tmp2 | @cfg.entry | @cfg.linelen | .pushregs, .popregs | cfg.line.clear, cfg.line.put, cfg.line.puts, cfg.line.putnum | — |
+| cfg.save.record | 5 | tmp0,tmp1,tmp2 | @cfg.linelen | @outparm1 | .pushregs, .popregs | — | file.record.write, xpym2v |
+| cfg.value.match | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | tmp1 | tmp0 | — | — | — |
 | dialog | 3 | — | — | — | .pushregs, .popregs | — | cpym2m |
 | dialog.append | 3 | — | — | — | .pushregs, .popregs | — | — |
 | dialog.append.keylist | — | — | — | — | — | cmdb.cmd.set | — |
@@ -83,6 +103,7 @@
 | edb.lock | 1, 5 | — | @edb.locked | — | .pushregs, .popregs | — | putat, rsslot |
 | edb.unlock | 1, 5 | — | @edb.locked | — | .pushregs, .popregs | — | putat, rsslot |
 | edk.act.cmdb.am.toggle | — | — | — | — | — | tibasic.am.toggle | edkey.keyscan.hook.debounce |
+| edk.act.cmdb.cfg.save | 5 | tmp0 | — | — | .pushregs, .popregs | cfg.save, pane.errline.show, cmdb.dialog.close | cpym2m, hchar, putat, putnum, rsslot |
 | edk.act.cmdb.char | — | — | tmp1 | — | — | cmdb.cmd.getlength, cmdb.cmd.insert | edkey.keyscan.hook.debounce |
 | edk.act.cmdb.clear | — | tmp0 | — | — | — | cmdb.cmd.clear, cmdb.refresh_prompt | edk.act.cmdb.home |
 | edk.act.cmdb.close.about | — | — | — | — | — | hchar, cmdb.dialog.close | edkey.keyscan.hook.debounce, hchar |

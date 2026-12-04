@@ -1,6 +1,14 @@
 * FILE......: cfg.apply.asm
 * Purpose...: Parse a line of the settings file and apply the option
 
+*--------------------------------------------------------------
+* Early exit of cfg.line.parse, which follows below. A relative
+* branch reaches about 256 bytes, so the checks at the start of
+* that routine need an exit point right above it.
+********|*****|*********************|**************************
+cfg.line.parse.exit.early:
+        .popregs 4                  ; Pop registers and return to caller
+
 ***************************************************************
 * cfg.line.parse - Apply one line of the settings file
 ***************************************************************
@@ -14,12 +22,16 @@
 * none; the value is stored in the variable of the table entry
 *--------------------------------------------------------------
 * Register usage
-* tmp0,tmp1,tmp2,tmp3,tmp4
+* none; tmp0-tmp4 are saved on the stack
 *--------------------------------------------------------------
 * Remarks
 * Format of a line is "KEY = VALUE" where a hash sign starts a
 * remark. Blank lines, unknown keys and invalid values are
 * silently ignored so a hand-edited file never blocks the editor.
+*
+* The cfg.apply.* routines are part of this routine (they return
+* the stack frame allocated here) and they follow it directly:
+* the dispatch below reaches them with a relative branch.
 ********|*****|*********************|**************************
 cfg.line.parse:
         .pushregs 4                 ; Push return address and registers on stack
@@ -32,6 +44,7 @@ cfg.line.parse:
 cfg.line.parse.rem:
         c     tmp1,tmp0             ; End of line reached?
         jhe   cfg.line.parse.trim   ; No hash sign on this line
+        clr   tmp2                  ; MOVB leaves the LSB, so start from zero
         movb  *tmp1,tmp2            ; Get character
         ci    tmp2,cfg.ch.hash      ; Hash sign?
         jeq   cfg.line.parse.cut    ; Yes, drop the remainder of the line
@@ -49,7 +62,9 @@ cfg.line.parse.trim:
         ai    tmp1,-1               ;
 cfg.line.parse.trim.loop:
         ci    tmp2,0                ; Empty line?
-        jeq   cfg.line.parse.exit   ; Yes, nothing to parse
+        jeq   cfg.line.parse.exit.early
+                                    ; Yes, nothing to parse
+        clr   tmp3                  ; MOVB leaves the LSB, so start from zero
         movb  *tmp1,tmp3            ; Get last character
         ci    tmp3,cfg.ch.space     ; Blank?
         jne   cfg.line.parse.split  ; No, the line is trimmed
@@ -66,7 +81,9 @@ cfg.line.parse.split:
         a     @cfg.linelen,tmp0     ; /
 cfg.line.parse.scan:
         c     tmp1,tmp0             ; End of line reached?
-        jhe   cfg.line.parse.exit   ; Yes, no separator on this line
+        jhe   cfg.line.parse.exit.early
+                                    ; Yes, no separator on this line
+        clr   tmp2                  ; MOVB leaves the LSB, so start from zero
         movb  *tmp1,tmp2            ; Get character
         ci    tmp2,cfg.ch.equal     ; Separator?
         jeq   cfg.line.parse.key    ; Yes, split the line here
@@ -77,16 +94,32 @@ cfg.line.parse.scan:
         ;------------------------------------------------------
 cfg.line.parse.key:
         mov   tmp1,@cfg.sep.ptr     ; Remember the position of the separator
-        bl    @cfg.line.setlen      ; Length of the key, blanks included
 
-        li    tmp0,cfg.line         ; Pointer to the key
-        mov   tmp0,@cfg.key.ptr     ; Save pointer to the key
-        a     @cfg.linelen,tmp0     ; Pointer past the key
-        ai    tmp0,-1               ; Pointer to the last character of the key
-        mov   @cfg.linelen,tmp2     ; Length of the key
+        li    tmp0,cfg.line         ; Pointer to the start of the line
+cfg.line.parse.key.skip:
+        c     tmp0,tmp1             ; Separator reached without a key?
+        jhe   cfg.line.parse.exit.early
+                                    ; Yes, a line like "= ON" has no key
+        clr   tmp2                  ; MOVB leaves the LSB, so start from zero
+        movb  *tmp0,tmp2            ; Get character
+        ci    tmp2,cfg.ch.space     ; Blank?
+        jne   cfg.line.parse.key.len
+                                    ; No, an indented key starts here
+        inc   tmp0                  ; Next character
+        jmp   cfg.line.parse.key.skip
+cfg.line.parse.key.len:
+        mov   tmp0,@cfg.key.ptr     ; Save pointer to the first character
+        mov   tmp0,tmp2             ; \ Length of the key = separator - first
+        neg   tmp2                  ; | (the work line keeps its full length,
+        a     tmp1,tmp2             ; /  the value starts after the separator)
+
+        ai    tmp1,-1               ; Pointer to the last character of the key
+        mov   tmp1,tmp0             ; Trim trailing blanks from here
 cfg.line.parse.key.trim:
         ci    tmp2,0                ; Empty key?
-        jeq   cfg.line.parse.exit   ; Yes, ignore the line
+        jeq   cfg.line.parse.exit.early
+                                    ; Yes, ignore the line
+        clr   tmp3                  ; MOVB leaves the LSB, so start from zero
         movb  *tmp0,tmp3            ; Get last character of the key
         ci    tmp3,cfg.ch.space     ; Blank?
         jne   cfg.line.parse.value  ; No, the key is trimmed
@@ -118,6 +151,7 @@ cfg.line.parse.value:
 cfg.line.parse.value.skip:
         ci    tmp2,0                ; Empty value?
         jeq   cfg.line.parse.value.done
+        clr   tmp3                  ; MOVB leaves the LSB, so start from zero
         movb  *tmp1,tmp3            ; Get character
         ci    tmp3,cfg.ch.space     ; Blank?
         jne   cfg.line.parse.value.done
@@ -141,8 +175,8 @@ cfg.line.parse.next:
         ai    tmp4,2                ; Skip pointer to key name
 
         mov   tmp3,tmp1             ; Pointer to key name
-        movb  *tmp1+,tmp2           ; Length of the key name (MSB)
-        srl   tmp2,8                ; Right align
+        movb  *tmp1+,tmp2           ; Length of the key name (MSB), MOVB steps
+        srl   tmp2,8                ; by one so TMP1 holds the first character
         c     tmp2,@cfg.keylen      ; Same length as the key read?
         jne   cfg.line.parse.skip   ; No, compare the next entry
 
@@ -184,110 +218,9 @@ cfg.line.parse.exit:
         .popregs 4                  ; Pop registers and return to caller
 
 ***************************************************************
-* cfg.value.match - Compare the value with an expected text
-***************************************************************
-* bl  @cfg.value.match
-*--------------------------------------------------------------
-* INPUT
-* tmp1 = Pointer to length-prefixed text (>0000 never matches)
-*--------------------------------------------------------------
-* OUTPUT
-* tmp0 = >ffff when the value matches, else >0000
-*--------------------------------------------------------------
-* Register usage
-* tmp0,tmp1,tmp2,tmp3,tmp4
-********|*****|*********************|**************************
-cfg.value.match:
-        ;------------------------------------------------------
-        ; Prepare for comparing
-        ;------------------------------------------------------
-        li    tmp0,>ffff            ; Assume the value matches
-        ci    tmp1,0                ; Expected text provided?
-        jeq   cfg.value.match.exit  ; No, nothing to compare with
-
-        movb  *tmp1+,tmp2           ; Length of expected text (MSB)
-        srl   tmp2,8                ; Right align
-        c     tmp2,@cfg.vallen      ; Same length as the value read?
-        jne   cfg.value.match.fail  ; No, the value does not match
-
-        mov   @cfg.val.ptr,tmp3     ; Pointer to the value that was read
-        ;------------------------------------------------------
-        ; Compare the characters of the value
-        ;------------------------------------------------------
-cfg.value.match.loop:
-        ci    tmp2,0                ; All characters compared?
-        jeq   cfg.value.match.exit  ; Yes, the value matches
-        movb  *tmp1+,tmp4           ; Character of the expected text
-        cb    tmp4,*tmp3            ; Same character as the one read?
-        jne   cfg.value.match.fail  ; No, the value does not match
-        inc   tmp3                  ; Next character
-        dec   tmp2                  ; One character less to compare
-        jmp   cfg.value.match.loop  ; Continue with next character
-        ;------------------------------------------------------
-        ; Result of the comparison
-        ;------------------------------------------------------
-cfg.value.match.fail:
-        clr   tmp0                  ; Flag no match
-cfg.value.match.exit:
-        b     *r11                  ; Return to caller
-
-***************************************************************
-* cfg.parse.number - Convert the value into an unsigned number
-***************************************************************
-* bl  @cfg.parse.number
-*--------------------------------------------------------------
-* INPUT
-* @cfg.val.ptr / @cfg.vallen = Value read from the file
-*--------------------------------------------------------------
-* OUTPUT
-* tmp1 = Number
-* tmp2 = >ffff when the value is a valid decimal number, else >0000
-*--------------------------------------------------------------
-* Register usage
-* tmp0,tmp1,tmp2,tmp3,tmp4
-********|*****|*********************|**************************
-cfg.parse.number:
-        ;------------------------------------------------------
-        ; Prepare for converting
-        ;------------------------------------------------------
-        clr   tmp1                  ; Start with the number zero
-        mov   @cfg.vallen,tmp4      ; Number of characters in the value
-        ci    tmp4,0                ; Empty value?
-        jeq   cfg.parse.number.fail ; Yes, that is not a number
-
-        mov   @cfg.val.ptr,tmp3     ; Pointer to the digits
-        ;------------------------------------------------------
-        ; Convert the decimal digits
-        ;------------------------------------------------------
-cfg.parse.number.loop:
-        movb  *tmp3+,tmp0           ; Get character
-        ci    tmp0,cfg.ch.zero      ; Below '0'?
-        jlt   cfg.parse.number.fail ; Yes, that is not a number
-        ci    tmp0,cfg.ch.nine      ; Above '9'?
-        jgt   cfg.parse.number.fail ; Yes, that is not a number
-        ai    tmp0,->3000           ; Remove the ASCII offset of '0'
-        srl   tmp0,8                ; Right align the digit
-
-        mpy   @const.10,tmp1        ; Multiply the accumulator by ten
-        mov   tmp2,tmp1             ; Only the low word is of interest here
-        a     tmp0,tmp1             ; Add the digit
-
-        dec   tmp4                  ; One character less to convert
-        jne   cfg.parse.number.loop ; Continue with next digit
-        ;------------------------------------------------------
-        ; Result of the conversion
-        ;------------------------------------------------------
-        li    tmp2,>ffff            ; Flag valid number
-        jmp   cfg.parse.number.exit ; Return to caller
-cfg.parse.number.fail:
-        clr   tmp2                  ; Flag invalid number
-cfg.parse.number.exit:
-        b     *r11                  ; Return to caller
-
-***************************************************************
 * cfg.apply.flag - Set a flag from ON, OFF, 1 or 0
 ***************************************************************
-* bl  @cfg.apply.flag
+* jmp from cfg.line.parse (returns the frame of that routine)
 *--------------------------------------------------------------
 * INPUT
 * @cfg.var.ptr = Address of the flag
@@ -343,7 +276,7 @@ cfg.apply.flag.zero:
 ***************************************************************
 * cfg.apply.number - Set an option to a decimal number
 ***************************************************************
-* bl  @cfg.apply.number
+* jmp from cfg.line.parse (returns the frame of that routine)
 *--------------------------------------------------------------
 * INPUT
 * @cfg.var.ptr   = Address of the variable
@@ -374,7 +307,7 @@ cfg.apply.number:
 ***************************************************************
 * cfg.apply.string - Set an option to a device and filename
 ***************************************************************
-* bl  @cfg.apply.string
+* jmp from cfg.line.parse (returns the frame of that routine)
 *--------------------------------------------------------------
 * INPUT
 * @cfg.var.ptr = Address of the length-prefixed string
@@ -420,7 +353,7 @@ cfg.apply.string.loop:
 ***************************************************************
 * cfg.apply.lineterm - Set the default line termination
 ***************************************************************
-* bl  @cfg.apply.lineterm
+* jmp from cfg.line.parse (returns the frame of that routine)
 *--------------------------------------------------------------
 * INPUT
 * @cfg.var.ptr = Address of mode (MSB) and character (LSB)
@@ -460,7 +393,7 @@ cfg.apply.lineterm.code:
 ***************************************************************
 * cfg.apply.store - Store the value in the option variable
 ***************************************************************
-* bl  @cfg.apply.store
+* jmp from cfg.line.parse (returns the frame of that routine)
 *--------------------------------------------------------------
 * INPUT
 * tmp2 = Value to store
@@ -472,6 +405,109 @@ cfg.apply.lineterm.code:
 * none
 ********|*****|*********************|**************************
 cfg.apply.store:
-        mov   tmp2,@cfg.var.ptr     ; Set the option
+        mov   @cfg.var.ptr,tmp0     ; Address of the option variable
+        mov   tmp2,*tmp0            ; Set the option
 cfg.apply.exit:
+        .popregs 4                  ; Pop registers and return to caller
+
+***************************************************************
+* cfg.value.match - Compare the value with an expected text
+***************************************************************
+* bl  @cfg.value.match
+*--------------------------------------------------------------
+* INPUT
+* tmp1 = Pointer to length-prefixed text (>0000 never matches)
+*--------------------------------------------------------------
+* OUTPUT
+* tmp0 = >ffff when the value matches, else >0000
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,tmp3,tmp4
+********|*****|*********************|**************************
+cfg.value.match:
+        ;------------------------------------------------------
+        ; Prepare for comparing
+        ;------------------------------------------------------
+        li    tmp0,>ffff            ; Assume the value matches
+        ci    tmp1,0                ; Expected text provided?
+        jeq   cfg.value.match.exit  ; No, nothing to compare with
+
+        movb  *tmp1+,tmp2           ; Length of expected text (MSB), MOVB steps by
+        srl   tmp2,8                ; one so TMP1 holds the first character
+        c     tmp2,@cfg.vallen      ; Same length as the value read?
+        jne   cfg.value.match.fail  ; No, the value does not match
+
+        mov   @cfg.val.ptr,tmp3     ; Pointer to the value that was read
+        ;------------------------------------------------------
+        ; Compare the characters of the value
+        ;------------------------------------------------------
+cfg.value.match.loop:
+        ci    tmp2,0                ; All characters compared?
+        jeq   cfg.value.match.exit  ; Yes, the value matches
+        movb  *tmp1+,tmp4           ; Character of the expected text
+        cb    tmp4,*tmp3            ; Same character as the one read?
+        jne   cfg.value.match.fail  ; No, the value does not match
+        inc   tmp3                  ; Next character
+        dec   tmp2                  ; One character less to compare
+        jmp   cfg.value.match.loop  ; Continue with next character
+        ;------------------------------------------------------
+        ; Result of the comparison
+        ;------------------------------------------------------
+cfg.value.match.fail:
+        clr   tmp0                  ; Flag no match
+cfg.value.match.exit:
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* cfg.parse.number - Convert the value into an unsigned number
+***************************************************************
+* bl  @cfg.parse.number
+*--------------------------------------------------------------
+* INPUT
+* @cfg.val.ptr / @cfg.vallen = Value read from the file
+*--------------------------------------------------------------
+* OUTPUT
+* tmp1 = Number
+* tmp2 = >ffff when the value is a valid decimal number, else >0000
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,tmp3,tmp4
+********|*****|*********************|**************************
+cfg.parse.number:
+        ;------------------------------------------------------
+        ; Prepare for converting
+        ;------------------------------------------------------
+        clr   tmp1                  ; Start with the number zero
+        mov   @cfg.vallen,tmp4      ; Number of characters in the value
+        ci    tmp4,0                ; Empty value?
+        jeq   cfg.parse.number.fail ; Yes, that is not a number
+
+        mov   @cfg.val.ptr,tmp3     ; Pointer to the digits
+        ;------------------------------------------------------
+        ; Convert the decimal digits
+        ;------------------------------------------------------
+cfg.parse.number.loop:
+        clr   tmp0                  ; MOVB leaves the LSB, so start from zero
+        movb  *tmp3+,tmp0           ; Get character
+        ci    tmp0,cfg.ch.zero      ; Below '0'?
+        jlt   cfg.parse.number.fail ; Yes, that is not a number
+        ci    tmp0,cfg.ch.nine      ; Above '9'?
+        jgt   cfg.parse.number.fail ; Yes, that is not a number
+        ai    tmp0,->3000           ; Remove the ASCII offset of '0'
+        srl   tmp0,8                ; Right align the digit
+
+        mpy   @const.10,tmp1        ; Multiply the accumulator by ten
+        mov   tmp2,tmp1             ; Only the low word is of interest here
+        a     tmp0,tmp1             ; Add the digit
+
+        dec   tmp4                  ; One character less to convert
+        jne   cfg.parse.number.loop ; Continue with next digit
+        ;------------------------------------------------------
+        ; Result of the conversion
+        ;------------------------------------------------------
+        li    tmp2,>ffff            ; Flag valid number
+        jmp   cfg.parse.number.exit ; Return to caller
+cfg.parse.number.fail:
+        clr   tmp2                  ; Flag invalid number
+cfg.parse.number.exit:
         b     *r11                  ; Return to caller

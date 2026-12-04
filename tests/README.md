@@ -41,7 +41,7 @@ npm test                                             # node --test cases/, defau
 node --test cases/navigation.test.cjs                # a single case file
 ```
 
-A full run is 20 cases and takes about two seconds per mode. Failures print the
+A full run is 26 cases and takes a couple of seconds per mode. Failures print the
 screen the emulator rendered, so there is rarely a reason to re-run under
 `STEVIE_TEST_VERBOSE=1` first.
 
@@ -109,6 +109,31 @@ machine.press('f9');                          // TI function keys: fctn + digit
 machine.waitForText('Main Menu');
 ```
 
+## Files on disk, and what Stevie remembers
+
+File-I/O cases need a DSK1. `harness/disk.cjs` builds DIS/VAR 80 images with js99er's own
+parser and reads records back:
+
+```js
+const disk = require('../harness/disk.cjs');
+
+const machine = bootStevie({disk: 'TIFDC',
+                            disks: {DSK1: disk.diskImage('STEVCFG', ['linelen = on'])}});
+machine.press('f9').type('o').type('s');      // menu → Options → Save settings
+machine.waitForText('Settings saved');
+disk.flushWrites(machine);                    // writes flush on a 2 s virtual timer
+disk.records(machine, 'STEVCFG');             // what Stevie wrote, trailing blanks kept
+disk.hasFile(machine, 'STEVCFG');             // catalogue check
+disk.emptyDiskImage();                        // formatted DSK1 with no files
+```
+
+The settings file is also observable where Stevie keeps it — `machine.option(name)` from
+`harness/stevie.cjs` reads one of the twelve options (`lineLength`, `font`, `device`, …) as a
+boolean, number or string. The addresses behind it live in `OPTIONS` and are compared with the
+assembler's own symbol table (`harness/symbols.cjs`) by a case, so a moved struct fails a test
+instead of asserting on the wrong memory. Flags are "on" when non-zero: Stevie writes >ffff but
+`fb.calc.scrrows` normalises the ruler flag to >0001.
+
 ## Layout
 
 | Path | About |
@@ -122,6 +147,8 @@ machine.waitForText('Main Menu');
 | `harness/screen.cjs` | character grid, colours, status line, cursor position from VDP RAM |
 | `harness/input.cjs` | key matrix driver: named keys, chords, typing, alpha lock |
 | `harness/memory.cjs` | peek/poke through the CPU address decoder, raw SAMS pages |
+| `harness/disk.cjs` | DIS/VAR 80 disk images: build a DSK1, read records Stevie wrote back |
+| `harness/symbols.cjs` | label → address from `build/list/*.lst`, to guard copied addresses |
 | `harness/log.cjs` | js99er's own log in a ring buffer, for failure messages |
 | `harness/assert.cjs` | screen assertions that fail with a screen dump |
 | `cases/` | the tests themselves |
@@ -140,8 +167,12 @@ machine.waitForText('Main Menu');
 * **What the screen says.** The name table is read straight from VDP RAM, so text
   appears in Stevie's own font encoding — upper case ASCII for normal text, and box
   or icon glyphs render as `·` in dumps.
-* **Reading Stevie internals** (SAMS pages, the Spectra2 CONFIG word) is available
-  through `harness/memory.cjs`, but prefer screen observations: they survive a
-  refactor of the memory map.
+* **Reading Stevie internals** (SAMS pages, the Spectra2 CONFIG word, option variables) is
+  available through `harness/memory.cjs` and `machine.option`, but prefer screen
+  observations: they survive a refactor of the memory map. Addresses a case does need belong
+  in `harness/stevie.cjs`, where `harness/symbols.cjs` can check them against the listing.
+* **Writes reach a disk image late.** Stevie closing a file does not update the image;
+  js99er flushes it through a 2 s virtual timer, so call `disk.flushWrites(machine)` before
+  `disk.records(...)`. Timers only advance when the harness runs frames or `machine.clock`.
 * js99er reaches its own private fields here (`vdp.nameTable`, `keyboard.columns`,
   `memory.sams`); if an update renames one, the harness fails loudly at that call.

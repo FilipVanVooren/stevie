@@ -56,9 +56,9 @@ cfg.file.open:
         mov   tmp2,@fh.ioresult     ; Save status register contents
 
         li    tmp0,>ffff            ; Flag I/O error
-        coc   @wbit2,tmp2           ; Equal bit reset?
-        jne   cfg.file.open.done    ; Yes, the file could not be opened
-        clr   tmp0                  ; No, the file is open
+        coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
+        jeq   cfg.file.open.done    ; No, the file could not be opened
+        clr   tmp0                  ; Yes, the file is open
 cfg.file.open.done:
         mov   tmp0,@outparm1        ; Return result of the operation
         ;------------------------------------------------------

@@ -123,6 +123,8 @@ The UI is data-driven: dialog text, positions and key-marker colors are tables i
    `putstr`, `hchar`, `rom.farjump`, SAMS helpers, DSR link) live there: call them, do not
    reimplement or patch them from Stevie.
 5. A feature is multi-file by design: keymap table → handler → dialog and help text →
-   `function-table.md` → version bump. Changing only the handler leaves the UI inconsistent.
+   `function-table.md` → version bump (every place it appears: see
+   [building.md](./building.md#version-string)). Changing only the handler leaves the UI
+   inconsistent.
 6. Screen-size-dependent data lives in `data.vdpmodes.asm`, `equ.vdp.<mode>.asm` and
    `data.help.<mode>.asm`; always build all four modes.

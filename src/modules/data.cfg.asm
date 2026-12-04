@@ -49,57 +49,62 @@ cfg.txt.rem4   stri '# UNKNOWN OPTIONS AND VALUES OUT OF RANGE ARE SKIPPED.'
 *--------------------------------------------------------------
 * Each entry is 5 words (see cfg.entry.size):
 *
-* data key name      Pointer to length-prefixed key (uppercase)
-* data variable      Address holding the value of the option
-* data kind          cfg.kind.flag, .number, .string, .lineterm
-* data maximum       Highest accepted number (0 = no range check)
-* data remark        Pointer to trailing remark, >0000 for none
+* key name           Pointer to length-prefixed key (uppercase)
+* variable           Address holding the value of the option
+* kind               cfg.kind.flag, .number, .string, .lineterm
+* maximum            Highest accepted number (0 = no range check); a number
+*                    below one is always rejected
+* remark             Pointer to trailing remark, >0000 for none
+*
+* Remark: xas99 rejects an operand list where a comma is followed
+* by more than one blank, hence the entries are not column-aligned.
 ********|*****|*********************|**************************
 cfg.settings:
         ;------------------------------------------------------
         ; Flags
         ;------------------------------------------------------
         data  cfg.key.autoinsert, edb.autoinsert, cfg.kind.flag
-              data 0,               cfg.rem.autoinsert
+        data  0, cfg.rem.autoinsert         ; Open a new line on ENTER
 
-        data  cfg.key.linelen,      tv.show.linelen, cfg.kind.flag
-              data 0,               cfg.rem.linelen
+        data  cfg.key.linelen, tv.show.linelen, cfg.kind.flag
+        data  0, cfg.rem.linelen            ; Show length of current line
 
-        data  cfg.key.clock,        tv.clock.state, cfg.kind.flag
-              data 0,               cfg.rem.clock
+        data  cfg.key.clock, tv.clock.state, cfg.kind.flag
+        data  0, cfg.rem.clock              ; Needs a PI.CLOCK device
 
-        data  cfg.key.ruler,        tv.ruler.visible, cfg.kind.flag
-              data 0,               cfg.rem.ruler
+        data  cfg.key.ruler, tv.ruler.visible, cfg.kind.flag
+        data  0, cfg.rem.ruler              ; Show tab positions
 
-        data  cfg.key.skipbrowser,  tv.skip.browser, cfg.kind.flag
-              data 0,               cfg.rem.skipbrowser
+        data  cfg.key.skipbrowser, tv.skip.browser, cfg.kind.flag
+        data  0, cfg.rem.skipbrowser        ; Skip file browser in catalog
 
-        data  cfg.key.autounpack,   tib.autounpk, cfg.kind.flag
-              data 0,               cfg.rem.autounpack
+        data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
+        data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
         ;------------------------------------------------------
         ; Numbers
         ;------------------------------------------------------
-        data  cfg.key.font,         tv.fontidx, cfg.kind.number
-              data 2,               cfg.rem.font
+        data  cfg.key.font, tv.fontidx, cfg.kind.number
+        data  2, cfg.rem.font               ; Font 1-2 (dialog "Font")
 
-        data  cfg.key.colorscheme,  tv.colorscheme, cfg.kind.number
-              data tv.colorscheme.entries, cfg.rem.colorscheme
+        data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
+        data  tv.colorscheme.entries-1, cfg.rem.colorscheme
+                                            ; Color scheme 1-11 (^z shows it)
         ;------------------------------------------------------
         ; Line termination
         ;------------------------------------------------------
-        data  cfg.key.lineterm,     tv.lineterm, cfg.kind.lineterm
-              data 0,               cfg.rem.lineterm
+        data  cfg.key.lineterm, tv.lineterm, cfg.kind.lineterm
+        data  0, cfg.rem.lineterm           ; ASCII code of terminator
         ;------------------------------------------------------
         ; Strings
         ;------------------------------------------------------
-        data  cfg.key.device,       tv.devpath, cfg.kind.string
-              data 0,               cfg.rem.device
+        data  cfg.key.device, tv.devpath, cfg.kind.string
+        data  0, cfg.rem.device             ; Default device in dialogs
 
-        data  cfg.key.clipboard,    tv.clip.fname, cfg.kind.string
-              data 0,               cfg.rem.clipboard
+        data  cfg.key.clipboard, tv.clip.fname, cfg.kind.string
+        data  0, cfg.rem.clipboard          ; Prefix of clipboard file
 
-        data  cfg.key.printer,      tv.printer.fname, cfg.kind.string
-              data 0,               cfg.rem.printer
+        data  cfg.key.printer, tv.printer.fname, cfg.kind.string
+        data  0, cfg.rem.printer            ; Device used when printing
         ;------------------------------------------------------
         ; End of table
         ;------------------------------------------------------
@@ -149,7 +154,7 @@ cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
                      even
 cfg.rem.font         stri 'FONT 1-2'
                      even
-cfg.rem.colorscheme  stri 'COLOR SCHEME 1-12'
+cfg.rem.colorscheme  stri 'COLOR SCHEME 1-11, SAME NUMBER AS ^Z SHOWS'
                      even
 cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
                      even

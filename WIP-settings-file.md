@@ -1,7 +1,80 @@
 # WIP — Settings file (work-in-progress state, safe to delete when done)
 
 Feature: menu option in the **Options** dialog that writes a settings file, and loading
-that file at startup from DSK1. Started from a clean tree; nothing committed yet.
+that file at startup from DSK1. Branch `options-file`; the modules were committed as
+`d38fbe93`, everything below is uncommitted work on top of that commit.
+
+## Debug session (lockup on startup) — root cause
+
+`tests/run.sh --no-build boot` reproduces: blank screen, js99er logs `Setting odd PC`, CPU ends up in the
+console GPL loop. Traced with a scratch tracer (records every fetched instruction, disassembles it at
+fetch time, resolves the global image offset to `bank N label+delta` via the xas99 symbol tables, halts
+the CPU on the first violation). Findings, in order of execution:
+
+1. **The DSR status tests in the three cfg modules are inverted.** Spectra2's convention (all `fh.*`
+   modules, `fio_level3.asm`): after `file.open` / `file.record.read` / `file.record.write`,
+   `coc @wbit2,tmp2` + **`jne` = no error**, fall through/`jeq` = error. The cfg code treated
+   `jne` as "error". With no DSK1 present the open *fails*, cfg called it a success, then the read
+   returns EOF/error and cfg calls it "a record was read".
+2. **Consequence: a 64 KB runaway copy.** The failed read leaves `@fh.reclen = 0`; `xpyv2m` with a
+   count of 0 does `DEC R6 / JNE` → 65536 iterations (verified: 196 608 instructions). Its destination
+   runs through the whole address space, and every write in >6000->7fff is a **cartridge bank switch**
+   (js99er `Cartridge.writeROM`: `bank = (addr>>1) & 15`). It ends with bank F mapped, then `B *R11`
+   returns to `cfg.line.read.copy+24` (>6da8, a *bank 5* address) → executes empty ROM → illegal
+   opcodes → CPU wanders into console ROM/GROM → blank screen.
+3. Minor: the uppercase loop in `cfg.line.read` compares `ci tmp0,>6100`/`>7a00` with a stale LSB in
+   tmp0 (MOVB only sets the MSB), so **'z' is never uppercased** (`>7aXX > >7a00`).
+
+Fixed: inverted tests in `cfg.file.open`, `cfg.line.read`, `cfg.save.record`; `clr tmp0` before the
+`movb` in the uppercase loop; empty record (reclen 0) no longer reaches `xpyv2m`.
+
+## Debug session (options ignored, save hung) — root cause
+
+The lockup was gone but nothing was applied: a file could set the three *string* options and
+nothing else, and menu Options → Save settings froze the editor. Traced instruction by
+instruction (`/tmp/trace.cjs --disk --startat 5,6e10 --full`, `--watch >a210`), four bugs:
+
+1. **`cfg.apply.store` stored into the pointer, not through it** —
+   `mov tmp2,@cfg.var.ptr` wrote the value into the settings struct field at >a960. Every flag,
+   number and lineterm therefore vanished (strings worked because `cfg.apply.string` did load
+   the pointer first). Now `mov @cfg.var.ptr,tmp0 / mov tmp2,*tmp0`. This was *the* reason
+   options had no effect.
+2. **`cfg.line.parse.key` truncated the work line to the key** (`bl @cfg.line.setlen`), so the
+   value length — computed as `cfg.line + @cfg.linelen − separator` — was always 0. Nothing
+   after the separator could ever match. The key is now measured without shortening the line.
+3. **`cfg.line.puts` and `cfg.line.putnum` returned with `b *r11` after calling out with `BL`**
+   (`cfg.line.put`, `mknum`), which left R11 pointing at their own return instruction: the save
+   path looped on `B *R11` forever (82 670 fetched instructions of one opcode). Both now use
+   `.pushregs 0` / `.popregs 0`. Any routine that returns with `b *r11` must not call anything
+   with `bl` — the same trap as the `.pushregs` mismatch noted below.
+4. **`cfg.save.line` wrote pointer values instead of option values**: the flag test compared the
+   address (`ci tmp0,0` after `mov @cfg.var.ptr,tmp0`) so every flag saved as ON, and MKNUM got
+   the address of the variable, saving `FONT = 41032` (>a048) instead of `FONT = 1`. Fixed for
+   flag, number and lineterm (`mov *tmp0,…`); `@cfg.number` is no longer used.
+
+Also fixed while here:
+
+* `COLORSCHEME` accepted 12, one past the color scheme table (indices 0-11, ^z cycles 1..11) —
+  now `tv.colorscheme.entries-1`, and the remark says the number is what ^z shows.
+* Leading blanks before a key are skipped (`   linelen = on` works); a line like `= on` still
+  has no key and is ignored.
+* Checked and **not** a bug: `MOVB *Rn+` steps by **one** (byte auto-increment), as the copy
+  loops in `cfg.line.put`, `cfg.apply.string.copy` and spectra2's `copy_cpu_cpu.asm` assume.
+* Also not a bug: `tv.ruler.visible` reads back as >0001 instead of >ffff after boot —
+  `fb.calc.scrrows.handle.ruler` does `abs @tv.ruler.visible`, which writes the absolute value
+  back. Non-zero is "on" everywhere, so tests must not compare flags with >ffff.
+
+## Status right now
+
+* `build/build.sh 2480 3080 4880 6080` **assembles clean**, `gen_vectors.py check` passes,
+  `vector_report.py` shows no dead/dangling slots.
+* `tests/run.sh` (all four modes): **26/26 pass** — including the six cases in
+  `tests/cases/settings.test.cjs`, which boot with and without DSK1.STEVCFG, check every kind
+  of option where Stevie keeps it, save through menu Options → S, read the records back and
+  boot again from what was written.
+* Bank headroom after the change: **bank 5 = 2416 B free** (70 % full), **bank 1 = 130 B**
+  (TIGHT, as it was before this feature); banks 0 and 7 are TIGHT too and untouched.
+* Feature is functionally complete; what is left is the version bump and the docs (below).
 
 ## Decisions made
 
@@ -13,111 +86,155 @@ that file at startup from DSK1. Started from a clean tree; nothing committed yet
 * **Options covered** (key → variable → kind):
   autoinsert→@edb.autoinsert, linelen→@tv.show.linelen, clock→@tv.clock.state,
   ruler→@tv.ruler.visible, skipbrowser→@tv.skip.browser, autounpack→@tib.autounpk (flag);
-  font→@tv.fontidx (num 1-2), colorscheme→@tv.colorscheme (num 1-12);
+  font→@tv.fontidx (num 1-2), colorscheme→@tv.colorscheme (num 1-11, the number ^z shows);
   lineterm→@tv.lineterm (kind lineterm: "OFF" or ASCII code → >ff00|code);
   device→@tv.devpath, clipboard→@tv.clip.fname, printer→@tv.printer.fname (string).
-* **Home = bank 5** (5294 B free; banks 0/1/7 are 97-98 % full). New code must not go to
-  bank 1/2. File I/O is done with the RAM-resident primitives (`file.open`,
-  `file.record.read/write`, `file.close`, `xpyv2m`) in a private loop, because Stevie's
-  callbacks (`fm.callbacks.*`) only work when caller and callback live in the *same* bank —
-  so `fh.file.read.mem` / `fh.file.write.edb` cannot be reused from bank 5.
-* Startup order in `main.asm`: `tv.init` → **`cfg.load`** → `tv.reset` → … → colorscheme
-  load → task setup. So ruler/colorscheme/lineterm/clock only need their variable set;
-  later boot code consumes it (`edb.init` copies @tv.lineterm, `fb.init` +
-  `pane.colorscheme.load` handle the ruler — the latter even calls `fb.ruler.init` itself).
+* **Home = bank 5**. File I/O uses the RAM-resident primitives (`file.open`,
+  `file.record.read/write`, `file.close`, `xpy*`) in a private loop, because Stevie's
+  callbacks (`fm.callbacks.*`) only work when caller and callback live in the *same* bank.
+  Exception found: **`file.vmem` is NOT RAM-resident** for Stevie
+  (`skip_fio_memprep equ 1` in `equ.rom.build.asm`; it lives in bank 2 = vec.13), so a
+  stub is required — that is the only reason bank 5 needs one to bank 2 for this code.
+* Startup order in `main.asm`: `tv.init` → **`cfg.load`** → `tv.reset` → … Verified that
+  `tv.init` (in `tv.asm`) sets colorscheme=1, lineterm=>000d, autoinsert/linelen/
+  skip.browser = off and never touches `tv.ruler.visible` (RAM cleared ⇒ off); `tv.reset`
+  does not touch any of them either — so setting the variable in `cfg.load` is enough.
 * `cfg.load` re-dumps the font at the end (only when the file was opened) via `tv.set.font`.
 * New variable `tv.fontidx` (base 1) in core1 free space; set by `tv.set.font`.
 
-## Done
+## Done (this session, on top of `d38fbe93`)
 
 | File | Change |
 | --- | --- |
-| `src/modules/equ.asm` | settings-file constants (`cfg.key.width`=13, `cfg.value.col`=15, `cfg.string.max`=60, `cfg.line.max`=80, `cfg.entry.size`=10, `cfg.kind.*`, `cfg.ch.*`), `tv.fontidx equ core1.top+72` (core1.free1 moved to +74), new **word-aligned** struct `cfg.struct equ >a900` … `cfg.free = +112`, FREE section now starts at >aa00 |
-| `src/modules/data.cfg.asm` | **new**: `cfg.fname` (`DSK1.STEVCFG`), PAB template, remark lines, `cfg.settings` table (5 words/entry: key,var,kind,max,remark; ends with `eol`), key strings, trailing remarks, `cfg.txt.on/off/one/zero`, `cfg.text.equal/hash/pad` |
-| `src/modules/cfg.line.asm` | **new**: `cfg.line.clear/.setlen/.put/.puts/.putnum` (work line at @cfg.line + length in @cfg.linelen) |
-| `src/modules/cfg.file.asm` | **new**: `cfg.file.open` (@parm1 = PAB byte 1, result @outparm1), `cfg.file.close` |
-| `src/modules/cfg.save.asm` | **new**: `cfg.save`, `cfg.save.line`, `cfg.save.record` |
-| `src/modules/cfg.load.asm` | **new**: `cfg.load` (open → read/parse loop → close → font), `cfg.line.read` (record → VDP→CPU, uppercase, truncate at 80) |
-| `src/modules/cfg.apply.asm` | **new**: `cfg.line.parse`, `cfg.value.match`, `cfg.parse.number`, `cfg.apply.flag/.number/.string/.lineterm/.store` |
-| `src/modules/edk.cmdb.cfg.save.asm` | **new**: action `edk.act.cmdb.cfg.save` (save → "Settings saved" message or error line + DSR code → close dialog) |
-| `src/modules/tv.set.font.asm` | stores `@tv.fontidx = @parm1 + 1` |
-| `src/modules/main.asm` | `bl @cfg.load` between `tv.init` and `tv.reset` |
+| `src/stevie_b5.asm` | copies added: `cfg.line/cfg.file/cfg.save/cfg.load/cfg.apply/edk.cmdb.cfg.save` after "Miscelaneous functions", and `copy "data.cfg.asm"` under "Program data" (replaces "Not applicable"). |
+| `build/vector-registry.txt` | `@vectors bank5` now 19/48: `slot 18 cfg.load`, `slot 19 edk.act.cmdb.cfg.save`. `@stubs bank1`: `stub cfg.load bank5 vec.18 lean form=jmp` + same for vec.19 — **lean, not inline**: bank 1 already has `helper bank5` and 14 lean stubs to bank 5, so 10 B/stub instead of 18 B (bank 1 is tight). `@stubs bank5`: `stub cmdb.dialog.close bank1 vec.6 lean form=jmp`, `stub file.vmem bank2 vec.13 lean form=jmp` (both join an existing helper group) and `stub tv.set.font bank6 vec.7 inline variant=plain` (one-off; a new helper would cost 18 B). |
+| generated files | `rom.vectors.bank5.asm`, `rom.stubs.bank1.asm`, `rom.stubs.bank5.asm` via `gen_vectors.py generate` — never hand-edited. |
+| `src/modules/data.cfg.asm` | settings table rewritten (see xas99 gotcha below); comment added in the table header explaining why entries are not column-aligned. |
+| `src/modules/cfg.load.asm` | fixed silently-broken `mov @fh.reclen,@cfg.linelen` (via tmp2). |
+| `src/modules/cfg.save.asm` | fixed 3 silently-broken memory→memory MOVs (`@cfg.var.ptr`→`@parm1`, `@cfg.var.ptr`→`@cfg.number`, `@cfg.linelen`→`@fh.reclen`) and the invalid `andi @cfg.number,>00ff`. |
+| `src/modules/cfg.apply.asm` | restructured + stack bug fixed (see below). New section order: `cfg.line.parse` → `cfg.apply.flag/.number/.string/.lineterm/.store` → `cfg.value.match` → `cfg.parse.number`. Added `cfg.line.parse.exit.early` (`.popregs 4`) **immediately above** `cfg.line.parse` and retargeted the three early checks (empty line, no `=`, empty key) to it. |
+| `src/modules/data.keymap.actions.asm` | "Dialog: Options": `byte key.uc.s, id.dialog.opt` / `data edk.act.cmdb.cfg.save` after the `key.uc.l` entry. |
+| `src/modules/data.dialogs.asm` | `txt.info.config` = `'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'` (68 chars) with `pos.info.config byte 0,14,28,34,41,55,>ff`; `txt.info.conflock` = `'Clipboard   Clock   Font   Line-Length   Save settings'` (54) with `pos.info.conflock byte 0,14,20,27,41,>ff`. |
 
-`build/bin/*`, `build/list/*`, `build/.buildinfo/*` are dirty only because a baseline
-`build/build.sh 3080` was run (works, ~2 s via docker easyxdt99).
+### Done (second session: making it actually work)
+
+| File | Change |
+| --- | --- |
+| `src/modules/cfg.apply.asm` | `cfg.apply.store` stores through `@cfg.var.ptr`; `cfg.line.parse.key` measures the key without truncating the work line and skips leading blanks (`cfg.line.parse.key.skip`). |
+| `src/modules/cfg.line.asm` | `cfg.line.puts` and `cfg.line.putnum` save R11 (`.pushregs 0` / `.popregs 0`); `cfg.line.putnum` documents `@parm1` as the number, not a pointer. |
+| `src/modules/cfg.save.asm` | flag/number/lineterm read the *value* of the option variable instead of its address. |
+| `src/modules/data.cfg.asm` | colorscheme maximum is `tv.colorscheme.entries-1`; remarks document the ranges. |
+| `tests/harness/memory.cjs` | `poke8` was dead code calling a non-existent `setByte`; now a read-modify-write of the enclosing word (js99er only exposes `writeWord`). |
+| `tests/harness/stevie.cjs` | `OPTIONS` table + `machine.option(name)` for the twelve settings-file options (flags as boolean, TI strings decoded). |
+| `tests/harness/symbols.cjs` | new: looks labels up in `build/list/*.lst`, so the addresses in `OPTIONS` are checked against the image under test. |
+| `tests/cases/settings.test.cjs` | new: 6 cases (address guard, no file, empty disk, every kind of option, junk/tolerance, save + reload round trip). |
+
+`build/bin/*`, `build/list/*`, `build/.buildinfo/*` are dirty from the verification runs.
 
 ## Remaining work
 
-1. **`src/stevie_b5.asm`** — add the copies (after "Miscelaneous functions", before Stubs):
-
-   ```asm
-        ;-----------------------------------------------------------------------
-        ; Settings file DSK1.STEVCFG
-        ;-----------------------------------------------------------------------
-        copy  "cfg.line.asm"         ; Work line for the settings file
-        copy  "cfg.file.asm"         ; Open/close the settings file
-        copy  "cfg.save.asm"         ; Save options to the settings file
-        copy  "cfg.load.asm"         ; Load options from the settings file
-        copy  "cfg.apply.asm"        ; Apply an option read from the settings file
-        copy  "edk.cmdb.cfg.save.asm" ; Action "Save options to settings file"
-   ```
-   and at "Program data": `copy "data.cfg.asm"`.
-
-2. **`build/vector-registry.txt`** then `python3 build/tools/gen_vectors.py generate`:
-   * `@vectors bank5` (currently 17/48): replace two `slot N TRAP` with
-     `slot 18 cfg.load  Load options from settings file` and
-     `slot 19 edk.act.cmdb.cfg.save  Save options to settings file`.
-   * `@stubs bank1`: add stubs for the two new bank-5 entry points (bank 1 has <3 stubs to
-     bank 5, so use `stub cfg.load bank5 vec.18 inline variant=plain` + same for vec.19).
-   * `@stubs bank5`: add what the new code calls across banks
-     (`stub file.vmem bank2 vec.13 …`, `stub tv.set.font bank6 vec.7 …`,
-     `stub cmdb.dialog.close bank1 vec.6 …`; bank 5 already has `pane.errline.show`).
-     Use `inline variant=plain` records for one-offs, then let `generate` render; run
-     `check` + full build. Never hand-edit `rom.vectors.*` / `rom.stubs.*` / `equ.rom.build.asm`.
-
-3. **Options dialog UI** (`src/modules/`):
-   * `data.keymap.actions.asm`, section "Dialog: Options" (after the `key.uc.l` entry):
-     `byte key.uc.s, id.dialog.opt` / `data edk.act.cmdb.cfg.save`.
-   * `data.dialogs.asm`: extend **both** info lines and their marker lists —
-     `txt.info.config`/`pos.info.config` (unlocked) and `txt.info.conflock`/`pos.info.conflock`
-     (locked) — with `S Save settings`. Marker positions are 0-based columns of each option's
-     first letter; compute them from the string (python) so they match exactly.
-
-4. **Docs / version**:
-   * `data.dialogs.asm` version bump (four menu headers + About line; README says 2.2.3).
-   * `README.md` Features → Files: mention the settings file (`DSK1.STEVCFG`, `#` remarks).
-   * `docs/devs/function-table.md`: add cfg.* rows (bank, registers, params);
-     `docs/devs/function-bank-overview.md`: bank 5 list; `docs/devs/memory-map.md`:
-     >a900 = settings struct (>a900-a9ff), >a048 = tv.fontidx, FREE now >aa00-adff.
-   * Help pages (`data.help.*.asm`) need no change: they only list key bindings, and the
-     Options dialog documents itself in its info line.
-
-5. **Tests** (`tests/cases/config.test.cjs`, harness already supports disks):
-   * Build a DSK1 image with js99er: `new DiskImage('DSK1',()=>{})`,
-     `loadTIFile('STEVCFG', tifilesBuffer, false)` (TIFILES header), `getBinaryImage()`;
-     boot with `createMachine({disk:'TIFDC', disks:{DSK1:img}})` (TIFDC DSR is built into
-     js99er, no ROM file needed).
-   * Read case: config with `ruler = on` → editor row 0 shows the ruler dots (compare with a
-     boot without the file); colours via `machine.colors()` for `colorscheme = 3`.
-   * Write case: `f9` (main menu) → `o` (Options) → `s` → expect "Settings saved", then read
-     the record list back through `machine.console.getDiskDrives()[0].getDiskImage()
-     .getFiles()['STEVCFG'].getRecords()` (writes are picked up by a 2 s virtual timer, see
-     `tests/harness/dom.cjs`).
-
-6. **Definition of done**: `python3 build/tools/gen_vectors.py check`,
-   `build/build.sh 2480 3080 4880 6080`, `python3 build/tools/bank_report.py`,
-   `python3 build/tools/vector_report.py`, `tests/run.sh`.
+0. **Trace tool** (scratch, `/tmp/trace.cjs`): `--startat 5,6ce6 --full --cartlog --watch >8320`;
+   guards: odd PC, PC < >2000 after the cartridge was entered, fetch of a zero word in cart space
+   (= executed empty ROM). Worth promoting into `tests/harness/` if more ROM bugs show up.
+1. ~~Run it~~ ~~Tests~~ ~~tests/README.md~~ done: `tests/cases/settings.test.cjs` covers read,
+   tolerance and the save round trip; `tests/harness/disk.cjs` builds and reads DIS/VAR 80
+   images; `tests/README.md` documents `disk.cjs`, `symbols.cjs` and `machine.option`.
+2. ~~Version bump 2.2.3 → 2.2.4~~ done in all five places: `data.dialogs.asm` (four menu
+   headers + About), `rom.header.asm` (four cartridge-menu strings, which
+   `navigation.test.cjs` asserts), `README.md`. The list of places now lives in
+   `docs/devs/building.md` → *Version string* (pointed at from `code-map.md` rule 5), so the
+   next bump does not need this file.
+3. ~~Docs~~ done: `README.md` gained an **Options** paragraph; `function-table.md` has rows for
+   `cfg.*` and `edk.act.cmdb.cfg.save`; `function-bank-overview.md` lists the bank-5 modules,
+   slots 18/19 and the `data.cfg.asm` residency rule; `memory-map.md` shows >a900-a9ff as
+   `cfg.struct`, >a048 as `tv.fontidx` and FREE now >aa00-adff. Help pages needed no change
+   (they only list key bindings).
+4. **Optional**: promote the trace tool (`/tmp/trace.cjs`, scratch and outside the repo) into
+   `tests/harness/` if more ROM bugs show up: `--startat 5,6e10 --full --cartlog
+   --watch >a210`; guards on odd PC, PC < >2000 after the cartridge was entered, and fetching
+   a zero word in cart space (= executed empty ROM).
+5. **Definition of done** (run once more before deleting this file):
+   `python3 build/tools/gen_vectors.py check`, `build/build.sh 2480 3080 4880 6080`,
+   `python3 build/tools/bank_report.py`, `python3 build/tools/vector_report.py`,
+   `tests/run.sh`.
 
 ## Assembly gotchas hit while writing this (keep in mind)
 
-* `li @mem,imm` and `ai @mem,imm` are **not** used anywhere in this codebase (LI/AI need a
-  workspace-relative destination) — always `li tmp0,imm / mov tmp0,@mem` and
-  `mov @mem,tmp0 / ai tmp0,n / mov tmp0,@mem`. CLR/SETO/INV/INC/DEC/MOV/C on `@abs` are fine.
-* `MOV` sets the condition codes from the *previous* destination value → never branch right
-  after a `mov`; add an explicit `ci reg,0` / `c a,b`.
+* **xas99 rejects a comma followed by two or more blanks** in an operand list
+  (`data a,  b` → "Syntax Error"; one blank or none is fine). Column-aligned operand
+  lists are therefore impossible — this is why `data.cfg.asm` is not aligned.
+* **MOV memory→memory assembles silently into garbage** (no error!). e.g.
+  `mov @>8300,@>8400` produces `c820 8300 8400`. Always go through a register:
+  `mov @src,tmp0 / mov tmp0,@dst`. Four such sites existed in the cfg modules.
+* Immediate destinations must be workspace-relative or register-indirect:
+  `li @mem,imm`, `ai @mem,imm`, `andi @mem,imm` are all invalid — use a register.
+  CLR/SETO/INV/NEG/SWPB/MOV/CMP/CB on `@abs` are fine.
+* **Relative branches (all of B/JMP/JEQ/BL) reach only ±256 bytes** — xas99 reports
+  "Out of range: LABEL +/- 0x8a". Two fixes used in `cfg.apply.asm`: put an extra exit
+  stub (`.popregs`) directly **above** the routine for its early checks, and order the
+  file so a dispatch falls through to its targets instead of jumping over other routines.
+* `.pushregs N` / `.popregs N` must be paired on the *returning* path: a routine entered
+  by `jmp` from a caller that pushed must return with `.popregs`, not `b *r11`. The
+  `cfg.apply.*` tails returned with `b *r11` after `cfg.line.parse`'s `.pushregs 4`,
+  leaking 12 bytes of stack per parsed line (crash after ~a dozen lines). Now fixed.
+* Same family: **a routine that returns with `b *r11` may not call anything with `bl`** — the
+  call overwrites R11 with its own return address, so the routine returns to itself and the CPU
+  spins on one instruction (no crash, no screen change: this is what "Save settings" did).
+  Add `.pushregs 0` / `.popregs 0`, which saves and restores only R11.
+* `MOV` sets the condition codes from the *previous* destination value → never branch
+  right after a `mov`; add an explicit `ci reg,0` / `c a,b`. (SRL/SLA/AI/DEC do set CC.)
 * Word operands must be at **even** addresses (struct fields aligned accordingly).
-* `coc @wbit2,tmp2 / jeq error` is the spectra2 file-I/O error test (EQ bit reset = error);
+* `coc @wbit2,tmp2` is the spectra2 file-I/O error test (EQ bit reset = error);
   `tmp0` = copy of VDP PAB byte 1 (`srl tmp0,8` for the 3-bit DSR code), `tmp1` = bytes read.
-* `mknum` displays when config bit 0 (>8000) is set → `andi config,>7fff` before plain use;
-  it destroys tmp0-tmp4 and needs a *pointer* to the number.
+* `mknum` displays when config bit 0 (>8000) is set → `andi config,>7fff` before plain
+  use; it destroys tmp0-tmp4 and needs a *pointer* to the number (`data parm1`).
 * `mpy @const.10,tmpN` writes the low word into tmpN+1 (register pairs only).
+
+## Dialog / pane facts learned
+
+* The info line is rendered by `pane.cmdb.draw` through `tv.pad.string` padded to **76
+  characters** — a longer string makes `tv.pad.string.panic` **crash the CPU**. Keep
+  `txt.info.*` ≤ 76 chars (config is 68, conflock 54).
+* `pos.info.*` = one byte per marker, 0-based column of the letter that is the **key**
+  (not always the first letter: "Clock" is bound to `O`, so its marker sits on the `o`;
+  in `txt.info.basic` the markers are on the digits). Terminated by `>ff`. The renderer
+  adds +1 for the length-byte prefix, so the byte value equals the string index.
+* Options dialog keys live in `data.keymap.actions.asm` under "Dialog: Options"
+  (`a`, `c`, `o`, `f`, `l`, and now `s`); `dialog.opt.asm` picks the locked/unlocked info
+  line + marker list (`!` is a real label in that file).
+
+## Test harness notes (now verified by running)
+
+* `bootStevie({mode, disk: 'TIFDC', disks: {DSK1: disk.diskImage('STEVCFG', lines)}})` boots
+  with a settings file; `disk.records(machine, 'STEVCFG')` after `disk.flushWrites(machine)`
+  returns what Stevie wrote (records keep their trailing blanks).
+* Opening the save dialog is `machine.press('f9').type('o').type('s')`; "Settings saved" is
+  drawn on the top line and cleared by a one-shot task about a second later, so wait for it
+  with `machine.waitForText(...)` right after the key press.
+* A boot costs ~150 ms of wall clock (the first one, which loads the emulator, ~1 s): a case
+  may boot several machines.
+
+* Disks work through `createMachine({disk:'TIFDC', disks:{DSK1: buffer}})`; the TIFDC DSR
+  is built into js99er (`TI_FDC_DSR_ROM`), no ROM file needed.
+* Build a DIS/VAR 80 image with js99er's own parser:
+  `new DiskImage('DSK1', () => {})`, `image.loadTIFile('STEVCFG', tifilesBytes, false)`,
+  then `Buffer.from(image.getBinaryImage())`.
+  TIFILES header: `[0]=7`, `"TIFILES"` at 1-7, sectors BE at 8-9, flags `>80` at >0A
+  (bit7 = variable length), records/sector `3` at >0B, EOF offset `0` at >0C, record
+  length `80` at >0D, name (10 chars, space padded) at >10. Body: per sector, records as
+  `<len><bytes>`, pad the rest of the sector with `>ff`; a record never crosses a sector.
+* **Writes are flushed by a 2 s virtual timer**: `DiskImage.writeSector` →
+  `scheduleFilesUpdate()` → `window.setTimeout(…, 2000)`, and the harness replaces
+  `setTimeout` with a virtual clock (`tests/harness/dom.cjs`). After Stevie saves, call
+  `machine.clock.advance(2100)` before reading
+  `machine.console.getDiskDrives()[0].getDiskImage().getFiles()['STEVCFG'].getRecords()`.
+
+## Commands
+
+```sh
+IMAGE=easyxdt99:3.6.5-cpython3.14-slim build/build.sh 3080    # ~2 s, docker easyxdt99
+python3 build/tools/gen_vectors.py generate && python3 build/tools/gen_vectors.py check
+python3 build/tools/bank_report.py && python3 build/tools/vector_report.py
+tests/run.sh --no-build            # 26 cases; js99er lives in ../../js99er
+tests/run.sh --no-build settings   # only the settings-file cases
+```

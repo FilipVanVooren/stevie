@@ -69,6 +69,16 @@ pane.errline.show.vector:
         data  vec.11
 
 ***************************************************************
+* Stub for "cmdb.dialog.close"
+* bank1 vec.6
+********|*****|*********************|**************************
+cmdb.dialog.close:
+        mov   @cmdb.dialog.close.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+cmdb.dialog.close.vector:
+        data  vec.6
+
+***************************************************************
 * Trampoline bank 2 with return
 ********|*****|*********************|**************************
 _trampoline.bank2.ret:
@@ -97,6 +107,16 @@ fm.savefile:
         jmp   _trampoline.bank2.ret ; Longjump
 fm.savefile.vector:
         data  vec.4
+
+***************************************************************
+* Stub for "file.vmem"
+* bank2 vec.13
+********|*****|*********************|**************************
+file.vmem:
+        mov   @file.vmem.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+file.vmem.vector:
+        data  vec.13
 
 ***************************************************************
 * Trampoline bank 4 with return
@@ -187,3 +207,23 @@ pane.cmdb.hide:
         jmp   _trampoline.bank4.ret ; Longjump
 pane.cmdb.hide.vector:
         data  bankx.exttab+6
+
+***************************************************************
+* Stub for "tv.set.font"
+* bank6 vec.7
+********|*****|*********************|**************************
+tv.set.font:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data vec.7            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller

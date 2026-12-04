@@ -72,6 +72,11 @@ cfg.load.close:
 cfg.load.exit:
         clr   @fh.fopmode           ; Set FOP mode to idle operation
         ;------------------------------------------------------
+        ; Clear garbage left-over by the DSR call
+        ;------------------------------------------------------
+        bl    @film
+              data >83a0,>00,96     ; Clear scratchpad memory
+        ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
 cfg.load.exit.rtn:
@@ -106,17 +111,20 @@ cfg.line.read:
 
         srl   tmp0,8                ; Right align VDP PAB status byte
         mov   tmp0,@fh.pabstat      ; Save copy of VDP PAB status byte
+        mov   tmp1,@fh.reclen       ; Save number of bytes read
         mov   tmp2,@fh.ioresult     ; Save status register contents
         ;------------------------------------------------------
         ; Check for end-of-file or an I/O error
         ;------------------------------------------------------
         li    tmp0,>ffff            ; Flag no more records
-        coc   @wbit2,tmp2           ; Equal bit reset?
-        jne   cfg.line.read.done    ; Yes, the file is read completely
+        coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
+        jeq   cfg.line.read.done    ; No, the file is read completely
 
-        clr   tmp0                  ; No, a record was read
-        mov   tmp1,@fh.reclen       ; Save number of bytes read
+        clr   tmp0                  ; Yes, a record was read
         mov   tmp0,@outparm1        ; Return result of the operation
+        mov   tmp1,@cfg.linelen     ; Length of the work line
+        ci    tmp1,0                ; Empty record?
+        jeq   cfg.line.read.exit    ; Yes, there is nothing to copy
         ;------------------------------------------------------
         ; Copy record from VDP memory to the work line
         ;------------------------------------------------------
@@ -125,8 +133,8 @@ cfg.line.read:
         jle   cfg.line.read.copy    ; No, copy the whole record
         mov   tmp2,@fh.reclen       ; Yes, truncate the record
 cfg.line.read.copy:
-        mov   @fh.reclen,@cfg.linelen
-                                    ; Save length of the work line
+        mov   @fh.reclen,tmp2       ; Number of characters to copy
+        mov   tmp2,@cfg.linelen     ; Length of the work line (truncated)
 
         li    tmp0,fh.vrecbuf       ; VDP source address
         li    tmp1,cfg.line         ; CPU destination
@@ -144,6 +152,7 @@ cfg.line.read.copy:
 cfg.line.read.upper:
         ci    tmp2,0                ; All characters processed?
         jeq   cfg.line.read.exit    ; Yes, the line is ready
+        clr   tmp0                  ; Only the MSB holds the character
         movb  *tmp1,tmp0            ; Get character
         ci    tmp0,>6100            ; Lower case 'a' or above?
         jlt   cfg.line.read.next    ; No, leave the character as-is

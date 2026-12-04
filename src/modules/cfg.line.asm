@@ -120,9 +120,10 @@ cfg.line.put.exit:
 * @cfg.linelen = New length of the work line
 *--------------------------------------------------------------
 * Register usage
-* tmp0,tmp1,tmp2,tmp3
+* none; R11 is saved on the stack (cfg.line.put is called with BL)
 ********|*****|*********************|**************************
 cfg.line.puts:
+        .pushregs 0                 ; Push return address and registers on stack
         ;------------------------------------------------------
         ; Check string pointer
         ;------------------------------------------------------
@@ -131,14 +132,14 @@ cfg.line.puts:
         ;------------------------------------------------------
         ; Append the characters of the string
         ;------------------------------------------------------
-        movb  *tmp1+,tmp2           ; Get length of string (MSB)
-        srl   tmp2,8                ; Right align
+        movb  *tmp1+,tmp2           ; Get length of string (MSB); MOVB steps by one
+        srl   tmp2,8                ; so TMP1 points at the first character
         bl    @cfg.line.put         ; Append the characters
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
 cfg.line.puts.exit:
-        b     *r11                  ; Return to caller
+        .popregs 0                  ; Pop registers and return to caller
 
 ***************************************************************
 * cfg.line.putnum - Append an unsigned number to the work line
@@ -146,15 +147,16 @@ cfg.line.puts.exit:
 * bl  @cfg.line.putnum
 *--------------------------------------------------------------
 * INPUT
-* @parm1 = Pointer to 16 bit unsigned number
+* @parm1 = 16 bit unsigned number to append
 *--------------------------------------------------------------
 * OUTPUT
 * @cfg.linelen = New length of the work line
 *--------------------------------------------------------------
 * Register usage
-* tmp0,tmp1,tmp2,tmp3,tmp4
+* tmp0,tmp1,tmp2; R11 is saved on the stack (MKNUM is called with BL)
 ********|*****|*********************|**************************
 cfg.line.putnum:
+        .pushregs 0                 ; Push return address and registers on stack
         ;------------------------------------------------------
         ; Convert number into a 5 character work buffer
         ;------------------------------------------------------
@@ -170,6 +172,7 @@ cfg.line.putnum:
         li    tmp1,cfg.numbuf       ; First character of work buffer
         li    tmp2,5                ; Maximum number of digits
 cfg.line.putnum.scan:
+        clr   tmp0                  ; MOVB leaves the LSB, so start from zero
         movb  *tmp1,tmp0            ; Get character
         ci    tmp0,cfg.ch.space     ; Fill character?
         jne   cfg.line.putnum.put   ; No, this is the first digit
@@ -185,4 +188,4 @@ cfg.line.putnum.put:
         ; Exit
         ;------------------------------------------------------
 cfg.line.putnum.exit:
-        b     *r11                  ; Return to caller
+        .popregs 0                  ; Pop registers and return to caller

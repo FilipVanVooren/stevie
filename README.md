@@ -4,7 +4,7 @@ A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 asse
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
 cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
-Version 2.2.3 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+Version 2.2.4 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
 ## Features
 
@@ -23,6 +23,12 @@ character. Print a file or block to any device. Catalog browser with columns and
 shortcuts on the command line (`^0` TIPI, `^1`–`^9` DSK, `^a`–`^c` SCS, `^i`/`^f`/`^g` IDE),
 three file-backed clipboards, load and run EA5 images. Break aborts a long operation; failures
 report the DSR status code.
+
+**Options** — Auto-Insert, ruler, colour scheme, font, line termination and default devices are
+menu choices that survive a reboot: menu **Options → Save settings** writes `DSK1.STEVCFG`
+(DIS/VAR 80) and Stevie reads it back from DSK1 at startup. One option per line as
+`KEY = VALUE   # remark`; blank lines, unknown keys and values out of range are skipped, so a
+hand-edited file never blocks the editor.
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go

@@ -93,6 +93,15 @@ main:
         ;-----------------------------------------------------------------------         
         copy  "tv.flash.screen.asm" ; Flash screen for visual feedback
         ;-----------------------------------------------------------------------
+        ; Settings file DSK1.STEVCFG
+        ;-----------------------------------------------------------------------
+        copy  "cfg.line.asm"        ; Work line for the settings file
+        copy  "cfg.file.asm"        ; Open/close the settings file
+        copy  "cfg.save.asm"        ; Save options to the settings file
+        copy  "cfg.load.asm"        ; Load options from the settings file
+        copy  "cfg.apply.asm"       ; Apply an option read from the settings file
+        copy  "edk.cmdb.cfg.save.asm" ; Action "Save options to settings file"
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank5.asm" ; Bank specific stubs
@@ -100,7 +109,7 @@ main:
         ;-----------------------------------------------------------------------
         ; Program data
         ;-----------------------------------------------------------------------
-                                    ; Not applicable
+        copy  "data.cfg.asm"        ; Settings file DSK1.STEVCFG definitions
         ;-----------------------------------------------------------------------
         ; Bank full check
         ;-----------------------------------------------------------------------

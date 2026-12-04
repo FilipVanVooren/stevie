@@ -21,7 +21,8 @@ for exact offsets and field names.
 |            |        |      | >a02c-a031 : unpacked/packed uint16 workbuffers |
 |            |        |      | >a034      : trampoline vector                  |
 |            |        |      | >a036-a043 : keyboard autorepeat state          |
-|            |        |      | >a044-a063 : free / temporary workspace         |
+|            |        |      | >a048      : `tv.fontidx` current font (base 1) |
+|            |        |      | >a04a-a063 : free / temporary workspace         |
 |            |        |      | >a064-a0b3 : timers (80 bytes)                  |
 |            |        |      | >a0b4-a0d3 : TI-Basic session management area   |
 |            |        |      | >a0d4-a0f9 : TI-Basic temporary/free area       |
@@ -46,7 +47,10 @@ for exact offsets and field names.
 |            |        |      | current command buffer and pane header buffers  |
 | >a800-a8ff |  #04   |  256 | Stevie value stack (SP2 stack pointer R9)       |
 |            |        |      | Stack grows down from >a8ff towards >a800       |
-| >a900-adff |  #04   | 1280 | FREE                                            |
+| >a900-a9ff |  #04   |  256 | Settings file structures (`cfg.struct`)         |
+|            |        |      | work line (80 chars) + key/value pointers,     |
+|            |        |      | walk state of the settings table               |
+| >aa00-adff |  #04   | 1024 | FREE                                            |
 | >ae00-aeff |  #04   |  256 | Paged-out scratchpad memory (maps >8300-83ff)   |
 | >af00-afff |  #04   |  256 | Far-jump / cartridge bankswitch trampoline stack|
 |------------|--------|------|-------------------------------------------------|

@@ -22,8 +22,16 @@ function poke16(machine, addr, value) {
     return machine;
 }
 
+// js99er only exposes word writes, so a byte poke is a read-modify-write of the
+// enclosing word. That is fine for RAM, SAMS and the scratch pad; it would not
+// be right for write-only device registers (use poke16 for those).
 function poke8(machine, addr, value) {
-    mem(machine).setByte(addr & 0xffff, value & 0xff);
+    const cpu = machine.console.getCPU();
+    const even = addr & 0xfffe;
+    const word = mem(machine).readWord(even, cpu);
+    const byte = value & 0xff;
+    const next = (addr & 1) ? (word & 0xff00) | byte : (word & 0x00ff) | (byte << 8);
+    mem(machine).writeWord(even, next, cpu);
     return machine;
 }
 

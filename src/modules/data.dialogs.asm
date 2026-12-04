@@ -6,22 +6,22 @@
 ***************************************************************
 txt.stevie:
         .ifeq vdpmode, 2480         ; F18a/PICO9918 24x80
-            text '  Stevie 2.2.3   '
+            text '  Stevie 2.2.4   '
             even
         .endif
 
         .ifeq vdpmode, 3080         ; F18a/PICO9918 30x80
-            text '  Stevie 2.2.3   '
+            text '  Stevie 2.2.4   '
             even
         .endif
 
         .ifeq vdpmode, 4880         ; PICO9918 48x80
-            text '  Stevie 2.2.3   '  
+            text '  Stevie 2.2.4   '  
             even
         .endif
 
         .ifeq vdpmode, 6080         ; PICO9918 60x80
-            text '  Stevie 2.2.3   '  
+            text '  Stevie 2.2.4   '  
             even
         .endif
 
@@ -192,7 +192,7 @@ col.keys.about     byte 0,2,10,5,24,5,>ff
 txt.about.build    byte 69
                    text 'Build: '
                    copy "buildstr.asm"
-                   text ' - Stevie 2.2.3 - (c)2018-2026 Filip Van Vooren '
+                   text ' - Stevie 2.2.4 - (c)2018-2026 Filip Van Vooren '
                    even
 
 ;--------------------------------------------------------------
@@ -279,11 +279,11 @@ col.keys.basic3    byte 0,2,>ff
 ;--------------------------------------------------------------
 txt.head.config    byte 11,4,1
                    text ' Options '
-txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length'
-pos.info.config    byte 0,14,28,34,41,>ff
+txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'
+pos.info.config    byte 0,14,28,34,41,55,>ff
                    even
-txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length'
-pos.info.conflock  byte 0,14,20,27,>ff
+txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length   Save settings'
+pos.info.conflock  byte 0,14,20,27,41,>ff
                    even
 txt.keys.config    stri 'F9 Back  SPACE Close menu'
 col.keys.config    byte 0,2,9,5,>ff

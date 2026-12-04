@@ -134,6 +134,10 @@ that installs the runtime copy:
 - `data.vdpmodes.asm` — intentional per-bank copy: each bank must expose its
   video-mode table at the fixed address `bankx.vdptab` (>7FC8), so it is an
   AORG island, not program churn.
+- `data.cfg.asm` — settings table (`cfg.settings`), key names and remarks; lives only in
+  bank 5 with the code that walks it. Both directions read the same table: `cfg.line.parse`
+  matches a key and applies the value to the entry's variable, `cfg.save.line` writes that
+  variable back, so adding an option is one table entry (plus a remark string).
 
 ## Rebalancing tight banks (playbook)
 
@@ -273,6 +277,19 @@ This bank is mostly the text engine and pane redraw logic.
 - `fm.clock.on`, `fm.clock.off` — Stevie function: clock toggle.
 - `tv.flash.screen` — Stevie function: transient screen flash action.
 - `tv.clock.start` — Spectra2 low-level bridge: clock start helper.
+- `cfg.load`, `cfg.line.read` — Stevie function: read `DSK1.STEVCFG` at startup and apply it
+  (vector slots 18; stubbed into bank 1 for `main.asm`).
+- `edk.act.cmdb.cfg.save` — Stevie function: "Save settings" action of the Options dialog
+  (vector slot 19; writes the file through `cfg.save`).
+- `cfg.save`, `cfg.save.line`, `cfg.save.record` — Stevie function: write the options back as
+  `KEY = VALUE   # remark` records.
+- `cfg.file.open`, `cfg.file.close` — Stevie function: PAB setup and DSR open/close of the
+  settings file (uses `file.vmem`, hence the lean bank-2 stub).
+- `cfg.line.parse`, `cfg.apply.flag`/`.number`/`.string`/`.lineterm`/`.store`,
+  `cfg.value.match`, `cfg.parse.number` — Stevie function: parse one line and store the value
+  in the option variable; unknown keys and out-of-range values are ignored.
+- `cfg.line.clear`/`.setlen`/`.put`/`.puts`/`.putnum` — Stevie function: 80-character work line
+  shared by the reader and the writer.
 
 ## Bank 6 — VDP, fonts, and display helpers
 

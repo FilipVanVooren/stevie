@@ -76,5 +76,19 @@ the keyboard; interactive or hardware-specific behaviour (real FinalGROM99 media
 disk devices, F18a GPU effects) is still verified by loading `build/bin/stevie*_8.bin`
 (or an RPK from `buildrpk.sh`) in classic99 or js99er and exercising the changed flow
 in every affected VDP mode. When functions are added or moved, refresh
-[function-table.md](./function-table.md) and bump the version string in
-`src/modules/data.dialogs.asm` (four menu headers plus the About line).
+[function-table.md](./function-table.md) (and [function-bank-overview.md](./function-bank-overview.md)
+when a bank gains code or a vector slot).
+
+## Version string
+
+One version, five places — the cartridge menu and the About dialog are what a user sees,
+the ROM header is what the FinalGROM menu and `tests/cases/navigation.test.cjs` read:
+
+| Place | What |
+| --- | --- |
+| `src/modules/data.dialogs.asm` | four `txt.stevie` menu headers + the About line |
+| `src/modules/rom.header.asm` | four `stri 'STEVIE <ver>-<mode>'` cartridge-menu entries |
+| `README.md` | the `Version …` line under the title |
+
+The strings are length-fixed (`text` is padded, `stri` pads to its length byte), so a bump
+never moves ROM addresses. Then rebuild all four modes: `build/build.sh 2480 3080 4880 6080`.
