@@ -72,7 +72,7 @@ Also fixed while here:
   `tests/cases/settings.test.cjs`, which boot with and without DSK1.STEVCFG, check every kind
   of option where Stevie keeps it, verify a locked boot refuses typing and unlocks again, save
   through menu Options → S, read the records back and boot again from what was written.
-* Bank headroom after the change: **bank 5 = 2416 B free** (70 % full), **bank 1 = 130 B**
+* Bank headroom after the change: **bank 5 = 2418 B free** (70 % full), **bank 1 = 130 B**
   (TIGHT, as it was before this feature); banks 0 and 7 are TIGHT too and untouched.
 * Feature is functionally complete; what is left is the version bump and the docs (below).
 
@@ -85,8 +85,7 @@ Also fixed while here:
   Reader uppercases each line, so table keys are uppercase and matching is exact.
 * **Options covered** (key → variable → kind):
   autoinsert→@edb.autoinsert, linelen→@tv.show.linelen, clock→@tv.clock.state,
-  ruler→@tv.ruler.visible, skipbrowser→@tv.skip.browser, autounpack→@tib.autounpk,
-  locked→@edb.locked (flag);
+  ruler→@tv.ruler.visible, autounpack→@tib.autounpk, locked→@edb.locked (flag);
   font→@tv.fontidx (num 1-2), colorscheme→@tv.colorscheme (num 1-11, the number ^z shows);
   lineterm→@tv.lineterm (kind lineterm: "OFF" or ASCII code → >ff00|code);
   device→@tv.devpath, clipboard→@tv.clip.fname, printer→@tv.printer.fname (string).
@@ -144,32 +143,60 @@ Also fixed while here:
 
 `build/bin/*`, `build/list/*`, `build/.buildinfo/*` are dirty from the verification runs.
 
+### Done (third session: drop SKIPBROWSER)
+
+| File | Change |
+| --- | --- |
+| `src/modules/data.cfg.asm` | removed the `SKIPBROWSER` table entry and its key/remark strings — 12 options left. `tv.skip.browser` stays in `equ.asm` as what it always was: parameter 3 of `fm.directory`. |
+| `docs/devs/function-bank-overview.md` | the `data.cfg.asm` residency note now carries the rule the option broke (a settings entry's variable must belong to no one else) with the `tv.skip.browser` / `fm.directory` example, so the knowledge outlives this file. |
+| `tests/harness/stevie.cjs` | dropped `skipBrowser` from `OPTIONS` (12 entries). |
+| `tests/cases/settings.test.cjs` | dropped `skipbrowser` from the file under test, its assertions and `DEFAULTS`; the save case now asserts one line per option (all twelve) and round-trips every entry of `OPTIONS` instead of eight hand-picked names — a table row that is added or dropped fails there. |
+| `tests/README.md` | "thirteen options" → twelve. |
+
 ## Remaining work
 
-0. **Trace tool** (scratch, `/tmp/trace.cjs`): `--startat 5,6ce6 --full --cartlog --watch >8320`;
+0. ~~**TODO — drop the `SKIPBROWSER` option: it cannot do anything.**~~ done. The reason it
+   could never work, kept in full in
+   `docs/devs/function-bank-overview.md` → *`data.cfg.asm`*: `tv.skip.browser` (>a242) is
+   parameter 3 of `fm.directory` parked in a global — `fm.directory.asm:62` writes it from
+   `@parm3` on entry and `fm.directory.asm:323` is its only reader, so the first catalog
+   operation overwrote whatever `cfg.load` stored. Only `fm.delfile.asm:59` (`seto @parm3`)
+   sets it, to refresh a catalog after a delete without moving focus.
+   *Rejected alternative*: make it real by having `fm.directory` keep `@tv.skip.browser` as a
+   user default and treat `@parm3 = >ffff` as a forced skip only (bank 2 change, plus a case
+   that presses SPACE in a file dialog and asserts the browser stays closed). Rejected because
+   it changes an interaction every file dialog uses, for a preference nobody asked for.
+   *Lesson to keep*: a settings entry must point at a variable nothing else owns — check who
+   writes the target before adding it (same trap as `LOCKED` vs `tv.reset`, now documented in
+   `function-bank-overview.md`). A white-box assertion right after boot is not proof: assert the
+   behaviour, or run the flow that could overwrite it first.
+1. **Trace tool** (scratch, `/tmp/trace.cjs`): `--startat 5,6ce6 --full --cartlog --watch >8320`;
    guards: odd PC, PC < >2000 after the cartridge was entered, fetch of a zero word in cart space
    (= executed empty ROM). Worth promoting into `tests/harness/` if more ROM bugs show up.
-1. ~~Run it~~ ~~Tests~~ ~~tests/README.md~~ done: `tests/cases/settings.test.cjs` covers read,
+2. ~~Run it~~ ~~Tests~~ ~~tests/README.md~~ done: `tests/cases/settings.test.cjs` covers read,
    tolerance and the save round trip; `tests/harness/disk.cjs` builds and reads DIS/VAR 80
    images; `tests/README.md` documents `disk.cjs`, `symbols.cjs` and `machine.option`.
-2. ~~Version bump 2.2.3 → 2.2.4~~ done in all five places: `data.dialogs.asm` (four menu
+3. ~~Version bump 2.2.3 → 2.2.4~~ done in all five places: `data.dialogs.asm` (four menu
    headers + About), `rom.header.asm` (four cartridge-menu strings, which
    `navigation.test.cjs` asserts), `README.md`. The list of places now lives in
    `docs/devs/building.md` → *Version string* (pointed at from `code-map.md` rule 5), so the
    next bump does not need this file.
-3. ~~Docs~~ done: `README.md` gained an **Options** paragraph; `function-table.md` has rows for
+4. ~~Docs~~ done: `README.md` gained an **Options** paragraph; `function-table.md` has rows for
    `cfg.*` and `edk.act.cmdb.cfg.save`; `function-bank-overview.md` lists the bank-5 modules,
    slots 18/19 and the `data.cfg.asm` residency rule; `memory-map.md` shows >a900-a9ff as
    `cfg.struct`, >a048 as `tv.fontidx` and FREE now >aa00-adff. Help pages needed no change
    (they only list key bindings).
-4. **Optional**: promote the trace tool (`/tmp/trace.cjs`, scratch and outside the repo) into
+5. **Optional**: promote the trace tool (`/tmp/trace.cjs`, scratch and outside the repo) into
    `tests/harness/` if more ROM bugs show up: `--startat 5,6e10 --full --cartlog
    --watch >a210`; guards on odd PC, PC < >2000 after the cartridge was entered, and fetching
    a zero word in cart space (= executed empty ROM).
-5. **Definition of done** (run once more before deleting this file):
-   `python3 build/tools/gen_vectors.py check`, `build/build.sh 2480 3080 4880 6080`,
-   `python3 build/tools/bank_report.py`, `python3 build/tools/vector_report.py`,
-   `tests/run.sh`.
+6. ~~**Definition of done** (run once more before deleting this file)~~ **ran clean on
+   2026-12-04 after the SKIPBROWSER removal**: `gen_vectors.py check` (src matches registry),
+   `build/build.sh 2480 3080 4880 6080` (no errors), `bank_report.py` (banks 0/1/7 TIGHT as
+   before, bank 5 = 2418 B free), `vector_report.py` (no dead slots, no broken references,
+   no duplicate targets), and `tests/run.sh --no-build 2480 3080 4880 6080` → **27/27 in all
+   four modes**. A saved `DSK1.STEVCFG` was dumped and holds the twelve remaining options.
+   Nothing but the optional items above is left, so this file can go.
 
 ## Assembly gotchas hit while writing this (keep in mind)
 

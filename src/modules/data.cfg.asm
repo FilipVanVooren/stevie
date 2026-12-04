@@ -75,9 +75,6 @@ cfg.settings:
         data  cfg.key.ruler, tv.ruler.visible, cfg.kind.flag
         data  0, cfg.rem.ruler              ; Show tab positions
 
-        data  cfg.key.skipbrowser, tv.skip.browser, cfg.kind.flag
-        data  0, cfg.rem.skipbrowser        ; Skip file browser in catalog
-
         data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
         data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
 
@@ -124,8 +121,6 @@ cfg.key.clock        stri 'CLOCK'
                      even
 cfg.key.ruler        stri 'RULER'
                      even
-cfg.key.skipbrowser  stri 'SKIPBROWSER'
-                     even
 cfg.key.autounpack   stri 'AUTOUNPACK'
                      even
 cfg.key.locked       stri 'LOCKED'
@@ -152,8 +147,6 @@ cfg.rem.linelen      stri 'SHOW LENGTH OF CURRENT LINE'
 cfg.rem.clock        stri 'NEEDS A PI.CLOCK DEVICE'
                      even
 cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
-                     even
-cfg.rem.skipbrowser  stri 'SKIP FILE BROWSER WHEN BROWSING A CATALOG'
                      even
 cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
                      even

@@ -31,7 +31,7 @@ function bootWithoutSettings(options = {}) {
 /** The option values Stevie starts with when no file overrides them. */
 const DEFAULTS = {
     autoinsert: false, lineLength: false, clock: false, ruler: false,
-    skipBrowser: false, autoUnpack: false, locked: false,
+    autoUnpack: false, locked: false,
     font: 1, colorScheme: 1, lineTerm: 0x000d,
     device: 'TIPI.', clipboard: 'DSK1.CLIP', printer: 'PI.PIO'
 };
@@ -75,7 +75,6 @@ test('a settings file sets every kind of option', () => {
         'autoinsert = on',
         'linelen = ON            # flags accept any case',
         'RULER = 1',
-        'skipbrowser = on',
         'autounpack = off',
         'font = 2',
         'colorscheme = 5',
@@ -86,7 +85,7 @@ test('a settings file sets every kind of option', () => {
     ]);
 
     assertOptions(machine, {
-        autoinsert: true, lineLength: true, ruler: true, skipBrowser: true,
+        autoinsert: true, lineLength: true, ruler: true,
         autoUnpack: false, font: 2, colorScheme: 5, lineTerm: 0xff0a,
         device: 'DSK2.', clipboard: 'DSK1.CLIPZ', printer: 'PGM2'
     }, 'Every option in the file should be applied.');
@@ -168,8 +167,11 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     const find = (key) => saved.find((line) => line.trimStart().startsWith(key));
 
     assert.match(saved[0], /^# STEVIE SETTINGS FILE/, 'The file should start with remarks.');
-    for (const [key, value] of [['AUTOINSERT', 'OFF'], ['LOCKED', 'ON'], ['LINELEN', 'ON'], ['FONT', '2'],
-                                ['COLORSCHEME', '4'], ['LINETERM', '10'], ['DEVICE', 'DSK2.'],
+    // One line per option of the settings table - a new or dropped entry belongs here too.
+    for (const [key, value] of [['AUTOINSERT', 'OFF'], ['LINELEN', 'ON'], ['CLOCK', 'OFF'],
+                                ['RULER', 'OFF'], ['AUTOUNPACK', 'OFF'], ['LOCKED', 'ON'],
+                                ['FONT', '2'], ['COLORSCHEME', '4'], ['LINETERM', '10'],
+                                ['DEVICE', 'DSK2.'], ['CLIPBOARD', 'DSK1.CLIP'],
                                 ['PRINTER', 'PGM2']]) {
         const line = find(key);
         assert.ok(line, `expected a ${key} line in:\n${saved.join('\n')}`);
@@ -183,8 +185,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
 
     // What Stevie writes must be what Stevie reads.
     const again = bootWithSettings(saved.map((line) => line.trimEnd()));
-    for (const name of ['autoinsert', 'locked', 'lineLength', 'font', 'colorScheme',
-                        'lineTerm', 'device', 'printer']) {
+    for (const name of Object.keys(OPTIONS)) {
         assert.deepEqual(again.option(name), machine.option(name),
                          `Saving and reloading should keep ${name} at ${
                              JSON.stringify(machine.option(name))}, found ${

@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261204-0931250
+0002               * BUILD: 261204-0949030
 0003               ***************************************************************
                    < stevie_b5.asm
 0025                       ;-----------------------------------------------------------------------
@@ -13089,7 +13089,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6BEE 000D     
 0132 6BF0 1204  14         jle   cfg.save.line.equal   ; No padding needed
 0133 6BF2 0205  20         li    tmp1,cfg.text.pad     ; Padding characters (spaces)
-     6BF4 7654     
+     6BF4 7614     
 0134 6BF6 06A0  32         bl    @cfg.line.put         ; Append the padding
      6BF8 6A08     
 0135                       ;------------------------------------------------------
@@ -13097,7 +13097,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0137                       ;------------------------------------------------------
 0138               cfg.save.line.equal:
 0139 6BFA 0205  20         li    tmp1,cfg.text.equal   ; "= "
-     6BFC 764A     
+     6BFC 760A     
 0140 6BFE 06A0  32         bl    @cfg.line.puts        ; Append the separator
      6C00 6A38     
 0141                       ;------------------------------------------------------
@@ -13142,11 +13142,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C3A 0000     
 0169 6C3C 1303  14         jeq   cfg.save.line.flag.off
 0170 6C3E 0205  20         li    tmp1,cfg.txt.on       ; Flag is on
-     6C40 763E     
+     6C40 75FE     
 0171 6C42 1002  14         jmp   cfg.save.line.flag.put
 0172               cfg.save.line.flag.off:
 0173 6C44 0205  20         li    tmp1,cfg.txt.off      ; Flag is off
-     6C46 7642     
+     6C46 7602     
 0174               cfg.save.line.flag.put:
 0175 6C48 06A0  32         bl    @cfg.line.puts        ; Append the value
      6C4A 6A38     
@@ -13194,7 +13194,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0207 6C82 1004  14         jmp   cfg.save.line.remark  ; Continue with the remark
 0208               cfg.save.line.lineterm.off:
 0209 6C84 0205  20         li    tmp1,cfg.txt.off      ; Line termination is off
-     6C86 7642     
+     6C86 7602     
 0210 6C88 06A0  32         bl    @cfg.line.puts        ; Append the value
      6C8A 6A38     
 0211                       ;------------------------------------------------------
@@ -13207,7 +13207,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C92 0000     
 0217 6C94 1308  14         jeq   cfg.save.line.exit    ; No, the work line is complete
 0218 6C96 0205  20         li    tmp1,cfg.text.hash    ; "   # "
-     6C98 764E     
+     6C98 760E     
 0219 6C9A 06A0  32         bl    @cfg.line.puts        ; Append the remark separator
      6C9C 6A38     
 0220 6C9E C160  34         mov   @cfg.rem.ptr,tmp1     ; Pointer to the remark
@@ -13910,7 +13910,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0237                       ; Check for "ON"
 0238                       ;------------------------------------------------------
 0239 6FA8 0205  20         li    tmp1,cfg.txt.on       ; Expected value
-     6FAA 763E     
+     6FAA 75FE     
 0240 6FAC 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FAE 7086     
 0241 6FB0 0284  22         ci    tmp0,0                ; Matched?
@@ -13923,7 +13923,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0247                       ;------------------------------------------------------
 0248               cfg.apply.flag.one:
 0249 6FBA 0205  20         li    tmp1,cfg.txt.one      ; Expected value
-     6FBC 7646     
+     6FBC 7606     
 0250 6FBE 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FC0 7086     
 0251 6FC2 0284  22         ci    tmp0,0                ; Matched?
@@ -13936,7 +13936,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0257                       ;------------------------------------------------------
 0258               cfg.apply.flag.off:
 0259 6FCC 0205  20         li    tmp1,cfg.txt.off      ; Expected value
-     6FCE 7642     
+     6FCE 7602     
 0260 6FD0 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FD2 7086     
 0261 6FD4 0284  22         ci    tmp0,0                ; Matched?
@@ -13949,7 +13949,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0267                       ;------------------------------------------------------
 0268               cfg.apply.flag.zero:
 0269 6FDE 0205  20         li    tmp1,cfg.txt.zero     ; Expected value
-     6FE0 7648     
+     6FE0 7608     
 0270 6FE2 06A0  32         bl    @cfg.value.match      ; Compare the value read
      6FE4 7086     
 0271 6FE6 0284  22         ci    tmp0,0                ; Matched?
@@ -14066,7 +14066,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0369                       ; "OFF" disables line termination
 0370                       ;------------------------------------------------------
 0371 7046 0205  20         li    tmp1,cfg.txt.off      ; Expected value
-     7048 7642     
+     7048 7602     
 0372 704A 06A0  32         bl    @cfg.value.match      ; Compare the value read
      704C 7086     
 0373 704E 0284  22         ci    tmp0,0                ; Matched?
@@ -14903,440 +14903,405 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0063                       ;------------------------------------------------------
 0064                       ; Flags
 0065                       ;------------------------------------------------------
-0066 7388 740C             data  cfg.key.autoinsert, edb.autoinsert, cfg.kind.flag
+0066 7388 7402             data  cfg.key.autoinsert, edb.autoinsert, cfg.kind.flag
      738A A50C     
      738C 0000     
 0067 738E 0000             data  0, cfg.rem.autoinsert         ; Open a new line on ENTER
-     7390 7482     
+     7390 746C     
 0068               
-0069 7392 7418             data  cfg.key.linelen, tv.show.linelen, cfg.kind.flag
+0069 7392 740E             data  cfg.key.linelen, tv.show.linelen, cfg.kind.flag
      7394 A23E     
      7396 0000     
 0070 7398 0000             data  0, cfg.rem.linelen            ; Show length of current line
-     739A 749C     
+     739A 7486     
 0071               
-0072 739C 7420             data  cfg.key.clock, tv.clock.state, cfg.kind.flag
+0072 739C 7416             data  cfg.key.clock, tv.clock.state, cfg.kind.flag
      739E A240     
      73A0 0000     
 0073 73A2 0000             data  0, cfg.rem.clock              ; Needs a PI.CLOCK device
-     73A4 74B8     
+     73A4 74A2     
 0074               
-0075 73A6 7426             data  cfg.key.ruler, tv.ruler.visible, cfg.kind.flag
+0075 73A6 741C             data  cfg.key.ruler, tv.ruler.visible, cfg.kind.flag
      73A8 A210     
      73AA 0000     
 0076 73AC 0000             data  0, cfg.rem.ruler              ; Show tab positions
-     73AE 74D0     
+     73AE 74BA     
 0077               
-0078 73B0 742C             data  cfg.key.skipbrowser, tv.skip.browser, cfg.kind.flag
-     73B2 A242     
+0078 73B0 7422             data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
+     73B2 A0C0     
      73B4 0000     
-0079 73B6 0000             data  0, cfg.rem.skipbrowser        ; Skip file browser in catalog
-     73B8 74F4     
+0079 73B6 0000             data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
+     73B8 74DE     
 0080               
-0081 73BA 7438             data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
-     73BC A0C0     
+0081 73BA 742E             data  cfg.key.locked, edb.locked, cfg.kind.flag
+     73BC A5DA     
      73BE 0000     
-0082 73C0 0000             data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
-     73C2 751E     
-0083               
-0084 73C4 7444             data  cfg.key.locked, edb.locked, cfg.kind.flag
-     73C6 A5DA     
-     73C8 0000     
-0085 73CA 0000             data  0, cfg.rem.locked             ; Editor is read-only
-     73CC 7548     
-0086                       ;------------------------------------------------------
-0087                       ; Numbers
-0088                       ;------------------------------------------------------
-0089 73CE 744C             data  cfg.key.font, tv.fontidx, cfg.kind.number
-     73D0 A048     
+0082 73C0 0000             data  0, cfg.rem.locked             ; Editor is read-only
+     73C2 7508     
+0083                       ;------------------------------------------------------
+0084                       ; Numbers
+0085                       ;------------------------------------------------------
+0086 73C4 7436             data  cfg.key.font, tv.fontidx, cfg.kind.number
+     73C6 A048     
+     73C8 0001     
+0087 73CA 0002             data  2, cfg.rem.font               ; Font 1-2 (dialog "Font")
+     73CC 7534     
+0088               
+0089 73CE 743C             data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
+     73D0 A212     
      73D2 0001     
-0090 73D4 0002             data  2, cfg.rem.font               ; Font 1-2 (dialog "Font")
-     73D6 7574     
-0091               
-0092 73D8 7452             data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
-     73DA A212     
-     73DC 0001     
-0093 73DE 000B             data  tv.colorscheme.entries-1, cfg.rem.colorscheme
-     73E0 757E     
-0094                                                           ; Color scheme 1-11 (^z shows it)
-0095                       ;------------------------------------------------------
-0096                       ; Line termination
+0090 73D4 000B             data  tv.colorscheme.entries-1, cfg.rem.colorscheme
+     73D6 753E     
+0091                                                           ; Color scheme 1-11 (^z shows it)
+0092                       ;------------------------------------------------------
+0093                       ; Line termination
+0094                       ;------------------------------------------------------
+0095 73D8 7448             data  cfg.key.lineterm, tv.lineterm, cfg.kind.lineterm
+     73DA A23C     
+     73DC 0003     
+0096 73DE 0000             data  0, cfg.rem.lineterm           ; ASCII code of terminator
+     73E0 756A     
 0097                       ;------------------------------------------------------
-0098 73E2 745E             data  cfg.key.lineterm, tv.lineterm, cfg.kind.lineterm
-     73E4 A23C     
-     73E6 0003     
-0099 73E8 0000             data  0, cfg.rem.lineterm           ; ASCII code of terminator
-     73EA 75AA     
-0100                       ;------------------------------------------------------
-0101                       ; Strings
-0102                       ;------------------------------------------------------
-0103 73EC 7468             data  cfg.key.device, tv.devpath, cfg.kind.string
-     73EE A294     
+0098                       ; Strings
+0099                       ;------------------------------------------------------
+0100 73E2 7452             data  cfg.key.device, tv.devpath, cfg.kind.string
+     73E4 A294     
+     73E6 0002     
+0101 73E8 0000             data  0, cfg.rem.device             ; Default device in dialogs
+     73EA 7590     
+0102               
+0103 73EC 745A             data  cfg.key.clipboard, tv.clip.fname, cfg.kind.string
+     73EE F840     
      73F0 0002     
-0104 73F2 0000             data  0, cfg.rem.device             ; Default device in dialogs
-     73F4 75D0     
+0104 73F2 0000             data  0, cfg.rem.clipboard          ; Prefix of clipboard file
+     73F4 75B0     
 0105               
-0106 73F6 7470             data  cfg.key.clipboard, tv.clip.fname, cfg.kind.string
-     73F8 F840     
+0106 73F6 7464             data  cfg.key.printer, tv.printer.fname, cfg.kind.string
+     73F8 F7F0     
      73FA 0002     
-0107 73FC 0000             data  0, cfg.rem.clipboard          ; Prefix of clipboard file
-     73FE 75F0     
-0108               
-0109 7400 747A             data  cfg.key.printer, tv.printer.fname, cfg.kind.string
-     7402 F7F0     
-     7404 0002     
-0110 7406 0000             data  0, cfg.rem.printer            ; Device used when printing
-     7408 7618     
-0111                       ;------------------------------------------------------
-0112                       ; End of table
-0113                       ;------------------------------------------------------
-0114 740A FFFF             data  eol
-0115               
-0116               *--------------------------------------------------------------
-0117               * Keys as written to and read from the settings file
-0118               *--------------------------------------------------------------
-0119 740C 0A41     cfg.key.autoinsert   stri 'AUTOINSERT'
-     740E 5554     
-     7410 4F49     
-     7412 4E53     
-     7414 4552     
-     7416 54       
-0120                                    even
-0121 7418 074C     cfg.key.linelen      stri 'LINELEN'
-     741A 494E     
-     741C 454C     
-     741E 454E     
-0122                                    even
-0123 7420 0543     cfg.key.clock        stri 'CLOCK'
-     7422 4C4F     
-     7424 434B     
-0124                                    even
-0125 7426 0552     cfg.key.ruler        stri 'RULER'
-     7428 554C     
-     742A 4552     
-0126                                    even
-0127 742C 0B53     cfg.key.skipbrowser  stri 'SKIPBROWSER'
-     742E 4B49     
-     7430 5042     
-     7432 524F     
-     7434 5753     
-     7436 4552     
-0128                                    even
-0129 7438 0A41     cfg.key.autounpack   stri 'AUTOUNPACK'
-     743A 5554     
-     743C 4F55     
-     743E 4E50     
-     7440 4143     
-     7442 4B       
-0130                                    even
-0131 7444 064C     cfg.key.locked       stri 'LOCKED'
-     7446 4F43     
-     7448 4B45     
-     744A 44       
-0132                                    even
-0133 744C 0446     cfg.key.font         stri 'FONT'
-     744E 4F4E     
-     7450 54       
-0134                                    even
-0135 7452 0B43     cfg.key.colorscheme  stri 'COLORSCHEME'
-     7454 4F4C     
-     7456 4F52     
-     7458 5343     
-     745A 4845     
-     745C 4D45     
-0136                                    even
-0137 745E 084C     cfg.key.lineterm     stri 'LINETERM'
-     7460 494E     
-     7462 4554     
-     7464 4552     
-     7466 4D       
-0138                                    even
-0139 7468 0644     cfg.key.device       stri 'DEVICE'
-     746A 4556     
-     746C 4943     
-     746E 45       
-0140                                    even
-0141 7470 0943     cfg.key.clipboard    stri 'CLIPBOARD'
-     7472 4C49     
-     7474 5042     
-     7476 4F41     
-     7478 5244     
-0142                                    even
-0143 747A 0750     cfg.key.printer      stri 'PRINTER'
-     747C 5249     
-     747E 4E54     
-     7480 4552     
+0107 73FC 0000             data  0, cfg.rem.printer            ; Device used when printing
+     73FE 75D8     
+0108                       ;------------------------------------------------------
+0109                       ; End of table
+0110                       ;------------------------------------------------------
+0111 7400 FFFF             data  eol
+0112               
+0113               *--------------------------------------------------------------
+0114               * Keys as written to and read from the settings file
+0115               *--------------------------------------------------------------
+0116 7402 0A41     cfg.key.autoinsert   stri 'AUTOINSERT'
+     7404 5554     
+     7406 4F49     
+     7408 4E53     
+     740A 4552     
+     740C 54       
+0117                                    even
+0118 740E 074C     cfg.key.linelen      stri 'LINELEN'
+     7410 494E     
+     7412 454C     
+     7414 454E     
+0119                                    even
+0120 7416 0543     cfg.key.clock        stri 'CLOCK'
+     7418 4C4F     
+     741A 434B     
+0121                                    even
+0122 741C 0552     cfg.key.ruler        stri 'RULER'
+     741E 554C     
+     7420 4552     
+0123                                    even
+0124 7422 0A41     cfg.key.autounpack   stri 'AUTOUNPACK'
+     7424 5554     
+     7426 4F55     
+     7428 4E50     
+     742A 4143     
+     742C 4B       
+0125                                    even
+0126 742E 064C     cfg.key.locked       stri 'LOCKED'
+     7430 4F43     
+     7432 4B45     
+     7434 44       
+0127                                    even
+0128 7436 0446     cfg.key.font         stri 'FONT'
+     7438 4F4E     
+     743A 54       
+0129                                    even
+0130 743C 0B43     cfg.key.colorscheme  stri 'COLORSCHEME'
+     743E 4F4C     
+     7440 4F52     
+     7442 5343     
+     7444 4845     
+     7446 4D45     
+0131                                    even
+0132 7448 084C     cfg.key.lineterm     stri 'LINETERM'
+     744A 494E     
+     744C 4554     
+     744E 4552     
+     7450 4D       
+0133                                    even
+0134 7452 0644     cfg.key.device       stri 'DEVICE'
+     7454 4556     
+     7456 4943     
+     7458 45       
+0135                                    even
+0136 745A 0943     cfg.key.clipboard    stri 'CLIPBOARD'
+     745C 4C49     
+     745E 5042     
+     7460 4F41     
+     7462 5244     
+0137                                    even
+0138 7464 0750     cfg.key.printer      stri 'PRINTER'
+     7466 5249     
+     7468 4E54     
+     746A 4552     
+0139                                    even
+0140               *--------------------------------------------------------------
+0141               * Trailing remarks as written to the settings file
+0142               *--------------------------------------------------------------
+0143 746C 184F     cfg.rem.autoinsert   stri 'OPEN A NEW LINE ON ENTER'
+     746E 5045     
+     7470 4E20     
+     7472 4120     
+     7474 4E45     
+     7476 5720     
+     7478 4C49     
+     747A 4E45     
+     747C 204F     
+     747E 4E20     
+     7480 454E     
+     7482 5445     
+     7484 52       
 0144                                    even
-0145               *--------------------------------------------------------------
-0146               * Trailing remarks as written to the settings file
-0147               *--------------------------------------------------------------
-0148 7482 184F     cfg.rem.autoinsert   stri 'OPEN A NEW LINE ON ENTER'
-     7484 5045     
-     7486 4E20     
-     7488 4120     
-     748A 4E45     
-     748C 5720     
-     748E 4C49     
-     7490 4E45     
+0145 7486 1B53     cfg.rem.linelen      stri 'SHOW LENGTH OF CURRENT LINE'
+     7488 484F     
+     748A 5720     
+     748C 4C45     
+     748E 4E47     
+     7490 5448     
      7492 204F     
-     7494 4E20     
-     7496 454E     
-     7498 5445     
-     749A 52       
-0149                                    even
-0150 749C 1B53     cfg.rem.linelen      stri 'SHOW LENGTH OF CURRENT LINE'
-     749E 484F     
-     74A0 5720     
-     74A2 4C45     
-     74A4 4E47     
-     74A6 5448     
-     74A8 204F     
-     74AA 4620     
-     74AC 4355     
-     74AE 5252     
-     74B0 454E     
-     74B2 5420     
-     74B4 4C49     
-     74B6 4E45     
-0151                                    even
-0152 74B8 174E     cfg.rem.clock        stri 'NEEDS A PI.CLOCK DEVICE'
-     74BA 4545     
-     74BC 4453     
-     74BE 2041     
-     74C0 2050     
-     74C2 492E     
-     74C4 434C     
-     74C6 4F43     
-     74C8 4B20     
-     74CA 4445     
-     74CC 5649     
-     74CE 4345     
-0153                                    even
-0154 74D0 2353     cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
-     74D2 484F     
-     74D4 5720     
-     74D6 5441     
-     74D8 4220     
-     74DA 504F     
-     74DC 5349     
-     74DE 5449     
-     74E0 4F4E     
-     74E2 5320     
-     74E4 4142     
-     74E6 4F56     
-     74E8 4520     
-     74EA 5448     
-     74EC 4520     
-     74EE 4355     
-     74F0 5253     
-     74F2 4F52     
-0155                                    even
-0156 74F4 2953     cfg.rem.skipbrowser  stri 'SKIP FILE BROWSER WHEN BROWSING A CATALOG'
-     74F6 4B49     
-     74F8 5020     
-     74FA 4649     
-     74FC 4C45     
-     74FE 2042     
-     7500 524F     
-     7502 5753     
-     7504 4552     
-     7506 2057     
-     7508 4845     
-     750A 4E20     
-     750C 4252     
-     750E 4F57     
-     7510 5349     
-     7512 4E47     
-     7514 2041     
-     7516 2043     
-     7518 4154     
-     751A 414C     
-     751C 4F47     
-0157                                    even
-0158 751E 2855     cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
-     7520 4E43     
-     7522 5255     
-     7524 4E43     
-     7526 4820     
-     7528 5449     
-     752A 2042     
-     752C 4153     
-     752E 4943     
-     7530 2050     
-     7532 524F     
-     7534 4752     
-     7536 414D     
-     7538 2057     
-     753A 4845     
-     753C 4E20     
-     753E 5245     
-     7540 5455     
-     7542 524E     
-     7544 494E     
-     7546 47       
-0159                                    even
-0160 7548 2B52     cfg.rem.locked       stri 'READ-ONLY EDITOR, UNLOCK WITH THE MAIN MENU'
-     754A 4541     
-     754C 442D     
-     754E 4F4E     
-     7550 4C59     
-     7552 2045     
-     7554 4449     
-     7556 544F     
-     7558 522C     
-     755A 2055     
-     755C 4E4C     
-     755E 4F43     
-     7560 4B20     
-     7562 5749     
-     7564 5448     
-     7566 2054     
-     7568 4845     
-     756A 204D     
-     756C 4149     
-     756E 4E20     
-     7570 4D45     
-     7572 4E55     
-0161                                    even
-0162 7574 0846     cfg.rem.font         stri 'FONT 1-2'
-     7576 4F4E     
-     7578 5420     
-     757A 312D     
-     757C 32       
-0163                                    even
-0164 757E 2A43     cfg.rem.colorscheme  stri 'COLOR SCHEME 1-11, SAME NUMBER AS ^Z SHOWS'
-     7580 4F4C     
-     7582 4F52     
-     7584 2053     
-     7586 4348     
-     7588 454D     
-     758A 4520     
-     758C 312D     
-     758E 3131     
-     7590 2C20     
-     7592 5341     
-     7594 4D45     
-     7596 204E     
-     7598 554D     
-     759A 4245     
-     759C 5220     
-     759E 4153     
-     75A0 205E     
-     75A2 5A20     
-     75A4 5348     
-     75A6 4F57     
-     75A8 53       
-0165                                    even
-0166 75AA 2541     cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
-     75AC 5343     
-     75AE 4949     
-     75B0 2043     
-     75B2 4F44     
-     75B4 4520     
-     75B6 4F46     
-     75B8 204C     
-     75BA 494E     
-     75BC 4520     
-     75BE 5445     
-     75C0 524D     
-     75C2 494E     
-     75C4 4154     
-     75C6 4F52     
-     75C8 2C20     
-     75CA 4F52     
-     75CC 204F     
-     75CE 4646     
-0167                                    even
-0168 75D0 1E44     cfg.rem.device       stri 'DEFAULT DEVICE IN FILE DIALOGS'
-     75D2 4546     
-     75D4 4155     
-     75D6 4C54     
-     75D8 2044     
+     7494 4620     
+     7496 4355     
+     7498 5252     
+     749A 454E     
+     749C 5420     
+     749E 4C49     
+     74A0 4E45     
+0146                                    even
+0147 74A2 174E     cfg.rem.clock        stri 'NEEDS A PI.CLOCK DEVICE'
+     74A4 4545     
+     74A6 4453     
+     74A8 2041     
+     74AA 2050     
+     74AC 492E     
+     74AE 434C     
+     74B0 4F43     
+     74B2 4B20     
+     74B4 4445     
+     74B6 5649     
+     74B8 4345     
+0148                                    even
+0149 74BA 2353     cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
+     74BC 484F     
+     74BE 5720     
+     74C0 5441     
+     74C2 4220     
+     74C4 504F     
+     74C6 5349     
+     74C8 5449     
+     74CA 4F4E     
+     74CC 5320     
+     74CE 4142     
+     74D0 4F56     
+     74D2 4520     
+     74D4 5448     
+     74D6 4520     
+     74D8 4355     
+     74DA 5253     
+     74DC 4F52     
+0150                                    even
+0151 74DE 2855     cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
+     74E0 4E43     
+     74E2 5255     
+     74E4 4E43     
+     74E6 4820     
+     74E8 5449     
+     74EA 2042     
+     74EC 4153     
+     74EE 4943     
+     74F0 2050     
+     74F2 524F     
+     74F4 4752     
+     74F6 414D     
+     74F8 2057     
+     74FA 4845     
+     74FC 4E20     
+     74FE 5245     
+     7500 5455     
+     7502 524E     
+     7504 494E     
+     7506 47       
+0152                                    even
+0153 7508 2B52     cfg.rem.locked       stri 'READ-ONLY EDITOR, UNLOCK WITH THE MAIN MENU'
+     750A 4541     
+     750C 442D     
+     750E 4F4E     
+     7510 4C59     
+     7512 2045     
+     7514 4449     
+     7516 544F     
+     7518 522C     
+     751A 2055     
+     751C 4E4C     
+     751E 4F43     
+     7520 4B20     
+     7522 5749     
+     7524 5448     
+     7526 2054     
+     7528 4845     
+     752A 204D     
+     752C 4149     
+     752E 4E20     
+     7530 4D45     
+     7532 4E55     
+0154                                    even
+0155 7534 0846     cfg.rem.font         stri 'FONT 1-2'
+     7536 4F4E     
+     7538 5420     
+     753A 312D     
+     753C 32       
+0156                                    even
+0157 753E 2A43     cfg.rem.colorscheme  stri 'COLOR SCHEME 1-11, SAME NUMBER AS ^Z SHOWS'
+     7540 4F4C     
+     7542 4F52     
+     7544 2053     
+     7546 4348     
+     7548 454D     
+     754A 4520     
+     754C 312D     
+     754E 3131     
+     7550 2C20     
+     7552 5341     
+     7554 4D45     
+     7556 204E     
+     7558 554D     
+     755A 4245     
+     755C 5220     
+     755E 4153     
+     7560 205E     
+     7562 5A20     
+     7564 5348     
+     7566 4F57     
+     7568 53       
+0158                                    even
+0159 756A 2541     cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
+     756C 5343     
+     756E 4949     
+     7570 2043     
+     7572 4F44     
+     7574 4520     
+     7576 4F46     
+     7578 204C     
+     757A 494E     
+     757C 4520     
+     757E 5445     
+     7580 524D     
+     7582 494E     
+     7584 4154     
+     7586 4F52     
+     7588 2C20     
+     758A 4F52     
+     758C 204F     
+     758E 4646     
+0160                                    even
+0161 7590 1E44     cfg.rem.device       stri 'DEFAULT DEVICE IN FILE DIALOGS'
+     7592 4546     
+     7594 4155     
+     7596 4C54     
+     7598 2044     
+     759A 4556     
+     759C 4943     
+     759E 4520     
+     75A0 494E     
+     75A2 2046     
+     75A4 494C     
+     75A6 4520     
+     75A8 4449     
+     75AA 414C     
+     75AC 4F47     
+     75AE 53       
+0162                                    even
+0163 75B0 2744     cfg.rem.clipboard    stri 'DEVICE AND FILENAME PREFIX OF CLIPBOARD'
+     75B2 4556     
+     75B4 4943     
+     75B6 4520     
+     75B8 414E     
+     75BA 4420     
+     75BC 4649     
+     75BE 4C45     
+     75C0 4E41     
+     75C2 4D45     
+     75C4 2050     
+     75C6 5245     
+     75C8 4649     
+     75CA 5820     
+     75CC 4F46     
+     75CE 2043     
+     75D0 4C49     
+     75D2 5042     
+     75D4 4F41     
+     75D6 5244     
+0164                                    even
+0165 75D8 2544     cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
      75DA 4556     
      75DC 4943     
      75DE 4520     
-     75E0 494E     
+     75E0 4F52     
      75E2 2046     
      75E4 494C     
-     75E6 4520     
-     75E8 4449     
-     75EA 414C     
-     75EC 4F47     
-     75EE 53       
-0169                                    even
-0170 75F0 2744     cfg.rem.clipboard    stri 'DEVICE AND FILENAME PREFIX OF CLIPBOARD'
-     75F2 4556     
-     75F4 4943     
-     75F6 4520     
-     75F8 414E     
-     75FA 4420     
-     75FC 4649     
-     75FE 4C45     
-     7600 4E41     
-     7602 4D45     
-     7604 2050     
-     7606 5245     
-     7608 4649     
-     760A 5820     
-     760C 4F46     
-     760E 2043     
-     7610 4C49     
-     7612 5042     
-     7614 4F41     
-     7616 5244     
-0171                                    even
-0172 7618 2544     cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
-     761A 4556     
-     761C 4943     
-     761E 4520     
-     7620 4F52     
-     7622 2046     
-     7624 494C     
-     7626 454E     
-     7628 414D     
-     762A 4520     
-     762C 5553     
-     762E 4544     
-     7630 2057     
-     7632 4845     
-     7634 4E20     
-     7636 5052     
-     7638 494E     
-     763A 5449     
-     763C 4E47     
-0173                                    even
-0174               
-0175               *--------------------------------------------------------------
-0176               * Values and literals used while reading/writing the file
-0177               *--------------------------------------------------------------
-0178 763E 024F     cfg.txt.on           stri 'ON'
-     7640 4E       
-0179                                    even
-0180 7642 034F     cfg.txt.off          stri 'OFF'
-     7644 4646     
-0181                                    even
-0182 7646 0131     cfg.txt.one          stri '1'
-0183                                    even
-0184 7648 0130     cfg.txt.zero         stri '0'
-0185                                    even
-0186 764A 023D     cfg.text.equal       stri '= '
-     764C 20       
-0187                                    even
-0188 764E 0520     cfg.text.hash        stri '   # '
-     7650 2020     
-     7652 2320     
-0189                                    even
-0190               
-0191               cfg.text.pad:
-0192 7654 2020             text    '                '  ; Padding characters for the key column
-     7656 2020     
-     7658 2020     
-     765A 2020     
-     765C 2020     
-     765E 2020     
-     7660 2020     
-     7662 2020     
-0193                       even
+     75E6 454E     
+     75E8 414D     
+     75EA 4520     
+     75EC 5553     
+     75EE 4544     
+     75F0 2057     
+     75F2 4845     
+     75F4 4E20     
+     75F6 5052     
+     75F8 494E     
+     75FA 5449     
+     75FC 4E47     
+0166                                    even
+0167               
+0168               *--------------------------------------------------------------
+0169               * Values and literals used while reading/writing the file
+0170               *--------------------------------------------------------------
+0171 75FE 024F     cfg.txt.on           stri 'ON'
+     7600 4E       
+0172                                    even
+0173 7602 034F     cfg.txt.off          stri 'OFF'
+     7604 4646     
+0174                                    even
+0175 7606 0131     cfg.txt.one          stri '1'
+0176                                    even
+0177 7608 0130     cfg.txt.zero         stri '0'
+0178                                    even
+0179 760A 023D     cfg.text.equal       stri '= '
+     760C 20       
+0180                                    even
+0181 760E 0520     cfg.text.hash        stri '   # '
+     7610 2020     
+     7612 2320     
+0182                                    even
+0183               
+0184               cfg.text.pad:
+0185 7614 2020             text    '                '  ; Padding characters for the key column
+     7616 2020     
+     7618 2020     
+     761A 2020     
+     761C 2020     
+     761E 2020     
+     7620 2020     
+     7622 2020     
+0186                       even
                    < stevie_b5.asm
 0113                       ;-----------------------------------------------------------------------
 0114                       ; Bank full check
@@ -15680,20 +15645,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.file.open.exit.. >6ae6 :     
     cfg.fname........... >7298 :     
     cfg.free............ >a970 :     
-    cfg.key.autoinsert.. >740c :     
-    cfg.key.autounpack.. >7438 :     
-    cfg.key.clipboard... >7470 :     
-    cfg.key.clock....... >7420 :     
-    cfg.key.colorscheme. >7452 :     
-    cfg.key.device...... >7468 :     
-    cfg.key.font........ >744c :     
-    cfg.key.linelen..... >7418 :     
-    cfg.key.lineterm.... >745e :     
-    cfg.key.locked...... >7444 :     
-    cfg.key.printer..... >747a :     
+    cfg.key.autoinsert.. >7402 :     
+    cfg.key.autounpack.. >7422 :     
+    cfg.key.clipboard... >745a :     
+    cfg.key.clock....... >7416 :     
+    cfg.key.colorscheme. >743c :     
+    cfg.key.device...... >7452 :     
+    cfg.key.font........ >7436 :     
+    cfg.key.linelen..... >740e :     
+    cfg.key.lineterm.... >7448 :     
+    cfg.key.locked...... >742e :     
+    cfg.key.printer..... >7464 :     
     cfg.key.ptr......... >a952 :     
-    cfg.key.ruler....... >7426 :     
-    cfg.key.skipbrowser. >742c :     
+    cfg.key.ruler....... >741c :     
     cfg.key.width....... >000d :     
     cfg.keylen.......... >a954 :     
     cfg.kind............ >a962 :     
@@ -15758,20 +15722,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.parse.number.exit >70ee :     
     cfg.parse.number.fail >70ec :     
     cfg.parse.number.loop >70c4 :     
-    cfg.rem.autoinsert.. >7482 :     
-    cfg.rem.autounpack.. >751e :     
-    cfg.rem.clipboard... >75f0 :     
-    cfg.rem.clock....... >74b8 :     
-    cfg.rem.colorscheme. >757e :     
-    cfg.rem.device...... >75d0 :     
-    cfg.rem.font........ >7574 :     
-    cfg.rem.linelen..... >749c :     
-    cfg.rem.lineterm.... >75aa :     
-    cfg.rem.locked...... >7548 :     
-    cfg.rem.printer..... >7618 :     
+    cfg.rem.autoinsert.. >746c :     
+    cfg.rem.autounpack.. >74de :     
+    cfg.rem.clipboard... >75b0 :     
+    cfg.rem.clock....... >74a2 :     
+    cfg.rem.colorscheme. >753e :     
+    cfg.rem.device...... >7590 :     
+    cfg.rem.font........ >7534 :     
+    cfg.rem.linelen..... >7486 :     
+    cfg.rem.lineterm.... >756a :     
+    cfg.rem.locked...... >7508 :     
+    cfg.rem.printer..... >75d8 :     
     cfg.rem.ptr......... >a96e :     
-    cfg.rem.ruler....... >74d0 :     
-    cfg.rem.skipbrowser. >74f4 :     
+    cfg.rem.ruler....... >74ba :     
     cfg.remarks......... >72b0 :     
     cfg.save............ >6b16 :     
     cfg.save.close...... >6bb2 :     
@@ -15799,17 +15762,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.settings........ >7388 :     
     cfg.string.max...... >003c :     
     cfg.struct.......... >a900 :     
-    cfg.text.equal...... >764a :     
-    cfg.text.hash....... >764e :     
-    cfg.text.pad........ >7654 :     
-    cfg.txt.off......... >7642 :     
-    cfg.txt.on.......... >763e :     
-    cfg.txt.one......... >7646 :     
+    cfg.text.equal...... >760a :     
+    cfg.text.hash....... >760e :     
+    cfg.text.pad........ >7614 :     
+    cfg.txt.off......... >7602 :     
+    cfg.txt.on.......... >75fe :     
+    cfg.txt.one......... >7606 :     
     cfg.txt.rem1........ >72ba :     
     cfg.txt.rem2........ >72e0 :     
     cfg.txt.rem3........ >7318 :     
     cfg.txt.rem4........ >7350 :     
-    cfg.txt.zero........ >7648 :     
+    cfg.txt.zero........ >7608 :     
     cfg.val.ptr......... >a956 :     
     cfg.vallen.......... >a958 :     
     cfg.value.col....... >000f :     

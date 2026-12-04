@@ -128,7 +128,7 @@ disk.emptyDiskImage();                        // formatted DSK1 with no files
 ```
 
 The settings file is also observable where Stevie keeps it — `machine.option(name)` from
-`harness/stevie.cjs` reads one of the thirteen options (`lineLength`, `font`, `device`,
+`harness/stevie.cjs` reads one of the twelve options (`lineLength`, `font`, `device`,
 `locked`, …) as a boolean, number or string. The addresses behind it live in `OPTIONS` and are compared with the
 assembler's own symbol table (`harness/symbols.cjs`) by a case, so a moved struct fails a test
 instead of asserting on the wrong memory. Flags are "on" when non-zero: Stevie writes >ffff but

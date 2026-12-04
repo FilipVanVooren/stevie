@@ -140,7 +140,13 @@ that installs the runtime copy:
   variable back, so adding an option is one table entry (plus a remark string). One caveat:
   `cfg.load` must stay **after** `tv.reset` in `main.asm`, since `tv.reset` clears
   `@edb.locked` — options whose variable some init routine resets need their apply point
-  checked against the boot order.
+  checked against the boot order. The second rule: an entry's variable must belong to no
+  one else. `tv.skip.browser` is not a preference but parameter 3 of `fm.directory`
+  parked in a global (`fm.directory.asm` writes it from `@parm3` on entry and is its only
+  reader), so the first catalog operation overwrote whatever `cfg.load` stored — the
+  `SKIPBROWSER` option was removed for that reason. Before adding an option, check who
+  *writes* the target; a white-box assertion right after boot is not proof, assert the
+  behaviour or run the flow that could overwrite it first.
 
 ## Rebalancing tight banks (playbook)
 
