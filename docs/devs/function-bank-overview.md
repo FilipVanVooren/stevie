@@ -147,6 +147,11 @@ that installs the runtime copy:
   `SKIPBROWSER` option was removed for that reason. Before adding an option, check who
   *writes* the target; a white-box assertion right after boot is not proof, assert the
   behaviour or run the flow that could overwrite it first.
+- Settings variables live in low RAM (SAMS page 0), which every bank can read: a routine in
+  another bank may set and test them without a vector. The editor buffer is *not* reachable
+  that way, hence the `edb.*` vectors. Page 0 ends where `tv.clip.fname` starts (`>f7f0`), so
+  the settings struct (`cfg.struct`, `>a900`) and the file history (`cfg.hist.struct`, `>aa00`)
+  have to stay below that - see [memory-map.md](memory-map.md) for the current layout.
 
 ## Rebalancing tight banks (playbook)
 
@@ -242,7 +247,7 @@ This bank is all about reading and writing files, EA5 loads, directory browsing,
 
 - `fh.file.read.mem`, `fh.file.read.edb`, `fh.file.write.edb` — Stevie function: file reading/writing into memory or editor buffer.
 - `fh.file.load.bin`, `fh.file.load.ea5`, `fh.file.delete` — Stevie function: binary/EA5 load and file delete paths.
-- `fm.loadfile`, `fm.insertfile`, `fm.savefile`, `fm.newfile`, `fm.delfile`, `fm.run.ea5` — Stevie function: file-management actions.
+- `fm.loadfile`, `fm.insertfile`, `fm.savefile`, `fm.newfile`, `fm.delfile`, `fm.run.ea5` — Stevie function: file-management actions. After a load, insert or save that ended without an error, `fm.history` hands the name of the file to `cfg.hist.add` (vector slot 20, bank 5) when the history is switched on.
 - `fm.clock.read` — Stevie function: clock-related file-manager note/indicator.
 - `fm.browse.fname.set`, `fm.browse.fname.prev`, `fm.browse.fname.next`, `fm.browse.updir`, `fm.directory` — Stevie function: file-browser navigation.
 - `fm.loadsave.cb.indicator1`, `fm.dir.callback1`, `fm.load.ea5.cb.indicator1`, `fm.clock.read.cb.stopflag`, `fm.delfile.callback1` — Stevie function: callback handlers.
@@ -292,8 +297,15 @@ This bank is mostly the text engine and pane redraw logic.
   (vector slot 19; writes the file through `cfg.save`).
 - `cfg.save`, `cfg.save.line`, `cfg.save.record` — Stevie function: write the options back as
   `KEY = VALUE   # remark` records.
-- `cfg.file.open`, `cfg.file.close` — Stevie function: PAB setup and DSR open/close of the
-  settings file (uses `file.vmem`, hence the lean bank-2 stub).
+- `cfg.file.open`, `cfg.file.close` — Stevie function: PAB setup and DSR open/close of a
+  settings file (uses `file.vmem`, hence the lean bank-2 stub). The name comes from
+  `@cfg.fname.ptr`, so one routine opens `DSK1.STEVCFG` and the history file alike.
+- `cfg.hist.load`, `cfg.hist.save`, `cfg.hist.init`, `cfg.hist.add`, `cfg.hist.entry`,
+  `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` — Stevie function: the file history
+  (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where the file callbacks live).
+  `HISTORY = ON` records every file that was loaded or saved, most recent first, capped at ten
+  entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
+  instead of listing it twice, and the file is read back by `cfg.load` at startup.
 - `cfg.line.parse`, `cfg.apply.flag`/`.number`/`.string`/`.lineterm`/`.store`,
   `cfg.value.match`, `cfg.parse.number` — Stevie function: parse one line and store the value
   in the option variable; unknown keys and out-of-range values are ignored.

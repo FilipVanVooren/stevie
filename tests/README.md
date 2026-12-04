@@ -125,11 +125,20 @@ disk.flushWrites(machine);                    // writes flush on a 2 s virtual t
 disk.records(machine, 'STEVCFG');             // what Stevie wrote, trailing blanks kept
 disk.hasFile(machine, 'STEVCFG');             // catalogue check
 disk.emptyDiskImage();                        // formatted DSK1 with no files
+disk.diskFiles({STEVCFG: ['history = on'],    // several files on one DSK1
+                AAA: ['first line']});
+disk.snapshot(machine);                       // the drive as a buffer, to boot again from it
 ```
 
+Opening a file is keyboard work in three steps, so it lives in the harness:
+`machine.openFile('DSK1.AAA')` (`openFile` in `harness/stevie.cjs`) types the path in the
+"Open file" dialog and waits for the name to show up in the top line. Waiting for
+"Load completed" is not enough: a one-shot task clears that message after about a second,
+which in the tall modes can pass before the first check.
+
 The settings file is also observable where Stevie keeps it — `machine.option(name)` from
-`harness/stevie.cjs` reads one of the twelve options (`lineLength`, `font`, `device`,
-`locked`, …) as a boolean, number or string. The addresses behind it live in `OPTIONS` and are compared with the
+`harness/stevie.cjs` reads one of the fourteen options (`lineLength`, `font`, `device`,
+`locked`, `history`, …) as a boolean, number or string. The addresses behind it live in `OPTIONS` and are compared with the
 assembler's own symbol table (`harness/symbols.cjs`) by a case, so a moved struct fails a test
 instead of asserting on the wrong memory. Flags are "on" when non-zero: Stevie writes >ffff but
 `fb.calc.scrrows` normalises the ruler flag to >0001.
@@ -151,7 +160,7 @@ instead of asserting on the wrong memory. Flags are "on" when non-zero: Stevie w
 | `harness/symbols.cjs` | label → address from `build/list/*.lst`, to guard copied addresses |
 | `harness/log.cjs` | js99er's own log in a ring buffer, for failure messages |
 | `harness/assert.cjs` | screen assertions that fail with a screen dump |
-| `cases/` | the tests themselves |
+| `cases/` | the tests themselves: `settings.test.cjs` for the options file, `history.test.cjs` for the file history (recording, the ten-entry cap, `HISTFILE`, reading the list back after a reboot) |
 
 ## Notes and sharp edges
 

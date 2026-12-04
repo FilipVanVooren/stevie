@@ -54,8 +54,32 @@ const OPTIONS = {
     lineTerm:    {symbol: 'tv.lineterm',      address: 0xa23c, kind: 'number'},
     device:      {symbol: 'tv.devpath',       address: 0xa294, kind: 'text'},
     clipboard:   {symbol: 'tv.clip.fname',    address: 0xf840, kind: 'text'},
-    printer:     {symbol: 'tv.printer.fname', address: 0xf7f0, kind: 'text'}
+    printer:     {symbol: 'tv.printer.fname', address: 0xf7f0, kind: 'text'},
+    history:     {symbol: 'cfg.hist.enabled', address: 0xaa00, kind: 'flag'},
+    histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'}
 };
+
+/** Where Stevie keeps the file history in RAM (see cfg.hist.struct). */
+const HISTORY = {
+    top: 0xaa00,
+    count: 0xaa02,      // Number of entries read or recorded
+    entrySize: 62,      // Length byte + up to 60 characters, padded to even
+    list: 0xaa80,       // Entries, most recent first
+    max: 10
+};
+
+/** The RAM history list: array of device and filename strings. */
+function historyList(machine) {
+    const entries = [];
+    for (let i = 0; i < HISTORY.max; i++) {
+        const address = HISTORY.list + i * HISTORY.entrySize;
+        const length = machine.peek8(address);
+        let text = '';
+        for (let k = 0; k < length; k++) text += String.fromCharCode(machine.peek8(address + 1 + k));
+        entries.push(text);
+    }
+    return entries.slice(0, machine.peek16(HISTORY.count));
+}
 
 /** Current value of a Stevie option: boolean, number or string. */
 function option(machine, name) {
@@ -69,6 +93,27 @@ function option(machine, name) {
     let text = '';
     for (let i = 0; i < length; i++) text += String.fromCharCode(machine.peek8(entry.address + 1 + i));
     return text;
+}
+
+/**
+ * Load a file through the "Open file" dialog (^O).
+ *
+ * F3 clears the device the dialog prefills, so the path given here is what
+ * Stevie opens. "Load completed" in the top line is cleared by a one-shot task
+ * after about a second - which in the tall modes can be gone before the first
+ * check - so the file name that stays in the top line is the signal to wait
+ * for. Loading locks the buffer afterwards (pre-existing behaviour); a case
+ * that types on must unlock first (^U).
+ */
+function openFile(machine, name) {
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.type(name).run(5);
+    machine.press('enter');
+    const wanted = String(name).toUpperCase();
+    machine.waitFor((m) => m.screen()[0].toUpperCase().startsWith(wanted),
+                    {timeout: 600, message: `the top line to show ${wanted}`});
+    machine.run(SETTLE * 5);
+    return machine;
 }
 
 /**
@@ -112,6 +157,8 @@ function bootStevie(options = {}) {
 
     machine.run(SETTLE);
 
+    /** Open a file through the dialog, waiting for "Load completed". */
+    machine.openFile = (name) => openFile(machine, name);
     machine.stevie = {
         mode,
         rows: modeInfo(mode).rows,
@@ -123,6 +170,8 @@ function bootStevie(options = {}) {
     machine.stevieConfig = () => machine.peek16(LAYOUT.configWord);
     /** Current value of an option from the settings file (see OPTIONS). */
     machine.option = (name) => option(machine, name);
+    /** The file history Stevie keeps in RAM, most recent first. */
+    machine.history = () => historyList(machine);
     return machine;
 }
 
@@ -179,5 +228,5 @@ function typeLines(machine, lines, options) {
     return machine;
 }
 
-module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, option,
-                  LAYOUT, OPTIONS, READY, NO_VDP, SETTLE};
+module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, openFile,
+                  option, historyList, LAYOUT, OPTIONS, HISTORY, READY, NO_VDP, SETTLE};

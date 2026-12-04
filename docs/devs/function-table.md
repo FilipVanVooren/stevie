@@ -21,15 +21,27 @@
 | cfg.apply.store | 5 | — | tmp2 | — | .popregs | — | — |
 | cfg.apply.string | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.var.ptr | — | .popregs (via cfg.apply.store) | cfg.apply.store | — |
 | cfg.file.close | 5 | tmp0,tmp1,tmp2 | — | — | .pushregs, .popregs | — | file.close, film |
-| cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1 | @outparm1, @fh.pabstat | .pushregs, .popregs | — | cpym2v, xfile.open, xpym2v |
+| cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1, @cfg.fname.ptr (name to open, defaults to the settings file) | @outparm1, @fh.pabstat | .pushregs, .popregs | — | cpym2v, xfile.open, xpym2v |
+| cfg.hist.add | 5 | tmp0,tmp1,tmp2 | @cfg.hist.enabled, @fh.fname.ptr | @outparm1 | .pushregs, .popregs | cfg.hist.find, cfg.hist.remove, cfg.hist.insert, cfg.hist.save | — |
+| cfg.hist.copy | 5 | tmp0,tmp1,tmp2 | @cfg.hist.new | @cfg.hist.list | .popregs | cfg.hist.store | — |
+| cfg.hist.entry | 5 | tmp1 | @cfg.hist.index | tmp0 | .popregs | — | — |
+| cfg.hist.equal | 5 | tmp0,tmp1,tmp2,tmp3 | tmp0, tmp1 | tmp0 | .pushregs, .popregs | — | — |
+| cfg.hist.find | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.hist.list, @cfg.hist.count, @cfg.hist.new | @cfg.hist.index | .pushregs, .popregs | cfg.hist.entry, cfg.hist.equal | — |
+| cfg.hist.init | 5 | tmp0 | — | @cfg.hist.count | .pushregs, .popregs | — | — |
+| cfg.hist.insert | 5 | tmp0,tmp1,tmp2 | @cfg.hist.new, @cfg.hist.count | @cfg.hist.count | .pushregs, .popregs | cfg.hist.entry, cfg.hist.copy, cfg.hist.move | — |
+| cfg.hist.load | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.hist.fname, @cfg.keepcase | @cfg.hist.list, @cfg.hist.count | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, cfg.hist.entry, cfg.hist.store | film |
+| cfg.hist.move | 5 | tmp0,tmp1,tmp2 | tmp0 (source), tmp1 (destination), tmp2 (count) | — | .popregs | — | — |
+| cfg.hist.remove | 5 | tmp0,tmp1,tmp2 | @cfg.hist.index, @cfg.hist.list, @cfg.hist.count | @cfg.hist.count | .pushregs, .popregs | cfg.hist.entry, cfg.hist.move | — |
+| cfg.hist.save | 5 | tmp0,tmp1,tmp2 | @cfg.hist.fname, @cfg.hist.list, @cfg.hist.count | @outparm1, @fh.pabstat | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.line.put, cfg.hist.entry | film |
+| cfg.hist.store | 5 | tmp0,tmp1,tmp2 | tmp1 (chars), tmp2 (count) | — | .popregs | — | — |
 | cfg.line.clear | 5 | — | — | @cfg.linelen | .pushregs, .popregs | — | — |
 | cfg.line.parse | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 (stack) | @cfg.line, @cfg.linelen | — | .pushregs, .popregs | cfg.line.setlen, cfg.apply.flag, cfg.apply.number, cfg.apply.string, cfg.apply.lineterm | — |
 | cfg.line.put | 5 | tmp0,tmp1,tmp2,tmp3 | tmp1, tmp2 | @cfg.linelen | — | — | — |
 | cfg.line.putnum | 5 | tmp0,tmp1,tmp2, R11 (stack) | @parm1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | mknum |
 | cfg.line.puts | 5 | R11 (stack) | tmp1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | — |
-| cfg.line.read | 5 | tmp0,tmp1,tmp2 | — | @cfg.line, @cfg.linelen, @outparm1 | .pushregs, .popregs | — | file.record.read, xpyv2m |
+| cfg.line.read | 5 | tmp0,tmp1,tmp2 | @cfg.keepcase | @cfg.line, @cfg.linelen, @outparm1 | .pushregs, .popregs | — | file.record.read, xpyv2m |
 | cfg.line.setlen | 5 | tmp3 | tmp1 | @cfg.linelen, tmp1 | — | — | — |
-| cfg.load | 5 | tmp0,tmp1 | — | @outparm1 | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, tv.set.font | file.vmem, film |
+| cfg.load | 5 | tmp0,tmp1 | — | @outparm1 | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, tv.set.font, cfg.hist.init, cfg.hist.load | file.vmem, film |
 | cfg.parse.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.val.ptr, @cfg.vallen | tmp1, tmp2 | — | — | — |
 | cfg.save | 5 | tmp0,tmp1 | — | @outparm1, @fh.pabstat | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.save.line, cfg.save.record | film |
 | cfg.save.line | 5 | tmp0,tmp1,tmp2 | @cfg.entry | @cfg.linelen | .pushregs, .popregs | cfg.line.clear, cfg.line.put, cfg.line.puts, cfg.line.putnum | — |
@@ -218,6 +230,7 @@
 | fm.dir.callback4 | — | tmp0,tmp1 | — | — | .pushregs, .popregs | pane.botline.busy.off, putat, rsslot | putat, rsslot |
 | fm.dir.callback5 | — | — | — | — | .pushregs, .popregs | pane.botline.busy.off | — |
 | fm.directory | 2 | — | — | — | .pushregs, .pushparms, .popparms, .popregs | rom.farjump | film, filv, fm.directory.browser, fm.directory.exit, mknum, trimnum, xfilv, xpym2m |
+| fm.history | 2 | — | @edb.filename | — | — | cfg.hist.add (vector slot 20) | — |
 | fm.insertfile | 2 | — | — | — | .pushregs, .pushparms, .popparms, .popregs | rom.farjump | — |
 | fm.lineterm | 3 | — | — | — | .pushregs, .popregs | — | cpu.crash, mknum, trimnum |
 | fm.load.cb.memfull | — | — | — | — | — | hchar, cpym2m, pane.errline.show, pane.botline.busy.off | cpym2m, hchar |

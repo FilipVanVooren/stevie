@@ -100,6 +100,7 @@ main:
         copy  "cfg.save.asm"        ; Save options to the settings file
         copy  "cfg.load.asm"        ; Load options from the settings file
         copy  "cfg.apply.asm"       ; Apply an option read from the settings file
+        copy  "cfg.hist.asm"        ; History of the files loaded and saved
         copy  "edk.cmdb.cfg.save.asm" ; Action "Save options to settings file"
         ;-----------------------------------------------------------------------
         ; Stubs

@@ -80,6 +80,9 @@ cfg.settings:
 
         data  cfg.key.locked, edb.locked, cfg.kind.flag
         data  0, cfg.rem.locked             ; Editor is read-only
+
+        data  cfg.key.history, cfg.hist.enabled, cfg.kind.flag
+        data  0, cfg.rem.history            ; Track the last files used
         ;------------------------------------------------------
         ; Numbers
         ;------------------------------------------------------
@@ -105,6 +108,9 @@ cfg.settings:
 
         data  cfg.key.printer, tv.printer.fname, cfg.kind.string
         data  0, cfg.rem.printer            ; Device used when printing
+
+        data  cfg.key.histfile, cfg.hist.fname, cfg.kind.string
+        data  0, cfg.rem.histfile           ; File holding the history
         ;------------------------------------------------------
         ; End of table
         ;------------------------------------------------------
@@ -137,6 +143,10 @@ cfg.key.clipboard    stri 'CLIPBOARD'
                      even
 cfg.key.printer      stri 'PRINTER'
                      even
+cfg.key.history      stri 'HISTORY'
+                     even
+cfg.key.histfile     stri 'HISTFILE'
+                     even
 *--------------------------------------------------------------
 * Trailing remarks as written to the settings file
 *--------------------------------------------------------------
@@ -164,6 +174,10 @@ cfg.rem.clipboard    stri 'DEVICE AND FILENAME PREFIX OF CLIPBOARD'
                      even
 cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
                      even
+cfg.rem.history      stri 'REMEMBER THE LAST 10 FILES LOADED OR SAVED'
+                     even
+cfg.rem.histfile     stri 'FILE THAT HOLDS THE HISTORY, DEFAULT DSK1.STEVHIST'
+                     even
 
 *--------------------------------------------------------------
 * Values and literals used while reading/writing the file
@@ -184,3 +198,25 @@ cfg.text.hash        stri '   # '
 cfg.text.pad:
         text    '                '  ; Padding characters for the key column
         even
+
+*--------------------------------------------------------------
+* File history
+*--------------------------------------------------------------
+* The list itself lives in RAM (see cfg.hist.struct); this is the
+* default name of the file it is mirrored in, and the remark that
+* explains the file to whoever opens it in an editor.
+*--------------------------------------------------------------
+cfg.hist.default     stri 'DSK1.STEVHIST'
+                     even
+*--------------------------------------------------------------
+* Remarks written on top of the history file
+*--------------------------------------------------------------
+cfg.hist.remarks:
+        data  cfg.hist.header1
+        data  cfg.hist.header2
+        data  eol
+
+cfg.hist.header1   stri '# STEVIE FILE HISTORY - THE LAST FILES LOADED OR SAVED'
+                     even
+cfg.hist.header2   stri '# MOST RECENT FIRST; A HASH SIGN STARTS A REMARK LINE'
+                     even

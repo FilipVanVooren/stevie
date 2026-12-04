@@ -41,6 +41,14 @@ cfg.load:
         li    tmp0,io.seq.inp.dis.var
         mov   tmp0,@parm1           ; Input mode for DIS/VAR 80
 
+*--------------------------------------------------------------
+* The default history file name, so a settings file without a
+* HISTFILE option still has somewhere to write to.
+*--------------------------------------------------------------
+        bl    @cfg.hist.init        ; Install DSK1.STEVHIST as the target
+                                    ; \ i  none
+                                    ; / o  @cfg.hist.fname = Default name
+
         bl    @cfg.file.open        ; Open DSK1.STEVCFG for input
                                     ; \ i  @parm1 = File type/mode
                                     ; / o  @outparm1 = Result of open operation
@@ -75,6 +83,15 @@ cfg.load.close:
         bl    @tv.set.font          ; Set current font (dumps font to VDP)
                                     ; \ i  @parm1 = Font index (0-5)
                                     ; / o  @tv.font.ptr = Pointer to font
+        ;------------------------------------------------------
+        ; Read the file history into RAM
+        ;------------------------------------------------------
+* Only now: HISTORY and HISTFILE are options like any other, so the
+* settings file has to be parsed before we know whether history is
+* tracked and which file holds it.
+        bl    @cfg.hist.load        ; Read the history file into RAM
+                                    ; \ i  none
+                                    ; / o  @cfg.hist.count = Entries read
 cfg.load.exit:
         clr   @fh.fopmode           ; Set FOP mode to idle operation
         ;------------------------------------------------------
@@ -94,7 +111,7 @@ cfg.load.exit.rtn:
 * bl  @cfg.line.read
 *--------------------------------------------------------------
 * INPUT
-* none (file must be open)
+* none (file must be open); @cfg.keepcase = >ffff keeps the case
 *--------------------------------------------------------------
 * OUTPUT
 * @cfg.line    = Line, uppercased
@@ -153,6 +170,10 @@ cfg.line.read.copy:
         ;------------------------------------------------------
         ; Uppercase the line so keys can be matched case-insensitive
         ;------------------------------------------------------
+        mov   @cfg.keepcase,tmp0    ; Keep the record as it was written?
+        ci    tmp0,0                ; History file paths do, settings keys don't
+        jne   cfg.line.read.exit    ; Yes, the line is ready
+
         li    tmp1,cfg.line         ; First character of the line
         mov   @cfg.linelen,tmp2     ; Number of characters
 cfg.line.read.upper:

@@ -364,7 +364,29 @@ fm.loadsave.cb.message:
         ;------------------------------------------------------
 fm.loadsave.cb.indicator3.exit:
         mov   *stack+,@parm1        ; Pop @parm1
-        .popregs 3                  ; Pop registers and return to caller     
+        ;------------------------------------------------------
+        ; Track the file in the history (option HISTORY)
+        ;------------------------------------------------------
+* This callback only runs after the file was closed without an I/O
+* error, so what is recorded here really is a file of the editor.
+* Printing, clipboard and "save block" are no files the editor took
+* over, they keep out of the history.
+        mov   @fh.workmode,tmp0     ; Which operation completed?
+        ci    tmp0,id.file.loadfile ; Below "load file"?
+        jlt   fm.loadsave.cb.indicator3.rtn ; Yes, not a file to track
+        ci    tmp0,id.file.savefile ; Load, insert, append or save?
+        jgt   fm.loadsave.cb.indicator3.rtn ; No, printing, clipboard or block
+
+        mov   @fh.fname.ptr,tmp1    ; Pointer to device and filename, where
+                                    ; the file operation parked it
+        mov   tmp1,@parm1           ; Pass it on to the history
+
+        bl    @cfg.hist.add         ; Make the file the most recent entry
+                                    ; \ i  @parm1 = Pointer to length-prefixed
+                                    ; |            string with device & filename
+                                    ; / o  none; does nothing when HISTORY is off
+fm.loadsave.cb.indicator3.rtn:
+        .popregs 3                  ; Pop registers and return to caller
 
                                            
         ;------------------------------------------------------

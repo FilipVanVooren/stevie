@@ -21,6 +21,8 @@ for exact offsets and field names.
 |            |        |      | >a02c-a031 : unpacked/packed uint16 workbuffers |
 |            |        |      | >a034      : trampoline vector                  |
 |            |        |      | >a036-a043 : keyboard autorepeat state          |
+|            |        |      | >a044      : `cfg.keepcase` keep value case     |
+|            |        |      | (the history reader keeps paths as written)    |
 |            |        |      | >a048      : `tv.fontidx` current font (base 1) |
 |            |        |      | >a04a-a063 : free / temporary workspace         |
 |            |        |      | >a064-a0b3 : timers (80 bytes)                  |
@@ -49,8 +51,13 @@ for exact offsets and field names.
 |            |        |      | Stack grows down from >a8ff towards >a800       |
 | >a900-a9ff |  #04   |  256 | Settings file structures (`cfg.struct`)         |
 |            |        |      | work line (80 chars) + key/value pointers,     |
-|            |        |      | walk state of the settings table               |
-| >aa00-adff |  #04   | 1024 | FREE                                            |
+|            |        |      | walk state of the settings table, file name to |
+|            |        |      | open, history read/record state                |
+| >aa00-aceb |  #04   |  748 | File history (`cfg.hist.struct`)               |
+|            |        |      | enabled flag, entry count, history file name,  |
+|            |        |      | path being recorded, ten paths (most recent    |
+|            |        |      | first) as length-prefixed strings              |
+| >acec-adff |  #04   |  276 | FREE                                            |
 | >ae00-aeff |  #04   |  256 | Paged-out scratchpad memory (maps >8300-83ff)   |
 | >af00-afff |  #04   |  256 | Far-jump / cartridge bankswitch trampoline stack|
 |------------|--------|------|-------------------------------------------------|

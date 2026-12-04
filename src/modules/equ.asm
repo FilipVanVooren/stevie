@@ -48,6 +48,15 @@ cfg.kind.lineterm         equ  3        ; Line termination mode + character
 ;---------------------------------------------------------------
 ; Characters compared in the settings file (byte in MSB)
 ;---------------------------------------------------------------
+;---------------------------------------------------------------
+; File history - the last files that were loaded or saved
+;---------------------------------------------------------------
+cfg.hist.max              equ  10       ; Files kept in the history
+cfg.hist.path.max         equ  60       ; Longest device and filename stored
+cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
+;---------------------------------------------------------------
+; Characters compared in the settings file (byte in MSB)
+;---------------------------------------------------------------
 cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
 cfg.ch.space              equ  >2000    ; ' '   Padding character
 cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
@@ -455,14 +464,35 @@ cfg.entry.max     equ  cfg.struct +100 ; Maximum value read from file
 cfg.number        equ  cfg.struct +102 ; Work variable for decimal numbers
 cfg.numbuf        equ  cfg.struct +104 ; Work buffer for number conversion (5)
 cfg.rem.ptr       equ  cfg.struct +110 ; Pointer to trailing remark of entry
-cfg.free          equ  cfg.struct +112 ; End of structure
+cfg.fname.ptr     equ  cfg.struct +112 ; File descriptor to open, >0000 = cfg.fname
+cfg.keepcase      equ  cfg.struct +114 ; Keep the case of a record as written
+cfg.hist.index    equ  cfg.struct +116 ; Entry being read from/written to the list
+cfg.hist.walk     equ  cfg.struct +118 ; Pointer walking through the history list
+cfg.hist.steps    equ  cfg.struct +120 ; Entries left to shift in the list
+cfg.hist.src      equ  cfg.struct +122 ; First character of a path read from file
+cfg.free          equ  cfg.struct +124 ; End of structure
 ;-------------------------------------------------------------------------------
-; FREE                                 @>aa00-adff                  (1024 bytes)
+; File history structures            @>aa00-aceb                  (748 bytes)
+;-------------------------------------------------------------------------------
+* Owned by the cfg modules: only cfg.hist.* writes this structure, which is
+* what makes its fields safe targets for an entry in the settings table.
+* Fields are word-aligned; the length-prefixed strings hold bytes.
+cfg.hist.struct     equ  >aa00         ; Structure begin
+cfg.hist.enabled    equ  cfg.hist.struct
+                                       ; Track file history (>ffff = on)
+cfg.hist.count      equ  cfg.hist.struct + 2
+                                       ; Entries in the list (0-10)
+cfg.hist.fname      equ  cfg.hist.struct + 4
+                                       ; Device and filename of the history (62)
+cfg.hist.new        equ  cfg.hist.struct + 66
+                                       ; Path being added to the list (62)
+cfg.hist.list       equ  cfg.hist.struct +128
+                                       ; Entries, most recent first (10 x 62)
+cfg.hist.free       equ  cfg.hist.struct +748 ; End of structure
+;-------------------------------------------------------------------------------
+; FREE                                 @>acec-adff                  (276 bytes)
 ;------------------------------------------------------------------------------- 
-free.aa00         equ  >aa00           ; **free** 256
-free.ab00         equ  >ab00           ; **free** 256
-free.ac00         equ  >ac00           ; **free** 256
-free.ad00         equ  >ad00           ; **free** 256
+free.acec         equ  >acec           ; **free** 276
 ;-------------------------------------------------------------------------------
 ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
 ;-------------------------------------------------------------------------------

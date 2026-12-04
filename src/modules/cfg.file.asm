@@ -7,7 +7,8 @@
 * bl  @cfg.file.open
 *--------------------------------------------------------------
 * INPUT
-* @parm1 = File type/mode (becomes PAB byte 1)
+* @parm1       = File type/mode (becomes PAB byte 1)
+* @cfg.fname.ptr = File descriptor to open, >0000 for the settings file
 *--------------------------------------------------------------
 * OUTPUT
 * @outparm1 = >0000 success, >ffff I/O error
@@ -29,7 +30,11 @@ cfg.file.open:
         ; Append file descriptor to PAB header in VDP
         ;------------------------------------------------------
         li    tmp0,fh.vpab + 9      ; VDP destination
-        li    tmp1,cfg.fname        ; Pointer to file descriptor
+        mov   @cfg.fname.ptr,tmp1   ; Pointer to file descriptor
+        ci    tmp1,0                ; Caller picked a file?
+        jne   cfg.file.open.copy    ; Yes, open that one
+        li    tmp1,cfg.fname        ; No, the settings file
+cfg.file.open.copy:
         movb  *tmp1,tmp2            ; Get file descriptor length
         srl   tmp2,8                ; Right justify
         inc   tmp2                  ; Include length byte as well

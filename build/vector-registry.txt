@@ -190,7 +190,7 @@ slot 46 TRAP
 slot 47 TRAP
 slot 48 TRAP
 
-@vectors bank5   # 19/48 slots used
+@vectors bank5   # 20/48 slots used
 slot  1 edb.clear.sams
 slot  2 edb.block.mark
 slot  3 edb.block.mark.m1
@@ -210,7 +210,8 @@ slot 16 fm.clock.off
 slot 17 tv.flash.screen
 slot 18 cfg.load  Load options from settings file
 slot 19 edk.act.cmdb.cfg.save  Save options to settings file
-slot 20 TRAP
+slot 20 cfg.hist.add  Record a loaded or saved file in the history
+slot 21 TRAP
 slot 21 TRAP
 slot 22 TRAP
 slot 23 TRAP
@@ -708,6 +709,7 @@ stub fb.refresh bank4 vec.7 lean form=jmp
 stub edb.find.init bank5 vec.13 lean form=jmp
 stub edb.find.search bank5 vec.14 lean form=jmp
 stub fm.clock.off bank5 vec.16 lean form=jmp
+stub cfg.hist.add bank5 vec.20 lean form=jmp
 helper bank6
 stub vdp.dump.patterns bank6 vec.1 lean form=jmp
 stub vdp.colors.line bank6 vec.3 lean form=jmp

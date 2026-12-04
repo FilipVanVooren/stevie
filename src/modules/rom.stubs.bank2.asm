@@ -279,6 +279,16 @@ fm.clock.off.vector:
         data  vec.16
 
 ***************************************************************
+* Stub for "cfg.hist.add"
+* bank5 vec.20
+********|*****|*********************|**************************
+cfg.hist.add:
+        mov   @cfg.hist.add.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+cfg.hist.add.vector:
+        data  vec.20
+
+***************************************************************
 * Trampoline bank 6 with return
 ********|*****|*********************|**************************
 _trampoline.bank6.ret:

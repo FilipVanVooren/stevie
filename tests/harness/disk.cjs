@@ -57,19 +57,28 @@ function tifiles(lines, name = 'FILE') {
 }
 
 /**
- * A DSK1 image holding one DIS/VAR 80 file.
+ * A DSK1 image holding the given DIS/VAR 80 files.
+ *
+ * @param {Object<string, string[]>} files file name to records (max 8 characters)
  *
  * Needs the emulator loaded, so it must run after `installDom()` - which this
  * does itself (both are memoised), letting a case build its disk before boot.
  */
-function diskImage(name, lines) {
+function diskFiles(files) {
     installDom(js99erHome());
     const {DiskImage} = loadEmulator(js99erHome());
     const image = new DiskImage('DSK1', () => {});
-    if (!image.loadTIFile(name, tifiles(lines, name), false)) {
-        throw new Error(`Could not build a DIS/VAR 80 image for ${name}`);
+    for (const [name, lines] of Object.entries(files)) {
+        if (!image.loadTIFile(name, tifiles(lines, name), false)) {
+            throw new Error(`Could not build a DIS/VAR 80 image for ${name}`);
+        }
     }
     return Buffer.from(image.getBinaryImage());
+}
+
+/** A DSK1 image holding a single DIS/VAR 80 file. */
+function diskImage(name, lines) {
+    return diskFiles({[name]: lines});
 }
 
 /** A formatted DSK1 with no files on it. */
@@ -84,6 +93,17 @@ function emptyDiskImage() {
 function diskImageOf(machine, drive = 'DSK1') {
     const found = machine.console.getDiskDrives().find((d) => d.getName() === drive);
     return found ? found.getDiskImage() : null;
+}
+
+/**
+ * Current content of a drive as an image buffer - what a second machine can
+ * boot with, so a case can check that Stevie reads back what it wrote.
+ * Flush pending writes first (`flushWrites`), js99er re-parses on the flush.
+ */
+function snapshot(machine, drive = 'DSK1') {
+    const image = diskImageOf(machine, drive);
+    if (!image) throw new Error(`No ${drive} in this machine.`);
+    return Buffer.from(image.getBinaryImage());
 }
 
 /** Is a file in the drive's catalogue? */
@@ -112,5 +132,5 @@ function flushWrites(machine, {ms = 2100} = {}) {
     return machine;
 }
 
-module.exports = {tifiles, diskImage, emptyDiskImage, diskImageOf, hasFile, records,
-                  flushWrites, RECORD_MAX};
+module.exports = {tifiles, diskFiles, diskImage, emptyDiskImage, diskImageOf, snapshot,
+                  hasFile, records, flushWrites, RECORD_MAX};

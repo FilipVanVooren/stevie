@@ -4,7 +4,7 @@ A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 asse
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
 cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
-Version 2.2.4 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+Version 2.2.5 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
 ## Features
 
@@ -31,6 +31,12 @@ menu choices that survive a reboot: menu **Options → Save settings** writes `D
 hand-edited file never blocks the editor. `LOCKED = ON` starts the editor read-only — the locked
 icon in the status line and the message on the top line say why typing does nothing, and menu
 **Unlock** (`^u`) restores editing; loading or creating a file clears the lock too.
+
+**File history** — `HISTORY = ON` keeps the ten most recent files you loaded or saved, and
+rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) after each of
+those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a file moves it to
+the front instead of listing it twice; the file is read back at startup, so the list grows
+across sessions.
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go
