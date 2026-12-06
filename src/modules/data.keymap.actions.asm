@@ -398,6 +398,9 @@ keymap_actions.cmdb:
 
         byte  key.fctn.x, id.dialog.hist
         data  dialog.hist.next
+
+        byte  key.fctn.1, id.dialog.hist
+        data  dialog.hist.delete
         ;-------------------------------------------------------
         ; Dialog: Options
         ;-------------------------------------------------------

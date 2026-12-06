@@ -52,7 +52,7 @@ extvec.39 data  dialog.cart.fg99    ; Dialog "FinalGROM 99 Cartridge"
 extvec.40 data  dialog.hist         ; Dialog "File history"
 extvec.41 data  dialog.hist.prev    ; Select the more recent file
 extvec.42 data  dialog.hist.next    ; Select the less recent file
-extvec.43 data  cpu.crash           ;
+extvec.43 data  dialog.hist.delete  ; Drop the selected file from the history
 extvec.44 data  cpu.crash           ;
 extvec.45 data  cpu.crash           ;
 extvec.46 data  cpu.crash           ;

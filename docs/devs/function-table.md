@@ -24,6 +24,7 @@
 | cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1, @cfg.fname.ptr (name to open, defaults to the settings file) | @outparm1, @fh.pabstat | .pushregs, .popregs | — | cpym2v, xfile.open, xpym2v |
 | cfg.hist.add | 5 | tmp0,tmp1,tmp2 | @cfg.hist.enabled, @fh.fname.ptr | @outparm1 | .pushregs, .popregs | cfg.hist.find, cfg.hist.remove, cfg.hist.insert, cfg.hist.save | — |
 | cfg.hist.copy | 5 | tmp0,tmp1,tmp2 | @cfg.hist.new | @cfg.hist.list | .popregs | cfg.hist.store | — |
+| cfg.hist.drop | 5 | tmp0,tmp1,tmp2 | @parm1 (index), @cfg.hist.count, @cfg.hist.enabled | @cfg.hist.count | .pushregs, .popregs | cfg.hist.remove, cfg.hist.save | — |
 | cfg.hist.entry | 5 | tmp1 | @cfg.hist.index | tmp0 | .popregs | — | — |
 | cfg.hist.equal | 5 | tmp0,tmp1,tmp2,tmp3 | tmp0, tmp1 | tmp0 | .pushregs, .popregs | — | — |
 | cfg.hist.find | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.hist.list, @cfg.hist.count, @cfg.hist.new | @cfg.hist.index | .pushregs, .popregs | cfg.hist.entry, cfg.hist.equal | — |
@@ -71,6 +72,7 @@
 | dialog.font | 3 | — | — | — | .pushregs, .popregs | — | — |
 | dialog.hist | 3 | tmp0 | — | — | .pushregs, .popregs | mem.sams.dialogs.on, pane.cursor.blink, mem.sams.dialogs.off, dialog.hist.show, dialog.hist.mark, dialog.hist.command | filv, putat, hchar, xutst0, yx2pnt, xfilv |
 | dialog.hist.command | 3 | tmp0,tmp1,tmp2 | @cmdb.dialog.var | — | .pushregs, .popregs | cmdb.cmd.set, cmdb.cmd.cursor_eol | — |
+| dialog.hist.delete | 3 | tmp0,tmp1 | @cmdb.dialog.var, @cfg.hist.count | @cmdb.dialog.var | .pushregs, .popregs | cfg.hist.drop (vector slot 21), dialog.hist.show, dialog.hist.mark, dialog.hist.command, cmdb.cmd.set, cmdb.cmd.cursor_eol, mem.sams.dialogs.off | — |
 | dialog.hist.mark | 3 | tmp0,tmp1,tmp2,tmp3 | @cmdb.dialog.var | — | .pushregs, .popregs (via dialog.hist.paint) | dialog.hist.rowxy | yx2pnt, xfilv |
 | dialog.hist.next | 3 | tmp0,tmp1,tmp2,tmp3 | @parm1 (set by the entry point) | — | .popregs (via dialog.hist.pick) | dialog.hist.pick | — |
 | dialog.hist.paint | 3 | tmp0,tmp1,tmp2,tmp3 | @wyx, tmp3 | — | .popregs, entered from mark/unmark | — | yx2pnt, xfilv |

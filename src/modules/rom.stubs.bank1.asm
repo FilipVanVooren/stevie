@@ -459,6 +459,16 @@ dialog.hist.next.vector:
         data  bankx.exttab+18
 
 ***************************************************************
+* Stub for "dialog.hist.delete"
+* bank3 vec.43
+********|*****|*********************|**************************
+dialog.hist.delete:
+        mov   @dialog.hist.delete.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Drop history entry
+dialog.hist.delete.vector:
+        data  bankx.exttab+20
+
+***************************************************************
 * Stub for "pane.show_hintx"
 * bank3 vec.19
 ********|*****|*********************|**************************

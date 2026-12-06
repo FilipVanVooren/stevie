@@ -162,6 +162,71 @@ dialog.hist.pick.exit:
         .popregs 3                  ; Pop registers and return to caller
 
 ***************************************************************
+* dialog.hist.delete
+* Drop the selected file from the history
+***************************************************************
+* b   @dialog.hist.delete    (keyboard action, via keymap)
+********|*****|*********************|**************************
+* INPUT
+* @cmdb.dialog.var = Selected entry (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1
+*--------------------------------------------------------------
+* Notes
+* cfg.hist.drop (bank 5) removes the entry and rewrites the
+* history file, so the dropped path does not come back at the
+* next startup. The list is redrawn afterwards and the selection
+* moves up when the last row was dropped, so ENTER can not open
+* the path that was just deleted.
+********|*****|*********************|**************************
+dialog.hist.delete:
+        .pushregs 1                 ; Push return address and registers on stack
+        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        jeq   dialog.hist.delete.exit ; Nothing to drop
+        ;------------------------------------------------------
+        ; Drop the selected entry from the list and the file
+        ;------------------------------------------------------
+        mov   @cmdb.dialog.var,tmp0 ; Selected row
+        mov   tmp0,@parm1           ; Entry to drop
+        bl    @cfg.hist.drop        ; Drop it (bank 5)
+        ;------------------------------------------------------
+        ; Keep the selection inside the shortened list
+        ;------------------------------------------------------
+        mov   @cfg.hist.count,tmp0  ; Entries left
+        jeq   dialog.hist.delete.empty ; The list is empty now
+        mov   @cmdb.dialog.var,tmp1 ; Selected row
+        c     tmp1,tmp0             ; Still an entry in that row?
+        jlt   dialog.hist.delete.show ; Yes, keep the selection
+        dec   tmp0                  ; No, select the row above
+        mov   tmp0,@cmdb.dialog.var
+        ;------------------------------------------------------
+        ; Show the shortened list with the new selection
+        ;------------------------------------------------------
+dialog.hist.delete.show:
+        bl    @dialog.hist.show     ; Header, rule and paths
+        bl    @dialog.hist.mark     ; Color bar on the selected path
+        bl    @dialog.hist.command  ; Path in the command line
+        bl    @mem.sams.dialogs.off ; show left the dialog pages on
+        jmp   dialog.hist.delete.exit
+        ;------------------------------------------------------
+        ; The list is empty - say so and clear the command line,
+        ; so ENTER can not load the path that was just dropped
+        ;------------------------------------------------------
+dialog.hist.delete.empty:
+        bl    @dialog.hist.show     ; "Nothing recorded yet"
+        li    tmp0,txt.hist.none    ; Empty string
+        mov   tmp0,@parm1           ; Pass the pointer
+        bl    @cmdb.cmd.set         ; Clear the command line
+        bl    @cmdb.cmd.cursor_eol  ; Cursor at the (empty) input
+        bl    @mem.sams.dialogs.off ; show left the dialog pages on
+dialog.hist.delete.exit:
+        .popregs 1                  ; Pop registers and return to caller
+
+***************************************************************
 * dialog.hist.show
 * Draw the header, the rule and one path per row
 ***************************************************************

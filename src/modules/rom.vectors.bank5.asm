@@ -25,7 +25,7 @@ vec.17  data  tv.flash.screen       ;
 vec.18  data  cfg.load              ; Load options from settings file
 vec.19  data  edk.act.cmdb.cfg.save ; Save options to settings file
 vec.20  data  cfg.hist.add          ; Record a loaded or saved file in the history
-vec.21  data  cpu.crash             ;
+vec.21  data  cfg.hist.drop         ; Drop the entry selected in the history picker
 vec.22  data  cpu.crash             ;
 vec.23  data  cpu.crash             ;
 vec.24  data  cpu.crash             ;

@@ -1,7 +1,8 @@
 # WIP — file history
 
 Branch `options-file`, on top of "Remove the SKIPBROWSER settings option".
-Status: **feature complete and verified**; open follow-ups at the end.
+Status: **feature complete and verified**; the picker can now also delete entries
+(third part below), open follow-ups at the end.
 
 ## Goal
 
@@ -180,12 +181,60 @@ Recording without recall is half a feature, so follow-up 1 below is now built.
 - Bank report: bank 3 has ~2.1 KB free; **bank 1 is down to 84 bytes**, worth knowing before the
   next feature that needs a trampoline there.
 
+## Third part: dropping an entry (menu File → History, FCTN/1)
+
+A stale path used to stay in `STEVHIST` until the tenth newer file pushed it
+out. **FCTN/1** in the picker now drops the selected file from the RAM list and
+rewrites the history file, so it is gone at the next startup too.
+
+- **Key**: FCTN/1 (`key.fctn.1`, the harness calls it `del`). The TI has no DEL
+  key, and FCTN/1 is already "delete character" in the editor — but the picker
+  maps it in its own dialog scope, exactly like ENTER and FE/X.
+- **`cfg.hist.drop`** (new, bank 5, vector slot 21, lean stub in bank 3): takes
+  the index in `@parm1`, ignores an out-of-range index, calls the existing
+  `cfg.hist.remove`, then `cfg.hist.save` — but only while `HISTORY` is on,
+  because that is the only state in which the picker can show entries.
+- **`dialog.hist.delete`** (bank 3, vector slot 43, stub in bank 1 where the
+  keymap lives): drops the entry, then keeps the selection valid — the row above
+  when the last row was dropped — and redraws via `dialog.hist.show`/`.mark`/
+  `.command`. When the list empties it shows the "Nothing recorded yet" message
+  and clears the command line (`cmdb.cmd.set` with a zero-length string,
+  `txt.hist.none`), so ENTER cannot open a path that was just dropped.
+  `dialog.hist.show` leaves the SAMS dialog pages on, so delete turns them off
+  again before returning.
+- Strings: hint `FE/X select file  ENTER open  F1 delete`, keys
+  `F9 Menu  ENTER Open  FE/X Select  F1 Delete`, `col.keys.hist` grew the pair
+  `34,2` (position and repeat count, see `pane.botline.keycolor`).
+
+Bugs hit while building it:
+
+- **`JGE` does not exist** on the TMS9900 — the signed branches are JEQ/JNE/
+  JLT/JLE/JGT/JHE. "Index past the end?" became `c @cfg.hist.count,tmp0` +
+  `jle` (exit).
+- **A keymap entry in bank 1 needs a stub when its action lives in another
+  bank.** `data dialog.hist.delete` in `data.keymap.actions.asm` (bank 1) failed
+  to assemble until slot 43 and a `_trampoline.bank3` stub were registered —
+  the same treatment `dialog.hist`/`.prev`/`.next` already had.
+- **`cmdb.cmd.set` reads `@parm1`, not tmp0** — passing the empty string in
+  tmp0 left the command line with whatever stale `@parm1` held (131 garbage
+  characters). `mov tmp0,@parm1` first.
+
+Definition of done: build clean in all four modes, `gen_vectors.py check`,
+`vector_report.py` sections C/D empty, `bank_report.py` (bank 1 down to **66 B**
+free — the new bank-1 stub cost 18 B; bank 3 has 2056 B, bank 5 888 B), and
+`tests/run.sh --no-build 2480 3080 4880 6080` → **55/55 in every mode**, including
+three new cases in `history.test.cjs`: drop the selected entry (list, redraw,
+selection and the rewritten file), drop the last row (selection moves up), drop
+every entry (empty message, cleared command line, ENTER keeps the dialog open,
+the file ends up path-less).
+
+Docs: `README.md` (File history), `function-table.md` (rows for `cfg.hist.drop`
+and `dialog.hist.delete`), `function-bank-overview.md` (bank 3 picker bullet,
+bank 5 history list and slot 21).
+
 ## Open follow-ups
 
-1. **Recall exists; editing it does not.** Menu **File → History** walks the
-   list and opens an entry, but nothing deletes one yet — a stale path stays in
-   `STEVHIST` until the tenth newer file pushes it out. A delete key in the
-   picker would want `cfg.hist.remove`, which already exists.
+1. ~~**Recall exists; editing it does not.**~~ done — see the third part above.
 2. **The history is not trimmed when `HISTFILE` changes.** Two devices then
    hold two lists; each is read back only for the name currently configured.
 3. **Ten is a constant** (`cfg.hist.max`). If it ever grows, the list must keep

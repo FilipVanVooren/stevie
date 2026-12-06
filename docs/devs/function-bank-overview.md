@@ -262,12 +262,16 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
 
 - `dialog`, `dialog.main`, `dialog.file`, `dialog.cart.type`, `dialog.cart.fg99`, `dialog.help` — Stevie function: dialog framework and specific dialogs.
 - `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.cat`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
-- `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next` — Stevie function: the "File history"
-  picker (vector slots 40-42; menu **File → History**). It draws one path per row in the area the
-  catalog browser uses - a single column, because a TIPI path with subdirectories runs far past
-  the twelve characters a catalog column holds - and copies the selected path into the command
-  line, so ENTER stays the ordinary `edk.act.cmdb.load` action and typing still replaces the
-  selection. The list itself belongs to `cfg.hist` (bank 5); this dialog only reads it.
+- `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next`, `dialog.hist.delete` — Stevie function:
+  the "File history" picker (vector slots 40-43; menu **File → History**). It draws one path per
+  row in the area the catalog browser uses - a single column, because a TIPI path with
+  subdirectories runs far past the twelve characters a catalog column holds - and copies the
+  selected path into the command line, so ENTER stays the ordinary `edk.act.cmdb.load` action and
+  typing still replaces the selection. `^E`/`^X` choose, ENTER opens and **FCTN/1** drops the
+  selected file from the list and from the history file (`cfg.hist.drop`, vector slot 21, bank 5);
+  dropping the last row moves the selection up and emptying the list clears the command line, so
+  ENTER can not open a path that was just dropped. The list itself belongs to `cfg.hist`
+  (bank 5); this dialog only reads it.
 - `pane.show_hintx`, `pane.cmdb.draw`, `pane.cmdb.statlines` — Stevie function: pane and status display helpers.
 - `cmdb.refresh_prompt`, `cmdb.cmd.clear`, `cmdb.cmd.set`, `cmdb.cmd.preset`, `cmdb.cfg.fname` — Stevie function: command-buffer management.
 - `fm.lineterm`, `tv.clock.toggle`, `tv.autoinsert.toggle`, `tv.linelen.toggle` — Stevie function: editor toggles.
@@ -314,9 +318,11 @@ This bank is mostly the text engine and pane redraw logic.
 - `cfg.file.open`, `cfg.file.close` — Stevie function: PAB setup and DSR open/close of a
   settings file (uses `file.vmem`, hence the lean bank-2 stub). The name comes from
   `@cfg.fname.ptr`, so one routine opens `DSK1.STEVCFG` and the history file alike.
-- `cfg.hist.load`, `cfg.hist.save`, `cfg.hist.init`, `cfg.hist.add`, `cfg.hist.entry`,
-  `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` — Stevie function: the file history
-  (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where the file callbacks live).
+- `cfg.hist.load`, `cfg.hist.save`, `cfg.hist.init`, `cfg.hist.add`, `cfg.hist.drop`,
+  `cfg.hist.entry`, `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` — Stevie function: the
+  file history (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where the file callbacks
+  live; vector slot 21 for `cfg.hist.drop`, stubbed into bank 3 where the picker lives - it drops
+  the entry the picker selected and rewrites the history file).
   `HISTORY = ON` records every file that was loaded or saved, most recent first, capped at ten
   entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
   instead of listing it twice, and the file is read back by `cfg.load` at startup.

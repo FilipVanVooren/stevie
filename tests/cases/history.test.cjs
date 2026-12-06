@@ -260,6 +260,70 @@ test('ENTER loads the highlighted file and records it as most recent', () => {
                      'A file picked from the history becomes the most recent one.');
 });
 
+test('FCTN/1 drops the selected file from the list and from the file', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+
+    picker(machine);
+    machine.press('del').run(60);
+
+    assert.deepEqual(machine.history(), ['DSK1.BBB', 'DSK1.AAA'],
+                     assertions.describe(machine, 'FCTN/1 should drop the selected (most recent) file.'));
+    assert.deepEqual(listed(machine), ['DSK1.BBB', 'DSK1.AAA'],
+                     assertions.describe(machine, 'The list should be redrawn without the dropped file.'));
+    assert.equal(commandLine(machine), 'DSK1.BBB',
+                 assertions.describe(machine, 'The selection should move to the file below.'));
+
+    disk.flushWrites(machine);
+    assert.deepEqual(saved(machine), ['DSK1.BBB', 'DSK1.AAA'],
+                     'The history file should be rewritten without the dropped file.');
+});
+
+test('dropping the last row keeps a valid selection', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+
+    picker(machine);
+    machine.press('down').run(60).press('down').run(60);   // Select the least recent file
+    assert.equal(commandLine(machine), 'DSK1.AAA');
+    machine.press('del').run(60);
+
+    assert.deepEqual(machine.history(), ['DSK1.CCC', 'DSK1.BBB'],
+                     assertions.describe(machine, 'The selected (least recent) file should be gone.'));
+    assert.equal(commandLine(machine), 'DSK1.BBB',
+                 assertions.describe(machine, 'With the last row dropped the selection should move up.'));
+});
+
+test('the picker survives dropping every entry', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB']) machine.openFile(name);
+
+    picker(machine);
+    machine.press('del').run(60);
+    machine.press('del').run(60);
+
+    assert.deepEqual(machine.history(), [],
+                     assertions.describe(machine, 'Both entries should be dropped.'));
+    assert.match(machine.screen()[2], /Nothing recorded yet/,
+                 assertions.describe(machine, 'An emptied list should explain itself.'));
+    assert.ok(commandLine(machine) === '' || commandLine(machine) === null,
+              assertions.describe(machine, 'The command line should not still offer a dropped path.'));
+
+    machine.press('enter').run(60);
+    const screen = machine.screen().join('\n');
+    assert.match(screen, /File history/,
+                 assertions.describe(machine, 'ENTER on the emptied list should keep the dialog open.'));
+    assert.doesNotMatch(screen, /crashed/i,
+                        assertions.describe(machine, 'Dropping every entry must not crash.'));
+
+    disk.flushWrites(machine);
+    assert.deepEqual(saved(machine), [],
+                     'The history file should end up without any path.');
+});
+
 test('the picker says so when nothing was recorded', () => {
     const machine = boot({settings: ['linelen = on'], files: {AAA: ['FIRST']}});
     machine.openFile('DSK1.AAA');

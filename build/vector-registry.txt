@@ -133,7 +133,8 @@ slot 39 dialog.cart.fg99  Dialog "FinalGROM 99 Cartridge"
 slot 40 dialog.hist  Dialog "File history"
 slot 41 dialog.hist.prev  Select the more recent file
 slot 42 dialog.hist.next  Select the less recent file
-slot 43 TRAP
+slot 43 dialog.hist.delete  Drop the selected file from the history
+slot 44 TRAP
 slot 44 TRAP
 slot 45 TRAP
 slot 46 TRAP
@@ -211,7 +212,8 @@ slot 17 tv.flash.screen
 slot 18 cfg.load  Load options from settings file
 slot 19 edk.act.cmdb.cfg.save  Save options to settings file
 slot 20 cfg.hist.add  Record a loaded or saved file in the history
-slot 21 TRAP
+slot 21 cfg.hist.drop  Drop the entry selected in the history picker
+slot 22 TRAP
 slot 22 TRAP
 slot 23 TRAP
 slot 24 TRAP
@@ -604,6 +606,7 @@ raw  bank1-05-_trampoline.bank3.blk
 stub dialog.hist bank3 vec.40 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File history"
 stub dialog.hist.prev bank3 vec.41 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
 stub dialog.hist.next bank3 vec.42 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
+stub dialog.hist.delete bank3 vec.43 trmp helper=_trampoline.bank3 form=jmp comment="Drop history entry"
 stub pane.show_hintx bank3 vec.19 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=bindirect
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp
@@ -746,6 +749,7 @@ stub pane.filebrowser.colbar bank4 vec.39 lean form=jmp
 stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=jmp
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
+stub cfg.hist.drop bank5 vec.21 lean form=jmp comment="Drop history entry"
 helper bank6
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 helper banke

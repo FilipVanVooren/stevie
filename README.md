@@ -41,8 +41,8 @@ rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) a
 those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a file moves it to
 the front instead of listing it twice; the file is read back at startup, so the list grows
 across sessions. `^Y` in the editor, or menu **File → History**, picks from that list: one path
-per line, `^E`/`^X` to choose, ENTER to open — the chosen path also appears in the input line,
-so you can type over it.
+per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
+the chosen path also appears in the input line, so you can type over it.
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go

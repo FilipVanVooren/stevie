@@ -299,6 +299,16 @@ pane.clock.time.vector:
         data  vec.15
 
 ***************************************************************
+* Stub for "cfg.hist.drop"
+* bank5 vec.21
+********|*****|*********************|**************************
+cfg.hist.drop:
+        mov   @cfg.hist.drop.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Drop history entry
+cfg.hist.drop.vector:
+        data  vec.21
+
+***************************************************************
 * Trampoline bank 6 with return
 ********|*****|*********************|**************************
 _trampoline.bank6.ret:

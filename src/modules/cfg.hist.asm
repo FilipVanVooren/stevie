@@ -353,6 +353,43 @@ cfg.hist.remove.exit:
         .popregs 0                  ; Pop registers and return to caller
 
 ***************************************************************
+* cfg.hist.drop - Drop the entry the picker has selected
+***************************************************************
+* bl  @cfg.hist.drop         (cross-bank: stub in bank 3)
+*--------------------------------------------------------------
+* INPUT
+* @parm1 = Entry to drop (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* @cfg.hist.count = One entry less, unless the index was out of range
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2
+********|*****|*********************|**************************
+cfg.hist.drop:
+        .pushregs 0                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; Is the index inside the list?
+        ;------------------------------------------------------
+        mov   @parm1,tmp0           ; Entry to drop
+        ci    tmp0,0                ; Negative index?
+        jlt   cfg.hist.drop.exit    ; Yes, ignore the request
+        c     @cfg.hist.count,tmp0  ; Is the entry past the end of the list?
+        jle   cfg.hist.drop.exit    ; Yes, ignore the request
+        mov   tmp0,@cfg.hist.index  ; Entry to drop
+        bl    @cfg.hist.remove      ; Drop it and shift the list up
+        ;------------------------------------------------------
+        ; Mirror the list in the history file - only while tracking
+        ; is on, which is the only state the picker can show entries
+        ;------------------------------------------------------
+        mov   @cfg.hist.enabled,tmp0 ; Get the option
+        ci    tmp0,0                ; Tracking switched off?
+        jeq   cfg.hist.drop.exit    ; Yes, the RAM list is all there is
+        bl    @cfg.hist.save        ; Write the history file
+cfg.hist.drop.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
 * cfg.hist.insert - Make the new path the most recent entry
 ***************************************************************
 * bl  @cfg.hist.insert
