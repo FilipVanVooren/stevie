@@ -4,7 +4,7 @@ A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 asse
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
 cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
-Version 2.2.5 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+Version 2.2.6 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
 ## Features
 

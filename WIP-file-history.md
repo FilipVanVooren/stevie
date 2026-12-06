@@ -74,7 +74,7 @@ the record layout matches what `fm.savefile` and `cfg.save` produce.
 | `tests/harness/disk.cjs` | `diskFiles()` for multi-file DSK1 images, `snapshot()` to boot again from what Stevie wrote |
 | `tests/cases/history.test.cjs` | **new**: 9 cases (see verification) |
 | `tests/cases/settings.test.cjs` | defaults and the "one line per option" list now include both options |
-| `README.md`, `docs/devs/*`, `tests/README.md` | documented; version bumped to 2.2.5 |
+| `README.md`, `docs/devs/*`, `tests/README.md` | documented; version bumped to 2.2.6 |
 
 ## Definition of done — all run, all passing
 
