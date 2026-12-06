@@ -57,6 +57,44 @@ cfg.line.setlen.exit:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* cfg.line.pad - Pad the work line to the remark column
+***************************************************************
+* bl  @cfg.line.pad
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* @cfg.linelen = at least cfg.rem.width characters
+*--------------------------------------------------------------
+* Register usage
+* tmp1,tmp2; R11 is saved on the stack (cfg.line.put is called with BL)
+*--------------------------------------------------------------
+* Remarks
+* A work line that already reaches the column keeps its length,
+* so a long value pushes the remark to the right.
+********|*****|*********************|**************************
+cfg.line.pad:
+        .pushregs 0                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; Number of blanks needed to reach the column
+        ;------------------------------------------------------
+        mov   @cfg.linelen,tmp2     ; Characters in the work line
+        ci    tmp2,cfg.rem.width    ; Does it reach the remark column?
+        jhe   cfg.line.pad.exit     ; Yes, the remark starts right away
+
+        neg   tmp2                  ; \ Blanks left to fill
+        ai    tmp2,cfg.rem.width    ; /
+
+        li    tmp1,cfg.text.pad     ; Padding blanks
+        bl    @cfg.line.put         ; Append them to the work line
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+cfg.line.pad.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
 * cfg.line.put - Append characters to the work line
 ***************************************************************
 * bl  @cfg.line.put

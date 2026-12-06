@@ -27,10 +27,13 @@ report the DSR status code.
 **Options** — Auto-Insert, ruler, colour scheme, font, line termination and default devices are
 menu choices that survive a reboot: menu **Options → Save settings** writes `DSK1.STEVCFG`
 (DIS/VAR 80) and Stevie reads it back from DSK1 at startup. One option per line as
-`KEY = VALUE   # remark`; blank lines, unknown keys and values out of range are skipped, so a
-hand-edited file never blocks the editor. `LOCKED = ON` starts the editor read-only — the locked
-icon in the status line and the message on the top line say why typing does nothing, and menu
-**Unlock** (`^u`) restores editing; loading or creating a file clears the lock too.
+`KEY = VALUE  # remark`, padded so every remark starts in the same column; an option whose value
+is a device or filename gets its remark on the line above its key instead, starting in column 1.
+Blank lines, unknown keys and values out of range are skipped, so a hand-edited file never blocks
+the editor.
+`AUTOLOCK = ON` locks every file that is loaded against accidental changes (off by default). The
+locked icon in the status line and the message on the top line say why typing does nothing, and
+menu **Unlock** (`^u`) restores editing.
 
 **File history** — `HISTORY = ON` keeps the ten most recent files you loaded or saved, and
 rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) after each of

@@ -53,6 +53,18 @@ function readText(machine, addr, length, terminator = 0x00) {
     return text;
 }
 
+/**
+ * 8-bit byte of VDP RAM.
+ *
+ * Stevie keeps the PAB it hands to the DSR in VDP memory, so a case that wants
+ * the status byte the DSR actually wrote reads it here rather than trusting the
+ * copy Stevie prints.
+ */
+function peekVdp8(machine, addr) {
+    const ram = machine.vdp().getRAM();
+    return ram[addr & (ram.length - 1)];
+}
+
 /** The SAMS card's raw 1 MB (or 4/16 MB) page array, or null without SAMS. */
 function samsRam(machine) {
     const card = machine.console.getCardById('SAMS');
@@ -72,4 +84,5 @@ function samsMapping(machine) {
     return card ? Array.from(card.map ?? []) : [];
 }
 
-module.exports = {peek8, peek16, poke8, poke16, read, readText, samsRam, readSamsPage, samsMapping};
+module.exports = {peek8, peek16, poke8, poke16, read, readText, peekVdp8,
+                  samsRam, readSamsPage, samsMapping};

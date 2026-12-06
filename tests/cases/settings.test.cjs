@@ -23,6 +23,19 @@ function bootWithSettings(lines, options = {}) {
                        disks: {DSK1: disk.diskImage('STEVCFG', lines)}, ...options});
 }
 
+/** Boot with a settings file plus the DIS/VAR 80 files a case can open. */
+function bootWithFiles(settings = [], files = {}) {
+    return bootStevie({mode, disk: 'TIFDC',
+                       disks: {DSK1: disk.diskFiles({STEVCFG: settings, ...files})}});
+}
+
+/** Is the editor buffer read-only right now? (@edb.locked, not a setting) */
+function locked(machine) {
+    const address = symbolAddress('edb.locked');
+    assert.notEqual(address, null, 'edb.locked is not in build/list.');
+    return machine.peek16(address) !== 0;
+}
+
 /** Boot with nothing on the cartridge menu but a bare console (no disk). */
 function bootWithoutSettings(options = {}) {
     return bootStevie({mode, ...options});
@@ -31,7 +44,7 @@ function bootWithoutSettings(options = {}) {
 /** The option values Stevie starts with when no file overrides them. */
 const DEFAULTS = {
     autoinsert: false, lineLength: false, clock: false, ruler: false,
-    autoUnpack: false, locked: false,
+    autoUnpack: false, autoLock: false,
     font: 1, colorScheme: 1, lineTerm: 0x000d,
     device: 'TIPI.', clipboard: 'DSK1.CLIP', printer: 'PI.PIO',
     history: false, histFile: 'DSK1.STEVHIST'
@@ -77,6 +90,7 @@ test('a settings file sets every kind of option', () => {
         'linelen = ON            # flags accept any case',
         'RULER = 1',
         'autounpack = off',
+        'autolock = off',
         'font = 2',
         'colorscheme = 5',
         'lineterm = 10',
@@ -87,7 +101,7 @@ test('a settings file sets every kind of option', () => {
 
     assertOptions(machine, {
         autoinsert: true, lineLength: true, ruler: true,
-        autoUnpack: false, font: 2, colorScheme: 5, lineTerm: 0xff0a,
+        autoUnpack: false, autoLock: false, font: 2, colorScheme: 5, lineTerm: 0xff0a,
         device: 'DSK2.', clipboard: 'DSK1.CLIPZ', printer: 'PGM2'
     }, 'Every option in the file should be applied.');
 
@@ -125,32 +139,63 @@ test('a hand-edited file is read tolerantly and junk is skipped', () => {
     assertions.screenContains(machine, '[New file]');
 });
 
-test('LOCKED = ON boots with a read-only editor', () => {
-    const machine = bootWithSettings(['locked = on']);
-    assert.equal(machine.option('locked'), true,
-                 assertions.describe(machine, 'LOCKED = ON should lock the editor.'));
+test('AUTOLOCK = ON loads a file read-only', () => {
+    const machine = bootWithFiles(['autolock = on'], {AAA: ['FIRST LINE']});
+
+    machine.openFile('DSK1.AAA');
+    assert.equal(locked(machine), true,
+                 assertions.describe(machine, 'AUTOLOCK = ON must lock a loaded file.'));
 
     // Typing is refused, with a message instead of characters.
     machine.type('abc');
     machine.waitForText('Editor locked', {timeout: 60});
-    assert.equal(machine.screen()[1].trim(), '',
-                 assertions.describe(machine, 'A locked editor must not take text.'));
+    assert.doesNotMatch(machine.screen()[1], /ABC/i,
+                        assertions.describe(machine, 'A locked editor must not take text.'));
 
     // The main menu says "Unlock", and its key restores editing.
     machine.press('f9');
     machine.waitForText(/Unlock/, {timeout: 60});
     machine.type('u').run(10);
-    assert.equal(machine.option('locked'), false,
-                 'The main menu must unlock an editor the settings file locked.');
+    assert.equal(locked(machine), false,
+                 'The main menu must unlock a file the AUTOLOCK option locked.');
     machine.type('abc').run(10);
-    assert.match(machine.screen()[1], /ABC/,
+    assert.match(machine.screen()[1], /ABC/i,
                  assertions.describe(machine, 'After unlocking, typing has to work again.'));
+});
+
+test('AUTOLOCK = OFF leaves a loaded file editable', () => {
+    const machine = bootWithFiles(['autolock = off'], {AAA: ['FIRST LINE']});
+
+    machine.openFile('DSK1.AAA');
+    assert.equal(machine.option('autoLock'), false, 'AUTOLOCK = OFF should be off.');
+    assert.equal(locked(machine), false,
+                 assertions.describe(machine, 'With AUTOLOCK off a loaded file stays editable.'));
+
+    machine.type('abc').run(10);
+    assert.match(machine.screen()[1], /ABC/i,
+                 assertions.describe(machine, 'Typing in a file loaded with AUTOLOCK off works.'));
+});
+
+test('a loaded file stays editable when the settings file says nothing about it', () => {
+    // AUTOLOCK defaults to off: what Stevie did before the option existed was
+    // to lock every file it loaded, now that is a choice of the settings file.
+    const machine = bootWithFiles(['# no autolock line'], {AAA: ['FIRST LINE']});
+    assert.equal(machine.option('autoLock'), false, 'AUTOLOCK should default to off.');
+
+    machine.openFile('DSK1.AAA');
+    assert.equal(locked(machine), false,
+                 assertions.describe(machine,
+                                     'Without an AUTOLOCK line a loaded file stays editable.'));
+
+    machine.type('abc').run(10);
+    assert.match(machine.screen()[1], /ABC/i,
+                 assertions.describe(machine, 'A file loaded by default can be typed in.'));
 });
 
 test('menu Options writes the options back to DSK1.STEVCFG', () => {
     const machine = bootWithSettings([
         '# STEVIE SETTINGS FILE (DSK1.STEVCFG)',
-        'locked = on',
+        'autolock = on',
         'linelen = on',
         'font = 2',
         'colorscheme = 4',
@@ -166,19 +211,58 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     const saved = disk.records(machine, 'STEVCFG');
     assert.ok(saved, 'expected Stevie to write DSK1.STEVCFG');
     const find = (key) => saved.find((line) => line.trimStart().startsWith(key));
+    const indexOf = (key) => saved.findIndex((line) => line.trimStart().startsWith(key));
 
     assert.match(saved[0], /^# STEVIE SETTINGS FILE/, 'The file should start with remarks.');
-    // One line per option of the settings table - a new or dropped entry belongs here too.
+
+    // --- layout of the file -------------------------------------------------
+    // "KEY = VALUE" is padded to cfg.rem.width so that every remark starts in
+    // the same column; a blank line separates the remarks on top from the first
+    // option. Options whose value is a device or filename can be 60 characters
+    // long, so their remark goes on the line above the key, starting in column 1.
+    const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
+    const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'AUTOUNPACK', 'AUTOLOCK',
+                   'HISTORY', 'FONT', 'COLORSCHEME', 'LINETERM'];
+    const long = ['DEVICE', 'CLIPBOARD', 'PRINTER', 'HISTFILE'];
+
+    const optionLines = saved.filter((line) => /^[A-Z]+ +=/.test(line));
+    const first = saved.indexOf(optionLines[0]);
+    assert.equal(saved[first - 1].trim(), '', 'A blank line precedes the first option.');
+    assert.match(saved[first - 2], /^#/, 'Above that blank line end the remarks on top.');
+
+    // A new entry of the settings table has to be classified below as well.
+    assert.deepEqual(optionLines.map((line) => line.split(/\s/)[0]).sort(),
+                     [...short, ...long].sort(),
+                     `One line per option, each short or long:\n${saved.join('\n')}`);
+
+    for (const key of short) {
+        const line = find(key);
+        assert.equal(line.indexOf('#'), REMARK_COLUMN,
+                     `"${line.trimEnd()}" should pad to ${REMARK_COLUMN} characters before "#".`);
+    }
+    for (const key of long) {
+        const at = indexOf(key);
+        assert.ok(at >= 0, `expected a ${key} line in:\n${saved.join('\n')}`);
+        assert.equal(saved[at].indexOf('#'), -1,
+                     `${key} holds a long value; its remark must not share the line.`);
+        assert.equal(saved[at - 1].indexOf('#'), 0,
+                     `The remark of ${key} belongs on the line above its key, in column 1:` +
+                     `\n${saved.slice(at - 2, at + 1).join('\n')}`);
+        assert.match(saved[at - 1], /^# [A-Z]/,
+                     `The remark above ${key} must be a remark of its own.`);
+    }
+
+    // --- values -------------------------------------------------------------
     for (const [key, value] of [['AUTOINSERT', 'OFF'], ['LINELEN', 'ON'], ['CLOCK', 'OFF'],
-                                ['RULER', 'OFF'], ['AUTOUNPACK', 'OFF'], ['LOCKED', 'ON'],
+                                ['RULER', 'OFF'], ['AUTOUNPACK', 'OFF'], ['AUTOLOCK', 'ON'],
                                 ['FONT', '2'], ['COLORSCHEME', '4'], ['LINETERM', '10'],
                                 ['DEVICE', 'DSK2.'], ['CLIPBOARD', 'DSK1.CLIP'],
                                 ['PRINTER', 'PGM2'], ['HISTORY', 'OFF'],
                                 ['HISTFILE', 'DSK1.STEVHIST']]) {
         const line = find(key);
         assert.ok(line, `expected a ${key} line in:\n${saved.join('\n')}`);
-        // The columns are padded ("KEY<blanks>= VALUE   # remark"), so compare the
-        // two fields loosely instead of spelling out the blanks.
+        // The columns are padded ("KEY<blanks>= VALUE<blanks># remark"), so
+        // compare the two fields loosely instead of spelling out the blanks.
         const quoted = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         assert.match(line.replace(/\s+/g, ' '),
                      new RegExp(`^${quoted(key)} = ${quoted(value)}(\\s|$)`),

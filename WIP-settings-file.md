@@ -153,6 +153,90 @@ Also fixed while here:
 | `tests/cases/settings.test.cjs` | dropped `skipbrowser` from the file under test, its assertions and `DEFAULTS`; the save case now asserts one line per option (all twelve) and round-trips every entry of `OPTIONS` instead of eight hand-picked names — a table row that is added or dropped fails there. |
 | `tests/README.md` | "thirteen options" → twelve. |
 
+### Done (fourth session: `LOCKED` became `AUTOLOCK`)
+
+`LOCKED = ON` made the editor read-only at boot, which is not a useful preference: there was no
+file in the buffer yet, and Stevie already locked every file it loaded. The option now says what
+happens **when a file is loaded**, so the hardcoded `seto @edb.locked` in `fm.loadfile` became
+conditional and the option got its own variable instead of writing the lock state itself.
+Unlike the old unconditional lock, AUTOLOCK is **off by default** — protecting a freshly loaded
+file is now something a settings file asks for.
+
+| File | Change |
+| --- | --- |
+| `src/modules/equ.asm` | new flag `edb.autolock` (`edb.struct + 220`, >a5dc), `edb.free` moved to +222. It cannot be `edb.locked`: that is the *state*, cleared by `tv.reset` — which `fm.loadfile` calls in the middle of loading. |
+| `src/modules/tv.asm` | `tv.init` sets the default (`clr @edb.autolock`: a loaded file stays editable unless the file says otherwise). Only there — `tv.reset` runs inside `fm.loadfile` and would undo a setting read from file, the same trap as the old `LOCKED`/`tv.reset` ordering. |
+| `src/modules/fm.loadfile.asm` | `seto @edb.locked` replaced by a test of `@edb.autolock`: on → lock, off → clear. Bank 2 (+20 B). |
+| `src/modules/data.cfg.asm` | table entry and key/remark renamed: `AUTOLOCK` → `@edb.autolock`, remark "LOCK THE EDITOR AFTER A FILE IS LOADED". Still twelve options; an old file's `LOCKED` line is now unknown and skipped, so such a file boots with the new default (no locking). |
+| `src/modules/main.asm`, `cfg.load.asm` | boot-order comments rewritten: `cfg.load` stays after `tv.init`/`tv.reset` because those install the defaults. |
+| `tests/harness/stevie.cjs` | `OPTIONS.locked` → `OPTIONS.autoLock` (>a5dc); `openFile()` note now points at AUTOLOCK. |
+| `tests/cases/settings.test.cjs` | `DEFAULTS.autoLock = false`; three cases replace the locked-boot one: ON locks a loaded file (and menu Unlock restores editing), OFF leaves it editable, and no `AUTOLOCK` line — the default — leaves it editable too. The "every kind of option" case sets `autolock = off`, the save case expects an `AUTOLOCK` line (`= ON`, so the round trip has a non-default value to keep). Reading the lock itself uses `symbolAddress('edb.locked')`, since it is state and not a setting. |
+| docs | `README.md` (Options paragraph), `function-bank-overview.md` (*`data.cfg.asm`* caveat), `memory-map.md` (`edb.struct` row), `tests/README.md`. |
+
+Verified: `build/build.sh 2480 3080 4880 6080` clean, `gen_vectors.py check`, `vector_report.py`,
+and `tests/run.sh --no-build 2480 3080 4880 6080` → **42/42 in all four modes**.
+Not done on purpose: no AUTOLOCK entry in the Options dialog (it has no key binding and bank 1 is
+the tightest bank); a settings file can still not lock an *empty* buffer, which was the point.
+
+### Done (fifth session: readable settings file)
+
+The saved file was hard to read: remarks followed the value after three blanks (so they never
+lined up), the options started right below the header remarks, and a device or filename — up to 60
+characters — pushed its remark past column 80 where `cfg.line.put` dropped it.
+
+| File | Change |
+| --- | --- |
+| `src/modules/equ.asm` | new `cfg.rem.width = 25`: characters of "KEY = VALUE" written before a remark starts with "# ". |
+| `src/modules/data.cfg.asm` | `cfg.text.hash` is now `"# "` (the blanks come from the padding), `cfg.text.pad` grew to 32 blanks — it must hold at least `cfg.rem.width` of them. |
+| `src/modules/cfg.line.asm` | new `cfg.line.pad`: appends blanks until the work line reaches `cfg.rem.width`; a longer value simply pushes the remark right. `.pushregs 0`/`.popregs 0` because it calls `cfg.line.put` with `bl`. |
+| `src/modules/cfg.save.asm` | header-remark loop renamed `cfg.save.remark` → `cfg.save.header` (the name is used by the new routine); a blank record between the header remarks and the first option; `cfg.save.line` pads and appends the inline remark, but leaves string values alone; new `cfg.save.remark` writes the remark of a `cfg.kind.string` entry on its own record at the remark column, followed by a blank record — that placement is superseded by the sixth session below. Bank 5: 186 B used, 936 B free. |
+| `tests/cases/settings.test.cjs` | the save case now checks the layout too: blank line above the first option (with a remark above that), `#` at index 25 of every inline-remark line, and for DEVICE/CLIPBOARD/PRINTER/HISTFILE no `#` on the value line + remark line at column 25 + blank line after (the last two changed in the sixth session). It also asserts the two lists together cover every option line, so a new table entry has to be classified as short or long here. |
+| docs | `README.md` (Options), `function-bank-overview.md` (`cfg.save*`), `function-table.md` (rows for `cfg.line.pad` and `cfg.save.remark`, call lists of `cfg.save`/`cfg.save.line`). |
+
+Reading needed no change: `cfg.line.parse` drops everything from the first `#`, then trims the
+trailing blanks, so a padded value, a remark-only line and a blank record were already ignored.
+The round trip in the save case boots from what was written and compares every option.
+
+Note: while this ran, another session working on the same checkout changed `cfg.txt.rem1` to
+`"# STEVIE SETTINGS FILE (STEVCFG)"` and shortened the header comment above `cfg.fname` — kept as
+it is, not part of this change. Its scratch files `tests/probe-matrix.cjs` and
+`tests/repro-bigfile.cjs` are untracked and are not picked up by `tests/run.sh` (which only runs
+`cases/*.test.cjs`.
+
+### Done (sixth session: the remark of a long value goes above its key)
+
+A remark below a 60-character value read as a continuation of it. It now sits **on the line above
+the key, starting in column 1**, so the option line stays clean and the remark is unmistakably a
+heading of its own:
+
+```
+LINETERM     = 10        # ASCII CODE OF LINE TERMINATOR, OR OFF
+# DEFAULT DEVICE IN FILE DIALOGS
+DEVICE       = DSK2.
+# DEVICE AND FILENAME PREFIX OF CLIPBOARD
+CLIPBOARD    = DSK1.CLIP
+```
+
+No blank line is inserted any more: the remark belongs to the option under it, and blank lines are
+skipped by the reader either way.
+
+| File | Change |
+| --- | --- |
+| `src/modules/cfg.save.asm` | the settings entry is split in `cfg.save.next` (moved out of `cfg.save.line`) so `cfg.save.remark` sees the kind and remark of the option it writes **above**; `cfg.save.remark` dropped `cfg.line.pad` (column 1) and the trailing blank record. Bank 5: 956 B free. |
+| `src/modules/data.cfg.asm` | comments only: what the `remark` column of the table holds in each case, and where `cfg.text.hash` is written. |
+| `tests/cases/settings.test.cjs` | the save case expects `saved[at - 1]` to start with `#` in column 0 for DEVICE/CLIPBOARD/PRINTER/HISTFILE instead of a remark at column 25 below plus a blank line. |
+| docs | `README.md` (Options), `function-bank-overview.md` (`cfg.save*`), `function-table.md` (inputs of `cfg.save.line`, outputs of `cfg.save`, call list of `cfg.save.remark`). |
+
+**Bug found on the way**: `cfg.save.remark` ran before the entry was split, so it tested the
+`@cfg.kind`/`@cfg.rem.ptr` of the *previous* entry. The remark therefore appeared under the option
+it belonged to — which hid the real defect: **the last entry of the table (`HISTFILE`) never got
+its remark at all**, because there was no next iteration to write it. Splitting first fixes both;
+the save case now fails loudly if an entry loses its remark (`saved[at - 1]` is undefined).
+
+Verified: `build/build.sh 2480 3080 4880 6080` clean, `gen_vectors.py check`, `vector_report.py`,
+`bank_report.py` (banks 0/1/7 TIGHT as before) and `tests/run.sh --no-build 2480 3080 4880 6080`
+→ **42/42 in all four modes**.
+
 ## Remaining work
 
 0. ~~**TODO — drop the `SKIPBROWSER` option: it cannot do anything.**~~ done. The reason it

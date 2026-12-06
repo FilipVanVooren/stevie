@@ -35,6 +35,8 @@ tv.sams.maxpage           equ  256      ; Max SAMS pages supported
 ;-------------------------------------------------------------------------------
 cfg.key.width             equ  13       ; Key column width in the settings file
 cfg.value.col             equ  15       ; Column where values start (width + "= ")
+cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
+                                        ; before a remark starts with "# "
 cfg.string.max            equ  60       ; Longest string value accepted
 cfg.line.max              equ  80       ; Longest line read/written (DIS/VAR 80)
 cfg.entry.size            equ  10       ; Bytes per entry in settings table
@@ -389,7 +391,9 @@ edb.srch.col.ptr  equ  edb.struct + 212 ; Pointer entry in cols search index
 edb.srch.offset   equ  edb.struct + 214 ; Offset into current row index entry
 edb.srch.matchcol equ  edb.struct + 216 ; Column of search match in current row
 edb.locked        equ  edb.struct + 218 ; Editor locked flag (>ffff=locked)
-edb.free          equ  edb.struct + 220 ; End of structure
+edb.autolock      equ  edb.struct + 220 ; Lock the editor when a file is loaded
+                                        ; flag (>ffff=lock, >0000=stay editable)
+edb.free          equ  edb.struct + 222 ; End of structure
 ;-------------------------------------------------------------------------------
 ; Index structure                      @>a600-a6ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

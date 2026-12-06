@@ -138,9 +138,12 @@ that installs the runtime copy:
   bank 5 with the code that walks it. Both directions read the same table: `cfg.line.parse`
   matches a key and applies the value to the entry's variable, `cfg.save.line` writes that
   variable back, so adding an option is one table entry (plus a remark string). One caveat:
-  `cfg.load` must stay **after** `tv.reset` in `main.asm`, since `tv.reset` clears
-  `@edb.locked` — options whose variable some init routine resets need their apply point
-  checked against the boot order. The second rule: an entry's variable must belong to no
+  `cfg.load` must stay **after** `tv.init` and `tv.reset` in `main.asm`, since those install
+  the defaults — options whose variable some init routine resets need their apply point
+  checked against the boot order. `AUTOLOCK` therefore keeps its own flag `@edb.autolock`
+  instead of reusing `@edb.locked`: the option says what should happen *when a file is loaded*,
+  while `@edb.locked` is the current state — which `tv.reset` clears, and `fm.loadfile` calls
+  `tv.reset` in the middle of loading. The second rule: an entry's variable must belong to no
   one else. `tv.skip.browser` is not a preference but parameter 3 of `fm.directory`
   parked in a global (`fm.directory.asm` writes it from `@parm3` on entry and is its only
   reader), so the first catalog operation overwrote whatever `cfg.load` stored — the
@@ -301,8 +304,12 @@ This bank is mostly the text engine and pane redraw logic.
   (vector slots 18; stubbed into bank 1 for `main.asm`).
 - `edk.act.cmdb.cfg.save` — Stevie function: "Save settings" action of the Options dialog
   (vector slot 19; writes the file through `cfg.save`).
-- `cfg.save`, `cfg.save.line`, `cfg.save.record` — Stevie function: write the options back as
-  `KEY = VALUE   # remark` records.
+- `cfg.save`, `cfg.save.line`, `cfg.save.remark`, `cfg.save.record` — Stevie function: write
+  the options back. An inline remark starts at `cfg.rem.width` (the blanks are added by
+  `cfg.line.pad`); an option with a string value gets its remark on the record above its key,
+  starting in column 1, because that value alone can be 60 characters long. The settings entry is
+  split in the loop of `cfg.save`, before `cfg.save.remark`, so the remark written there belongs
+  to the option that follows it and not to the previous one.
 - `cfg.file.open`, `cfg.file.close` — Stevie function: PAB setup and DSR open/close of a
   settings file (uses `file.vmem`, hence the lean bank-2 stub). The name comes from
   `@cfg.fname.ptr`, so one routine opens `DSK1.STEVCFG` and the history file alike.

@@ -16,6 +16,10 @@
 *--------------------------------------------------------------
 * Register usage
 * tmp0,tmp1,tmp2
+*--------------------------------------------------------------
+* Remarks
+* Whether the loaded file is protected against edits is the AUTOLOCK
+* option of the settings file (@edb.autolock).
 ********|*****|*********************|**************************
 fm.loadfile:
         .pushregs 2                 ; Push return address and registers on stack
@@ -130,8 +134,14 @@ fm.loadfile:
         clr   @edb.dirty            ; Editor buffer content replaced, not
                                     ; longer dirty.
 
-        seto  @edb.locked           ; Set editor locked flag to prevent
-                                    ; accidental changes
+        mov   @edb.autolock,tmp0    ; AUTOLOCK on? Then lock the new buffer
+        ci    tmp0,0                ; to prevent accidental changes (CI tests
+        jeq   fm.loadfile.nolock    ; it, MOV reports the old destination)
+        seto  @edb.locked           ; Set editor locked flag
+        jmp   fm.loadfile.autolock
+fm.loadfile.nolock:
+        clr   @edb.locked           ; Off, the loaded file stays editable
+fm.loadfile.autolock:
 
         clr   @edb.autoinsert       ; Clear auto insert flag
                                     

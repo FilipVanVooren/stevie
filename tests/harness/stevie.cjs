@@ -48,7 +48,7 @@ const OPTIONS = {
     clock:       {symbol: 'tv.clock.state',   address: 0xa240, kind: 'flag'},
     ruler:       {symbol: 'tv.ruler.visible', address: 0xa210, kind: 'flag'},
     autoUnpack:  {symbol: 'tib.autounpk',     address: 0xa0c0, kind: 'flag'},
-    locked:      {symbol: 'edb.locked',       address: 0xa5da, kind: 'flag'},
+    autoLock:    {symbol: 'edb.autolock',     address: 0xa5dc, kind: 'flag'},
     font:        {symbol: 'tv.fontidx',       address: 0xa048, kind: 'number'},
     colorScheme: {symbol: 'tv.colorscheme',   address: 0xa212, kind: 'number'},
     lineTerm:    {symbol: 'tv.lineterm',      address: 0xa23c, kind: 'number'},
@@ -57,6 +57,19 @@ const OPTIONS = {
     printer:     {symbol: 'tv.printer.fname', address: 0xf7f0, kind: 'text'},
     history:     {symbol: 'cfg.hist.enabled', address: 0xaa00, kind: 'flag'},
     histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'}
+};
+
+/**
+ * Editor and file-handle state a file-I/O case reads back.
+ *
+ * Like OPTIONS these are the labels of src/modules/equ.asm; cases/fileio.test.cjs
+ * compares them with the assembler's listing so a moved struct fails a test
+ * instead of silently reading the wrong memory.
+ */
+const FILE_STATE = {
+    lines:     {symbol: 'edb.lines',   address: 0xa504},   // lines in the editor buffer
+    pabStatus: {symbol: 'fh.pabstat',  address: 0xa438},   // copy of the VDP PAB status byte
+    ioResult:  {symbol: 'fh.ioresult', address: 0xa43a}    // status register after the last DSR call
 };
 
 /** Where Stevie keeps the file history in RAM (see cfg.hist.struct). */
@@ -96,22 +109,104 @@ function option(machine, name) {
 }
 
 /**
+ * Frames a file operation may take.
+ *
+ * Stevie reads and writes one disk record per pass and redraws the progress
+ * indicator on the way, so a four-figure number of lines runs well past the
+ * 600-frame default of machine.waitFor (a 1200-line load takes about 3000
+ * frames on an emulated console).
+ */
+const FILE_TIMEOUT = 8000;
+
+/** The I/O failure Stevie shows for the last file operation, or null. */
+function ioFailure(machine) {
+    const rows = machine.screen().map((row) => row.trimEnd())
+                     .filter((row) => /Failed (loading|saving|copying|printing|deleting)|I\/O error code:/i.test(row));
+    return rows.length ? rows.join(' | ') : null;
+}
+
+/** The status code in the "I/O error code:" line, or null when none is shown. */
+function ioErrorCode(machine) {
+    const match = machine.text().match(/I\/O error code:\s*(\d+)/i);
+    return match ? Number(match[1]) : null;
+}
+
+/**
+ * Run frames until the message pane is empty again.
+ *
+ * A one-shot task clears the top line and the error pane about a second after
+ * an operation ended; starting the next operation on top of a stale message
+ * would read that message instead of the new result.
+ */
+function clearMessage(machine, {timeout = 200} = {}) {
+    for (let waited = 0; waited < timeout; waited++) {
+        if (!ioFailure(machine) && !/completed/i.test(machine.screen()[0])) return machine;
+        machine.run(1);
+    }
+    return machine;
+}
+
+/**
+ * Wait for a file operation to end, reporting a failure as soon as it shows.
+ *
+ * @param {object} machine
+ * @param {(machine) => boolean} done  true once the operation completed
+ * @param {object} [options] timeout and the name to put in the error message
+ */
+function waitFileOperation(machine, done, {timeout = FILE_TIMEOUT, label = 'file operation'} = {}) {
+    machine.waitFor((m) => {
+        const failure = ioFailure(m);
+        if (failure) {
+            throw new Error(`${label} failed: ${failure}\n${require('./screen.cjs').dumpScreen(m)}`);
+        }
+        return done(m);
+    }, {timeout, message: `${label} to finish`});
+    return machine;
+}
+
+/**
  * Load a file through the "Open file" dialog (^O).
  *
  * F3 clears the device the dialog prefills, so the path given here is what
  * Stevie opens. "Load completed" in the top line is cleared by a one-shot task
  * after about a second - which in the tall modes can be gone before the first
  * check - so the file name that stays in the top line is the signal to wait
- * for. Loading locks the buffer afterwards (pre-existing behaviour); a case
- * that types on must unlock first (^U).
+ * for. AUTOLOCK (off by default) locks the buffer afterwards when the settings
+ * file asks for it - a case that boots with 'autolock = on' and wants to type
+ * must unlock first (^U).
+ *
+ * A file that Stevie cannot read throws with the message pane in the error
+ * instead of timing out on the missing file name.
  */
-function openFile(machine, name) {
+function openFile(machine, name, options = {}) {
+    const {timeout = FILE_TIMEOUT} = options;
+    clearMessage(machine);
     machine.combo('ctrl+o').run(20).press('f3').run(5);
     machine.type(name).run(5);
     machine.press('enter');
     const wanted = String(name).toUpperCase();
-    machine.waitFor((m) => m.screen()[0].toUpperCase().startsWith(wanted),
-                    {timeout: 600, message: `the top line to show ${wanted}`});
+    waitFileOperation(machine, (m) => m.screen()[0].toUpperCase().startsWith(wanted),
+                      {timeout, label: `Loading ${name}`});
+    machine.run(SETTLE * 5);
+    return machine;
+}
+
+/**
+ * Save the editor buffer through the "Save file" dialog (^S).
+ *
+ * F6 toggles the line termination character (the hint line of the dialog shows
+ * the state); pass `lineTerm: true` to write records that end in CR.
+ */
+function saveFile(machine, name, options = {}) {
+    const {timeout = FILE_TIMEOUT, lineTerm = false} = options;
+    clearMessage(machine);
+    machine.combo('ctrl+s').run(30);
+    if (lineTerm) machine.press('f6').run(10);
+    machine.press('f3').run(5);
+    machine.type(name).run(5);
+    machine.press('enter');
+    waitFileOperation(machine, (m) => /save completed/i.test(m.screen()[0]),
+                      {timeout, label: `Saving ${name}`});
     machine.run(SETTLE * 5);
     return machine;
 }
@@ -158,7 +253,17 @@ function bootStevie(options = {}) {
     machine.run(SETTLE);
 
     /** Open a file through the dialog, waiting for "Load completed". */
-    machine.openFile = (name) => openFile(machine, name);
+    machine.openFile = (name, options) => openFile(machine, name, options);
+    /** Save the buffer through the dialog, waiting for "Save completed". */
+    machine.saveFile = (name, options) => saveFile(machine, name, options);
+    /** The message pane's I/O failure text, or null when there is none. */
+    machine.ioFailure = () => ioFailure(machine);
+    /** The status code Stevie reports for the last failed operation. */
+    machine.ioErrorCode = () => ioErrorCode(machine);
+    /** Editor and file-handle state (see FILE_STATE). */
+    machine.fileState = () => Object.fromEntries(
+        Object.entries(FILE_STATE)
+              .map(([name, entry]) => [name, machine.peek16(entry.address)]));
     machine.stevie = {
         mode,
         rows: modeInfo(mode).rows,
@@ -228,5 +333,7 @@ function typeLines(machine, lines, options) {
     return machine;
 }
 
-module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, openFile,
-                  option, historyList, LAYOUT, OPTIONS, HISTORY, READY, NO_VDP, SETTLE};
+module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, openFile, saveFile,
+                  ioFailure, ioErrorCode, clearMessage, waitFileOperation,
+                  option, historyList, LAYOUT, OPTIONS, FILE_STATE, HISTORY, READY, NO_VDP, SETTLE,
+                  FILE_TIMEOUT};

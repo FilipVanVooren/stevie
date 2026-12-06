@@ -204,7 +204,7 @@ txt.info.menu      stri 'File   Basic   Cart   Shortcuts   Options   Help   Lock
 pos.info.menu      byte 0,7,15,22,34,44,51,58,>ff
                    even
 txt.info.menulock  stri 'File   Basic   Cart   Shortcuts   Options   Help   Unlock   Quit'
-pos.info.menulock  byte 0,7,15,22,34,44,51,61,>ff
+pos.info.menulock  byte 0,7,15,22,34,44,51,60,>ff
                    even
 txt.hint.menu      stri ''
 txt.keys.menu      stri 'F9 Close menu  SPACE Close menu'

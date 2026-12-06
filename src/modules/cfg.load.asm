@@ -16,14 +16,15 @@
 * tmp0,tmp1
 *--------------------------------------------------------------
 * Remarks
-* Called once at startup, after tv.reset (which clears
-* @edb.locked). A missing settings file is not an error: the
-* default options are kept and Stevie boots normally.
+* Called once at startup, after tv.init and tv.reset: an option
+* whose variable those routines clear has to be applied after
+* them. A missing settings file is not an error: the default
+* options are kept and Stevie boots normally.
 *
-* LOCKED only sets the flag; the interactive message that
-* edb.lock shows belongs to a key press, not to a boot. The
-* locked icon in the status line tells the user why typing
-* does nothing, and the main menu offers "Unlock".
+* AUTOLOCK is an ordinary flag: it stores the choice in
+* @edb.autolock (off by default), and fm.loadfile locks or
+* leaves the buffer editable when it loads a file. Nothing is
+* locked at boot, so no message is shown before the first load.
 ********|*****|*********************|**************************
 cfg.load:
         .pushregs 1                 ; Push return address and registers on stack

@@ -17,9 +17,17 @@
 * tmp0,tmp1
 *--------------------------------------------------------------
 * Remarks
-* The file is written as DIS/VAR 80. Every option is stored as
-* "KEY = VALUE" followed by an optional remark. A "#" starts a
-* remark, so remarks and blank lines are safe to edit by hand.
+* The file is written as DIS/VAR 80:
+*
+*   - remarks on top, then a blank line
+*   - one option per line as "KEY = VALUE", padded with blanks
+*     to cfg.rem.width so that every "#" starts in the same column
+*   - an option whose value is a device or filename gets its remark
+*     on the line above its key, starting in column 1, because the
+*     value alone can be 60 characters long
+*
+* A "#" starts a remark and blank lines are skipped, so what is
+* written here is safe to edit by hand.
 ********|*****|*********************|**************************
 cfg.save:
         .pushregs 1                 ; Push return address and registers on stack
@@ -46,7 +54,8 @@ cfg.save:
         ;------------------------------------------------------
         li    tmp0,cfg.remarks      ; Pointer to list of remark strings
         mov   tmp0,@cfg.list.ptr    ; Start at the first remark
-cfg.save.remark:
+cfg.save.header:                    ; The remarks on top of the file (the remark
+                                    ; of a single option is cfg.save.remark)
         mov   @cfg.list.ptr,tmp1    ; Pointer to current remark entry
         mov   *tmp1,tmp1            ; Pointer to next remark string
         ci    tmp1,eol              ; End of list reached?
@@ -62,11 +71,17 @@ cfg.save.remark:
         mov   @cfg.list.ptr,tmp0    ; Pointer to current remark entry
         ai    tmp0,2                ; Next remark in the list
         mov   tmp0,@cfg.list.ptr    ; Save pointer to the list
-        jmp   cfg.save.remark       ; Continue with next remark
+        jmp   cfg.save.header       ; Continue with next remark
         ;------------------------------------------------------
         ; Write "KEY = VALUE" for every option
         ;------------------------------------------------------
 cfg.save.settings:
+        bl    @cfg.line.clear       ; \ A blank line between the remarks on
+        bl    @cfg.save.record      ; / top of the file and the first option
+        mov   @outparm1,tmp0        ; Get result of the write operation
+        ci    tmp0,0                ; Is the record written?
+        jne   cfg.save.close        ; No, close the file and report
+
         li    tmp0,cfg.settings     ; Pointer to settings table
         mov   tmp0,@cfg.entry       ; Start at the first option
 cfg.save.next:
@@ -75,7 +90,23 @@ cfg.save.next:
         ci    tmp1,eol              ; End of table reached?
         jeq   cfg.save.close        ; Yes, the file is complete
 
-        bl    @cfg.save.line        ; Build "KEY = VALUE # remark"
+        ;------------------------------------------------------
+        ; Split the settings entry; the remark that may go above
+        ; the option needs its kind and its remark string
+        ;------------------------------------------------------
+        mov   @cfg.entry,tmp0       ; Pointer to current entry
+        ai    tmp0,2                ; Skip pointer to key name
+        mov   *tmp0+,@cfg.var.ptr   ; Address of the option variable
+        mov   *tmp0+,@cfg.kind      ; Kind of value
+        mov   *tmp0+,@cfg.entry.max ; Maximum value (unused when writing)
+        mov   *tmp0,@cfg.rem.ptr    ; Pointer to the remark
+
+        bl    @cfg.save.remark      ; Remark on the line above a long value
+        mov   @outparm1,tmp0        ; Get result of the write operation
+        ci    tmp0,0                ; Is the record written?
+        jne   cfg.save.close        ; No, close the file and report
+
+        bl    @cfg.save.line        ; Build "KEY = VALUE" plus its remark
         bl    @cfg.save.record      ; Write the work line to the file
         mov   @outparm1,tmp0        ; Get result of the write operation
         ci    tmp0,0                ; Is the record written?
@@ -102,12 +133,66 @@ cfg.save.exit.rtn:
         .popregs 1                  ; Pop registers and return to caller
 
 ***************************************************************
+* cfg.save.remark - Remark on the line above an option with a long value
+***************************************************************
+* bl  @cfg.save.remark
+*--------------------------------------------------------------
+* INPUT
+* @cfg.kind    = Kind of the value about to be written
+* @cfg.rem.ptr = Remark of the entry, >0000 for none
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = >0000 success (also when nothing had to be written),
+*             >ffff I/O error
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1
+********|*****|*********************|**************************
+cfg.save.remark:
+        .pushregs 0                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; A short value carries its remark itself; only a device
+        ; or filename can be too long to share the line with it
+        ;------------------------------------------------------
+        mov   @cfg.kind,tmp0        ; Kind of the value about to be written
+        ci    tmp0,cfg.kind.string  ; Device or filename?
+        jne   cfg.save.remark.none  ; No, the remark goes behind the value
+
+        mov   @cfg.rem.ptr,tmp0     ; Remark available?
+        ci    tmp0,0                ; Pointer to a remark string?
+        jeq   cfg.save.remark.none  ; No, there is nothing to write
+        ;------------------------------------------------------
+        ; The remark on a line of its own, starting in column 1
+        ;------------------------------------------------------
+        bl    @cfg.line.clear       ; Start with an empty work line
+
+        li    tmp1,cfg.text.hash    ; "# "
+        bl    @cfg.line.puts        ; Append the remark separator
+
+        mov   @cfg.rem.ptr,tmp1     ; Pointer to the remark
+        bl    @cfg.line.puts        ; Append the remark
+
+        bl    @cfg.save.record      ; Write the remark above the option
+        jmp   cfg.save.remark.exit  ; Its result is the result of this routine
+
+cfg.save.remark.none:
+        clr   @outparm1             ; Nothing to write is not an error
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+cfg.save.remark.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
 * cfg.save.line - Build a line for the current settings entry
 ***************************************************************
 * bl  @cfg.save.line
 *--------------------------------------------------------------
 * INPUT
-* @cfg.entry = Pointer to current entry in the settings table
+* @cfg.entry    = Pointer to current entry in the settings table
+* @cfg.var.ptr  = Address of the option variable (set by the caller)
+* @cfg.kind     = Kind of value (set by the caller)
+* @cfg.rem.ptr  = Remark of the entry, >0000 for none (set by the caller)
 *--------------------------------------------------------------
 * OUTPUT
 * @cfg.linelen = Length of the work line
@@ -138,15 +223,6 @@ cfg.save.line:
 cfg.save.line.equal:
         li    tmp1,cfg.text.equal   ; "= "
         bl    @cfg.line.puts        ; Append the separator
-        ;------------------------------------------------------
-        ; Split the settings entry
-        ;------------------------------------------------------
-        mov   @cfg.entry,tmp0       ; Pointer to current entry
-        ai    tmp0,2                ; Skip pointer to key name
-        mov   *tmp0+,@cfg.var.ptr   ; Address of the option variable
-        mov   *tmp0+,@cfg.kind      ; Kind of value
-        mov   *tmp0+,@cfg.entry.max ; Maximum value (unused when writing)
-        mov   *tmp0,@cfg.rem.ptr    ; Pointer to trailing remark
         ;------------------------------------------------------
         ; Value of the option
         ;------------------------------------------------------
@@ -212,11 +288,19 @@ cfg.save.line.lineterm.off:
         ; Trailing remark of the entry
         ;------------------------------------------------------
 cfg.save.line.remark:
-        mov   @cfg.rem.ptr,tmp0     ; Pointer to trailing remark
+        mov   @cfg.rem.ptr,tmp0     ; Pointer to the remark
         ci    tmp0,0                ; Remark available?
         jeq   cfg.save.line.exit    ; No, the work line is complete
-        li    tmp1,cfg.text.hash    ; "   # "
+
+        mov   @cfg.kind,tmp0        ; A device or filename can be long; its
+        ci    tmp0,cfg.kind.string  ; remark is written by cfg.save.remark
+        jeq   cfg.save.line.exit    ; above the key of the entry
+
+        bl    @cfg.line.pad         ; Pad "KEY = VALUE" to the remark column
+
+        li    tmp1,cfg.text.hash    ; "# "
         bl    @cfg.line.puts        ; Append the remark separator
+
         mov   @cfg.rem.ptr,tmp1     ; Pointer to the remark
         bl    @cfg.line.puts        ; Append the remark
         ;------------------------------------------------------

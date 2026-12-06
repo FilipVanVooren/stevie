@@ -42,7 +42,7 @@ for exact offsets and field names.
 | >a500-a5ff |  #04   |  256 | Editor buffer structure (`edb.struct`)          |
 |            |        |      | buffer pointers, index ptr, lines count,        |
 |            |        |      | insert/autoinsert flags, block marks, filename, |
-|            |        |      | search string buffer and search state           |
+|            |        |      | search state, lock and autolock flags           |
 | >a600-a6ff |  #04   |  256 | Index structure (`idx.struct`)                  |
 | >a700-a7ff |  #04   |  256 | Command buffer structure (`cmdb.struct`)        |
 |            |        |      | history buffer pointer, pane sizing, dialog ids,|

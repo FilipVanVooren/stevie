@@ -6,7 +6,7 @@
 *--------------------------------------------------------------
 * The TI-99/4A operating system reserves "." as directory
 * separator, so a filename cannot contain one and is limited to
-* 8 characters. Hence "STEVIE CFG" shortens to "STEVCFG".
+* 8 characters.
 ********|*****|*********************|**************************
 cfg.fname:
         stri  'DSK1.STEVCFG'
@@ -35,7 +35,7 @@ cfg.remarks:
         data  cfg.txt.rem4
         data  eol
 
-cfg.txt.rem1   stri '# STEVIE SETTINGS FILE (DSK1.STEVCFG)'
+cfg.txt.rem1   stri '# STEVIE SETTINGS FILE (STEVCFG)'
                even
 cfg.txt.rem2   stri '# READ FROM DSK1 AT STARTUP, WRITTEN BY MENU "OPTIONS".'
                even
@@ -54,7 +54,9 @@ cfg.txt.rem4   stri '# UNKNOWN OPTIONS AND VALUES OUT OF RANGE ARE SKIPPED.'
 * kind               cfg.kind.flag, .number, .string, .lineterm
 * maximum            Highest accepted number (0 = no range check); a number
 *                    below one is always rejected
-* remark             Pointer to trailing remark, >0000 for none
+* remark             Pointer to remark, >0000 for none; cfg.save puts it
+*                    behind the value, or on the line above the key when the
+*                    value is a device or filename and can be 60 characters
 *
 * Remark: xas99 rejects an operand list where a comma is followed
 * by more than one blank, hence the entries are not column-aligned.
@@ -78,8 +80,8 @@ cfg.settings:
         data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
         data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
 
-        data  cfg.key.locked, edb.locked, cfg.kind.flag
-        data  0, cfg.rem.locked             ; Editor is read-only
+        data  cfg.key.autolock, edb.autolock, cfg.kind.flag
+        data  0, cfg.rem.autolock           ; Lock the editor after loading
 
         data  cfg.key.history, cfg.hist.enabled, cfg.kind.flag
         data  0, cfg.rem.history            ; Track the last files used
@@ -129,7 +131,7 @@ cfg.key.ruler        stri 'RULER'
                      even
 cfg.key.autounpack   stri 'AUTOUNPACK'
                      even
-cfg.key.locked       stri 'LOCKED'
+cfg.key.autolock     stri 'AUTOLOCK'
                      even
 cfg.key.font         stri 'FONT'
                      even
@@ -148,7 +150,7 @@ cfg.key.history      stri 'HISTORY'
 cfg.key.histfile     stri 'HISTFILE'
                      even
 *--------------------------------------------------------------
-* Trailing remarks as written to the settings file
+* Remarks as written to the settings file
 *--------------------------------------------------------------
 cfg.rem.autoinsert   stri 'OPEN A NEW LINE ON ENTER'
                      even
@@ -160,7 +162,7 @@ cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
                      even
 cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
                      even
-cfg.rem.locked       stri 'READ-ONLY EDITOR, UNLOCK WITH THE MAIN MENU'
+cfg.rem.autolock     stri 'LOCK THE EDITOR AFTER A FILE IS LOADED'
                      even
 cfg.rem.font         stri 'FONT 1-2'
                      even
@@ -192,12 +194,12 @@ cfg.txt.zero         stri '0'
                      even
 cfg.text.equal       stri '= '
                      even
-cfg.text.hash        stri '   # '
-                     even
+cfg.text.hash        stri '# '   ; Remark separator, in column 1 for a remark
+                     even        ; of its own, at cfg.rem.width behind a value
 
 cfg.text.pad:
-        text    '                '  ; Padding characters for the key column
-        even
+        text    '                                '  ; Padding blanks, at least
+        even                    ; cfg.rem.width of them
 
 *--------------------------------------------------------------
 * File history

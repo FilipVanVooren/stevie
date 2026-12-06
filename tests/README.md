@@ -138,10 +138,10 @@ which in the tall modes can pass before the first check.
 
 The settings file is also observable where Stevie keeps it — `machine.option(name)` from
 `harness/stevie.cjs` reads one of the fourteen options (`lineLength`, `font`, `device`,
-`locked`, `history`, …) as a boolean, number or string. The addresses behind it live in `OPTIONS` and are compared with the
-assembler's own symbol table (`harness/symbols.cjs`) by a case, so a moved struct fails a test
-instead of asserting on the wrong memory. Flags are "on" when non-zero: Stevie writes >ffff but
-`fb.calc.scrrows` normalises the ruler flag to >0001.
+`autoLock`, `history`, …) as a boolean, number or string. The addresses behind it live in
+`OPTIONS` and are compared with the assembler's own symbol table (`harness/symbols.cjs`) by a
+case, so a moved struct fails a test instead of asserting on the wrong memory. Flags are "on"
+when non-zero: Stevie writes >ffff but `fb.calc.scrrows` normalises the ruler flag to >0001.
 
 ## Layout
 

@@ -48,6 +48,11 @@ tv.init:
         clr   @edb.autoinsert       ; Set AutoInsert off by default
         clr   @tv.show.linelen      ; Show line length off by default
         clr   @tv.skip.browser      ; Reset "skip filebrowser" flag
+        clr   @edb.autolock         ; Lock a file after loading off by default.
+                                    ; The AUTOLOCK option of the settings file
+                                    ; can turn it on. Only here may this default
+                                    ; be set: tv.reset runs inside fm.loadfile
+                                    ; and would undo a setting read from file.
 
         li    tmp0,13               ; \
         mov   tmp0,@tv.lineterm     ; | MSB = 00 Line termination mode off

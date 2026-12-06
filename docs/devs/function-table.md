@@ -35,6 +35,7 @@
 | cfg.hist.save | 5 | tmp0,tmp1,tmp2 | @cfg.hist.fname, @cfg.hist.list, @cfg.hist.count | @outparm1, @fh.pabstat | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.line.put, cfg.hist.entry | film |
 | cfg.hist.store | 5 | tmp0,tmp1,tmp2 | tmp1 (chars), tmp2 (count) | — | .popregs | — | — |
 | cfg.line.clear | 5 | — | — | @cfg.linelen | .pushregs, .popregs | — | — |
+| cfg.line.pad | 5 | tmp1,tmp2, R11 (stack) | @cfg.linelen, cfg.text.pad | @cfg.linelen | .pushregs, .popregs | cfg.line.put | — |
 | cfg.line.parse | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 (stack) | @cfg.line, @cfg.linelen | — | .pushregs, .popregs | cfg.line.setlen, cfg.apply.flag, cfg.apply.number, cfg.apply.string, cfg.apply.lineterm | — |
 | cfg.line.put | 5 | tmp0,tmp1,tmp2,tmp3 | tmp1, tmp2 | @cfg.linelen | — | — | — |
 | cfg.line.putnum | 5 | tmp0,tmp1,tmp2, R11 (stack) | @parm1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | mknum |
@@ -43,8 +44,9 @@
 | cfg.line.setlen | 5 | tmp3 | tmp1 | @cfg.linelen, tmp1 | — | — | — |
 | cfg.load | 5 | tmp0,tmp1 | — | @outparm1 | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, tv.set.font, cfg.hist.init, cfg.hist.load | file.vmem, film |
 | cfg.parse.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.val.ptr, @cfg.vallen | tmp1, tmp2 | — | — | — |
-| cfg.save | 5 | tmp0,tmp1 | — | @outparm1, @fh.pabstat | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.save.line, cfg.save.record | film |
-| cfg.save.line | 5 | tmp0,tmp1,tmp2 | @cfg.entry | @cfg.linelen | .pushregs, .popregs | cfg.line.clear, cfg.line.put, cfg.line.puts, cfg.line.putnum | — |
+| cfg.save | 5 | tmp0,tmp1 | — | @outparm1, @fh.pabstat, @cfg.var.ptr, @cfg.kind, @cfg.entry.max, @cfg.rem.ptr | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.save.line, cfg.save.remark, cfg.save.record | film |
+| cfg.save.line | 5 | tmp0,tmp1,tmp2 | @cfg.entry, @cfg.var.ptr, @cfg.kind, @cfg.rem.ptr | @cfg.linelen | .pushregs, .popregs | cfg.line.clear, cfg.line.put, cfg.line.pad, cfg.line.puts, cfg.line.putnum | — |
+| cfg.save.remark | 5 | tmp0,tmp1 | @cfg.kind, @cfg.rem.ptr | @outparm1 | .pushregs, .popregs | cfg.line.clear, cfg.line.puts, cfg.save.record | — |
 | cfg.save.record | 5 | tmp0,tmp1,tmp2 | @cfg.linelen | @outparm1 | .pushregs, .popregs | — | file.record.write, xpym2v |
 | cfg.value.match | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | tmp1 | tmp0 | — | — | — |
 | dialog | 3 | — | — | — | .pushregs, .popregs | — | cpym2m |

@@ -96,9 +96,11 @@ main.continue:
         bl    @tv.init              ; Initialize editor configuration
         bl    @tv.reset             ; Reset editor
 *--------------------------------------------------------------
-* The options are applied to the *reset* editor: tv.reset clears @edb.locked,
-* so a settings file that asks for a locked (read-only) editor must be read
-* after it, otherwise the lock is cleared again on every boot.
+* The options are read after tv.init installed its defaults and after the
+* editor was reset, so the settings file overrides both. Keep it that way: an
+* option whose variable a boot routine clears is lost on every boot (AUTOLOCK
+* keeps its own flag, @edb.autolock, which no reset routine touches -
+* fm.loadfile resets the editor while it loads).
 *--------------------------------------------------------------
         bl    @cfg.load             ; Load options from DSK1.STEVCFG
                                     ; \ i  none

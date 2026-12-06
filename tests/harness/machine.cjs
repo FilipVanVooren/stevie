@@ -236,6 +236,7 @@ function attachHelpers(machine) {
     machine.poke8 = (addr, value) => { memory.poke8(machine, addr, value); return machine; };
     machine.poke16 = (addr, value) => { memory.poke16(machine, addr, value); return machine; };
     machine.peekText = (addr, length, terminator) => memory.readText(machine, addr, length, terminator);
+    machine.peekVdp8 = (addr) => memory.peekVdp8(machine, addr);
     machine.samsPage = (page, offset, length) => memory.readSamsPage(machine, page, offset, length);
 
     /** Wait until the screen contains `needle` (string or RegExp). */
