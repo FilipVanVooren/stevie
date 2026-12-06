@@ -237,6 +237,36 @@ Verified: `build/build.sh 2480 3080 4880 6080` clean, `gen_vectors.py check`, `v
 `bank_report.py` (banks 0/1/7 TIGHT as before) and `tests/run.sh --no-build 2480 3080 4880 6080`
 → **42/42 in all four modes**.
 
+### Done (seventh session: a blank line above the remark of a long value)
+
+The remark above a long option was glued to whatever preceded it (usually the previous option's
+line), so it did not read as a heading of its own. `cfg.save.remark` now writes a **blank record
+first**, then the remark; the file shows a blank line before every such remark, and two long
+options no longer sit flush against each other:
+
+```
+LINETERM     = 10        # ASCII CODE OF LINE TERMINATOR, OR OFF
+
+# DEFAULT DEVICE IN FILE DIALOGS
+DEVICE       = DSK2.
+
+# DEVICE AND FILENAME PREFIX OF CLIPBOARD
+CLIPBOARD    = DSK1.CLIP
+```
+
+The reader was already blank-line-tolerant, so nothing changed on the read side; the round trip
+in the save case still boots from what was written.
+
+| File | Change |
+| --- | --- |
+| `src/modules/cfg.save.asm` | `cfg.save.remark` writes a blank record before the remark record (with the usual `@outparm1` check between the two writes); header remarks of `cfg.save` and the table-header comment in `data.cfg.asm` updated. Bank 5: 944 B free. |
+| `tests/cases/settings.test.cjs` | the save case now also asserts `saved[at - 2]` is blank for DEVICE/CLIPBOARD/PRINTER/HISTFILE. |
+| docs | `README.md` (Options), `function-bank-overview.md` (`cfg.save*`). |
+
+Verified: `build/build.sh 2480 3080 4880 6080` clean, `tests/run.sh --no-build 2480 3080 4880
+6080` → **51/51 in all four modes**, `bank_report.py` (banks 0/1/7 TIGHT as before),
+`vector_report.py` clean.
+
 ## Remaining work
 
 0. ~~**TODO — drop the `SKIPBROWSER` option: it cannot do anything.**~~ done. The reason it

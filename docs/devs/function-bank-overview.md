@@ -306,8 +306,9 @@ This bank is mostly the text engine and pane redraw logic.
   (vector slot 19; writes the file through `cfg.save`).
 - `cfg.save`, `cfg.save.line`, `cfg.save.remark`, `cfg.save.record` — Stevie function: write
   the options back. An inline remark starts at `cfg.rem.width` (the blanks are added by
-  `cfg.line.pad`); an option with a string value gets its remark on the record above its key,
-  starting in column 1, because that value alone can be 60 characters long. The settings entry is
+  `cfg.line.pad`); an option with a string value gets a blank record and its remark on the record
+  above its key, starting in column 1, because that value alone can be 60 characters long. The
+  settings entry is
   split in the loop of `cfg.save`, before `cfg.save.remark`, so the remark written there belongs
   to the option that follows it and not to the previous one.
 - `cfg.file.open`, `cfg.file.close` — Stevie function: PAB setup and DSR open/close of a

@@ -219,7 +219,8 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     // "KEY = VALUE" is padded to cfg.rem.width so that every remark starts in
     // the same column; a blank line separates the remarks on top from the first
     // option. Options whose value is a device or filename can be 60 characters
-    // long, so their remark goes on the line above the key, starting in column 1.
+    // long, so a blank line and their remark go above the key, the remark
+    // starting in column 1.
     const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
     const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'AUTOUNPACK', 'AUTOLOCK',
                    'HISTORY', 'FONT', 'COLORSCHEME', 'LINETERM'];
@@ -247,9 +248,12 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
                      `${key} holds a long value; its remark must not share the line.`);
         assert.equal(saved[at - 1].indexOf('#'), 0,
                      `The remark of ${key} belongs on the line above its key, in column 1:` +
-                     `\n${saved.slice(at - 2, at + 1).join('\n')}`);
+                     `\n${saved.slice(at - 3, at + 1).join('\n')}`);
         assert.match(saved[at - 1], /^# [A-Z]/,
                      `The remark above ${key} must be a remark of its own.`);
+        assert.equal(saved[at - 2].trim(), '',
+                     `A blank line must separate the remark of ${key} from what precedes it:` +
+                     `\n${saved.slice(at - 3, at + 1).join('\n')}`);
     }
 
     // --- values -------------------------------------------------------------

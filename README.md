@@ -28,7 +28,8 @@ report the DSR status code.
 menu choices that survive a reboot: menu **Options → Save settings** writes `DSK1.STEVCFG`
 (DIS/VAR 80) and Stevie reads it back from DSK1 at startup. One option per line as
 `KEY = VALUE  # remark`, padded so every remark starts in the same column; an option whose value
-is a device or filename gets its remark on the line above its key instead, starting in column 1.
+is a device or filename gets a blank line and its remark above its key instead, the remark
+starting in column 1.
 Blank lines, unknown keys and values out of range are skipped, so a hand-edited file never blocks
 the editor.
 `AUTOLOCK = ON` locks every file that is loaded against accidental changes (off by default). The

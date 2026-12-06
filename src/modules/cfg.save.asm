@@ -22,9 +22,9 @@
 *   - remarks on top, then a blank line
 *   - one option per line as "KEY = VALUE", padded with blanks
 *     to cfg.rem.width so that every "#" starts in the same column
-*   - an option whose value is a device or filename gets its remark
-*     on the line above its key, starting in column 1, because the
-*     value alone can be 60 characters long
+*   - an option whose value is a device or filename gets a blank
+*     line and its remark on the line above its key, starting in
+*     column 1, because the value alone can be 60 characters long
 *
 * A "#" starts a remark and blank lines are skipped, so what is
 * written here is safe to edit by hand.
@@ -162,8 +162,14 @@ cfg.save.remark:
         ci    tmp0,0                ; Pointer to a remark string?
         jeq   cfg.save.remark.none  ; No, there is nothing to write
         ;------------------------------------------------------
-        ; The remark on a line of its own, starting in column 1
+        ; A blank line, then the remark on a line of its own,
+        ; starting in column 1
         ;------------------------------------------------------
+        bl    @cfg.save.record      ; Blank record above the remark
+        mov   @outparm1,tmp0        ; Get result of the write operation
+        ci    tmp0,0                ; Is the record written?
+        jne   cfg.save.remark.exit  ; No, report the I/O error
+
         bl    @cfg.line.clear       ; Start with an empty work line
 
         li    tmp1,cfg.text.hash    ; "# "
@@ -173,14 +179,14 @@ cfg.save.remark:
         bl    @cfg.line.puts        ; Append the remark
 
         bl    @cfg.save.record      ; Write the remark above the option
-        jmp   cfg.save.remark.exit  ; Its result is the result of this routine
-
-cfg.save.remark.none:
-        clr   @outparm1             ; Nothing to write is not an error
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
 cfg.save.remark.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+cfg.save.remark.none:
+        clr   @outparm1             ; Nothing to write is not an error
         .popregs 0                  ; Pop registers and return to caller
 
 ***************************************************************
