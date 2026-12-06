@@ -140,7 +140,8 @@ fh.file.read.edb.open:
               data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
               data io.seq.inp.dis.var
                                     ; / i  p1 = File type/mode
-                                    
+
+        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
         coc   @wbit2,tmp2           ; Equal bit set?
         jne   fh.file.read.edb.check_setpage
                                     ; No error, continue processing file (1a)
@@ -165,7 +166,10 @@ fh.file.read.edb.check_setpage:
                                     ; Check for page overflow
                                     ;-------------------------- 
         andi  tmp0,>0fff            ; Get rid of highest nibble        
-        ai    tmp0,82               ; Assume line of 80 chars (+2 bytes prefix)
+        ai    tmp0,fh.line.size     ; Room for the longest line: a record of
+                                    ; fh.rec.length characters plus its length
+                                    ; word. The compare below leaves another 16
+                                    ; bytes for rounding the line up.
         ci    tmp0,>1000 - 16       ; 4K boundary reached?
         jlt   fh.file.read.edb.setpage
                                     ; Keep the page, but check its mapping
@@ -228,12 +232,17 @@ fh.file.read.edb.record:
 !       bl    @file.record.read     ; Read file record
               data fh.vpab          ; \ i  p0   = Address of PAB in VDP RAM 
                                     ; |           (without +9 offset!)
-                                    ; | o  tmp0 = Status byte
+                                    ; | o  tmp0 = Status code the DSR reported
                                     ; | o  tmp1 = Bytes read
                                     ; | o  tmp2 = Status register contents 
                                     ; /           upon DSRLNK return
 
-        mov   tmp0,@fh.pabstat      ; Save VDP PAB status byte
+        mov   tmp0,@fh.pabstat      ; Save the status code of the DSR
+        ci    tmp1,fh.rec.length    ; More bytes than the record we opened for?
+        jle   fh.file.read.edb.reclen
+        li    tmp1,fh.rec.length    ; Yes, no DSR should hand that over, but a
+                                    ; long record would run past the editor page
+fh.file.read.edb.reclen:
         mov   tmp1,@fh.reclen       ; Save bytes read
         mov   tmp2,@fh.ioresult     ; Save status register contents
         ;------------------------------------------------------
@@ -399,6 +408,8 @@ fh.file.read.edb.check.interrupt:
               data fh.vpab            ; \ i  p0 = Address of PAB in VRAM
                                       ; /        
 
+        bl    @mem.sams.setup.stevie  ; Restore SAMS windows
+
         mov   @fh.callback4,tmp0      ; Get pointer to Callback "File I/O error"
         jeq   fh.file.read.edb.prexit ; Skip callback
         bl    *tmp0                   ; Run callback function  
@@ -412,8 +423,7 @@ fh.file.read.edb.check.interrupt:
         ; Error handler
         ;------------------------------------------------------     
 fh.file.read.edb.error:        
-        mov   @fh.pabstat,tmp0      ; Get VDP PAB status byte
-        srl   tmp0,8                ; Right align VDP PAB 1 status byte
+        mov   @fh.pabstat,tmp0      ; Get the status code of the DSR
         ci    tmp0,io.err.eof       ; EOF reached ?
         jeq   fh.file.read.edb.eof  ; All good. File closed by DSRLNK
         ;------------------------------------------------------

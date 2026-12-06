@@ -56,8 +56,7 @@ cfg.file.open.copy:
         ;------------------------------------------------------
         ; Evaluate result
         ;------------------------------------------------------
-        srl   tmp0,8                ; Right align VDP PAB status byte
-        mov   tmp0,@fh.pabstat      ; Save copy of VDP PAB status byte
+        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
         mov   tmp2,@fh.ioresult     ; Save status register contents
 
         li    tmp0,>ffff            ; Flag I/O error

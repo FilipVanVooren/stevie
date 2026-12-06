@@ -87,6 +87,7 @@ naming, calling across banks, and what a change usually touches.
 | [memory-map.md](./docs/devs/memory-map.md) | CPU-side RAM layout and struct ownership |
 | [sams.md](./docs/devs/sams.md) | SAMS page usage per mode |
 | [function-table.md](./docs/devs/function-table.md) | Per-function banks, registers, parameters, calls |
+| [file-io-diagnostics.md](./docs/devs/file-io-diagnostics.md) | Disk status codes, record lengths and the "I/O error code:" message |
 
 ## Atariage threads
 

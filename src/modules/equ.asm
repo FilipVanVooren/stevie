@@ -26,6 +26,15 @@ fh.fopmode.none           equ  0        ; No file operation in progress
 fh.fopmode.readfile       equ  1        ; Read file from disk to memory
 fh.fopmode.writefile      equ  2        ; Save file from memory to disk
 fh.fopmode.others         equ  3        ; Other file operation (delete,dir,...)
+;
+; Record length of the DIS/VAR 80 files Stevie reads and writes. It is written
+; in byte 4 of the PAB header, so it is also the longest record a DSR is asked
+; to transfer - a longer character count is an error on real hardware.
+fh.rec.length             equ  80       ; Record length declared in the PAB
+fh.line.size              equ  fh.rec.length + 2
+                                        ; Room a record takes in the editor
+                                        ; buffer: its bytes plus the word that
+                                        ; holds the line length
 fh.ea5.vdpbuf             equ  >0000    ; VRAM address for storing EA5 chunk
 tv.colorize.reset         equ  >9900    ; Colorization off
 tv.1timeonly              equ  254      ; One-time only flag indicator
@@ -38,7 +47,9 @@ cfg.value.col             equ  15       ; Column where values start (width + "= 
 cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
                                         ; before a remark starts with "# "
 cfg.string.max            equ  60       ; Longest string value accepted
-cfg.line.max              equ  80       ; Longest line read/written (DIS/VAR 80)
+cfg.line.max              equ  fh.rec.length
+                                        ; Longest settings line built, which is
+                                        ; the DIS/VAR 80 record it is written as
 cfg.entry.size            equ  10       ; Bytes per entry in settings table
 ;---------------------------------------------------------------
 ; Kind of value stored by a settings table entry
@@ -307,7 +318,7 @@ dsrlnk.savver     equ  fh.struct + 48  ; Version used in prev. DSR call
 dsrlnk.savlen     equ  fh.struct + 50  ; Length of DSR name of prev. DSR call
 dsrlnk.flgptr     equ  fh.struct + 52  ; Pointer to VDP PAB byte 1 (flag byte)
 fh.pab.ptr        equ  fh.struct + 54  ; Pointer to VDP PAB, for level 3 FIO
-fh.pabstat        equ  fh.struct + 56  ; Copy of VDP PAB status byte
+fh.pabstat        equ  fh.struct + 56  ; Status code the DSR reported (io.err.*)
 fh.ioresult       equ  fh.struct + 58  ; DSRLNK IO-status after file operation
 fh.records        equ  fh.struct + 60  ; \ File records counter
 fh.segments       equ  fh.struct + 60  ; / Program image segments counter

@@ -68,7 +68,7 @@ const OPTIONS = {
  */
 const FILE_STATE = {
     lines:     {symbol: 'edb.lines',   address: 0xa504},   // lines in the editor buffer
-    pabStatus: {symbol: 'fh.pabstat',  address: 0xa438},   // copy of the VDP PAB status byte
+    pabStatus: {symbol: 'fh.pabstat',  address: 0xa438},   // status code the DSR reported (io.err.*)
     ioResult:  {symbol: 'fh.ioresult', address: 0xa43a}    // status register after the last DSR call
 };
 
@@ -118,6 +118,9 @@ function option(machine, name) {
  */
 const FILE_TIMEOUT = 8000;
 
+/** Frames a message pane needs to finish drawing. */
+const MESSAGE_SETTLE = 6;
+
 /** The I/O failure Stevie shows for the last file operation, or null. */
 function ioFailure(machine) {
     const rows = machine.screen().map((row) => row.trimEnd())
@@ -157,7 +160,10 @@ function waitFileOperation(machine, done, {timeout = FILE_TIMEOUT, label = 'file
     machine.waitFor((m) => {
         const failure = ioFailure(m);
         if (failure) {
-            throw new Error(`${label} failed: ${failure}\n${require('./screen.cjs').dumpScreen(m)}`);
+            // The "I/O error code:" line is drawn a frame after the headline,
+            // so let the message finish before handing it to the caller.
+            m.run(MESSAGE_SETTLE);
+            throw new Error(`${label} failed: ${ioFailure(m)}\n${require('./screen.cjs').dumpScreen(m)}`);
         }
         return done(m);
     }, {timeout, message: `${label} to finish`});
@@ -334,6 +340,6 @@ function typeLines(machine, lines, options) {
 }
 
 module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, openFile, saveFile,
-                  ioFailure, ioErrorCode, clearMessage, waitFileOperation,
+                  ioFailure, ioErrorCode, clearMessage, waitFileOperation, MESSAGE_SETTLE,
                   option, historyList, LAYOUT, OPTIONS, FILE_STATE, HISTORY, READY, NO_VDP, SETTLE,
                   FILE_TIMEOUT};

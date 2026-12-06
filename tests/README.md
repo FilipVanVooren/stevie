@@ -60,6 +60,7 @@ boots `build/bin/stevie30_8.bin` on an F18A + 1 MB SAMS console and runs silentl
 | `JS99ER_HOME` | `<repo>/../../js99er` | js99er checkout; must contain `src/app/emulator/classes/ti994a.ts` and `node_modules/ts-node`. Errors name both paths if wrong. |
 | `STEVIE_TEST_MODE` | `3080` | VDP mode under test: `2480`, `3080`, `4880`, `6080`. Selects the image in `build/bin`, the hardware (F18A or PICO9918) and the row count used to read the screen. `run.sh` sets it per mode. |
 | `STEVIE_TEST_VERBOSE` | unset | `1` streams js99er's own log (VDP mode switches, SAMS writes, GPU start) on stderr. The last messages are in every failure message either way. |
+| `STEVIE_TEST_BIG_LINES` | `1200` | records in the big file of `cases/fileio.test.cjs`. Set it to a reported file size (`3300`) to reproduce what a user saw; the cases then take about three times as long. |
 
 The harness sets `TS_NODE_TRANSPILE_ONLY` and `TS_NODE_COMPILER_OPTIONS` itself
 (CommonJS output, decorators on) before loading js99er's sources; overriding them
@@ -130,11 +131,21 @@ disk.diskFiles({STEVCFG: ['history = on'],    // several files on one DSK1
 disk.snapshot(machine);                       // the drive as a buffer, to boot again from it
 ```
 
-Opening a file is keyboard work in three steps, so it lives in the harness:
-`machine.openFile('DSK1.AAA')` (`openFile` in `harness/stevie.cjs`) types the path in the
-"Open file" dialog and waits for the name to show up in the top line. Waiting for
-"Load completed" is not enough: a one-shot task clears that message after about a second,
-which in the tall modes can pass before the first check.
+Opening and saving files are keyboard work in three steps each, so they live in the harness:
+`machine.openFile('DSK1.AAA')` and `machine.saveFile('DSK2.SAVED', {lineTerm: true})`
+(`openFile` / `saveFile` in `harness/stevie.cjs`) type the path in the dialog — F3 clears the
+device the dialog prefills, F6 toggles the line termination character — and wait for
+"Load completed" / "Save completed". Waiting for that text alone is not enough: a one-shot
+task clears it after about a second, which in the tall modes can pass before the first check.
+Both throw with the message pane as soon as Stevie reports a failure ("Failed loading file:
+…", "I/O error code: …") instead of timing out on a completion line that never comes, and
+both allow `FILE_TIMEOUT` frames rather than the 600 of `machine.waitFor`, because a
+thousand-line file runs for thousands of frames. What the failure said stays readable with
+`machine.ioFailure()` (the message lines) and `machine.ioErrorCode()` (the number Stevie
+prints — see [file-io-diagnostics.md](../docs/devs/file-io-diagnostics.md) for why that is
+not the status code of the DSR). `machine.fileState()` reads the editor line count and the
+two file-handle status words, and `machine.peekVdp8(address)` reaches the PAB Stevie keeps
+in VDP memory, where the DSR actually wrote its status.
 
 The settings file is also observable where Stevie keeps it — `machine.option(name)` from
 `harness/stevie.cjs` reads one of the fourteen options (`lineLength`, `font`, `device`,
@@ -155,12 +166,12 @@ when non-zero: Stevie writes >ffff but `fb.calc.scrrows` normalises the ruler fl
 | `harness/stevie.cjs` | Stevie-specific boot: title screen → cartridge menu → editor |
 | `harness/screen.cjs` | character grid, colours, status line, cursor position from VDP RAM |
 | `harness/input.cjs` | key matrix driver: named keys, chords, typing, alpha lock |
-| `harness/memory.cjs` | peek/poke through the CPU address decoder, raw SAMS pages |
+| `harness/memory.cjs` | peek/poke through the CPU address decoder, VDP RAM and raw SAMS pages |
 | `harness/disk.cjs` | DIS/VAR 80 disk images: build a DSK1, read records Stevie wrote back |
 | `harness/symbols.cjs` | label → address from `build/list/*.lst`, to guard copied addresses |
 | `harness/log.cjs` | js99er's own log in a ring buffer, for failure messages |
 | `harness/assert.cjs` | screen assertions that fail with a screen dump |
-| `cases/` | the tests themselves: `settings.test.cjs` for the options file, `history.test.cjs` for the file history (recording, the ten-entry cap, `HISTFILE`, reading the list back after a reboot, the **File → History** picker) |
+| `cases/` | the tests themselves: `settings.test.cjs` for the options file, `history.test.cjs` for the file history (recording, the ten-entry cap, `HISTFILE`, reading the list back after a reboot, the **File → History** picker), `fileio.test.cjs` for loading and saving files that are big enough to matter |
 
 ## Notes and sharp edges
 
@@ -183,5 +194,15 @@ when non-zero: Stevie writes >ffff but `fb.calc.scrrows` normalises the ruler fl
 * **Writes reach a disk image late.** Stevie closing a file does not update the image;
   js99er flushes it through a 2 s virtual timer, so call `disk.flushWrites(machine)` before
   `disk.records(...)`. Timers only advance when the harness runs frames or `machine.clock`.
+* **A disk image is not a real disk.** js99er loses end-of-file on DIS/VAR files whose
+  records exactly fill a sector — a record length where length + count byte divides 256,
+  so 31 and 63 — and then keeps handing records back; Stevie reads until "Index full.",
+  because nothing tells it to stop. `cases/fileio.test.cjs` uses a record width that never
+  fills a sector, so a failure there is Stevie's and not the image's.
+* **"I/O error code:" shows a DSR status code** (0…7, `io.err.*` in spectra2's
+  `equates/fio.equ`) - the bits 5-7 of VDP PAB byte 1 that Stevie stored for the
+  operation that failed. It is not the state of the PAB at the moment the message
+  is on screen: Stevie closes the file after a failure, and closing rewrites that
+  byte. Background: [docs/devs/file-io-diagnostics.md](../docs/devs/file-io-diagnostics.md).
 * js99er reaches its own private fields here (`vdp.nameTable`, `keyboard.columns`,
   `memory.sams`); if an update renames one, the harness fails loudly at that call.

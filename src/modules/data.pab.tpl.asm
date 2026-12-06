@@ -29,7 +29,7 @@ fh.file.pab.header:
         byte  io.op.open            ;  0    - OPEN
         byte  io.seq.inp.dis.var    ;  1    - INPUT, VARIABLE, DISPLAY
         data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
-        byte  80                    ;  4    - Record length (80 chars max)
+        byte  fh.rec.length         ;  4    - Record length (80 chars max)
         byte  00                    ;  5    - Character count
         data  >0000                 ;  6-7  - Seek record (only for fixed recs)
         byte  >00                   ;  8    - Screen offset (cassette DSR only)

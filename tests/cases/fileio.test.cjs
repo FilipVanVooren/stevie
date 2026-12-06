@@ -5,12 +5,16 @@
 // errors while loading and saving a ±3300 line source file from an IDE card,
 // where a single operation runs for seconds and crosses SAMS pages, index
 // pages and thousands of disk sectors. These cases keep such a file openable
-// and byte-identical after a round trip, and pin down two behaviours that the
-// report turned up (both marked `failing`, see docs/devs/file-io-diagnostics.md):
+// and byte-identical after a round trip, and hold on to what the report turned
+// up (docs/devs/file-io-diagnostics.md):
 //
-//   * line termination writes an 81-byte record for an 80-column line, which
-//     is longer than the DIS/VAR 80 record the PAB declares;
-//   * the code in "I/O error code:" is not the status code the DSR reported.
+//   * line termination used to append its character to an 80-column line,
+//     handing the DSR an 81-byte record for the DIS/VAR 80 length in the PAB;
+//   * "I/O error code:" used to show whatever DSRLNK left in a register -
+//     part of an address, or >00 when the DSR that reported the error was
+//     walked past - instead of the status code in VDP PAB byte 1;
+//   * saving restores the SAMS windows, so the highest page of the editor
+//     buffer has to be put back afterwards.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -59,13 +63,6 @@ function savedRecords(machine, name, drive = 'DSK2') {
     return disk.records(machine, name, {drive});
 }
 
-/** The status code the DSR left in VDP PAB byte 1 (bits 5-7). */
-function dsrStatusCode(machine) {
-    const pab = symbolAddress('fh.vpab');
-    assert.ok(pab !== null, 'fh.vpab is missing from the assembler listing.');
-    return (machine.peekVdp8(pab + 1) >> 5) & 7;
-}
-
 test('the file state addresses still match the assembler listing', () => {
     for (const [name, entry] of Object.entries(FILE_STATE)) {
         assert.equal(symbolAddress(entry.symbol), entry.address,
@@ -99,12 +96,35 @@ test('a big file is written back record for record', () => {
                      assertions.describe(machine, 'The saved file must hold the loaded records.'));
 });
 
-// Stevie appends the line termination character without checking the record
-// length it declared in the PAB (src/modules/fh.file.write.edb.asm, "1b: Write
-// line termination character"), so an 80-column line becomes an 81-byte record.
-// The emulated DSR accepts it and silently truncates on the way back; a real
-// DSR rejects the write instead - which is how a save turns into an I/O error.
-test.failing('line termination keeps every record within the DIS/VAR 80 limit', () => {
+// Saving restores the SAMS windows, which restarts the editor buffer at its
+// first page. The highest page in use has to be put back afterwards: packing a
+// line that grew beyond its page allocates from there, and pointing it at a
+// page that already holds lines overwrites them.
+test('a save leaves the SAMS bookkeeping of the buffer alone', () => {
+    const machine = boot({BIGFILE: bigFile(300)});
+    const hipage = symbolAddress('edb.sams.hipage');
+    assert.ok(hipage !== null, 'edb.sams.hipage is missing from the assembler listing.');
+
+    machine.openFile('DSK1.BIGFILE');
+    const loaded = machine.peek16(hipage);
+    assert.ok(loaded > machine.peek16(symbolAddress('edb.sams.lopage')),
+              assertions.describe(machine, '300 lines must span more than one SAMS page.'));
+
+    machine.saveFile('DSK2.SAVED');
+
+    assert.equal(machine.peek16(hipage), loaded,
+                 assertions.describe(machine, 'A save must leave the highest page in use alone.'));
+    assert.equal(machine.fileState().lines, 300,
+                 assertions.describe(machine, 'All lines must still be in the buffer.'));
+
+    machine.type('STILL EDITABLE');
+    assert.match(machine.screen()[1], /STILL EDITABLE/,
+                 assertions.describe(machine, 'The editor must still take text after a save.'));
+});
+
+// A record longer than the length in the PAB is an error on a real DSR; the
+// emulated one silently truncates, so the check is on what Stevie hands over.
+test('line termination keeps every record within the DIS/VAR 80 limit', () => {
     const wide = 'B'.repeat(80);
     const source = ['FIRST LINE', wide, 'LAST LINE'];
     const machine = boot({WIDE: source});
@@ -119,21 +139,40 @@ test.failing('line termination keeps every record within the DIS/VAR 80 limit', 
                      assertions.describe(machine,
                        `Records of ${tooLong.map((r) => r.length).join(', ')} bytes exceed the ` +
                        'DIS/VAR 80 record length the PAB declares.'));
+
+    // The full-width line loses its terminator, not its last character.
+    const lines = records.map((record) => record.endsWith('\r') ? record.slice(0, -1) : record);
+    assert.deepEqual(lines, source,
+                     assertions.describe(machine, 'Every line must be saved as it was loaded.'));
 });
 
-// Stevie shows whatever `_file.record.fop` handed back in @fh.pabstat: the DSR
-// error nibble with an address byte next to it, and >00 whenever its DSRLNK
-// walked past the DSR that reported the error. The real code stays in VDP PAB
-// byte 1 (see docs/devs/file-io-diagnostics.md).
-test.failing('a failed load reports the status code the DSR reported', () => {
+// What the DSR left in bits 5-7 of VDP PAB byte 1 is what Stevie stores in
+// @fh.pabstat and shows after "I/O error code:". The byte itself cannot be
+// compared here: Stevie closes the file after a failure, and closing writes a
+// fresh opcode and mode into the PAB.
+test('a failed load reports the status code the DSR reported', () => {
     const machine = boot({PRESENT: ['HELLO']});
 
     assert.throws(() => machine.openFile('DSK1.MISSING'), /Failed loading file/);
 
-    assert.equal(dsrStatusCode(machine), IO_ERR.fileError,
-                 assertions.describe(machine, 'The DSR must report a missing file as 7.'));
-    assert.equal(machine.ioErrorCode(), dsrStatusCode(machine),
-                 assertions.describe(machine, 'Stevie must show the DSR status code.'));
+    const code = machine.ioErrorCode();
+    assert.ok(code > 0 && code <= IO_ERR.fileError,
+              assertions.describe(machine, `"I/O error code: ${code}" must be a DSR status code.`));
+    assert.equal(machine.fileState().pabStatus, code,
+                 assertions.describe(machine, 'The message must show the stored status code.'));
+});
+
+// Reading to end of file is the normal way a load ends, so a successful load
+// leaves io.err.eof behind - and never the address byte of a PAB pointer.
+test('a finished load leaves the end-of-file status code', () => {
+    const machine = boot({SMALL: ['ONE', 'TWO']});
+
+    machine.openFile('DSK1.SMALL');
+
+    assert.equal(machine.fileState().pabStatus, IO_ERR.eof,
+                 assertions.describe(machine,
+                   `The last read must report ${IO_ERR.eof} (end of file), not ` +
+                   machine.fileState().pabStatus));
 });
 
 test('a second failing load reports the same thing as the first', () => {

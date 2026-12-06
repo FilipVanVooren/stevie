@@ -179,7 +179,7 @@ fh.file.load.bin.pabheader:
         ;------------------------------------------------------ 
         andi  tmp0,>00e0               ; Mask to LSB, only bits 5-7 relevant
         srl   tmp0,5                   ; Right justify bits
-        mov   tmp0,@fh.pabstat         ; Save PAB status byte
+        mov   tmp0,@fh.pabstat         ; Save status code of the DSR
         ci    tmp0,io.err.bad_open_attribute 
         jeq   fh.file.load.bin.vdp2cpu ; Not considered an error, proceed
         jmp   fh.file.load.bin.error   ; Handle file I/O error

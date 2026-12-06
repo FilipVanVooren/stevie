@@ -163,8 +163,10 @@ fh.file.read.mem.pabheader:
         bl    @xfile.open           ; Open file (register version)
                                     ; \ i  r0 = Address of PAB in VRAM
                                     ; | i  r1 = File type/mode (in lSB)
+                                    ; / o  tmp0 = Status code of the DSR
                                     ; / o  tmp2 LSB = Status register contents
-                                    
+
+        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
         coc   @wbit2,tmp2           ; Equal bit set?
         jne   fh.file.read.mem.record        
                                     ; No, proceed to read records
@@ -185,12 +187,12 @@ fh.file.read.mem.record:
 !       bl    @file.record.read     ; Read file record
               data fh.vpab          ; \ i  p0 file  = Address of PAB in VDP RAM 
                                     ; |           (without +9 offset!)
-                                    ; | o  tmp0 = Status byte
+                                    ; | o  tmp0 = Status code of the DSR
                                     ; | o  tmp1 = Bytes read
                                     ; | o  tmp2 = Status register contents 
                                     ; /           upon DSRLNK return
 
-        mov   tmp0,@fh.pabstat      ; Save VDP PAB status byte
+        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
         mov   tmp1,@fh.reclen       ; Save bytes read
         mov   tmp2,@fh.ioresult     ; Save status register contents
         ;------------------------------------------------------
@@ -251,8 +253,7 @@ fh.file.read.mem.next:
         ; Error handler
         ;------------------------------------------------------     
 fh.file.read.mem.error:        
-        mov   @fh.pabstat,tmp0      ; Get VDP PAB status byte
-        srl   tmp0,8                ; Right align VDP PAB 1 status byte
+        mov   @fh.pabstat,tmp0      ; Get the status code of the DSR
         ci    tmp0,io.err.eof       ; EOF reached ?
         jeq   fh.file.read.mem.eof  ; All good. File closed by DSRLNK
         ;------------------------------------------------------

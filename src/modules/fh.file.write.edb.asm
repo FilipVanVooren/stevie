@@ -122,6 +122,7 @@ fh.file.write.edb.pabheader:
               data io.seq.out.dis.var
                                     ; / i  p1 = File type/mode
 
+        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
         coc   @wbit2,tmp2           ; Equal bit set?
         jeq   fh.file.write.edb.error  
                                     ; Yes, IO error occured
@@ -162,10 +163,18 @@ fh.file.write.edb.record:
 
         cb   @edb.lineterm+1,*tmp0  ; Is it a line termination character?
         jeq  fh.file.write.edb.unpack
-        ;------------------------------------------------------        
-        ; 1b: Write line termination character
+        ;------------------------------------------------------
+        ; 1b: Write line termination character - but only while it
+        ;     fits the record. A terminator on an already full line
+        ;     makes it longer than the DIS/VAR 80 record declared in
+        ;     the PAB, and a DSR rejects such a write. The line keeps
+        ;     its last character instead of losing it to a CR.
         ;------------------------------------------------------
 fh.file.write.edb.lineterm
+        mov  @outparm1,tmp0         ; Length of the line
+        ci   tmp0,fh.rec.length     ; Room for one more character?
+        jhe  fh.file.write.edb.unpack
+
         li   tmp0,fb.top            ; \
         a    @outparm1,tmp0         ; | Add line termination character
         movb @edb.lineterm+1,*tmp0  ; /    
@@ -178,6 +187,13 @@ fh.file.write.edb.unpack:
         li    tmp1,fb.top           ; Top of frame buffer in CPU memory
 
         mov   @outparm1,tmp2        ; Length of line
+        ci    tmp2,fh.rec.length    ; Longer than the record length in the PAB?
+        jle   fh.file.write.edb.clamp
+        li    tmp2,fh.rec.length    ; Yes, cut it short. The character count is
+                                    ; handed to the DSR as it is and a count
+                                    ; above the record length is an error.
+        mov   tmp2,@outparm1        ; Keep the reported line length in step
+fh.file.write.edb.clamp:
         mov   tmp2,@fh.reclen       ; Set record length
         jeq   !                     ; Skip VDP copy if empty line
 
@@ -239,6 +255,12 @@ fh.file.write.edb.check.interrupt:
         li    tmp0,id.file.interrupt   ; \ Set flag "keyboard interrupt" occured
         mov   tmp0,@fh.workmode        ; /
 
+        bl    @file.close              ; Close file, it is not written further
+              data fh.vpab             ; \ i  p0 = Address of PAB in VRAM
+                                       ; /
+
+        bl    @mem.sams.setup.stevie   ; Restore SAMS windows
+
         mov   @fh.callback4,tmp0       ; Get pointer to Callback "File I/O error"
         jeq   fh.file.write.edb.prexit ; Skip callback
         bl    *tmp0                    ; Run callback function  
@@ -253,13 +275,15 @@ fh.file.write.edb.nextrecord:
         ; Error handler
         ;------------------------------------------------------     
 fh.file.write.edb.error:        
-        mov   @fh.pabstat,tmp0      ; Get VDP PAB status byte
-        srl   tmp0,8                ; Right align VDP PAB 1 status byte
         ;------------------------------------------------------
-        ; File error occured
+        ; File error occured. @fh.pabstat holds the status code the
+        ; DSR left in VDP PAB byte 1, right aligned (io.err.<code>).
         ;------------------------------------------------------ 
         bl    @file.close           ; Close file
               data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
+
+        bl    @mem.sams.setup.stevie
+                                    ; Restore SAMS windows
         ;------------------------------------------------------
         ; Callback "File I/O error"
         ;------------------------------------------------------
@@ -272,6 +296,9 @@ fh.file.write.edb.error:
 fh.file.write.edb.done:
         bl    @file.close           ; Close file
               data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
+
+        bl    @mem.sams.setup.stevie
+                                    ; Restore SAMS windows
         ;------------------------------------------------------
         ; Callback "Close file"
         ;------------------------------------------------------
@@ -282,6 +309,12 @@ fh.file.write.edb.done:
 *--------------------------------------------------------------
 fh.file.write.edb.prexit:
         clr   @fh.fopmode           ; Set FOP mode to idle operation
+
+        mov   @fh.sams.hipage,@edb.sams.hipage
+                                    ; The SAMS setup on exit restarted the
+                                    ; editor buffer at its first page; the
+                                    ; highest page in use is the one the save
+                                    ; started with - the buffer did not grow
 
         bl    @film
               data >83a0,>00,96     ; Clear any garbage left-over by DSR calls.

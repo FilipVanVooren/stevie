@@ -129,12 +129,11 @@ cfg.line.read:
         ;------------------------------------------------------
         bl    @file.record.read     ; Read file record
               data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; | o  tmp0 = Status byte of VDP PAB
+                                    ; | o  tmp0 = Status code of the DSR
                                     ; | o  tmp1 = Number of bytes read
                                     ; / o  tmp2 = Status register contents
 
-        srl   tmp0,8                ; Right align VDP PAB status byte
-        mov   tmp0,@fh.pabstat      ; Save copy of VDP PAB status byte
+        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
         mov   tmp1,@fh.reclen       ; Save number of bytes read
         mov   tmp2,@fh.ioresult     ; Save status register contents
         ;------------------------------------------------------
