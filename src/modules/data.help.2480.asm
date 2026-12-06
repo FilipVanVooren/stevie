@@ -13,7 +13,7 @@ dialog.help.data.pages:
         ;------------------------------------------------------
         ; Page index table
         ;------------------------------------------------------
-        data  dialog.help.data.page1,27,37,>0f2a
+        data  dialog.help.data.page1,28,37,>0f2a
         data  dialog.help.data.page2,27,37,>0f2a
         data  dialog.help.data.page3,16,37,>0000
                              ; 1. Pointer to string list, 
@@ -63,6 +63,7 @@ dialog.help.data.page1:
         stri 'ctrl p   ^p   Print file'
         stri 'ctrl r   ^r   Run program image (EA5)'        
         stri 'ctrl s   ^s   Save file'        
+        stri 'ctrl y   ^y   File history'
 
 dialog.help.data.page2:
         ;------------------------------------------------------

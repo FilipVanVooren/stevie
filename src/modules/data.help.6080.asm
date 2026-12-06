@@ -13,7 +13,7 @@ dialog.help.data.pages:
         ;------------------------------------------------------
         ; Page index table
         ;------------------------------------------------------
-        data  dialog.help.data.page1,67,37,>2e2a
+        data  dialog.help.data.page1,70,37,>2e2a
                              ; 1. Pointer to string list, 
                              ; 2. Number of strings to display
                              ; 3. String padding length
@@ -57,6 +57,7 @@ dialog.help.data.page1:
         stri 'ctrl p   ^p   Print file'
         stri 'ctrl r   ^r   Run program image (EA5)'        
         stri 'ctrl s   ^s   Save file'
+        stri 'ctrl y   ^y   File history'
         stri ' '
         byte 38
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1

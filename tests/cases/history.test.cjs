@@ -199,6 +199,26 @@ test('menu File History lists the recorded files, most recent first', () => {
                  assertions.describe(machine, 'The most recent file should be offered in the command line.'));
 });
 
+test('^y in the editor opens the history picker', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+
+    machine.combo('ctrl+y').run(40);
+
+    assert.ok(machine.screen().join('\n').includes('File history'),
+              assertions.describe(machine, '^Y should open the "File history" dialog.'));
+    assert.deepEqual(listed(machine), ['DSK1.CCC', 'DSK1.BBB', 'DSK1.AAA'],
+                     assertions.describe(machine, 'The list should be most recent first.'));
+    assert.equal(commandLine(machine), 'DSK1.CCC',
+                 assertions.describe(machine, 'The most recent file should be offered in the command line.'));
+
+    // The dialog closes back into the editor like any other dialog.
+    machine.press('f9').run(60);
+    assert.doesNotMatch(machine.screen().join('\n'), /File history/,
+                        assertions.describe(machine, 'F9 should close the picker again.'));
+});
+
 test('FE/X moves the selection and offers that path', () => {
     const machine = boot({settings: ['history = on'],
                           files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});

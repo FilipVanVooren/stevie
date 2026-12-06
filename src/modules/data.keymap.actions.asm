@@ -211,6 +211,9 @@ keymap_actions.editor:
         byte  key.ctrl.r, pane.focus.fb
         data  dialog.run
 
+        byte  key.ctrl.y, pane.focus.fb
+        data  dialog.hist
+
         ;
         ; FCTN-9 has multiple purposes, if block mode is on
         ; reset block, otherwise show dialog "Main Menu".
