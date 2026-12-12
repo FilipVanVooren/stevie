@@ -54,6 +54,10 @@ tv.init:
                                     ; be set: tv.reset runs inside fm.loadfile
                                     ; and would undo a setting read from file.
 
+        li    tmp0,>ffff            ; Track the file history on by default.
+        mov   tmp0,@cfg.hist.enabled ; The HISTORY option of the settings file
+                                    ; can switch it off again.
+
         li    tmp0,13               ; \
         mov   tmp0,@tv.lineterm     ; | MSB = 00 Line termination mode off
                                     ; / LSB = 13 Carriage return

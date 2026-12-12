@@ -164,8 +164,14 @@ test('a failed load reports the status code the DSR reported', () => {
 
 // Reading to end of file is the normal way a load ends, so a successful load
 // leaves io.err.eof behind - and never the address byte of a PAB pointer.
+// HISTORY is on by default, and the history write that follows a load would
+// leave its own status in @fh.pabstat, so this case switches it off.
 test('a finished load leaves the end-of-file status code', () => {
-    const machine = boot({SMALL: ['ONE', 'TWO']});
+    const machine = bootStevie({mode, disk: 'TIFDC',
+                                disks: {DSK1: disk.diskFiles(
+                                           {STEVCFG: ['history = off'],
+                                            SMALL: ['ONE', 'TWO']}),
+                                        DSK2: disk.emptyDiskImage()}});
 
     machine.openFile('DSK1.SMALL');
 

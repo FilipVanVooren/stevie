@@ -323,8 +323,8 @@ This bank is mostly the text engine and pane redraw logic.
   file history (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where the file callbacks
   live; vector slot 21 for `cfg.hist.drop`, stubbed into bank 3 where the picker lives - it drops
   the entry the picker selected and rewrites the history file).
-  `HISTORY = ON` records every file that was loaded or saved, most recent first, capped at ten
-  entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
+  `HISTORY` (on by default, `HISTORY = OFF` switches it off) records every file that was loaded or
+  saved, most recent first, capped at ten entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
   instead of listing it twice, and the file is read back by `cfg.load` at startup.
 - `cfg.line.parse`, `cfg.apply.flag`/`.number`/`.string`/`.lineterm`/`.store`,
   `cfg.value.match`, `cfg.parse.number` — Stevie function: parse one line and store the value

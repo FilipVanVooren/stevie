@@ -6,16 +6,17 @@ Status: **feature complete and verified**; the picker can now also delete entrie
 
 ## Goal
 
-A settings-file option that remembers the last files you worked on. When
-`HISTORY = ON`, Stevie keeps the device + filename of the ten most recent files
-it loaded or saved, in `DSK1.STEVHIST`. The name of that file is itself an
-option: `HISTFILE = DSK2.OLDSTUFF`.
+A settings-file option that remembers the last files you worked on. Tracking
+is **on by default** (`HISTORY = OFF` switches it off again): Stevie keeps the
+device + filename of the ten most recent files it loaded or saved, in
+`DSK1.STEVHIST`. The name of that file is itself an option:
+`HISTFILE = DSK2.OLDSTUFF`.
 
 ## What was built
 
 | Option | Kind | Variable | Default |
 | --- | --- | --- | --- |
-| `HISTORY` | flag | `cfg.hist.enabled` | `OFF` |
+| `HISTORY` | flag | `cfg.hist.enabled` | `ON` |
 | `HISTFILE` | string | `cfg.hist.fname` | `DSK1.STEVHIST` |
 
 Both are ordinary rows of the `cfg.settings` table, so they are parsed, applied
@@ -87,7 +88,8 @@ python3 build/tools/vector_report.py            # section D empty
 tests/run.sh --no-build 2480 3080 4880 6080     # 36/36 in every mode
 ```
 
-`tests/cases/history.test.cjs` covers: off by default and nothing written; the
+`tests/cases/history.test.cjs` covers: on by default and recording; `HISTORY =
+off` and nothing written; the
 files that were loaded appear most-recent-first; re-opening moves instead of
 duplicating; only ten entries are kept; a failed load is not recorded;
 `HISTFILE` redirects the file and the default name stays absent; the list

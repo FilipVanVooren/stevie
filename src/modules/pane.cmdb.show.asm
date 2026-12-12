@@ -46,7 +46,10 @@ pane.cmdb.show.rest:
         cb    @fb.prevcursor,@fb.scrrows+1
         jgt   !
         clr   @fb.curtoggle         ; \ Hide cursor in frambuffer
-        bl    @vdp.cursor.tat.fb    ; /
+        mov   @fb.prevcursor,@wyx   ; / Hide it where it is recorded, not at
+        bl    @vdp.cursor.tat.fb    ;   the @wyx a dialog action may leave
+                                    ;   behind - vdp.cursor.tat.fb records
+                                    ;   @wyx as the new FB cursor position
         ;------------------------------------------------------
         ; Determine initial cursor position
         ;------------------------------------------------------

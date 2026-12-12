@@ -243,6 +243,11 @@ dialog.hist.delete.exit:
 ********|*****|*********************|**************************
 dialog.hist.show:
         .pushregs 4                 ; Push return address and registers on stack
+        dect  stack
+        mov   @wyx,*stack           ; Save the cursor position - drawing uses
+                                    ; @wyx as scratch, and the key action
+                                    ; trampoline hands @wyx on to pane.cmdb.show,
+                                    ; which reads it as the FB cursor position
         ;------------------------------------------------------
         ; Clear the area above the command buffer
         ;------------------------------------------------------
@@ -320,6 +325,7 @@ dialog.hist.show.empty:
               byte dialog.hist.first,2
               data txt.hist.empty
 dialog.hist.show.exit:
+        mov   *stack+,@wyx          ; Restore the caller's cursor position
         .popregs 4                  ; Pop registers and return to caller
 
 ***************************************************************
@@ -375,6 +381,10 @@ dialog.hist.command.exit:
 ********|*****|*********************|**************************
 dialog.hist.mark:
         .pushregs 3                 ; Push return address and registers on stack
+        dect  stack
+        mov   @wyx,*stack           ; Save the caller's cursor position - rowxy
+                                    ; below overwrites @wyx with the row
+                                    ; position, and paint restores it again
         bl    @dialog.hist.rowxy    ; Cursor position of the selected row
 
         mov   @tv.color,tmp3        ; Color combination (low byte is the bar)
@@ -397,6 +407,10 @@ dialog.hist.mark:
 ********|*****|*********************|**************************
 dialog.hist.unmark:
         .pushregs 3                 ; Push return address and registers on stack
+        dect  stack
+        mov   @wyx,*stack           ; Save the caller's cursor position - rowxy
+                                    ; below overwrites @wyx with the row
+                                    ; position, and paint restores it again
         bl    @dialog.hist.rowxy    ; Cursor position of the selected row
 
         mov   @tv.color,tmp3        ; Color combination
@@ -405,7 +419,8 @@ dialog.hist.unmark:
 dialog.hist.paint:
         ;------------------------------------------------------
         ; Paint one row of the list - entered from mark and unmark,
-        ; which pushed the registers that are popped below
+        ; which pushed the registers and the caller's cursor
+        ; position that are popped below
         ;------------------------------------------------------
         ; @wyx = Position of the row, tmp3 = color combination
         ;------------------------------------------------------
@@ -423,6 +438,7 @@ dialog.hist.paint:
                                     ; i |  tmp1 = Byte to fill with
                                     ; i /  tmp2 = Number of bytes to fill
 
+        mov   *stack+,@wyx          ; Restore the caller's cursor position
         .popregs 3                  ; Pop registers and return to caller
 
 ***************************************************************

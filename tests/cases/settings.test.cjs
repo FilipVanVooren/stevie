@@ -47,7 +47,7 @@ const DEFAULTS = {
     autoUnpack: false, autoLock: false,
     font: 1, colorScheme: 1, lineTerm: 0x000d,
     device: 'TIPI.', clipboard: 'DSK1.CLIP', printer: 'PI.PIO',
-    history: false, histFile: 'DSK1.STEVHIST'
+    history: true, histFile: 'DSK1.STEVHIST'
 };
 
 function assertOptions(machine, expected, message) {
@@ -261,7 +261,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
                                 ['RULER', 'OFF'], ['AUTOUNPACK', 'OFF'], ['AUTOLOCK', 'ON'],
                                 ['FONT', '2'], ['COLORSCHEME', '4'], ['LINETERM', '10'],
                                 ['DEVICE', 'DSK2.'], ['CLIPBOARD', 'DSK1.CLIP'],
-                                ['PRINTER', 'PGM2'], ['HISTORY', 'OFF'],
+                                ['PRINTER', 'PGM2'], ['HISTORY', 'ON'],
                                 ['HISTFILE', 'DSK1.STEVHIST']]) {
         const line = find(key);
         assert.ok(line, `expected a ${key} line in:\n${saved.join('\n')}`);

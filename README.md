@@ -36,7 +36,7 @@ the editor.
 locked icon in the status line and the message on the top line say why typing does nothing, and
 menu **Unlock** (`^u`) restores editing.
 
-**File history** — `HISTORY = ON` keeps the ten most recent files you loaded or saved, and
+**File history** — on by default, Stevie keeps the ten most recent files you loaded or saved, and
 rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) after each of
 those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a file moves it to
 the front instead of listing it twice; the file is read back at startup, so the list grows

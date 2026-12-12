@@ -1,8 +1,9 @@
 'use strict';
-// The file history: HISTORY switches tracking on, HISTFILE says which file
-// holds it (DSK1.STEVHIST by default). Stevie records every file it loads or
-// saves, most recent first, and mirrors the RAM list in that file so the list
-// survives a reboot. With HISTORY off nothing is read, recorded or written.
+// The file history: HISTORY switches tracking on (on by default), HISTFILE
+// says which file holds it (DSK1.STEVHIST by default). Stevie records every
+// file it loads or saves, most recent first, and mirrors the RAM list in that
+// file so the list survives a reboot. With HISTORY off nothing is read,
+// recorded or written.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -57,11 +58,24 @@ function listed(machine, rows = 10) {
                   .filter((line) => line !== '');
 }
 
-test('history is off and nothing is written unless the file asks for it', () => {
+test('history is on by default and records files without a settings line', () => {
     const machine = boot({settings: ['linelen = on'], files: {AAA: ['FIRST']}});
-    assert.equal(machine.option('history'), false, 'HISTORY defaults to off.');
+    assert.equal(machine.option('history'), true, 'HISTORY defaults to on.');
     assert.equal(machine.option('histFile'), 'DSK1.STEVHIST',
                  'The default history file is DSK1.STEVHIST.');
+
+    machine.openFile('DSK1.AAA');
+    disk.flushWrites(machine);
+
+    assert.deepEqual(machine.history(), ['DSK1.AAA'],
+                     'The file just loaded is recorded by default.');
+    assert.ok(disk.hasFile(machine, 'STEVHIST'),
+              assertions.describe(machine, 'The history file is written by default.'));
+});
+
+test('HISTORY = off writes nothing', () => {
+    const machine = boot({settings: ['history = off'], files: {AAA: ['FIRST']}});
+    assert.equal(machine.option('history'), false, 'HISTORY = off should be applied.');
 
     machine.openFile('DSK1.AAA');
     disk.flushWrites(machine);
@@ -241,6 +255,39 @@ test('FE/X moves the selection and offers that path', () => {
                  assertions.describe(machine, 'Above the first entry the list should wrap to the last one.'));
 });
 
+test('the color bar covers the first column when moving the selection', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+    picker(machine);
+
+    const cell = (row, col) => cellColors(machine, row, col);
+    const bar = cell(2, 4);                       // selected row (row 2)
+    const plain = cell(3, 4);                     // an unselected row
+
+    // Opening the dialog bars the selected row from column 1 on.
+    assert.deepEqual(cell(2, 1), bar,
+                     assertions.describe(machine, 'Column 1 of the selected row should be barred.'));
+
+    // Regression: moving down used to repaint the first cell of the new row in
+    // the normal colour - the picker left @wyx on the selected row, and the key
+    // action trampoline handed it to the FB cursor code, which recorded it as
+    // the cursor position and overwrote the first barred cell on the next move.
+    machine.press('down').run(60);
+    for (const col of [1, 2, 3]) {
+        assert.deepEqual(cell(3, col), bar,
+                         assertions.describe(machine, `Column ${col} of the selected row should be barred.`));
+    }
+    assert.deepEqual(cell(2, 1), plain,
+                     assertions.describe(machine, 'The deselected row should be normal again.'));
+
+    machine.press('up').run(60);
+    assert.deepEqual(cell(2, 1), bar,
+                     assertions.describe(machine, 'Column 1 should stay barred after moving up.'));
+    assert.deepEqual(cell(3, 1), plain,
+                     assertions.describe(machine, 'The deselected row should be normal again.'));
+});
+
 test('ENTER loads the highlighted file and records it as most recent', () => {
     const machine = boot({settings: ['history = on'],
                           files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
@@ -325,7 +372,7 @@ test('the picker survives dropping every entry', () => {
 });
 
 test('the picker says so when nothing was recorded', () => {
-    const machine = boot({settings: ['linelen = on'], files: {AAA: ['FIRST']}});
+    const machine = boot({settings: ['history = off', 'linelen = on'], files: {AAA: ['FIRST']}});
     machine.openFile('DSK1.AAA');
 
     picker(machine);

@@ -239,7 +239,7 @@ txt.keys.hist      stri 'F9 Menu  ENTER Open  FE/X Select  F1 Delete'
 col.keys.hist      byte 0,2,9,5,21,4,34,2,>ff
                    even
 txt.hist.columns   stri ' Device and filename (most recent first)'
-txt.hist.empty     stri ' Nothing recorded yet - switch HISTORY on in DSK1.STEVCFG'
+txt.hist.empty     stri ' Nothing recorded yet - load or save a file first'
 txt.hist.none      byte 0                    ; Empty string, clears the command line
                    even
 
