@@ -51,7 +51,7 @@ extvec.38 data  pane.filebrowser.hilight
 extvec.39 data  pane.filebrowser.colbar
 extvec.40 data  pane.filebrowser.colbar.remove
 extvec.41 data  pane.cmdb.show      ; Show command buffer pane (=dialog)
-extvec.42 data  cpu.crash           ;
+extvec.42 data  fb.keep.cursor      ; Keep view and cursor across file ops
 extvec.43 data  cpu.crash           ;
 extvec.44 data  cpu.crash           ;
 extvec.45 data  cpu.crash           ;

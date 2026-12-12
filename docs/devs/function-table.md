@@ -190,6 +190,7 @@
 | fb.insert.char.check2 | — | — | @parm1 | — | — | edb.line.pack.fb, fb.insert.line, fb.cursor.down | — |
 | fb.insert.line | 4 | — | @parm1 | — | .pushregs, .popregs | — | — |
 | fb.insert.line.insert | — | — | @parm1 | — | — | fb.calc.pointer, idx.entry.insert | — |
+| fb.keep.cursor | 4 | — | @parm1 | — | .pushregs, .popregs | fb.refresh, fb.calc.pointer, edb.line.getlength2 | — |
 | fb.null2char | — | — | tmp1, tmp2 | — | .pushregs, .popregs | — | cpu.crash |
 | fb.null2char.crash | — | — | tmp1, tmp2 | — | — | cpu.crash | cpu.crash |
 | fb.null2char.init | — | — | tmp1, tmp2 | — | — | fb.calc.pointer | — |

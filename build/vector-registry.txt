@@ -183,7 +183,7 @@ slot 38 pane.filebrowser.hilight
 slot 39 pane.filebrowser.colbar
 slot 40 pane.filebrowser.colbar.remove
 slot 41 pane.cmdb.show  Show command buffer pane (=dialog)
-slot 42 TRAP
+slot 42 fb.keep.cursor  Keep view and cursor across file ops
 slot 43 TRAP
 slot 44 TRAP
 slot 45 TRAP
@@ -633,6 +633,7 @@ stub fb.vdpdump bank4 vec.3 lean form=bindirect
 stub fb.hscroll bank4 vec.5 lean form=bindirect
 stub fb.restore bank4 vec.6 lean form=bindirect
 stub fb.refresh bank4 vec.7 lean form=bindirect
+stub fb.keep.cursor bank4 vec.42 lean form=bindirect
 stub fb.get.nonblank bank4 vec.8 lean form=jmp
 stub fb.tab.prev bank4 vec.9 lean form=jmp
 stub fb.tab.next bank4 vec.10 lean form=jmp

@@ -739,6 +739,16 @@ fb.refresh.vector:
         data  vec.7
 
 ***************************************************************
+* Stub for "fb.keep.cursor"
+* bank4 vec.42
+********|*****|*********************|**************************
+fb.keep.cursor:
+        mov   @fb.keep.cursor.vector,@trmpvector
+        b     @_trampoline.bank4.ret ; Longjump
+fb.keep.cursor.vector:
+        data  bankx.exttab+18
+
+***************************************************************
 * Stub for "fb.get.nonblank"
 * bank4 vec.8
 ********|*****|*********************|**************************

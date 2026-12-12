@@ -90,6 +90,25 @@ Converted 2026-11-22 (78 stubs total): bank 2 −162 B used (352→464 free),
 bank 3 −138 B (2626→2700 free), bank 4 −46 B, bank 5 −72 B (5196→5238 free),
 bank 7 −16 B. Bank 6 and bank 1 were already lean or cost-guarded.
 
+### Returning from a key action: always `hookok`, never the stub's r11
+
+Key actions run inside the TMGR keyboard user hook (`edk.key.hook`), which
+pre-loads `r11 = hookok` (== `tmgr1`, the hook's exit point). An action that
+needs a cross-bank function must therefore call the stub with `bl` - the stub
+and trampoline return to the action - and end the action itself with
+`b @edkey.keyscan.hook.debounce` (= `hookok`).
+
+A *tail* branch into the stub (`b @stub`, the pattern `goto.toprow`-style
+exits used) is a trap: the trampoline's `b *r11` then returns into whatever
+frame the key processor left in r11, skipping the hook exit. The machine does
+not crash - it keeps running with the hook state inconsistent: later keystrokes
+get swallowed and editor state corrupts in ways that look unrelated (found
+2026-12-12 while fixing the save cursor position: a balanced no-op call broke
+typing after a save, and only the missing `hookok` exit explained it).
+`fb.keep.cursor` (bank 4, vec.42) is the first stub whose bank-1 callers use
+the `bl` + `hookok` pattern; the three exits that used to tail-branch into
+`edkey.fb.goto.toprow` (save, print, block-clip) are the reference fixes.
+
 ### Raw blocks (`build/stub-raw/`)
 
 `extract` matches block bodies against the templates comment-insensitively,

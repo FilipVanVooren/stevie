@@ -176,3 +176,109 @@ lengths 31 and 63, where length + count byte divides 256). The emulated DSR
 then keeps handing back records and Stevie reads until "Index full." — there is
 no other signal to stop on. `tests/cases/fileio.test.cjs` therefore uses a
 record width that never fills a sector.
+
+---
+
+# 2026-12-12 session — the save cursor jump (fixed) and the size-dependent save break (Myarc reproduced, IDE still open)
+
+Two reports came in together: *saving to the IDE device breaks with a file
+I/O error when the editor buffer has a certain size*, and *after a save the
+cursor moves to the top of screen or top of file instead of keeping its
+position*. The second one is fixed and regression-tested; the first one has a
+headless repro on a different non-TI-FDC DSR, which narrows it down a lot.
+
+## The cursor jump — fixed
+
+**Symptom.** Open a file, move the cursor into the middle of the file (the
+view scrolls with it), save: the view keeps its top line, but the cursor lands
+on the top row of the screen, column 0 — the user sees "line 14" instead of
+"line 41" after a save at line 41.
+
+**Root cause.** The save (and print, and block-to-clipboard) exits jumped to
+`edkey.fb.goto.toprow` with the pre-save `@fb.topline` and a row offset of 0:
+that rebuilds the view at the right top line, but `goto.toprow` sets
+`fb.row = 0` and clears `fb.column` — it *places* the cursor, it does not
+*keep* it. Nothing in the file path had moved the cursor; the exit threw the
+position away. (The save unpacks every record into row 0 of the frame buffer,
+so the mirror does need a rebuild — that part of the old exit was right.)
+
+**Fix.** New `fb.keep.cursor` (bank 4, vector slot 42, lean stub in bank 1):
+rebuild the frame buffer at `@parm1` (the pre-save top line) and restore the
+derived state — `fb.calc.pointer`, `edb.line.getlength2` — and the VDP cursor
+(`@wyx = fb.row<<8 | fb.column`) — leaving `fb.row`/`fb.column` untouched.
+The three exits that leave the editor buffer alone (save, print,
+block-to-clipboard) now `bl @fb.keep.cursor` and end with
+`b @edkey.keyscan.hook.debounce`.
+
+**The trap that cost two debug cycles.** The exits used to *tail*-branch into
+`goto.toprow`, which ends in `hookok` (== `tmgr1`, the TMGR keyboard-hook
+exit). Replacing that with a tail branch into a cross-bank stub makes the
+trampoline return via `r11` into the key processor instead of the hook exit —
+the machine keeps running, but the hook state is inconsistent: keystrokes get
+swallowed afterwards and editor state corrupts in ways that look unrelated.
+A balanced no-op call reproduced it exactly. Key actions must call stubs with
+`bl` and end with `hookok` themselves; documented in
+`function-bank-overview.md` ("Returning from a key action").
+
+**Tests.** `tests/cases/fileio.test.cjs`: *a save keeps the cursor and the
+view where they were* (walks until the view scrolls — the modes run 24 to 60
+rows — saves, asserts cursor, `fb.topline` and every editor row, then that
+typing still lands on the cursor's line) and *full-width and empty lines
+round-trip intact*. The print and clip exits carry the same fix; there is no
+printer in the harness, so only save is covered by a case.
+
+## Saving large files on a non-TI-FDC DSR — reproduced on Myarc, IDE still open
+
+The IDE report itself cannot be reproduced headless: js99er offers
+`NONE`/`TIFDC`/`MYARC`/`GENERIC`, no IDE card. So the sweep ran every size
+against every emulated device (`tests/probe-ide-save.cjs`):
+
+| device | 700–3300 lines (41-byte records) |
+| --- | --- |
+| TIFDC | ok at every size, byte-identical (±138 KB) |
+| GENERIC | ok at every size |
+| MYARC | **corrupt past ~30720 bytes** |
+
+The Myarc failure is precise and reproducible:
+
+- the first records are always correct; corruption starts at ~30720 bytes of
+  file data = **120 sectors of 256 bytes**, whether the records are 11, 21 or
+  42 bytes wide (3000×10, 1500×20 and 733×41 all break at the same byte
+  offset);
+- the file then holds garbage records (sector-link-looking bytes, empty
+  records) — a 1024-line save comes back as 10201 records, and Stevie reads
+  those 10201 back itself, so the file on disk really is broken, not the
+  harness's parser;
+- the threshold does not move when DSK2 already holds data — it is not free
+  space;
+- **no I/O error is reported** — the DSR never signals anything, the file is
+  just wrong. (The user's IDE card *does* report an error, so their DSR is
+  better-behaved than the emulated Myarc one — same failure class, though:
+  a non-TI-FDC DSR that breaks on large saves.)
+
+Stevie's write loop is not implicated: it writes the same records the same
+way on every device, TIFDC and GENERIC take 138 KB without a hiccup, and the
+Myarc break is at a fixed *byte* offset in the file, which is where a DSR-side
+sector-allocation limit lives. js99er's Myarc path is the real Myarc DSR ROM
+dump running on the emulated WD177x, so the limit is either in that ROM or in
+the WD177x/DiskImage integration — both outside Stevie, and neither can be
+patched from here (js99er is read-only for this project).
+
+**What the IDE hunt needs next.** The status code is honest now (the
+`I/O error code:` line shows the DSR's `io.err.*` value — commit 2bd8d10d):
+
+1. A repeat on the user's hardware, recording the code: 4 = out of space,
+   6 = device error, 7 = file error point at different places in the DSR.
+2. The file size at which it starts failing, in bytes — compared against the
+   30720-byte Myarc threshold above. A DSR with a ~30 KB DIS/VAR allocation
+   limit would make the IDE failure the same bug family, and no Stevie change
+   could fix it; the file would have to stay under the limit or the DSR get
+   replaced.
+3. Whether the failing file is *created* or *overwritten* by the save — an
+   IDE DSR that cannot extend or truncate an existing DIS/VAR file fails
+   exactly where a fresh one succeeds.
+
+Until one of those lands, the honest state is: **the save path is proven
+clean on the TI FDC at every size tested, the position bug is fixed, and the
+size-dependent failure is a DSR-side problem with one emulated device
+reproducing it.**

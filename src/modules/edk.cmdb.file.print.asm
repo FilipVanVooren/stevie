@@ -86,8 +86,10 @@ edk.act.cmdb.print.exit:
         mov   *stack+,@parm1        ; Pop top row
         mov   *stack+,tmp0          ; Pop tmp0
 
-        clr   @parm2                ; No row offset in frame buffer
+        bl    @fb.keep.cursor       ; \ Keep view and cursor in place:
+                                    ; | printing unpacked every record into
+                                    ; | row 0; restore the mirror and the
+                                    ; | cursor position
+                                    ; / i  @parm1 = Top line in editor buffer
 
-        b     @edkey.fb.goto.toprow ; \ Position cursor and exit
-                                    ; | i  @parm1 = Top line in editor buffer
-                                    ; / i  @parm2 = Row offset in frame buffer
+        b     @edkey.keyscan.hook.debounce ; Resume key scanning

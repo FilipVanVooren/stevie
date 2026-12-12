@@ -19,7 +19,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {bootStevie, FILE_STATE} = require('../harness/stevie.cjs');
+const {bootStevie, clearMessage, FILE_STATE} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const assertions = require('../harness/assert.cjs');
@@ -120,6 +120,67 @@ test('a save leaves the SAMS bookkeeping of the buffer alone', () => {
     machine.type('STILL EDITABLE');
     assert.match(machine.screen()[1], /STILL EDITABLE/,
                  assertions.describe(machine, 'The editor must still take text after a save.'));
+});
+
+// A save must not move the editor. It unpacks every record into row 0 of the
+// frame buffer on its way through, and the exit used to jump to goto.toprow
+// with a row offset of 0: the top line survived, but the cursor was reset to
+// the top of the screen, column 0 (reported: "after saving you move to the
+// top of screen or top of file"). View and cursor must be where the save
+// found them.
+test('a save keeps the cursor and the view where they were', () => {
+    const machine = boot({BIGFILE: bigFile(200)});
+    machine.openFile('DSK1.BIGFILE');
+
+    const topline = symbolAddress('fb.topline');
+    assert.ok(topline !== null, 'fb.topline is missing from the assembler listing.');
+
+    // Walk into the file until the view has to scroll - the modes run from 24
+    // to 60 rows, so a fixed number of presses cannot cover them all.
+    for (let i = 0; i < 200 && machine.peek16(topline) === 0; i++) machine.press('down');
+    for (let i = 0; i < 5; i++) machine.press('right');
+
+    const before = {
+        cursor: machine.cursor(),
+        top: machine.peek16(topline),
+        rows: machine.screen().slice(1)   // row 0 is the message pane: after
+    };                                    // a save it shows the new filename
+    assert.ok(before.top > 0, 'The view should have scrolled for this test.');
+
+    machine.saveFile('DSK2.SAVED');
+    clearMessage(machine);
+
+    assert.equal(machine.ioFailure(), null,
+                 assertions.describe(machine, 'Saving must not report an I/O error.'));
+    assert.deepEqual(machine.cursor(), before.cursor,
+                     assertions.describe(machine, 'The cursor jumped after the save.'));
+    assert.equal(machine.peek16(topline), before.top,
+                 assertions.describe(machine, 'The view jumped after the save.'));
+    assert.deepEqual(machine.screen().slice(1), before.rows,
+                     assertions.describe(machine, 'The editor view changed after the save.'));
+
+    // And the editor still takes text where the cursor is.
+    machine.type('STILL EDITABLE');
+    assert.equal(machine.cursor().line, before.cursor.line,
+                 assertions.describe(machine, 'Typing after a save must stay on the cursor\u2019s line.'));
+});
+
+// Full-width lines are the shape that broke naive record handling (the
+// 81-byte-record bug above); an exact 80-column round trip pins the writer
+// against it, empty lines included.
+test('full-width and empty lines round-trip intact', () => {
+    const wide = Array.from({length: 6},
+        (_, i) => `LINE ${i} `.padEnd(80, String.fromCharCode(65 + i)));
+    const source = ['', wide[0], wide[1], '', wide[2]];
+
+    const machine = boot({WIDE: source});
+    machine.openFile('DSK1.WIDE');
+    machine.saveFile('DSK2.SAVED');
+
+    assert.equal(machine.ioFailure(), null,
+                 assertions.describe(machine, 'Saving must not report an I/O error.'));
+    assert.deepEqual(savedRecords(machine, 'SAVED'), source,
+                     assertions.describe(machine, 'Full-width and empty lines must come back exactly.'));
 });
 
 // A record longer than the length in the PAB is an error on a real DSR; the
