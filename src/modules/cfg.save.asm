@@ -24,7 +24,8 @@
 *     to cfg.rem.width so that every "#" starts in the same column
 *   - an option whose value is a device or filename gets a blank
 *     line and its remark on the line above its key, starting in
-*     column 1, because the value alone can be 60 characters long
+*     column 1, because the value alone can be 60 characters
+*     long; its key keeps a single blank, "KEY = VALUE"
 *
 * A "#" starts a remark and blank lines are skipped, so what is
 * written here is safe to edit by hand.
@@ -209,7 +210,10 @@ cfg.save.remark.none:
 cfg.save.line:
         .pushregs 0                 ; Push return address and registers on stack
         ;------------------------------------------------------
-        ; Key name, padded to the key column
+        ; Key name, padded to the key column. An option whose
+        ; remark sits on the line above the key - a device or
+        ; filename - keeps a single blank instead, so its line
+        ; reads "KEY = VALUE".
         ;------------------------------------------------------
         bl    @cfg.line.clear       ; Start with an empty work line
 
@@ -217,6 +221,20 @@ cfg.save.line:
         mov   *tmp1,tmp1            ; Pointer to key name
         bl    @cfg.line.puts        ; Append the key name
 
+        mov   @cfg.kind,tmp0        ; Kind of the value
+        ci    tmp0,cfg.kind.string  ; Device or filename?
+        jne   cfg.save.line.padkey  ; No, pad to the key column
+        mov   @cfg.rem.ptr,tmp0     ; Remark written above the key?
+        jeq   cfg.save.line.padkey  ; No, pad to the key column too
+        clr   tmp2                  ; \ One blank between key
+        inc   tmp2                  ; / and the separator
+        li    tmp1,cfg.text.pad     ; Padding characters (spaces)
+        bl    @cfg.line.put         ; Append the blank
+        jmp   cfg.save.line.equal   ; On to the separator
+        ;------------------------------------------------------
+        ; Pad the key to the key column
+        ;------------------------------------------------------
+cfg.save.line.padkey:
         mov   @cfg.linelen,tmp2     ; Characters written so far
         neg   tmp2                  ; \ Number of spaces to pad with
         ai    tmp2,cfg.key.width    ; /
