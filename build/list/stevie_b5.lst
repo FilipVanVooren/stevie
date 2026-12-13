@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261213-1118110
+0002               * BUILD: 261213-2014320
 0003               ***************************************************************
                    < stevie_b5.asm
 0025                       ;-----------------------------------------------------------------------
@@ -10934,7 +10934,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               
 0039 635A C160  34         mov   @edb.block.m2,tmp1    ; \
      635C A510     
-0040 635E 0584  14         inc   tmp0                  ; | M2 unset?
+0040 635E 0585  14         inc   tmp1                  ; | M2 unset?
 0041 6360 133B  14         jeq   edb.block.delete.exit ; / Yes, exit early
 0042                       ;------------------------------------------------------
 0043                       ; Check message to display
