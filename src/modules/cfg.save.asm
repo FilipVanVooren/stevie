@@ -329,50 +329,27 @@ cfg.save.line.exit:
 *--------------------------------------------------------------
 * Register usage
 * tmp0,tmp1,tmp2
+*--------------------------------------------------------------
+* Remarks
+* Thin adapter onto the shared protocol: fh.file.write.rec (bank
+* 2, via stub) does the clamp to the record length, the copy of
+* the work line into the VDP record buffer, the DSR write and
+* the status check. What stays here is the cfg-specific policy:
+* the work line is the source and gets cleared for the next
+* record.
 ********|*****|*********************|**************************
 cfg.save.record:
         .pushregs 2                 ; Push return address and registers on stack
         ;------------------------------------------------------
-        ; Assume the record is written
+        ; Write the work line as the next record
         ;------------------------------------------------------
-        clr   @outparm1             ; No I/O error so far
-
-        mov   @cfg.linelen,tmp2     ; Number of characters in the line
-        ci    tmp2,0                ; Empty work line?
-        jeq   cfg.save.record.write ; Yes, write an empty record
-        ;------------------------------------------------------
-        ; Copy work line to the VDP record buffer
-        ;------------------------------------------------------
-        li    tmp0,fh.vrecbuf       ; VDP destination
-        li    tmp1,cfg.line         ; CPU source
-        mov   @cfg.linelen,tmp2     ; Number of characters
-
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy
-        ;------------------------------------------------------
-        ; Write the record
-        ;------------------------------------------------------
-cfg.save.record.write:
-        mov   @cfg.linelen,tmp2     ; Number of characters in the line
-        mov   tmp2,@fh.reclen       ; Set length of record
-
-        bl    @file.record.write    ; Write file record
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; / o  tmp2 LSB = Status register contents
-        ;------------------------------------------------------
-        ; Evaluate result
-        ;------------------------------------------------------
-        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
-        mov   tmp2,@fh.ioresult     ; Save status register contents
-
-        li    tmp0,>ffff            ; Flag I/O error
-        coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
-        jeq   cfg.save.record.done  ; No, an I/O error occured
-        clr   tmp0                  ; Yes, the record is written
-cfg.save.record.done:
-        mov   tmp0,@outparm1        ; Return result of the operation
+        li    tmp0,cfg.line         ; Work line is the source
+        mov   tmp0,@fh.wram.ptr
+        mov   @cfg.linelen,tmp0     ; Number of characters in the line
+        mov   tmp0,@fh.reclen       ; Length of the record
+        bl    @fh.file.write.rec    ; \ via stub, bank 2: clamp + copy to
+                                    ; | VDP + record write + status
+                                    ; / o  @outparm1, @fh.pabstat, @fh.ioresult
         ;------------------------------------------------------
         ; Reset work line for the next record
         ;------------------------------------------------------

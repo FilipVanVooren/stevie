@@ -46,48 +46,19 @@ fh.file.write.edb:
         mov   @parm5,@fh.callback4  ; Callback function "File I/O error"
         mov   @parm6,@fh.records    ; Set records counter
         mov   @parm8,@fh.workmode   ; Work mode (used in callbacks)
+        li    tmp0,fh.file.pab.header
+        mov   tmp0,@fh.pabtpl.ptr   ; PAB template for DIS/VAR 80
+        li    tmp0,io.seq.out.dis.var
+        mov   tmp0,@fh.filetype     ; File type/mode (becomes PAB byte 1)
+        clr   @fh.callback5         ; Writing uses four callbacks only
 
         clr   @fh.temp1             ; Not used
         clr   @fh.temp2             ; Not used
         clr   @fh.temp3             ; Not used
         ;------------------------------------------------------
-        ; Assert
+        ; Assert: the callback pointers must be sane
         ;------------------------------------------------------
-        mov   @fh.callback1,tmp0
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.write.crash   ; Yes, crash!
-
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.write.crash   ; Yes, crash!
-
-        mov   @fh.callback2,tmp0
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.write.crash   ; Yes, crash!
-
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.write.crash   ; Yes, crash!
-
-        mov   @fh.callback3,tmp0
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.write.crash   ; Yes, crash!
-
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.write.crash   ; Yes, crash!
-
-        c     @parm6,@edb.lines     ; First line to save beyond last line in EB?
-        jgt   fh.file.write.crash   ; Yes, crash!
-
-        c     @parm7,@edb.lines     ; Last line to save beyond last line in EB?
-        jgt   fh.file.write.crash   ; Yes, crash!
-
-        jmp   fh.file.write.edb.save1
-                                    ; All checks passed, continue.
-        ;------------------------------------------------------
-        ; Check failed, crash CPU!
-        ;------------------------------------------------------        
-fh.file.write.crash:                                    
-        mov   r11,@>ffce            ; \ Save caller address        
-        bl    @cpu.crash            ; / Crash and halt system        
+        bl    @fh.cbs.assert        ; Validate @fh.callback1..5
         ;------------------------------------------------------
         ; Callback "Before Open file"
         ;------------------------------------------------------
@@ -95,37 +66,22 @@ fh.file.write.edb.save1:
         mov   @fh.callback1,tmp0
         bl    *tmp0                 ; Run callback function                                       
         ;------------------------------------------------------
-        ; Copy PAB header to VDP
         ;------------------------------------------------------
-fh.file.write.edb.pabheader:        
-        bl    @cpym2v
-              data fh.vpab,fh.file.pab.header,9
-                                    ; Copy PAB header to VDP
+        ; Open file: PAB template + descriptor + open + status
         ;------------------------------------------------------
-        ; Append file descriptor to PAB header in VDP
+fh.file.write.edb.open:
+        bl    @fh.file.open         ; \ i  @fh.pabtpl.ptr, @fh.fname.ptr,
+                                    ; |    @fh.filetype
+                                    ; / o  @outparm1, @fh.pabstat, @fh.ioresult
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jeq   fh.file.write.edb.record
+                                    ; No error, continue with step 1
         ;------------------------------------------------------
-        li    tmp0,fh.vpab + 9      ; VDP destination        
-        mov   @fh.fname.ptr,tmp1    ; Get pointer to file descriptor
-        movb  *tmp1,tmp2            ; Get file descriptor length
-        srl   tmp2,8                ; Right justify
-        inc   tmp2                  ; Include length byte as well
-        
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy
+        ; File error
         ;------------------------------------------------------
-        ; Open file
-        ;------------------------------------------------------
-        bl    @file.open            ; Open file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-              data io.seq.out.dis.var
-                                    ; / i  p1 = File type/mode
-
-        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
-        coc   @wbit2,tmp2           ; Equal bit set?
-        jeq   fh.file.write.edb.error  
-                                    ; Yes, IO error occured
+        b     @fh.file.write.edb.error  
+                                    ; IO error occured
         ;------------------------------------------------------
         ; Step 1: Write file record
         ;------------------------------------------------------
@@ -179,61 +135,29 @@ fh.file.write.edb.lineterm
         a    @outparm1,tmp0         ; | Add line termination character
         movb @edb.lineterm+1,*tmp0  ; /    
         inc  @outparm1              ; Adjust line length
-        ;------------------------------------------------------        
-        ; 1c: Copy unpacked line to VDP memory
+        ;------------------------------------------------------
+        ; 1c/1d: Copy and write - the shared protocol clamps the
+        ;    record to the PAB length, copies it to the VDP record
+        ;    buffer and hands it to the DSR (the old 1c and 1d)
         ;------------------------------------------------------
 fh.file.write.edb.unpack:
-        li    tmp0,fh.vrecbuf       ; VDP target address
-        li    tmp1,fb.top           ; Top of frame buffer in CPU memory
-
-        mov   @outparm1,tmp2        ; Length of line
-        ci    tmp2,fh.rec.length    ; Longer than the record length in the PAB?
-        jle   fh.file.write.edb.clamp
-        li    tmp2,fh.rec.length    ; Yes, cut it short. The character count is
-                                    ; handed to the DSR as it is and a count
-                                    ; above the record length is an error.
-        mov   tmp2,@outparm1        ; Keep the reported line length in step
-fh.file.write.edb.clamp:
-        mov   tmp2,@fh.reclen       ; Set record length
-        jeq   !                     ; Skip VDP copy if empty line
-
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP target address
-                                    ; | i  tmp1 = CPU source address
-                                    ; / i  tmp2 = Number of bytes to copy  
-        ;------------------------------------------------------        
-        ; 1d: Write file record
-        ;------------------------------------------------------
-!       bl    @file.record.write    ; Write file record
-              data fh.vpab          ; \ i  p0   = Address of PAB in VDP RAM 
-                                    ; |           (without +9 offset!)
-                                    ; | o  tmp0 = Status byte
-                                    ; | o  tmp1 = ?????
-                                    ; | o  tmp2 = Status register contents 
-                                    ; /           upon DSRLNK return
-
-        mov   tmp0,@fh.pabstat      ; Save VDP PAB status byte
-        mov   tmp2,@fh.ioresult     ; Save status register contents
+        mov   @outparm1,@fh.reclen  ; Length of the line
+        li    tmp0,fb.top           ; \ The unpacked line sits in row 0
+        mov   tmp0,@fh.wram.ptr     ; / of the frame buffer
+        bl    @fh.file.write.rec    ; \ i  @fh.wram.ptr, @fh.reclen
+                                    ; /    o  @outparm1, @fh.pabstat,
+                                    ;        @fh.ioresult, @fh.reclen
         ;------------------------------------------------------
         ; 1e: Calculate kilobytes processed
         ;------------------------------------------------------
-        a     @fh.reclen,@fh.counter
-                                    ; Add record length to counter
-        mov   @fh.counter,tmp1      ;
-        ci    tmp1,1024             ; 1 KB boundary reached ?
-        jlt   fh.file.write.edb.check_fioerr
-                                    ; Not yet, goto (1f)
-        inc   @fh.kilobytes
-        ai    tmp1,-1024            ; Remove KB portion, only keep bytes
-        mov   tmp1,@fh.counter      ; Update counter        
+        bl    @fh.counter.add       ; @fh.reclen bytes transferred
         ;------------------------------------------------------
         ; 1f: Check if a file error occured
         ;------------------------------------------------------
-fh.file.write.edb.check_fioerr:     
-        mov   @fh.ioresult,tmp2   
-        coc   @wbit2,tmp2           ; IO error occured?
-        jne   fh.file.write.edb.display
-                                    ; No, goto (2)
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jeq   fh.file.write.edb.display
+                                    ; No error, goto (2)
         b     @fh.file.write.edb.error  
                                     ; Yes, so handle file error
         ;------------------------------------------------------
@@ -255,9 +179,8 @@ fh.file.write.edb.check.interrupt:
         li    tmp0,id.file.interrupt   ; \ Set flag "keyboard interrupt" occured
         mov   tmp0,@fh.workmode        ; /
 
-        bl    @file.close              ; Close file, it is not written further
-              data fh.vpab             ; \ i  p0 = Address of PAB in VRAM
-                                       ; /
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
 
         bl    @mem.sams.setup.stevie   ; Restore SAMS windows
 
@@ -279,8 +202,8 @@ fh.file.write.edb.error:
         ; File error occured. @fh.pabstat holds the status code the
         ; DSR left in VDP PAB byte 1, right aligned (io.err.<code>).
         ;------------------------------------------------------ 
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
 
         bl    @mem.sams.setup.stevie
                                     ; Restore SAMS windows
@@ -294,8 +217,8 @@ fh.file.write.edb.error:
         ; All records written. Close file
         ;------------------------------------------------------     
 fh.file.write.edb.done:
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
 
         bl    @mem.sams.setup.stevie
                                     ; Restore SAMS windows
@@ -308,16 +231,14 @@ fh.file.write.edb.done:
 * Prepare exit
 *--------------------------------------------------------------
 fh.file.write.edb.prexit:
-        clr   @fh.fopmode           ; Set FOP mode to idle operation
-
         mov   @fh.sams.hipage,@edb.sams.hipage
                                     ; The SAMS setup on exit restarted the
                                     ; editor buffer at its first page; the
                                     ; highest page in use is the one the save
                                     ; started with - the buffer did not grow
 
-        bl    @film
-              data >83a0,>00,96     ; Clear any garbage left-over by DSR calls.
+        ; fopmode and the DSR scratchpad garbage are cleared by
+        ; fh.file.close on every exit path
 *--------------------------------------------------------------
 * Exit
 *--------------------------------------------------------------

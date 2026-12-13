@@ -267,6 +267,11 @@ This is the largest Stevie bank; most of the actual editor behavior is here.
 
 This bank is all about reading and writing files, EA5 loads, directory browsing, and file-manager callbacks.
 
+- `fh.file.common.asm` — the single DSR file protocol (harmonized 2026-12-13): `fh.cbs.assert`
+  (callback validation), `fh.file.pab` (PAB template + descriptor), `fh.file.open`,
+  `fh.file.read.rec`, `fh.file.write.rec`, `fh.file.close` and `fh.counter.add`. The high-level
+  operations below are built on it instead of hand-rolling the protocol; bank 5 (settings/history)
+  reaches it through the lean stubs on vector slots 14-17.
 - `fh.file.read.mem`, `fh.file.read.edb`, `fh.file.write.edb` — Stevie function: file reading/writing into memory or editor buffer.
 - `fh.file.load.bin`, `fh.file.load.ea5`, `fh.file.delete` — Stevie function: binary/EA5 load and file delete paths.
 - `fm.loadfile`, `fm.insertfile`, `fm.savefile`, `fm.newfile`, `fm.delfile`, `fm.run.ea5` — Stevie function: file-management actions. After a load, insert or save that ended without an error, `fm.history` hands the name of the file to `cfg.hist.add` (vector slot 20, bank 5) when the history is switched on.
@@ -334,9 +339,15 @@ This bank is mostly the text engine and pane redraw logic.
   settings entry is
   split in the loop of `cfg.save`, before `cfg.save.remark`, so the remark written there belongs
   to the option that follows it and not to the previous one.
-- `cfg.file.open`, `cfg.file.close` — Stevie function: PAB setup and DSR open/close of a
-  settings file (uses `file.vmem`, hence the lean bank-2 stub). The name comes from
-  `@cfg.fname.ptr`, so one routine opens `DSK1.STEVCFG` and the history file alike.
+- `cfg.file.open`, `cfg.file.close` — Stevie function: thin adapters onto the shared protocol
+  (`fh.file.open` / `fh.file.close`, bank 2, via vector slots 14/17); the settings file's own copy
+  of the PAB template is gone. The name comes from `@cfg.fname.ptr`, so one routine opens
+  `DSK1.STEVCFG` and the history file alike. One bank trap is worth remembering: `cfg.fname` is a
+  bank-5 ROM address, but `fh.file.pab` reads the descriptor while bank 2 is mapped - so
+  `cfg.file.open` copies the default name into the RAM buffer `fh.name.buf` (`fh.struct+224`)
+  before every default open, the same pattern `cfg.hist.init` uses for the history default.
+  Reading a bank-5 address from bank-2 code yields garbage (the DSR then fails with
+  `io.err.bad_device_name`, `@fh.pabstat = 0`).
 - `cfg.hist.load`, `cfg.hist.save`, `cfg.hist.init`, `cfg.hist.add`, `cfg.hist.drop`,
   `cfg.hist.entry`, `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` — Stevie function: the
   file history (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where the file callbacks

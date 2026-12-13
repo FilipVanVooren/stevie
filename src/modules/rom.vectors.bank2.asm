@@ -18,10 +18,10 @@ vec.10  data  fm.browse.updir       ;
 vec.11  data  fm.clock.read         ;
 vec.12  data  fm.delfile            ;
 vec.13  data  file.vmem             ;
-vec.14  data  cpu.crash             ;
-vec.15  data  cpu.crash             ;
-vec.16  data  cpu.crash             ;
-vec.17  data  cpu.crash             ;
+vec.14  data  fh.file.open          ; Open the file the descriptor points at
+vec.15  data  fh.file.read.rec      ; Read one record into RAM
+vec.16  data  fh.file.write.rec     ; Write one record from RAM
+vec.17  data  fh.file.close         ; Close the file and clear up
 vec.18  data  cpu.crash             ;
 vec.19  data  cpu.crash             ;
 vec.20  data  cpu.crash             ;
