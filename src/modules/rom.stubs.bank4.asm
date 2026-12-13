@@ -59,6 +59,26 @@ pane.cursor.blink.vector:
         data  vec.9
 
 ***************************************************************
+* Stub for "edb.line.unpack"
+* bank1 vec.4
+********|*****|*********************|**************************
+edb.line.unpack:
+        mov   @edb.line.unpack.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+edb.line.unpack.vector:
+        data  vec.4
+
+***************************************************************
+* Stub for "pane.cursor.hide"
+* bank1 vec.10
+********|*****|*********************|**************************
+pane.cursor.hide:
+        mov   @pane.cursor.hide.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+pane.cursor.hide.vector:
+        data  vec.10
+
+***************************************************************
 * Trampoline bank 3 with return
 ********|*****|*********************|**************************
 _trampoline.bank3.ret:
@@ -197,3 +217,53 @@ mem.sams.dialogs.off:
         jmp   _trampoline.banke.ret ; Longjump
 mem.sams.dialogs.off.vector:
         data  vec.3
+
+***************************************************************
+* Trampoline bank 5 with return
+********|*****|*********************|**************************
+_trampoline.bank5.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 5
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank5.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "tv.flash.screen"
+* bank5 vec.17
+********|*****|*********************|**************************
+tv.flash.screen:
+        mov   @tv.flash.screen.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+tv.flash.screen.vector:
+        data  vec.17
+
+***************************************************************
+* Stub for "edb.lock"
+* bank5 vec.11
+********|*****|*********************|**************************
+edb.lock:
+        mov   @edb.lock.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+edb.lock.vector:
+        data  vec.11
+
+***************************************************************
+* Stub for "edb.find.scan"
+* bank5 vec.22
+********|*****|*********************|**************************
+edb.find.scan:
+        mov   @edb.find.scan.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+edb.find.scan.vector:
+        data  vec.22

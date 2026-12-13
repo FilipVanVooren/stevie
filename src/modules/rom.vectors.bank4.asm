@@ -52,10 +52,10 @@ extvec.39 data  pane.filebrowser.colbar
 extvec.40 data  pane.filebrowser.colbar.remove
 extvec.41 data  pane.cmdb.show      ; Show command buffer pane (=dialog)
 extvec.42 data  fb.keep.cursor      ; Keep view and cursor across file ops
-extvec.43 data  cpu.crash           ;
-extvec.44 data  cpu.crash           ;
-extvec.45 data  cpu.crash           ;
-extvec.46 data  cpu.crash           ;
+extvec.43 data  edb.find.replace.start ; Scan for matches and position on the first
+extvec.44 data  edb.find.replace.one ; Replace the current match and go to the next
+extvec.45 data  edb.find.replace.skip ; Go to the next match without replacing
+extvec.46 data  edb.find.replace.all ; Replace the current match and all that follow
 extvec.47 data  cpu.crash           ;
 extvec.48 data  cpu.crash           ;
 

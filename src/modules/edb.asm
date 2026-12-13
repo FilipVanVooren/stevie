@@ -36,6 +36,8 @@ edb.init:
         seto  @edb.block.m1         ; Reset block start line
         seto  @edb.block.m2         ; Reset block end line
 
+        clr   @edb.srch.case        ; Case-sensitive search by default
+
         mov   @tv.lineterm,@edb.lineterm
                                     ; Set line termination char from default
 

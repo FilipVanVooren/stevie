@@ -29,6 +29,146 @@ pane.colorscheme.index:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* Trampoline bank 1 with return
+********|*****|*********************|**************************
+_trampoline.bank1.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 1
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank1.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edkey.keyscan.hook.debounce"
+* bank1 vec.12
+********|*****|*********************|**************************
+edkey.keyscan.hook.debounce:
+        mov   @edkey.keyscan.hook.debounce.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+edkey.keyscan.hook.debounce.vector:
+        data  vec.12
+
+***************************************************************
+* Trampoline bank 2 with return
+********|*****|*********************|**************************
+_trampoline.bank2.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 2
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank2.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fm.browse.fname.set"
+* bank2 vec.9
+********|*****|*********************|**************************
+fm.browse.fname.set:
+        mov   @fm.browse.fname.set.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fm.browse.fname.set.vector:
+        data  vec.9
+
+***************************************************************
+* Trampoline bank 3 with return
+********|*****|*********************|**************************
+_trampoline.bank3.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 3
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank3.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "cmdb.cmd.cursor_eol"
+* bank3 vec.26
+********|*****|*********************|**************************
+cmdb.cmd.cursor_eol:
+        mov   @cmdb.cmd.cursor_eol.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+cmdb.cmd.cursor_eol.vector:
+        data  vec.26
+
+***************************************************************
+* Stub for "cmdb.refresh_prompt"
+* bank3 vec.21
+********|*****|*********************|**************************
+cmdb.refresh_prompt:
+        mov   @cmdb.refresh_prompt.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+cmdb.refresh_prompt.vector:
+        data  vec.21
+
+***************************************************************
+* Trampoline bank 4 with return
+********|*****|*********************|**************************
+_trampoline.bank4.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 4
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank4.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "pane.filebrowser"
+* bank4 vec.37
+********|*****|*********************|**************************
+pane.filebrowser:
+        mov   @pane.filebrowser.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+pane.filebrowser.vector:
+        data  bankx.exttab+8
+
+***************************************************************
+* Stub for "pane.filebrowser.hilight"
+* bank4 vec.38
+********|*****|*********************|**************************
+pane.filebrowser.hilight:
+        mov   @pane.filebrowser.hilight.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+pane.filebrowser.hilight.vector:
+        data  bankx.exttab+10
+
+***************************************************************
 * Stub for "edb.block.match"
 * bank5 vec.10
 ********|*****|*********************|**************************

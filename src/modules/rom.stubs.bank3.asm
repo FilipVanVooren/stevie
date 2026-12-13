@@ -59,6 +59,16 @@ edk.act.cmdb.show.vector:
         data  vec.5
 
 ***************************************************************
+* Stub for "cmdb.dialog.close"
+* bank1 vec.6
+********|*****|*********************|**************************
+cmdb.dialog.close:
+        mov   @cmdb.dialog.close.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+cmdb.dialog.close.vector:
+        data  vec.6
+
+***************************************************************
 * Trampoline bank 4 with return
 ********|*****|*********************|**************************
 _trampoline.bank4.ret:
@@ -87,6 +97,16 @@ fb.refresh:
         jmp   _trampoline.bank4.ret ; Longjump
 fb.refresh.vector:
         data  vec.7
+
+***************************************************************
+* Stub for "pane.cmdb.show"
+* bank4 vec.41
+********|*****|*********************|**************************
+pane.cmdb.show:
+        mov   @pane.cmdb.show.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+pane.cmdb.show.vector:
+        data  bankx.exttab+16
 
 ***************************************************************
 * Stub for "pane.errline.hide"
@@ -267,6 +287,46 @@ pane.filebrowser.colbar.remove:
         jmp   _trampoline.bank4.ret ; Longjump
 pane.filebrowser.colbar.remove.vector:
         data  bankx.exttab+14
+
+***************************************************************
+* Stub for "edb.find.replace.start"
+* bank4 vec.43
+********|*****|*********************|**************************
+edb.find.replace.start:
+        mov   @edb.find.replace.start.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+edb.find.replace.start.vector:
+        data  bankx.exttab+20
+
+***************************************************************
+* Stub for "edb.find.replace.one"
+* bank4 vec.44
+********|*****|*********************|**************************
+edb.find.replace.one:
+        mov   @edb.find.replace.one.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+edb.find.replace.one.vector:
+        data  bankx.exttab+22
+
+***************************************************************
+* Stub for "edb.find.replace.skip"
+* bank4 vec.45
+********|*****|*********************|**************************
+edb.find.replace.skip:
+        mov   @edb.find.replace.skip.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+edb.find.replace.skip.vector:
+        data  bankx.exttab+24
+
+***************************************************************
+* Stub for "edb.find.replace.all"
+* bank4 vec.46
+********|*****|*********************|**************************
+edb.find.replace.all:
+        mov   @edb.find.replace.all.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; Longjump
+edb.find.replace.all.vector:
+        data  bankx.exttab+26
 
 ***************************************************************
 * Trampoline bank 5 with return

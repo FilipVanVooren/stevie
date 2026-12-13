@@ -77,6 +77,13 @@ main:
         copy  "vdp.cursor.tat.cmdb.hide.asm" ; VDP cursor CMDB
         copy  "tv.set.font.asm"              ; Set current font
         ;-----------------------------------------------------------------------
+        ; Catalog (filebrowser) navigation
+        ;-----------------------------------------------------------------------
+        copy  "edk.cmdb.filebrowser.prevcol.asm"
+        copy  "edk.cmdb.filebrowser.nextcol.asm"
+        copy  "edk.cmdb.filebrowser.prevpage.asm"
+        copy  "edk.cmdb.filebrowser.nextpage.asm"
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank6.asm" ; Bank specific stubs

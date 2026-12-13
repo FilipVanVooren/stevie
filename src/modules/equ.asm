@@ -101,6 +101,8 @@ id.dialog.print           equ  40      ; "Print file"
 id.dialog.printblock      equ  50      ; "Print block"
 id.dialog.goto            equ  60      ; "Goto"
 id.dialog.find            equ  70      ; "Find"
+id.dialog.replace         equ  71      ; "Replace" - text to replace
+id.dialog.replace.with    equ  72      ; "Replace" - replacement text
 id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
 ;-------------------------------------------------------------------------------
 ;   Dialog ID's >= 100 indicate that command prompt should be
@@ -117,6 +119,7 @@ id.dialog.basic           equ  107     ; "TI Basic"
 id.dialog.opt             equ  108     ; "Options"
 id.dialog.font            equ  110     ; "Configure font"
 id.dialog.shortcuts       equ  111     ; "Shortcuts"
+id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
 ;-------------------------------------------------------------------------------
 ; Suffix characters for clipboards
 ;-------------------------------------------------------------------------------
@@ -520,7 +523,29 @@ cfg.hist.free       equ  cfg.hist.struct +748 ; End of structure
 ;-------------------------------------------------------------------------------
 ; FREE                                 @>acec-adff                  (276 bytes)
 ;------------------------------------------------------------------------------- 
-free.acec         equ  >acec           ; **free** 276
+free.acec         equ  >acec           ; Begin of free memory
+;-------------------------------------------------------------------------------
+; Replace functionality              @>acec-ad9f                    (180 bytes)
+;
+; The replacement string is stored in the same layout as a command
+; buffer line (length byte + characters) so it can be swapped with
+; the command buffer as-is, just like the search string. edb.srch.stru
+; mirrors the search string folded to upper case for case-insensitive
+; scans; edb.srch.cmpptr selects the compare source for a scan.
+;-------------------------------------------------------------------------------
+edb.rpl.str       equ  free.acec       ; 80 characters replacement string buffer
+edb.rpl.strlen    equ  free.acec + 80  ; Length of replacement string
+edb.rpl.count     equ  free.acec + 82  ; Number of replacements performed
+edb.rpl.line      equ  free.acec + 84  ; Line in editor buffer being replaced
+edb.rpl.col       equ  free.acec + 86  ; Column of match in replaced line
+edb.rpl.oldlen    equ  free.acec + 88  ; Length of line before replacement
+edb.rpl.newlen    equ  free.acec + 90  ; Length of line after replacement
+edb.rpl.delta     equ  free.acec + 92  ; Difference in line length new - old
+edb.rpl.entry     equ  free.acec + 94  ; Entry being inspected while shifting
+edb.srch.stru     equ  free.acec + 96  ; 80 characters folded search string
+edb.srch.case     equ  free.acec + 176 ; Ignore case flag (>ffff=insensitive)
+edb.srch.cmpptr   equ  free.acec + 178 ; Compare source: str+1 or stru+1
+edb.rpl.free      equ  free.acec + 180 ; **free** up to >adff (96 bytes)
 ;-------------------------------------------------------------------------------
 ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
 ;-------------------------------------------------------------------------------

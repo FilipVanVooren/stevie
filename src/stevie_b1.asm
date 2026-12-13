@@ -126,14 +126,6 @@ main:
         copy  "edk.cmdb.goto.asm"         ; Goto line
         copy  "edk.cmdb.font.asm"         ; Set font
         copy  "edk.cmdb.clock.asm"        ; Show clock
-        copy  "edk.cmdb.filebrowser.prevcol.asm"
-                                          ; Previous column in filebrowser
-        copy  "edk.cmdb.filebrowser.nextcol.asm"
-                                          ; Next column in filebrowser
-        copy  "edk.cmdb.filebrowser.prevpage.asm"
-                                          ; Previous page in filebrowser
-        copy  "edk.cmdb.filebrowser.nextpage.asm"
-                                          ; Next page in filebrowser
         copy  "edk.cmdb.find.search.asm"  ; Search operation for find dialog
         copy  "edk.cmdb.lock.asm"         ; Lock editor buffer
         copy  "edk.cmdb.unlock.asm"       ; Unlock editor buffer

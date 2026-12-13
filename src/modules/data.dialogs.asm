@@ -332,9 +332,13 @@ col.keys.font      byte 0,2,9,5,>ff
 ;--------------------------------------------------------------
 txt.head.shortcuts byte 13,4,1
                    text ' Shortcuts '
-txt.info.shortcuts stri 'Colors   Find   Goto   Ruler   M1   M2'
+txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   M1   M2'
                    even
-pos.info.shortcuts byte 0,9,16,23,32,37,>ff
+                   ; "Find/Replace" carries two markers (F and R) like
+                   ; "Insert/Append" in the File menu; ruler is marked on its
+                   ; 'U' because 'R' opens Replace. Last markers are the
+                   ; digits of M1/M2.
+pos.info.shortcuts byte 0,9,14,24,32,40,45,>ff
                    even
 txt.hint.shortcuts stri ' '
                    even
@@ -351,6 +355,25 @@ txt.hint.find      stri ''
                    even                   
 txt.hint.find2     stri 'Enter search string.'
                    even
-txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL'
-col.keys.find      byte 0,2,9,2,19,2,28,2,>ff
+txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
+                   even
+txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
+col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
+                   even
+
+;--------------------------------------------------------------
+; Dialog "Replace"
+;--------------------------------------------------------------
+txt.head.replace   byte 11,4,1
+                   text ' Replace '
+txt.hint.replace   stri 'Enter text to replace.'
+                   even
+txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
+                   even
+txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
+                   even
+txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
+                   even
+txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
+col.keys.replace   equ col.keys.find
                    even

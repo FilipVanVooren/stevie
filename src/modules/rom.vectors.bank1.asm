@@ -16,7 +16,7 @@ vec.8   data  pane.errline.hide     ;
 vec.9   data  pane.cursor.blink     ;
 vec.10  data  pane.cursor.hide      ;
 vec.11  data  pane.errline.show     ;
-vec.12  data  cpu.crash             ;
+vec.12  data  edkey.keyscan.hook.debounce ; Keyboard scanning hook
 vec.13  data  cpu.crash             ;
 vec.14  data  cpu.crash             ;
 vec.15  data  cpu.crash             ;

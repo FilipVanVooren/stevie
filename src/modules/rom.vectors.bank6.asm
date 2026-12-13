@@ -12,10 +12,10 @@ vec.4   data  vdp.cursor.tat.fb     ; Set cursor shape (framebuffer)
 vec.5   data  vdp.cursor.tat        ; Set cursor shape (cmdb)
 vec.6   data  vdp.cursor.tat.cmdb.hide ; Hide CMDB cursor
 vec.7   data  tv.set.font           ; Set font
-vec.8   data  cpu.crash             ;
-vec.9   data  cpu.crash             ;
-vec.10  data  cpu.crash             ;
-vec.11  data  cpu.crash             ;
+vec.8   data  edk.act.filebrowser.prevcol ; Previous column in the catalog
+vec.9   data  edk.act.filebrowser.nextcol ; Next column in the catalog
+vec.10  data  edk.act.filebrowser.prevpage ; Previous page in the catalog
+vec.11  data  edk.act.filebrowser.nextpage ; Next page in the catalog
 vec.12  data  cpu.crash             ;
 vec.13  data  cpu.crash             ;
 vec.14  data  cpu.crash             ;

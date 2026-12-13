@@ -649,6 +649,56 @@ dialog.vector:
         data  bankx.exttab+6
 
 ***************************************************************
+* Stub for "edk.act.cmdb.replace.enter"
+* bank3 vec.44
+********|*****|*********************|**************************
+edk.act.cmdb.replace.enter:
+        mov   @edk.act.cmdb.replace.enter.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.enter.vector:
+        data  bankx.exttab+22
+
+***************************************************************
+* Stub for "edk.act.cmdb.replace.one"
+* bank3 vec.45
+********|*****|*********************|**************************
+edk.act.cmdb.replace.one:
+        mov   @edk.act.cmdb.replace.one.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.one.vector:
+        data  bankx.exttab+24
+
+***************************************************************
+* Stub for "edk.act.cmdb.replace.skip"
+* bank3 vec.46
+********|*****|*********************|**************************
+edk.act.cmdb.replace.skip:
+        mov   @edk.act.cmdb.replace.skip.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.skip.vector:
+        data  bankx.exttab+26
+
+***************************************************************
+* Stub for "edk.act.cmdb.replace.all"
+* bank3 vec.47
+********|*****|*********************|**************************
+edk.act.cmdb.replace.all:
+        mov   @edk.act.cmdb.replace.all.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.replace.all.vector:
+        data  bankx.exttab+28
+
+***************************************************************
+* Stub for "edk.act.cmdb.case.toggle"
+* bank3 vec.48
+********|*****|*********************|**************************
+edk.act.cmdb.case.toggle:
+        mov   @edk.act.cmdb.case.toggle.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+edk.act.cmdb.case.toggle.vector:
+        data  bankx.exttab+30
+
+***************************************************************
 * Stub for "error.display"
 * bank4 vec.35
 ********|*****|*********************|**************************
@@ -1257,6 +1307,46 @@ tv.set.font:
         jmp   _trampoline.bank6.ret ; Longjump
 tv.set.font.vector:
         data  vec.7
+
+***************************************************************
+* Stub for "edk.act.filebrowser.prevcol"
+* bank6 vec.8
+********|*****|*********************|**************************
+edk.act.filebrowser.prevcol:
+        mov   @edk.act.filebrowser.prevcol.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+edk.act.filebrowser.prevcol.vector:
+        data  vec.8
+
+***************************************************************
+* Stub for "edk.act.filebrowser.nextcol"
+* bank6 vec.9
+********|*****|*********************|**************************
+edk.act.filebrowser.nextcol:
+        mov   @edk.act.filebrowser.nextcol.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+edk.act.filebrowser.nextcol.vector:
+        data  vec.9
+
+***************************************************************
+* Stub for "edk.act.filebrowser.prevpage"
+* bank6 vec.10
+********|*****|*********************|**************************
+edk.act.filebrowser.prevpage:
+        mov   @edk.act.filebrowser.prevpage.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+edk.act.filebrowser.prevpage.vector:
+        data  vec.10
+
+***************************************************************
+* Stub for "edk.act.filebrowser.nextpage"
+* bank6 vec.11
+********|*****|*********************|**************************
+edk.act.filebrowser.nextpage:
+        mov   @edk.act.filebrowser.nextpage.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+edk.act.filebrowser.nextpage.vector:
+        data  vec.11
 
 ***************************************************************
 * Trampoline bank 6 with return
