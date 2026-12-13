@@ -352,13 +352,21 @@ fh.ea5.size       equ  fh.struct + 114 ; Size of EA5 image chunk
 fh.ea5.startaddr  equ  fh.struct + 116 ; EA5 program start address
 fh.membuffer      equ  fh.struct + 118 ; 80 bytes file memory buffer
 fh.clock.datetime equ  fh.struct + 198 ; Date/time structure (19 bytes) 
-fh.free           equ  fh.struct + 218 ; **free** up to 256
+fh.wram.ptr       equ  fh.struct + 218 ; RAM source address (record to write)
+fh.reclen.pref    equ  fh.struct + 220 ; >ffff: store records length-prefixed
+fh.ram.ptr        equ  fh.struct + 222 ; RAM destination address - moved off
+                                       ; +92, where it overloaded
+                                       ; fh.kilobytes.prev: the editor flow
+                                       ; sets it per record while its own
+                                       ; callbacks read kilobytes.prev
+fh.free           equ  fh.struct + 224 ; **free** up to 256
 ;-------------------------------------------------------------------------------
 ; File handle structure for generic    @>a400-a4ff                   (256 bytes)
 ; Overloads file handle structure!
 ;-------------------------------------------------------------------------------
 fh.ftype.init     equ  fh.struct + 90  ; File type/mode (becomes fh.filetype)
-fh.ram.ptr        equ  fh.struct + 92  ; RAM destination address
+; fh.ram.ptr moved to fh.struct+222 - it overloaded fh.kilobytes.prev (+92),
+; which the editor flow's callbacks read (see fh.file.common.asm).
 ;-------------------------------------------------------------------------------
 ; Editor buffer structure              @>a500-a5ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

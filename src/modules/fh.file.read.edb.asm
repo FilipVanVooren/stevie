@@ -51,99 +51,34 @@ fh.file.read.edb:
         mov   @parm4,@fh.callback3  ; Callback function "Close file"
         mov   @parm5,@fh.callback4  ; Callback function "File I/O error"
         mov   @parm6,@fh.callback5  ; Callback function "Memory full error"
+        li    tmp0,fh.file.pab.header
+        mov   tmp0,@fh.pabtpl.ptr   ; PAB template for DIS/VAR 80
+        li    tmp0,io.seq.inp.dis.var
+        mov   tmp0,@fh.filetype     ; File type/mode (becomes PAB byte 1)
+        seto  @fh.reclen.pref       ; Store records length-prefixed
         ;------------------------------------------------------
-        ; Asserts
+        ; Asserts: the callback pointers must be sane
         ;------------------------------------------------------
-fh.file.read.edb.assert1:        
-        mov   @fh.callback1,tmp0
-        jeq   fh.file.read.edb.assert2
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.crash    ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.crash    ; Yes, crash!
-
-fh.file.read.edb.assert2
-        mov   @fh.callback2,tmp0
-        jeq   fh.file.read.edb.assert3
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.crash    ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.crash    ; Yes, crash!
-
-fh.file.read.edb.assert3:
-        mov   @fh.callback3,tmp0
-        jeq   fh.file.read.edb.assert4
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.crash    ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.crash    ; Yes, crash!
-
-fh.file.read.edb.assert4:         
-        mov   @fh.callback4,tmp0
-        jeq   fh.file.read.edb.assert5
-
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.crash    ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.crash    ; Yes, crash!
-
-fh.file.read.edb.assert5:
-        mov   @fh.callback5,tmp0
-        jeq   fh.file.read.edb.load1
-
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.crash    ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.crash    ; Yes, crash!
-
-        jmp   fh.file.read.edb.load1
-                                    ; All checks passed, continue
-        ;------------------------------------------------------
-        ; Check failed, crash CPU!
-        ;------------------------------------------------------  
-fh.file.read.crash:                                    
-        mov   r11,@>ffce            ; \ Save caller address        
-        bl    @cpu.crash            ; / Crash and halt system        
+        bl    @fh.cbs.assert        ; Validate @fh.callback1..5
         ;------------------------------------------------------
         ; Call callback "Before Open file"
         ;------------------------------------------------------
 fh.file.read.edb.load1:   
         mov   @fh.callback1,tmp0
-        jeq   fh.file.read.edb.pabheader
+        jeq   fh.file.read.edb.open
                                     ; Skip callback
         bl    *tmp0                 ; Run callback function
         ;------------------------------------------------------
-        ; Copy PAB header to VDP
-        ;------------------------------------------------------
-fh.file.read.edb.pabheader:
-        bl    @cpym2v
-              data fh.vpab,fh.file.pab.header,9
-                                    ; Copy PAB header to VDP
-        ;------------------------------------------------------
-        ; Append file descriptor to PAB header in VDP
-        ;------------------------------------------------------
-        li    tmp0,fh.vpab + 9      ; VDP destination        
-        mov   @fh.fname.ptr,tmp1    ; Get pointer to file descriptor
-        movb  *tmp1,tmp2            ; Get file descriptor length
-        srl   tmp2,8                ; Right justify
-        inc   tmp2                  ; Include length byte as well
-
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy
-        ;------------------------------------------------------
-        ; Open file
+        ; Open file: PAB template + descriptor + open + status
         ;------------------------------------------------------
 fh.file.read.edb.open:
-        bl    @file.open            ; Open file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-              data io.seq.inp.dis.var
-                                    ; / i  p1 = File type/mode
-
-        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
-        coc   @wbit2,tmp2           ; Equal bit set?
-        jne   fh.file.read.edb.check_setpage
+        bl    @fh.file.open         ; \ i  @fh.pabtpl.ptr, @fh.fname.ptr,
+                                    ; |    @fh.filetype
+                                    ; / o  @outparm1, @fh.pabstat, @fh.ioresult
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jeq   fh.file.read.edb.check_setpage
+                                    ; No error, continue processing file (1a)
                                     ; No error, continue processing file (1a)
         ;------------------------------------------------------
         ; File error
@@ -162,6 +97,15 @@ fh.file.read.edb.check_setpage:
         ci    tmp0,edb.top + edb.size
                                     ; Insane address ?
         jgt   fh.file.read.crash    ; Yes, crash!
+        jmp   fh.file.read.pagof    ; Keep the page, but check its mapping
+        ;------------------------------------------------------
+        ; Check failed, crash CPU! (the callback asserts live in
+        ; fh.cbs.assert; this one guards the SAMS pointer)
+        ;------------------------------------------------------
+fh.file.read.crash:
+        mov   r11,@>ffce            ; \ Save caller address
+        bl    @cpu.crash            ; / Crash and halt system
+fh.file.read.pagof:
                                     ;--------------------------
                                     ; Check for page overflow
                                     ;-------------------------- 
@@ -206,73 +150,29 @@ fh.file.read.edb.setpage:
         ;------------------------------------------------------
 fh.file.read.edb.record:        
         inc   @fh.records           ; Update counter        
-        clr   @fh.reclen            ; Reset record length
-
-        abs   @fh.offsetopcode
-        jeq   !                     ; Skip CPU buffer logic if offset = 0
         ;------------------------------------------------------
-        ; 2a: Write address of CPU buffer to VDP PAB bytes 2-3
+        ; 2: Read file record - the shared protocol reads the
+        ;    record into the next free slot of the editor buffer,
+        ;    length-prefixed (the old steps 2 and 3a/3b)
         ;------------------------------------------------------
-        mov   @edb.next_free.ptr,tmp1
-        inct  tmp1
-        li    tmp0,fh.vpab + 2
-
-        ori   tmp0,>4000            ; Prepare VDP address for write
-        swpb  tmp0                  ; \
-        movb  tmp0,@vdpa            ; | Set VDP write address
-        swpb  tmp0                  ; | inlined @vdwa call
-        movb  tmp0,@vdpa            ; / 
-
-        movb  tmp1,*r15             ; Write MSB
-        swpb  tmp1
-        movb  tmp1,*r15             ; Write LSB
-        ;------------------------------------------------------
-        ; 2b: Read file record
-        ;------------------------------------------------------
-!       bl    @file.record.read     ; Read file record
-              data fh.vpab          ; \ i  p0   = Address of PAB in VDP RAM 
-                                    ; |           (without +9 offset!)
-                                    ; | o  tmp0 = Status code the DSR reported
-                                    ; | o  tmp1 = Bytes read
-                                    ; | o  tmp2 = Status register contents 
-                                    ; /           upon DSRLNK return
-
-        mov   tmp0,@fh.pabstat      ; Save the status code of the DSR
-        ci    tmp1,fh.rec.length    ; More bytes than the record we opened for?
-        jle   fh.file.read.edb.reclen
-        li    tmp1,fh.rec.length    ; Yes, no DSR should hand that over, but a
-                                    ; long record would run past the editor page
-fh.file.read.edb.reclen:
-        mov   tmp1,@fh.reclen       ; Save bytes read
-        mov   tmp2,@fh.ioresult     ; Save status register contents
+        mov   @edb.next_free.ptr,@fh.ram.ptr ; Record destination
+        bl    @fh.file.read.rec     ; \ i  @fh.ram.ptr, @fh.reclen.pref
+                                    ; /    o  @outparm1, @fh.pabstat,
+                                    ;        @fh.ioresult, @fh.reclen
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jne   fh.file.read.edb.error
+                                    ; End-of-file or I/O error: handle it
         ;------------------------------------------------------
         ; 2c: Calculate kilobytes processed
         ;------------------------------------------------------
-        a     tmp1,@fh.counter      ; Add record length to counter
-        mov   @fh.counter,tmp1      ;
-        ci    tmp1,1024             ; 1 KB boundary reached ?
-        jlt   fh.file.read.edb.check_fioerr
-                                    ; Not yet, goto (2d)
-        inc   @fh.kilobytes
-        ai    tmp1,-1024            ; Remove KB portion, only keep bytes
-        mov   tmp1,@fh.counter      ; Update counter
-        ;------------------------------------------------------
-        ; 2d: Check if a file error occured
-        ;------------------------------------------------------
-fh.file.read.edb.check_fioerr:     
-        mov   @fh.ioresult,tmp2   
-        coc   @wbit2,tmp2           ; IO error occured?
-        jne   fh.file.read.edb.insertline
-                                    ; No, goto (2e)
-        b     @fh.file.read.edb.error  
-                                    ; Yes, so handle file error
+        bl    @fh.counter.add       ; @fh.reclen bytes transferred
         ;------------------------------------------------------
         ; 2e: Check if we need to insert index entry
         ;------------------------------------------------------ 
-fh.file.read.edb.insertline:
         mov   @fh.temp1,tmp0        ; \ Is flag "new file" set?
         ci    tmp0,>ffff            ; /
-        jeq   fh.file.read.edb.process_line
+        jeq   fh.file.read.edb.checkempty
                                     ; Flag is set, so just load file
         ;------------------------------------------------------
         ; 2f: Insert new index entry (index reorg)
@@ -283,50 +183,21 @@ fh.file.read.edb.insertline:
                                     ; \ i  parm1 = Line for insert
                                     ; / i  parm2 = Last line to reorg
         ;------------------------------------------------------
-        ; Step 3: Process line
+        ; 2d: Empty line? The record is otherwise in the buffer
         ;------------------------------------------------------
-fh.file.read.edb.process_line:
-        li    tmp0,fh.vrecbuf       ; VDP source address
-        mov   @edb.next_free.ptr,tmp1
-                                    ; RAM target in editor buffer
-
-        mov   tmp1,@parm2           ; Needed in step 4b (index update)
-
-        mov   @fh.reclen,tmp2       ; Number of bytes to copy        
+fh.file.read.edb.checkempty:
+        mov   @edb.next_free.ptr,@parm2      ; Needed in step 4b (index update)
+        mov   @fh.reclen,tmp2
         jeq   fh.file.read.edb.prepindex.emptyline
                                     ; Handle empty line
         ;------------------------------------------------------
-        ; 3a: Set length of line in CPU editor buffer
-        ;------------------------------------------------------
-        clr   *tmp1                 ; Clear word before string
-        inc   tmp1                  ; Adjust position for length byte string
-        movb  @fh.reclen+1,*tmp1+   ; Put line length byte before string
-       
-        inct  @edb.next_free.ptr    ; Keep pointer synced with tmp1
-        a     tmp2,@edb.next_free.ptr
-                                    ; Add line length 
-
-        abs   @fh.offsetopcode      ; Use CPU buffer if offset > 0
-        jne   fh.file.read.edb.preppointer         
-        ;------------------------------------------------------
-        ; 3b: Copy line from VDP to CPU editor buffer
-        ;------------------------------------------------------
-fh.file.read.edb.vdp2cpu:        
-        ; 
-        ; Executed for devices that need their disk buffer in VDP memory
-        ; (TI Disk Controller, tipi, nanopeb, ...).
-        ; 
-        bl    @xpyv2m               ; Copy memory block from VDP to CPU
-                                    ; \ i  tmp0 = VDP source address
-                                    ; | i  tmp1 = RAM target address
-                                    ; / i  tmp2 = Bytes to copy                                                                            
-        ;------------------------------------------------------
         ; 3c: Align pointer for next line
         ;------------------------------------------------------ 
-fh.file.read.edb.preppointer:        
+        inct  @edb.next_free.ptr    ; Keep pointer synced with the record
+        a     tmp2,@edb.next_free.ptr  ; Add line length 
         mov   @edb.next_free.ptr,tmp0  ; \ Round up to next multiple of 16.
-        neg   tmp0                     ; | tmp0 = tmp0 + (-tmp0 & 15)
-        andi  tmp0,15                  ; | Hacker's Delight 2nd Edition
+        neg   tmp0                  ; | tmp0 = tmp0 + (-tmp0 & 15)
+        andi  tmp0,15               ; | Hacker's Delight 2nd Edition
         a     tmp0,@edb.next_free.ptr  ; / Chapter 2
         ;------------------------------------------------------
         ; Step 4: Update index
@@ -379,9 +250,8 @@ fh.file.read.edb.next:
         ;------------------------------------------------------
         ; 5b: Index memory full. Close file and exit
         ;------------------------------------------------------
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; /
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
 
         bl    @mem.sams.setup.stevie
                                     ; Restore SAMS windows
@@ -404,9 +274,8 @@ fh.file.read.edb.check.interrupt:
         li    tmp0,id.file.interrupt  ; \ Set flag "keyboard interrupt" occured
         mov   tmp0,@fh.workmode       ; /
 
-        bl    @file.close             ; Close file
-              data fh.vpab            ; \ i  p0 = Address of PAB in VRAM
-                                      ; /        
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
 
         bl    @mem.sams.setup.stevie  ; Restore SAMS windows
 
@@ -429,9 +298,8 @@ fh.file.read.edb.error:
         ;------------------------------------------------------
         ; File error occured
         ;------------------------------------------------------ 
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; /
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
 
         bl    @mem.sams.setup.stevie
                                     ; Restore SAMS windows
@@ -446,9 +314,8 @@ fh.file.read.edb.error:
         ; End-Of-File reached
         ;------------------------------------------------------     
 fh.file.read.edb.eof:
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; /
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
 
         bl    @mem.sams.setup.stevie
                                     ; Restore SAMS windows
@@ -471,10 +338,8 @@ fh.file.read.edb.eof.callback:
 fh.file.read.edb.prexit:
         mov   @fh.sams.hipage,@edb.sams.hipage 
                                     ; Set highest SAMS page in use
-        clr   @fh.fopmode           ; Set FOP mode to idle operation
-
-        bl    @film
-              data >83a0,>00,96     ; Clear any garbage left-over by DSR calls.
+        ; fopmode and the DSR scratchpad garbage are cleared by
+        ; fh.file.close on every exit path
 *--------------------------------------------------------------
 * Exit
 *--------------------------------------------------------------

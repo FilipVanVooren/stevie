@@ -56,40 +56,13 @@ fh.file.delete:
         li    tmp0,fh.file.pab.header.delete
         mov   tmp0,@fh.pabtpl.ptr    ; Set pointer to PAB template in ROM/RAM        
         clr   @fh.ftype.init         ; File type/mode (in LSB)        
+        clr   @fh.callback4         ; Deleting uses three callbacks only
+        clr   @fh.callback5
         ;------------------------------------------------------
-        ; Asserts
         ;------------------------------------------------------
-fh.file.delete.assert1:        
-        mov   @fh.callback1,tmp0
-        jeq   fh.file.delete.assert2
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.delete.crash  ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.delete.crash  ; Yes, crash!
-
-fh.file.delete.assert2
-        mov   @fh.callback2,tmp0
-        jeq   fh.file.delete.assert3
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.delete.crash  ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.delete.crash  ; Yes, crash!
-
-fh.file.delete.assert3:
-        mov   @fh.callback3,tmp0
-        jeq   fh.file.delete.delete1
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.delete.crash  ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.delete.crash  ; Yes, crash!
-
-        jmp   fh.file.delete.delete1  ; Prepare for deleteing file
+        ; Asserts: the callback pointers must be sane
         ;------------------------------------------------------
-        ; Check failed, crash CPU!
-        ;------------------------------------------------------  
-fh.file.delete.crash:                                    
-        mov   r11,@>ffce            ; \ Save caller address        
-        bl    @cpu.crash            ; / Crash and halt system        
+        bl    @fh.cbs.assert        ; Validate @fh.callback1..5
         ;------------------------------------------------------
         ; Callback "Before delete file"
         ;------------------------------------------------------
@@ -100,28 +73,10 @@ fh.file.delete.delete1:
         bl    *tmp0                 ; Run callback function
 
         ;------------------------------------------------------
-        ; Copy PAB header to VDP
+        ; PAB template + file descriptor into the VDP PAB
         ;------------------------------------------------------
-fh.file.delete.pabheader:        
-        li    tmp0,fh.vpab          ; VDP destination
-        mov   @fh.pabtpl.ptr,tmp1   ; PAB header source address
-        li    tmp2,9                ; 9 bytes to copy
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy                          
-        ;------------------------------------------------------
-        ; Append file descriptor to PAB header in VDP
-        ;------------------------------------------------------
-        li    tmp0,fh.vpab + 9      ; VDP destination        
-        mov   @fh.fname.ptr,tmp1    ; Get pointer to file descriptor
-        movb  *tmp1,tmp2            ; Get file descriptor length
-        srl   tmp2,8                ; Right justify
-        inc   tmp2                  ; Include length byte as well
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy
+fh.file.delete.pabheader:
+        bl    @fh.file.pab          ; \ i  @fh.pabtpl.ptr, @fh.fname.ptr
         ;------------------------------------------------------
         ; Step 1: delete file
         ;------------------------------------------------------

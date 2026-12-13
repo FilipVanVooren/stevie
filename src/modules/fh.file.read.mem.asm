@@ -59,7 +59,8 @@ fh.file.read.mem:
         mov   @parm6,@fh.callback5  ; Callback function "Memory full error"
         mov   @parm7,@fh.ram.ptr    ; Set pointer to RAM destination
         mov   @parm8,@fh.pabtpl.ptr ; Set pointer to PAB template in ROM/RAM
-        mov   @parm9,@fh.ftype.init ; File type/mode (in LSB)
+        mov   @parm9,@fh.filetype   ; File type/mode (in LSB), PAB byte 1
+        seto  @fh.reclen.pref       ; Store records length-prefixed
         ;------------------------------------------------------
         ; Loading file in destination memory
         ;------------------------------------------------------
@@ -67,62 +68,15 @@ fh.file.read.mem.newfile:
         seto  @fh.temp1             ; Set "load file" flag
         clr   @fh.circbreaker       ; Reset "circuit breaker" flag
         ;------------------------------------------------------
-        ; Asserts
+        ; Asserts: the callback pointers must be sane
         ;------------------------------------------------------
-fh.file.read.mem.assert1:        
-        mov   @fh.callback1,tmp0
-        jeq   fh.file.read.mem.assert2
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.mem.crsh ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.mem.crsh ; Yes, crash!
-
-fh.file.read.mem.assert2
-        mov   @fh.callback2,tmp0
-        jeq   fh.file.read.mem.assert3
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.mem.crsh ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.mem.crsh ; Yes, crash!
-
-fh.file.read.mem.assert3:
-        mov   @fh.callback3,tmp0
-        jeq   fh.file.read.mem.assert4
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.mem.crsh ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.mem.crsh ; Yes, crash!
-
-fh.file.read.mem.assert4:         
-        mov   @fh.callback4,tmp0
-        jeq   fh.file.read.mem.assert5
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.mem.crsh ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.mem.crsh ; Yes, crash!
-
-fh.file.read.mem.assert5:
-        mov   @fh.callback5,tmp0
-        jeq   fh.file.read.mem.load1
-        ci    tmp0,>6000            ; Insane address ?
-        jlt   fh.file.read.mem.crsh ; Yes, crash!
-        ci    tmp0,>7fff            ; Insane address ?
-        jgt   fh.file.read.mem.crsh ; Yes, crash!
-
-        jmp   fh.file.read.mem.load1
-                                    ; All checks passed, continue
-        ;------------------------------------------------------
-        ; Check failed, crash CPU!
-        ;------------------------------------------------------  
-fh.file.read.mem.crsh:                                    
-        mov   r11,@>ffce            ; \ Save caller address        
-        bl    @cpu.crash            ; / Crash and halt system        
+        bl    @fh.cbs.assert        ; Validate @fh.callback1..5
         ;------------------------------------------------------
         ; Callback "Before Open file"
         ;------------------------------------------------------
 fh.file.read.mem.load1:        
         mov   @fh.callback1,tmp0
-        jeq   fh.file.read.mem.pabheader
+        jeq   fh.file.read.mem.open
                                     ; Skip callback
         bl    *tmp0                 ; Run callback function
         ;------------------------------------------------------
@@ -130,51 +84,21 @@ fh.file.read.mem.load1:
         ;------------------------------------------------------        
         bl    @file.vmem            ; Setup VDP memory ranges
         ;------------------------------------------------------
-        ; Copy PAB header to VDP
+        ; Open file: PAB template + descriptor + open + status
         ;------------------------------------------------------
-fh.file.read.mem.pabheader:        
-        li    tmp0,fh.vpab          ; VDP destination
-        mov   @fh.pabtpl.ptr,tmp1   ; PAB header source address
-        li    tmp2,9                ; 9 bytes to copy
-
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy
-        ;------------------------------------------------------
-        ; Append file descriptor to PAB header in VDP
-        ;------------------------------------------------------
-        li    tmp0,fh.vpab + 9      ; VDP destination        
-        mov   @fh.fname.ptr,tmp1    ; Get pointer to file descriptor
-        movb  *tmp1,tmp2            ; Get file descriptor length
-        srl   tmp2,8                ; Right justify
-        inc   tmp2                  ; Include length byte as well
-
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy
-        ;------------------------------------------------------
-        ; Open file
-        ;------------------------------------------------------
-        li    r0,fh.vpab            ; Address of PAB in VRAM
-        mov   @fh.ftype.init,r1     ; File type/mode (in LSB)
-
-        bl    @xfile.open           ; Open file (register version)
-                                    ; \ i  r0 = Address of PAB in VRAM
-                                    ; | i  r1 = File type/mode (in lSB)
-                                    ; / o  tmp0 = Status code of the DSR
-                                    ; / o  tmp2 LSB = Status register contents
-
-        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
-        coc   @wbit2,tmp2           ; Equal bit set?
-        jne   fh.file.read.mem.record        
-                                    ; No, proceed to read records
+fh.file.read.mem.open:        
+        bl    @fh.file.open         ; \ i  @fh.pabtpl.ptr, @fh.fname.ptr,
+                                    ; |    @fh.ftype.init
+                                    ; / o  @outparm1, @fh.pabstat, @fh.ioresult
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jeq   fh.file.read.mem.record
+                                    ; Open succeeded, read records
         ;------------------------------------------------------
         ; File error
         ;------------------------------------------------------
         b     @fh.file.read.mem.error  
-                                    ; Yes, IO error occured                                    
+                                    ; IO error occured                                   
         ;------------------------------------------------------
         ; Step 2: Read file record
         ;------------------------------------------------------
@@ -182,54 +106,19 @@ fh.file.read.mem.record:
         inc   @fh.records           ; Update counter        
         clr   @fh.reclen            ; Reset record length
         ;------------------------------------------------------
-        ; 2a: Read file record
+        bl    @fh.file.read.rec     ; \ i  @fh.ram.ptr, @fh.reclen.pref
+                                    ; |    o  @outparm1, @fh.pabstat,
+                                    ; |      @fh.ioresult, @fh.reclen
+                                    ; /    the record lands in RAM at
+                                    ;      @fh.ram.ptr, length-prefixed
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jne   fh.file.read.mem.error
+                                    ; End-of-file or I/O error: handle it
         ;------------------------------------------------------
-!       bl    @file.record.read     ; Read file record
-              data fh.vpab          ; \ i  p0 file  = Address of PAB in VDP RAM 
-                                    ; |           (without +9 offset!)
-                                    ; | o  tmp0 = Status code of the DSR
-                                    ; | o  tmp1 = Bytes read
-                                    ; | o  tmp2 = Status register contents 
-                                    ; /           upon DSRLNK return
-
-        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
-        mov   tmp1,@fh.reclen       ; Save bytes read
-        mov   tmp2,@fh.ioresult     ; Save status register contents
+        ; 3: Process record/line - the copy into RAM (the old
+        ;    steps 3a/3b) happened inside fh.file.read.rec
         ;------------------------------------------------------
-        ; 2b: Check if a file error occured
-        ;------------------------------------------------------
-fh.file.read.mem.check_fioerr:     
-        mov   @fh.ioresult,tmp2   
-        coc   @wbit2,tmp2           ; IO error occured?
-        jne   fh.file.read.mem.process
-                                    ; No, goto (3)
-        b     @fh.file.read.mem.error  
-                                    ; Yes, so handle file error
-        ;------------------------------------------------------
-        ; 3: Process record/line
-        ;------------------------------------------------------
-fh.file.read.mem.process:
-        li    tmp0,fh.vrecbuf       ; VDP source address
-        mov   @fh.ram.ptr,tmp1      ; RAM target address
-        mov   @fh.reclen,tmp2       ; Number of bytes to copy        
-        ;------------------------------------------------------
-        ; 3a: Set length of line in CPU editor buffer
-        ;------------------------------------------------------
-        clr   *tmp1                 ; Clear word before string
-        inc   tmp1                  ; Adjust position for length byte string
-        movb  @fh.reclen+1,*tmp1+   ; Put line length byte before string
-        ;------------------------------------------------------
-        ; 3b: Copy line from VDP to CPU editor buffer
-        ;------------------------------------------------------
-fh.file.read.mem.vdp2cpu:        
-        ; 
-        ; Executed for devices that need their disk buffer in VDP memory
-        ; (TI Disk Controller, tipi, nanopeb, ...).
-        ; 
-        bl    @xpyv2m               ; Copy memory block from VDP to CPU
-                                    ; \ i  tmp0 = VDP source address
-                                    ; | i  tmp1 = RAM target address
-                                    ; / i  tmp2 = Bytes to copy                                                                            
         ;------------------------------------------------------
         ; Step 5: Callback "Read line from file"
         ;------------------------------------------------------
@@ -259,9 +148,8 @@ fh.file.read.mem.error:
         ;------------------------------------------------------
         ; File error occured
         ;------------------------------------------------------ 
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; /
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
         ;------------------------------------------------------
         ; Callback "File I/O error"
         ;------------------------------------------------------
@@ -273,9 +161,8 @@ fh.file.read.mem.error:
         ; End-Of-File reached
         ;------------------------------------------------------     
 fh.file.read.mem.eof:
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; /
+        bl    @fh.file.close        ; Close file, clear fopmode and
+                                    ; the DSR scratchpad garbage
         ;------------------------------------------------------
         ; Callback "Close file"
         ;------------------------------------------------------
@@ -287,10 +174,8 @@ fh.file.read.mem.eof.callback:
 * Exit
 *--------------------------------------------------------------
 fh.file.read.mem.prexit:
-        clr   @fh.fopmode           ; Set FOP mode to idle operation
-
-        bl    @film
-              data >83a0,>00,96     ; Clear any garbage left-over by DSR calls.
+        ; fopmode and the DSR scratchpad garbage are cleared by
+        ; fh.file.close on every exit path
 *--------------------------------------------------------------
 * Exit
 *--------------------------------------------------------------

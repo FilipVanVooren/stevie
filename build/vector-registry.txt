@@ -70,10 +70,10 @@ slot 10 fm.browse.updir
 slot 11 fm.clock.read
 slot 12 fm.delfile
 slot 13 file.vmem
-slot 14 TRAP
-slot 15 TRAP
-slot 16 TRAP
-slot 17 TRAP
+slot 14 fh.file.open     Open the file the descriptor points at
+slot 15 fh.file.read.rec Read one record into RAM
+slot 16 fh.file.write.rec Write one record from RAM
+slot 17 fh.file.close    Close the file and clear up
 slot 18 TRAP
 slot 19 TRAP
 slot 20 TRAP
@@ -786,6 +786,10 @@ stub cmdb.dialog.close bank1 vec.6 lean form=jmp
 helper bank2
 stub fm.savefile bank2 vec.4 lean form=jmp
 stub file.vmem bank2 vec.13 lean form=jmp
+stub fh.file.open bank2 vec.14 lean form=jmp
+stub fh.file.read.rec bank2 vec.15 lean form=jmp
+stub fh.file.write.rec bank2 vec.16 lean form=jmp
+stub fh.file.close bank2 vec.17 lean form=jmp
 helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
 stub fb.goto.nextmatch bank4 vec.22 lean form=jmp

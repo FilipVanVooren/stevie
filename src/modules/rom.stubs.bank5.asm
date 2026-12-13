@@ -119,6 +119,46 @@ file.vmem.vector:
         data  vec.13
 
 ***************************************************************
+* Stub for "fh.file.open"
+* bank2 vec.14
+********|*****|*********************|**************************
+fh.file.open:
+        mov   @fh.file.open.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fh.file.open.vector:
+        data  vec.14
+
+***************************************************************
+* Stub for "fh.file.read.rec"
+* bank2 vec.15
+********|*****|*********************|**************************
+fh.file.read.rec:
+        mov   @fh.file.read.rec.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fh.file.read.rec.vector:
+        data  vec.15
+
+***************************************************************
+* Stub for "fh.file.write.rec"
+* bank2 vec.16
+********|*****|*********************|**************************
+fh.file.write.rec:
+        mov   @fh.file.write.rec.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fh.file.write.rec.vector:
+        data  vec.16
+
+***************************************************************
+* Stub for "fh.file.close"
+* bank2 vec.17
+********|*****|*********************|**************************
+fh.file.close:
+        mov   @fh.file.close.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fh.file.close.vector:
+        data  vec.17
+
+***************************************************************
 * Trampoline bank 4 with return
 ********|*****|*********************|**************************
 _trampoline.bank4.ret:
