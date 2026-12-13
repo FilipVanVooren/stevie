@@ -359,7 +359,11 @@ fh.ram.ptr        equ  fh.struct + 222 ; RAM destination address - moved off
                                        ; fh.kilobytes.prev: the editor flow
                                        ; sets it per record while its own
                                        ; callbacks read kilobytes.prev
-fh.free           equ  fh.struct + 224 ; **free** up to 256
+fh.name.buf       equ  fh.struct + 224 ; RAM copy of the settings file descriptor:
+                                       ; cfg.fname lives in bank 5 ROM and cannot be
+                                       ; read from bank 2 (fh.file.pab), so cfg.file.open
+                                       ; copies it here before every default open
+fh.free           equ  fh.struct + 236 ; **free** up to 256
 ;-------------------------------------------------------------------------------
 ; File handle structure for generic    @>a400-a4ff                   (256 bytes)
 ; Overloads file handle structure!

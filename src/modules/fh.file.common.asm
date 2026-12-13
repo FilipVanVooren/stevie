@@ -68,7 +68,10 @@ fh.cbs.assert.crash:
 * bl  @fh.file.pab
 *--------------------------------------------------------------
 * INPUT
-* @fh.pabtpl.ptr = Pointer to the 9-byte PAB template
+* @fh.pabtpl.ptr = Pointer to the 9-byte PAB template; >0000 uses
+*                  the default DIS/VAR 80 template (fh.file.pab.header) -
+*                  the settings and history files live in other banks
+*                  and cannot reference the template's address
 * @fh.fname.ptr  = Pointer to length-prefixed file descriptor
 *--------------------------------------------------------------
 * Register usage
@@ -81,6 +84,10 @@ fh.file.pab:
         ;------------------------------------------------------
         li    tmp0,fh.vpab          ; VDP destination
         mov   @fh.pabtpl.ptr,tmp1   ; PAB template source address
+        ci    tmp1,0                ; No template given?
+        jne   fh.file.pab.go
+        li    tmp1,fh.file.pab.header ; Yes, the default DIS/VAR 80 one
+fh.file.pab.go:
         li    tmp2,9                ; 9 bytes to copy
         bl    @xpym2v               ; Copy CPU memory to VDP memory
                                     ; \ i  tmp0 = VDP destination

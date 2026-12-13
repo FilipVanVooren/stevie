@@ -121,52 +121,40 @@ cfg.load.exit.rtn:
 *--------------------------------------------------------------
 * Register usage
 * tmp0,tmp1,tmp2
+*--------------------------------------------------------------
+* Remarks
+* Thin adapter onto the shared protocol: fh.file.read.rec (bank
+* 2, via stub) does the DSR read, the status check, the clamp to
+* the record length and the copy into the work line. What stays
+* here is the cfg-specific policy: the work line length and the
+* uppercasing (settings keys match case-insensitive, history
+* file paths keep their case via @cfg.keepcase).
 ********|*****|*********************|**************************
 cfg.line.read:
         .pushregs 2                 ; Push return address and registers on stack
         ;------------------------------------------------------
-        ; Read next record of the file
+        ; Read next record of the file into the work line
         ;------------------------------------------------------
-        bl    @file.record.read     ; Read file record
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; | o  tmp0 = Status code of the DSR
-                                    ; | o  tmp1 = Number of bytes read
-                                    ; / o  tmp2 = Status register contents
-
-        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
-        mov   tmp1,@fh.reclen       ; Save number of bytes read
-        mov   tmp2,@fh.ioresult     ; Save status register contents
+        li    tmp0,cfg.line         ; Work line is the destination
+        mov   tmp0,@fh.ram.ptr
+        clr   @fh.reclen.pref       ; Raw bytes, no length prefix
+        bl    @fh.file.read.rec     ; \ via stub, bank 2: record read +
+                                    ; | status + clamp + copy to RAM
+                                    ; / o  @outparm1, @fh.pabstat, @fh.ioresult,
+                                    ; /    @fh.reclen
         ;------------------------------------------------------
-        ; Check for end-of-file or an I/O error
+        ; End-of-file or I/O error: leave line and length alone
         ;------------------------------------------------------
-        li    tmp0,>ffff            ; Flag no more records
-        coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
-        jeq   cfg.line.read.done    ; No, the file is read completely
-
-        clr   tmp0                  ; Yes, a record was read
-        mov   tmp0,@outparm1        ; Return result of the operation
-        mov   tmp1,@cfg.linelen     ; Length of the work line
-        ci    tmp1,0                ; Empty record?
-        jeq   cfg.line.read.exit    ; Yes, there is nothing to copy
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jne   cfg.line.read.exit
         ;------------------------------------------------------
-        ; Copy record from VDP memory to the work line
+        ; Length of the work line
         ;------------------------------------------------------
-        li    tmp2,cfg.line.max     ; Maximum length of a line
-        c     @fh.reclen,tmp2       ; Record longer than 80 characters?
-        jle   cfg.line.read.copy    ; No, copy the whole record
-        mov   tmp2,@fh.reclen       ; Yes, truncate the record
-cfg.line.read.copy:
-        mov   @fh.reclen,tmp2       ; Number of characters to copy
-        mov   tmp2,@cfg.linelen     ; Length of the work line (truncated)
-
-        li    tmp0,fh.vrecbuf       ; VDP source address
-        li    tmp1,cfg.line         ; CPU destination
-        mov   @fh.reclen,tmp2       ; Number of bytes to copy
-
-        bl    @xpyv2m               ; Copy VDP memory to CPU memory
-                                    ; \ i  tmp0 = VDP source address
-                                    ; | i  tmp1 = RAM target address
-                                    ; / i  tmp2 = Number of bytes to copy
+        mov   @fh.reclen,tmp0
+        mov   tmp0,@cfg.linelen
+        ci    tmp0,0                ; Empty record?
+        jeq   cfg.line.read.exit    ; Yes, there is nothing to uppercase
         ;------------------------------------------------------
         ; Uppercase the line so keys can be matched case-insensitive
         ;------------------------------------------------------
@@ -194,7 +182,5 @@ cfg.line.read.next:
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
-cfg.line.read.done:
-        mov   tmp0,@outparm1        ; Return result of the operation
 cfg.line.read.exit:
         .popregs 2                  ; Pop registers and return to caller

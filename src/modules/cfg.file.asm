@@ -1,8 +1,14 @@
 * FILE......: cfg.file.asm
 * Purpose...: Open and close the settings file
+*
+* Thin adapters onto the shared file protocol (fh.file.common.asm,
+* bank 2): the settings and history files are DIS/VAR 80 files like
+* every other file Stevie touches, so the DSR protocol lives there
+* now - what stays here is the cfg-specific policy: which file to
+* open (the settings name by default, or the file the caller picked).
 
 ***************************************************************
-* cfg.file.open - Open the settings file on DSK1
+* cfg.file.open - Open the settings file
 ***************************************************************
 * bl  @cfg.file.open
 *--------------------------------------------------------------
@@ -15,56 +21,33 @@
 *             @fh.pabstat holds the status code of the DSR
 *--------------------------------------------------------------
 * Register usage
-* tmp0,tmp1,tmp2
+* tmp0,tmp1
 ********|*****|*********************|**************************
 cfg.file.open:
         .pushregs 2                 ; Push return address and registers on stack
+        mov   @parm1,@fh.filetype   ; File type/mode (becomes PAB byte 1)
+        clr   @fh.pabtpl.ptr        ; The default DIS/VAR 80 template -
+                                    ; the template lives in bank 2 and
+                                    ; fh.file.pab resolves >0000 to it
+        mov   @cfg.fname.ptr,tmp1   ; Caller picked a file?
+        ci    tmp1,0                ; >0000?
+        jne   cfg.file.open.go      ; Yes - its descriptor is in RAM/VDP
         ;------------------------------------------------------
-        ; Copy PAB header to VDP memory
+        ; No, the settings file. Its name lives in bank 5 ROM
+        ; (cfg.fname), but fh.file.pab runs in bank 2 and must not
+        ; read a bank 5 address - copy it to the RAM buffer first,
+        ; the same pattern as cfg.hist.init installing the history
+        ; default. cfg.hist.copy stores [length, characters].
         ;------------------------------------------------------
-        bl    @cpym2v
-              data fh.vpab          ; \ i  p0 = VDP destination
-              data cfg.pab.header   ; | i  p1 = CPU source
-              data 9                ; / i  p2 = Number of bytes to copy
-        ;------------------------------------------------------
-        ; Append file descriptor to PAB header in VDP
-        ;------------------------------------------------------
-        li    tmp0,fh.vpab + 9      ; VDP destination
-        mov   @cfg.fname.ptr,tmp1   ; Pointer to file descriptor
-        ci    tmp1,0                ; Caller picked a file?
-        jne   cfg.file.open.copy    ; Yes, open that one
-        li    tmp1,cfg.fname        ; No, the settings file
-cfg.file.open.copy:
-        movb  *tmp1,tmp2            ; Get file descriptor length
-        srl   tmp2,8                ; Right justify
-        inc   tmp2                  ; Include length byte as well
-
-        bl    @xpym2v               ; Copy CPU memory to VDP memory
-                                    ; \ i  tmp0 = VDP destination
-                                    ; | i  tmp1 = CPU source
-                                    ; / i  tmp2 = Number of bytes to copy
-        ;------------------------------------------------------
-        ; Open file
-        ;------------------------------------------------------
-        li    r0,fh.vpab            ; Address of PAB in VRAM
-        mov   @parm1,r1             ; File type/mode (in LSB)
-
-        bl    @xfile.open           ; Open file (register version)
-                                    ; \ i  r0 = Address of PAB in VRAM
-                                    ; | i  r1 = File type/mode (in LSB)
-                                    ; / o  tmp2 LSB = Status register contents
-        ;------------------------------------------------------
-        ; Evaluate result
-        ;------------------------------------------------------
-        mov   tmp0,@fh.pabstat      ; Save status code of the DSR
-        mov   tmp2,@fh.ioresult     ; Save status register contents
-
-        li    tmp0,>ffff            ; Flag I/O error
-        coc   @wbit2,tmp2           ; Condition bit set? (spectra2: no DSR error)
-        jeq   cfg.file.open.done    ; No, the file could not be opened
-        clr   tmp0                  ; Yes, the file is open
-cfg.file.open.done:
-        mov   tmp0,@outparm1        ; Return result of the operation
+        li    tmp0,fh.name.buf      ; RAM destination
+        li    tmp1,cfg.fname        ; bank 5 ROM source
+        bl    @cfg.hist.copy        ; Copy as a length-prefixed string
+        li    tmp1,fh.name.buf      ; The RAM copy is the descriptor
+cfg.file.open.go:
+        mov   tmp1,@fh.fname.ptr    ; Pointer to the file descriptor
+        bl    @fh.file.open         ; \ via stub, bank 2: PAB template +
+                                    ; | descriptor + open + status
+                                    ; / o  @outparm1, @fh.pabstat, @fh.ioresult
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
@@ -83,22 +66,12 @@ cfg.file.open.exit:
 * none
 *--------------------------------------------------------------
 * Register usage
-* tmp0,tmp1,tmp2
+* none
 ********|*****|*********************|**************************
 cfg.file.close:
-        .pushregs 0                 ; Push return address and registers on stack
-        ;------------------------------------------------------
-        ; Close file
-        ;------------------------------------------------------
-        bl    @file.close           ; Close file
-              data fh.vpab          ; \ i  p0 = Address of PAB in VRAM
-                                    ; /
-        clr   @fh.fopmode           ; Set FOP mode to idle operation
-        ;------------------------------------------------------
-        ; Clear garbage left-over by DSR calls
-        ;------------------------------------------------------
-        bl    @film
-              data >83a0,>00,96     ; Clear scratchpad memory
+        .pushregs 0                 ; Push return address on stack
+        bl    @fh.file.close        ; \ via stub, bank 2: close the file,
+                                    ; /  clear fopmode and the DSR scratchpad
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
