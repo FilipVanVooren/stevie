@@ -20,8 +20,8 @@
 | cfg.apply.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.var.ptr, @cfg.entry.max | — | .popregs (via cfg.apply.store) | cfg.parse.number, cfg.apply.store | — |
 | cfg.apply.store | 5 | — | tmp2 | — | .popregs | — | — |
 | cfg.apply.string | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.var.ptr | — | .popregs (via cfg.apply.store) | cfg.apply.store | — |
-| cfg.file.close | 5 | tmp0,tmp1,tmp2 | — | — | .pushregs, .popregs | — | file.close, film |
-| cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1, @cfg.fname.ptr (name to open, defaults to the settings file) | @outparm1, @fh.pabstat | .pushregs, .popregs | — | cpym2v, xfile.open, xpym2v |
+| cfg.file.close | 5 | tmp0,tmp1,tmp2 | — | — | .pushregs, .popregs | fh.file.close | — |
+| cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1, @cfg.fname.ptr (name to open, defaults to the settings file) | @outparm1, @fh.pabstat, @fh.ioresult | .pushregs, .popregs | cfg.hist.copy, fh.file.open | — |
 | cfg.hist.add | 5 | tmp0,tmp1,tmp2 | @cfg.hist.enabled, @fh.fname.ptr | @outparm1 | .pushregs, .popregs | cfg.hist.find, cfg.hist.remove, cfg.hist.insert, cfg.hist.save | — |
 | cfg.hist.copy | 5 | tmp0,tmp1,tmp2 | @cfg.hist.new | @cfg.hist.list | .popregs | cfg.hist.store | — |
 | cfg.hist.drop | 5 | tmp0,tmp1,tmp2 | @parm1 (index), @cfg.hist.count, @cfg.hist.enabled | @cfg.hist.count | .pushregs, .popregs | cfg.hist.remove, cfg.hist.save | — |
@@ -41,14 +41,14 @@
 | cfg.line.put | 5 | tmp0,tmp1,tmp2,tmp3 | tmp1, tmp2 | @cfg.linelen | — | — | — |
 | cfg.line.putnum | 5 | tmp0,tmp1,tmp2, R11 (stack) | @parm1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | mknum |
 | cfg.line.puts | 5 | R11 (stack) | tmp1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | — |
-| cfg.line.read | 5 | tmp0,tmp1,tmp2 | @cfg.keepcase | @cfg.line, @cfg.linelen, @outparm1 | .pushregs, .popregs | — | file.record.read, xpyv2m |
+| cfg.line.read | 5 | tmp0,tmp1,tmp2 | @cfg.keepcase | @cfg.line, @cfg.linelen, @outparm1 | .pushregs, .popregs | fh.file.read.rec | — |
 | cfg.line.setlen | 5 | tmp3 | tmp1 | @cfg.linelen, tmp1 | — | — | — |
 | cfg.load | 5 | tmp0,tmp1 | — | @outparm1 | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, tv.set.font, cfg.hist.init, cfg.hist.load | file.vmem, film |
 | cfg.parse.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.val.ptr, @cfg.vallen | tmp1, tmp2 | — | — | — |
 | cfg.save | 5 | tmp0,tmp1 | — | @outparm1, @fh.pabstat, @cfg.var.ptr, @cfg.kind, @cfg.entry.max, @cfg.rem.ptr | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.save.line, cfg.save.remark, cfg.save.record | film |
 | cfg.save.line | 5 | tmp0,tmp1,tmp2 | @cfg.entry, @cfg.var.ptr, @cfg.kind, @cfg.rem.ptr | @cfg.linelen | .pushregs, .popregs | cfg.line.clear, cfg.line.put, cfg.line.pad, cfg.line.puts, cfg.line.putnum | — |
 | cfg.save.remark | 5 | tmp0,tmp1 | @cfg.kind, @cfg.rem.ptr | @outparm1 | .pushregs, .popregs | cfg.line.clear, cfg.line.puts, cfg.save.record | — |
-| cfg.save.record | 5 | tmp0,tmp1,tmp2 | @cfg.linelen | @outparm1 | .pushregs, .popregs | — | file.record.write, xpym2v |
+| cfg.save.record | 5 | tmp0,tmp1,tmp2 | @cfg.linelen | @outparm1 | .pushregs, .popregs | cfg.line.clear, fh.file.write.rec | — |
 | cfg.value.match | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | tmp1 | tmp0 | — | — | — |
 | dialog | 3 | — | — | — | .pushregs, .popregs | — | cpym2m |
 | dialog.append | 3 | — | — | — | .pushregs, .popregs | — | — |
@@ -210,15 +210,22 @@
 | fg.goto.nextmatch.goto | — | — | — | — | — | fb.goto.toprow, fb.calc.pointer | — |
 | fg.goto.prevmatch.goto | — | — | — | — | — | fb.goto.toprow, fb.calc.pointer | — |
 | fg.goto.prevmatch.last | — | — | — | — | — | — | — |
-| fh.file.delete | — | — | — | @outparm1 | .pushregs, .popregs | — | cpu.crash, file.delete, film, vgetb, xpym2v |
+| fh.cbs.assert | 2 | tmp0,tmp1,tmp2 | @fh.callback1..5 | — | .pushregs, .popregs | — | cpu.crash |
+| fh.counter.add | 2 | — | @fh.reclen | @fh.counter, @fh.kilobytes | .pushregs, .popregs | — | — |
+| fh.file.close | 2 | — | — | — | .pushregs, .popregs | — | file.close, film |
+| fh.file.delete | 2 | — | — | @outparm1 | .pushregs, .popregs | fh.cbs.assert, fh.file.pab | file.delete, film, vgetb |
 | fh.file.load.bin | — | — | — | @outparm1 | .pushregs, .pushparms, .popparms, .popregs | — | cpu.crash, file.load, film, filv, vgetb, xpym2v, xpyv2m |
 | fh.file.load.bin.newfile | — | — | — | @outparm1 | — | — | — |
 | fh.file.load.ea5 | — | — | — | @outparm1 | .pushregs, .pushparms, .popparms, .popregs | hchar, pane.botline.busy.on | cpyv2m, hchar, xpyv2m |
 | fh.file.load.ea5.parm | — | — | — | @outparm1 | — | — | — |
-| fh.file.read.edb | 2 | — | @fh.line, @fh.workmode | — | .pushregs | — | — |
+| fh.file.open | 2 | — | @fh.fname.ptr, @fh.pabtpl.ptr, @fh.filetype | @outparm1, @fh.pabstat, @fh.ioresult | .pushregs, .popregs | fh.file.pab | xfile.open |
+| fh.file.pab | 2 | — | @fh.fname.ptr, @fh.pabtpl.ptr (>0000 = default DIS/VAR 80 template) | VDP PAB at fh.vpab | .pushregs, .popregs | — | xpym2v |
+| fh.file.read.edb | 2 | — | @fh.line, @fh.workmode | — | .pushregs | fh.cbs.assert, fh.counter.add, fh.file.close, fh.file.open, fh.file.read.rec, idx.entry.insert, idx.entry.update, mem.sams.setup.stevie | cpu.crash, film, xsams.page.set |
 | fh.file.read.edb.assert1 | — | — | @fh.line, @fh.workmode | — | — | — | — |
-| fh.file.read.mem | 2 | — | — | — | .pushregs, .popregs | — | cpu.crash, fh.file.read.mem.error, fh.file.read.mem.record, file.close, file.record.read, film, xfile.open, xpym2v, xpyv2m |
-| fh.file.write.edb | 2 | — | — | — | .pushregs | — | — |
+| fh.file.read.mem | 2 | tmp0,tmp1,tmp2,tmp3 | @parm1..9 (name, callbacks, destination, PAB template, file type) | — | .pushregs, .popregs | fh.cbs.assert, fh.file.close, fh.file.open, fh.file.read.rec, file.vmem | — |
+| fh.file.read.rec | 2 | tmp0,tmp1,tmp2 | @fh.ram.ptr, @fh.reclen.pref | @outparm1, @fh.pabstat, @fh.ioresult, @fh.reclen | .pushregs, .popregs | — | file.record.read, xpyv2m |
+| fh.file.write.edb | 2 | — | — | — | .pushregs | edb.line.unpack, fh.cbs.assert, fh.counter.add, fh.file.close, fh.file.open, fh.file.write.rec, mem.sams.setup.stevie | — |
+| fh.file.write.rec | 2 | tmp0,tmp1,tmp2 | @fh.wram.ptr, @fh.reclen | @outparm1, @fh.pabstat, @fh.ioresult, @fh.reclen | .pushregs, .popregs | — | file.record.write, xpym2v |
 | file.vmem | 2 | — | — | — | — | rom.farjump | — |
 | fm.browse.fname.next | 2 | — | @cat.shortcut.idx | @outparm1 | .pushregs, .popregs | — | — |
 | fm.browse.fname.next.divok | — | — | @cat.shortcut.idx | @outparm1 | — | — | — |

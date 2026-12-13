@@ -92,16 +92,65 @@ at in its header comment.
 0. Plan (this file) + baseline. **Done — 59/59 on `options-file`.**
 1. `fh.file.common.asm` + struct fields + registry slots + bank-5 stubs;
    nothing calls it yet → suite must stay green, bank deltas recorded.
+   **Done — `f19d0294` (stages 1-4 together).**
 2. `fh.file.read.mem` onto tier 1 (simplest consumer, exercises open +
-   read.rec + close + assert). Catalog and clock cases cover it.
+   read.rec + close + assert). Catalog and clock cases cover it. **Done.**
 3. `fh.file.read.edb` + `fh.file.write.edb` onto tier 1 (+ drop the dead
-   offsetopcode branch). Heavily covered by `fileio.test.cjs`.
-4. `fh.file.delete` onto tier 1 (fh.file.pab + cbs.assert).
+   offsetopcode branch). Heavily covered by `fileio.test.cjs`. **Done.**
+4. `fh.file.delete` onto tier 1 (fh.file.pab + cbs.assert). **Done.**
 5. Settings onto the shared set (cfg wrappers, cfg.file.* removed,
    cfg.pab.header deleted). Covered by `settings.test.cjs` +
-   `history.test.cjs` + every boot case.
+   `history.test.cjs` + every boot case. **Done — `e3699b36`.**
 6. Docs (`function-table.md`, `function-bank-overview.md`, this file),
-   bank report, final commit.
+   bank report, final commit. **Done.**
+
+## Result
+
+**Done — 59/59 in all four modes (2480/3080/4880/6080); `gen_vectors.py check`,
+`vector_report.py` and `bank_report.py` clean.** The DSR protocol (PAB setup,
+open, record read/write, close, status handling, callback validation) now
+exists once, in `fh.file.common.asm` (bank 2); the five high-level operations
+and the settings/history adapters are built on it.
+
+Bank headroom: bank 2 402 → **564 B** free, bank 5 888 → **998 B** free
+(net ~270 B removed across the two banks; the tier-1 addition is smaller than
+the five hand-rolled copies it replaces).
+
+### Bugs found on the way (all fixed)
+
+- **`fh.cbs.assert` clobbered the EQ flag** — an `ai tmp0,2` sat between
+  `mov *tmp0,tmp2` and its `jeq`; removed.
+- **`fh.file.read.rec` did not set `@outparm1` on end-of-file** — callers
+  read the previous record's success and never stopped; now `seto @outparm1`
+  at `fh.file.read.rec.eof`.
+- **`fh.ram.ptr` overloaded `fh.kilobytes.prev`** (+92) — the editor flow
+  sets it per record while its callbacks read kilobytes.prev; moved to
+  `fh.struct+222`.
+- **`.pushregs 2` / `.popregs 3` mismatch** in `fh.file.read.rec` and
+  `fh.file.write.rec` — the stack drifted +2 words per call and the return
+  address was popped as garbage (`>0010 >02B2: Illegal`); both exits are now
+  `.popregs 2`.
+- **The bank-5 ROM descriptor trap (stage 5, the interesting one).** `cfg.fname`
+  is a bank-5 ROM address, but `fh.file.pab` reads the file descriptor from
+  `@fh.fname.ptr` while **bank 2 is mapped** (the settings flow reaches it via
+  the vec.14 stub). The DSR therefore read bank-2 ROM at that address, built a
+  garbage descriptor and failed the open with `io.err.bad_device_name`
+  (`@fh.pabstat = 0`, wbit2 set) — the settings file silently never loaded.
+  The editor flows never hit this because their descriptors live in RAM/VDP.
+  Fix: `cfg.file.open` copies `cfg.fname` into the RAM buffer `fh.name.buf`
+  (`fh.struct+224`, `fh.free` moved to +236) before every default open, via
+  `cfg.hist.copy` — the same pattern `cfg.hist.init` uses to install the
+  history default. Diagnostic note: a failed open here looks exactly like a
+  missing file (silent boot, defaults kept), and the only visible trace is
+  `@fh.ioresult = >2000` with `@fh.pabstat = 0`.
+
+### Follow-ups (noted, not done)
+
+- `fh.file.load.bin` / `fh.file.load.ea5` stay on their own chunked
+  `io.op.load` protocol (different operation class).
+- `fh.file.read.mem`-as-the-only-reader convergence (its header comment).
+- Settings could route through `fh.file.read.mem` with callbacks instead of
+  the thin wrappers — rejected here as boot-flow risk for no extra savings.
 
 ## Risks and guard rails
 
