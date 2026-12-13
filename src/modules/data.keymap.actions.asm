@@ -182,7 +182,7 @@ keymap_actions.editor:
         data  dialog.append
 
         byte  key.ctrl.d, pane.focus.fb
-        data  dialog.delete    
+        data  edk.act.delblock_or_filedel
 
         byte  key.ctrl.h, pane.focus.fb
         data  dialog.help

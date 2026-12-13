@@ -26,3 +26,13 @@ edk.act.copyblock_or_clipboard:
         b     @edk.act.block.copy
                                     ; Copy code block
 !       b     @dialog.clipboard     ; Open "Insert from clipboard" dialog
+
+
+*---------------------------------------------------------------
+* Delete code block or open "Delete file" dialog
+*---------------------------------------------------------------
+edk.act.delblock_or_filedel:
+        c     @edb.block.m1,@w$ffff ; Marker M1 unset?
+        jeq   !
+        b     @edk.act.block.delete ; Delete code block
+!       b     @dialog.delete        ; Open "Delete file" dialog

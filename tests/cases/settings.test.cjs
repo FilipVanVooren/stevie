@@ -220,7 +220,8 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     // the same column; a blank line separates the remarks on top from the first
     // option. Options whose value is a device or filename can be 60 characters
     // long, so a blank line and their remark go above the key, the remark
-    // starting in column 1.
+    // starting in column 1. Those keys keep a single blank around the "="
+    // instead of the padded key column, so their line reads "KEY = VALUE".
     const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
     const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'AUTOUNPACK', 'AUTOLOCK',
                    'HISTORY', 'FONT', 'COLORSCHEME', 'LINETERM'];
@@ -244,6 +245,9 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     for (const key of long) {
         const at = indexOf(key);
         assert.ok(at >= 0, `expected a ${key} line in:\n${saved.join('\n')}`);
+        assert.ok(saved[at].startsWith(`${key} = `),
+                  `${key} carries its remark above the key, so its line must keep a single ` +
+                  `blank around "="; found "${saved[at].trimEnd()}".`);
         assert.equal(saved[at].indexOf('#'), -1,
                      `${key} holds a long value; its remark must not share the line.`);
         assert.equal(saved[at - 1].indexOf('#'), 0,

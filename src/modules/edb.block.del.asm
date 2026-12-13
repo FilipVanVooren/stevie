@@ -37,7 +37,7 @@ edb.block.delete:
         jeq   edb.block.delete.exit ; / Yes, exit early
 
         mov   @edb.block.m2,tmp1    ; \ 
-        inc   tmp0                  ; | M2 unset?
+        inc   tmp1                  ; | M2 unset?
         jeq   edb.block.delete.exit ; / Yes, exit early
         ;------------------------------------------------------
         ; Check message to display
