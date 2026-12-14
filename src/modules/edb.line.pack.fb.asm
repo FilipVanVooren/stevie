@@ -99,6 +99,26 @@ edb.line.pack.fb.update_index:
                                     ; |            editor buffer
                                     ; / i  parm3 = SAMS page
         ;------------------------------------------------------
+        ; 2b. Count the row when it sits at or below the buffer
+        ;------------------------------------------------------
+        ; The cursor can rest on the row just past the last line:
+        ; fb.cursor.down and fb.cursor.bot both stop there rather
+        ; than clamping to the last line. Typing on it makes it a new
+        ; line, but the crunch only appends data and repoints the
+        ; index, so @edb.lines would stay where it was. A save walks
+        ; lines 0..@edb.lines and never reaches the row, and the text
+        ; typed there is lost even though it is on screen.
+        ;
+        ; edk.fb.goto clamps a line number to EOF and fb.cursor.down
+        ; stops one row past the end, so the row is always exactly
+        ; the first line below the buffer and no gap can open up.
+        mov   @parm1,tmp0
+        c     tmp0,@edb.lines
+        jlt   edb.line.pack.fb.counted      ; Row is already counted
+        inc   tmp0
+        mov   tmp0,@edb.lines              ; One line more in the buffer
+edb.line.pack.fb.counted:
+        ;------------------------------------------------------
         ; 3. Set line prefix in editor buffer
         ;------------------------------------------------------
         mov   @rambuf+2,tmp0        ; Source for memory copy

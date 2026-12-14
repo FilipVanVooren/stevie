@@ -275,3 +275,32 @@ test('the editor still works after a file operation failed', () => {
     assert.match(machine.screen().slice(1, 3).join('\n'), /BACK TO WORK/,
                  assertions.describe(machine, 'A failed load must not leave the editor frozen.'));
 });
+
+// The cursor can rest on the row just past the last line: fb.cursor.down and
+// fb.cursor.bot stop there rather than clamping to the last line. Typing on it
+// makes it a new line, but the crunch that writes the row back only appended
+// data and repointed the index, so the line count never grew. A save walks
+// lines 0..edb.lines, never reached the row, and the text was lost even though
+// it sat on screen the whole time.
+test('typing on the row below the last line survives a save', () => {
+    const machine = boot({SRC: ['LINE ONE', 'LINE TWO']});
+
+    machine.openFile('DSK1.SRC');
+    const linesAddr = symbolAddress('edb.lines');
+    assert.ok(linesAddr !== null, 'edb.lines is missing from the assembler listing.');
+    assert.equal(machine.peek16(linesAddr), 2, 'Two records load as two counted lines.');
+
+    // Step past the last line: the cursor stops on the empty row below it.
+    machine.press('down').run(15);
+    machine.press('down').run(15);
+    assert.equal(machine.peek16(symbolAddress('fb.row')), 2,
+                 'The cursor should rest one row past the counted lines.');
+
+    machine.alphaLock(true).type('BELOW').run(20);
+    machine.press('down').run(25);                 // crunches the dirty row
+
+    machine.saveFile('DSK2.OUT');
+    const saved = savedRecords(machine, 'OUT');
+    assert.deepEqual(saved, ['LINE ONE', 'LINE TWO', 'BELOW'],
+                     assertions.describe(machine, 'The new last line must reach the file.'));
+});
