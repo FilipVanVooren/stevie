@@ -185,6 +185,9 @@ keymap_actions.editor:
         byte  key.ctrl.z, pane.focus.fb
         data  pane.colorscheme.cycle
 
+        byte  key.ctrl.n, pane.focus.fb
+        data  edk.act.toggle.linenum
+
         byte  key.fctn.0, pane.focus.fb
         data  tibasic
 
@@ -589,7 +592,7 @@ keymap_actions.cmdb:
         byte  key.uc.u, id.dialog.shortcuts
         data  edk.act.toggle.ruler
 
-        byte  key.uc.n, id.dialog.shortcuts
+        byte  key.uc.t, id.dialog.shortcuts
         data  edk.act.toggle.linenum
 
         byte  key.num.1, id.dialog.shortcuts

@@ -1,8 +1,9 @@
 'use strict';
 // Line numbers in the editor pane: the gutter shows the line number of every
 // row, right aligned in five digits plus a blank, and the text starts at
-// column six. The gutter toggles with 'N' in the "Shortcuts" menu and the
-// setting survives a reboot through LINENUM in DSK1.STEVCFG.
+// column six. The gutter toggles with ^N in the editor or with 'T' (Gutter)
+// in the "Shortcuts" menu, and the setting survives a reboot through LINENUM
+// in DSK1.STEVCFG.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -36,7 +37,7 @@ function openShortcuts(machine) {
 /** Toggle the line numbers and wait for the menu to close. */
 function toggle(machine) {
     openShortcuts(machine);
-    machine.type('n').run(20);
+    machine.type('t').run(20);
     machine.waitFor((m) => !/Colors\s+Find/.test(m.text()), {timeout: 200,
                                                              message: 'the menu to close'});
     return machine;
@@ -49,7 +50,15 @@ test('the gutter is off by default', () => {
                  'A missing LINENUM setting keeps the gutter off.');
 });
 
-test('N shows the line number of every row', () => {
+test('^N toggles the gutter straight from the editor', () => {
+    const machine = prepare();
+    machine.combo('ctrl+n').run(20);
+    assertions.screenContains(machine, /1 ALPHA BETA/);
+    machine.combo('ctrl+n').run(20);
+    assertions.lineEquals(machine, 1, 'ALPHA BETA');
+});
+
+test('the gutter numbers every row', () => {
     const machine = prepare(['ALPHA BETA', 'GAMMA']);
     toggle(machine);
     assert.equal(machine.option('lineNum'), true);

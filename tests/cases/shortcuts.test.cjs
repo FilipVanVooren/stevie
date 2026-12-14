@@ -2,7 +2,7 @@
 // The "Shortcuts" menu: what it offers, and that its letter markers match the
 // keys that actually work. "Find/Replace" shares one label with two markers,
 // like "Insert/Append" in the File menu, and 'R' is taken - so Ruler is
-// reached with the 'U' of its own word. Line numbers sit on the 'N' of "Numb".
+// reached with the 'U' of its own word. Line numbers sit on the 'T' of "Gutter".
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,7 +16,7 @@ const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 const MARKER = '\u00b7';
 /** Menu words and the character of them that carries the marker. */
 const MENU = [['Colors', 'C'], ['Find/Replace', 'F'], ['Find/Replace', 'R'],
-              ['Goto', 'G'], ['Ruler', 'u'], ['Numb', 'N'], ['M1', '1'], ['M2', '2']];
+              ['Goto', 'G'], ['Ruler', 'u'], ['Gutter', 't'], ['M1', '1'], ['M2', '2']];
 
 /** Boot an editor with one line of text in it. */
 function prepare() {
@@ -95,18 +95,18 @@ test('U toggles the ruler from the shortcuts menu', () => {
                  assertions.describe(machine, 'Expected the ruler to disappear.'));
 });
 
-test('N toggles the line numbers from the shortcuts menu', () => {
+test('T toggles the line numbers from the shortcuts menu', () => {
     const machine = prepare();
 
     openShortcuts(machine);
-    machine.type('n').run(20);
+    machine.type('t').run(20);
     machine.waitFor((m) => !/Colors\s+Find/.test(m.text()), {timeout: 200,
                                                              message: 'the menu to close'});
     // The gutter keeps the row count: the number sits left of the text.
     assertions.screenContains(machine, /1 ALPHA BETA/);
 
     openShortcuts(machine);
-    machine.type('n').run(20);
+    machine.type('t').run(20);
     machine.waitFor((m) => !/Colors\s+Find/.test(m.text()), {timeout: 200,
                                                              message: 'the menu to close'});
     assertions.lineEquals(machine, 1, 'ALPHA BETA');
