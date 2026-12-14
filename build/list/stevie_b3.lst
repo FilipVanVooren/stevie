@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261214-1303350
+0002               * BUILD: 261214-1351150
 0003               ***************************************************************
                    < stevie_b3.asm
 0025                       ;-----------------------------------------------------------------------
@@ -10812,12 +10812,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B520 3A20     
 0194                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 B522 3236                        text '261214-1303350'
+0001 B522 3236                        text '261214-1351150'
      B524 3132     
      B526 3134     
      B528 2D31     
-     B52A 3330     
-     B52C 3333     
+     B52A 3335     
+     B52C 3131     
      B52E 3530     
                    < data.dialogs.asm
 0195 B530 202D                        text ' - Stevie 2.2.8 - (c)2018-2026 Filip Van Vooren '
@@ -11711,7 +11711,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BB5A 7463     
      BB5C 7574     
      BB5E 7320     
-0335 BB60 3543     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Numb   M1   M2'
+0335 BB60 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
      BB62 6F6C     
      BB64 6F72     
      BB66 7320     
@@ -11731,232 +11731,234 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BB82 6C65     
      BB84 7220     
      BB86 2020     
-     BB88 4E75     
-     BB8A 6D62     
-     BB8C 2020     
-     BB8E 204D     
-     BB90 3120     
-     BB92 2020     
-     BB94 4D32     
+     BB88 4775     
+     BB8A 7474     
+     BB8C 6572     
+     BB8E 2020     
+     BB90 204D     
+     BB92 3120     
+     BB94 2020     
+     BB96 4D32     
 0336                                  even
 0337                                  ; "Find/Replace" carries two markers (F and R) like
 0338                                  ; "Insert/Append" in the File menu; ruler is marked on its
 0339                                  ; 'U' because 'R' opens Replace, and line numbers on the
-0340                                  ; 'N' of "Numb". Last markers are the digits of M1/M2.
-0341 BB96 0009     pos.info.shortcuts byte 0,9,14,24,32,39,47,52,>ff
-     BB98 0E18     
-     BB9A 2027     
-     BB9C 2F34     
-     BB9E FF       
-0342                                  even
-0343 BBA0 0120     txt.hint.shortcuts stri ' '
-0344                                  even
-0345 BBA2 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
-     BBA4 3920     
-     BBA6 4261     
-     BBA8 636B     
-     BBAA 2020     
-     BBAC 5350     
-     BBAE 4143     
-     BBB0 4520     
-     BBB2 436C     
-     BBB4 6F73     
-     BBB6 6520     
-     BBB8 6D65     
-     BBBA 6E75     
-0346 BBBC 0002     col.keys.shortcuts byte 0,2,9,5,>ff
-     BBBE 0905     
-     BBC0 FF       
-0347                                  even
-0348               
-0349               ;--------------------------------------------------------------
-0350               ; Dialog "Find"
-0351               ;--------------------------------------------------------------
-0352 BBC2 0804     txt.head.find      byte 8,4,1
-     BBC4 01       
-0353 BBC5   20                        text ' Find '
-     BBC6 4669     
-     BBC8 6E64     
-     BBCA 20       
-0354 BBCB   01     txt.hint.find      stri ''
-     BBCC 00       
-0355                                  even
-0356 BBCE 1445     txt.hint.find2     stri 'Enter search string.'
-     BBD0 6E74     
-     BBD2 6572     
-     BBD4 2073     
-     BBD6 6561     
-     BBD8 7263     
-     BBDA 6820     
-     BBDC 7374     
-     BBDE 7269     
-     BBE0 6E67     
-     BBE2 2E       
-0357                                  even
-0358 BBE4 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
-     BBE6 6E74     
-     BBE8 6572     
-     BBEA 2073     
-     BBEC 6561     
-     BBEE 7263     
-     BBF0 6820     
-     BBF2 7374     
-     BBF4 7269     
-     BBF6 6E67     
-     BBF8 2E20     
-     BBFA 2049     
-     BBFC 676E     
-     BBFE 6F72     
-     BC00 696E     
-     BC02 6720     
-     BC04 6361     
-     BC06 7365     
-0359                                  even
-0360 BC08 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
-     BC0A 3920     
-     BC0C 4261     
-     BC0E 636B     
-     BC10 2020     
-     BC12 4633     
-     BC14 2043     
-     BC16 6C65     
-     BC18 6172     
-     BC1A 2020     
-     BC1C 4648     
-     BC1E 2048     
-     BC20 6F6D     
-     BC22 6520     
-     BC24 2046     
-     BC26 4C20     
-     BC28 454F     
-     BC2A 4C20     
-     BC2C 205E     
-     BC2E 4320     
-     BC30 4361     
-     BC32 7365     
-0361 BC34 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
-     BC36 0902     
-     BC38 1302     
-     BC3A 1C02     
-     BC3C 2402     
-     BC3E FF       
-0362                                  even
-0363               
-0364               ;--------------------------------------------------------------
-0365               ; Dialog "Replace"
-0366               ;--------------------------------------------------------------
-0367 BC40 0B04     txt.head.replace   byte 11,4,1
-     BC42 01       
-0368 BC43   20                        text ' Replace '
-     BC44 5265     
-     BC46 706C     
-     BC48 6163     
-     BC4A 6520     
-0369 BC4C 1645     txt.hint.replace   stri 'Enter text to replace.'
-     BC4E 6E74     
-     BC50 6572     
-     BC52 2074     
-     BC54 6578     
-     BC56 7420     
-     BC58 746F     
-     BC5A 2072     
-     BC5C 6570     
-     BC5E 6C61     
-     BC60 6365     
-     BC62 2E       
-0370                                  even
-0371 BC64 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
-     BC66 6E74     
-     BC68 6572     
-     BC6A 2074     
-     BC6C 6578     
-     BC6E 7420     
-     BC70 746F     
-     BC72 2072     
-     BC74 6570     
-     BC76 6C61     
-     BC78 6365     
-     BC7A 2E20     
-     BC7C 2049     
-     BC7E 676E     
-     BC80 6F72     
-     BC82 696E     
-     BC84 6720     
-     BC86 6361     
-     BC88 7365     
-0372                                  even
-0373 BC8A 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
-     BC8C 6E74     
-     BC8E 6572     
-     BC90 2072     
-     BC92 6570     
-     BC94 6C61     
-     BC96 6365     
-     BC98 6D65     
-     BC9A 6E74     
-     BC9C 2074     
-     BC9E 6578     
-     BCA0 742E     
-     BCA2 2045     
-     BCA4 6D70     
-     BCA6 7479     
-     BCA8 2064     
-     BCAA 656C     
-     BCAC 6574     
-     BCAE 6573     
-     BCB0 2074     
-     BCB2 6865     
-     BCB4 206D     
-     BCB6 6174     
-     BCB8 6368     
-     BCBA 2E       
-0374                                  even
-0375 BCBC 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
-     BCBE 6E74     
-     BCC0 6572     
-     BCC2 2072     
-     BCC4 6570     
-     BCC6 6C61     
-     BCC8 6365     
-     BCCA 6D65     
-     BCCC 6E74     
-     BCCE 2074     
-     BCD0 6578     
-     BCD2 742E     
-     BCD4 2045     
-     BCD6 6D70     
-     BCD8 7479     
-     BCDA 2064     
-     BCDC 656C     
-     BCDE 6574     
-     BCE0 6573     
-     BCE2 2074     
-     BCE4 6865     
-     BCE6 206D     
-     BCE8 6174     
-     BCEA 6368     
-     BCEC 2E20     
-     BCEE 2049     
-     BCF0 676E     
-     BCF2 6F72     
-     BCF4 696E     
-     BCF6 6720     
-     BCF8 6361     
-     BCFA 7365     
-0376                                  even
-0377      BC08     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
-0378      BC34     col.keys.replace   equ col.keys.find
-0379                                  even
+0340                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
+0341                                  ; Ruler. Last markers are the digits of M1/M2.
+0342 BB98 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
+     BB9A 0E18     
+     BB9C 2029     
+     BB9E 3136     
+     BBA0 FF       
+0343                                  even
+0344 BBA2 0120     txt.hint.shortcuts stri ' '
+0345                                  even
+0346 BBA4 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
+     BBA6 3920     
+     BBA8 4261     
+     BBAA 636B     
+     BBAC 2020     
+     BBAE 5350     
+     BBB0 4143     
+     BBB2 4520     
+     BBB4 436C     
+     BBB6 6F73     
+     BBB8 6520     
+     BBBA 6D65     
+     BBBC 6E75     
+0347 BBBE 0002     col.keys.shortcuts byte 0,2,9,5,>ff
+     BBC0 0905     
+     BBC2 FF       
+0348                                  even
+0349               
+0350               ;--------------------------------------------------------------
+0351               ; Dialog "Find"
+0352               ;--------------------------------------------------------------
+0353 BBC4 0804     txt.head.find      byte 8,4,1
+     BBC6 01       
+0354 BBC7   20                        text ' Find '
+     BBC8 4669     
+     BBCA 6E64     
+     BBCC 20       
+0355 BBCD   01     txt.hint.find      stri ''
+     BBCE 00       
+0356                                  even
+0357 BBD0 1445     txt.hint.find2     stri 'Enter search string.'
+     BBD2 6E74     
+     BBD4 6572     
+     BBD6 2073     
+     BBD8 6561     
+     BBDA 7263     
+     BBDC 6820     
+     BBDE 7374     
+     BBE0 7269     
+     BBE2 6E67     
+     BBE4 2E       
+0358                                  even
+0359 BBE6 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
+     BBE8 6E74     
+     BBEA 6572     
+     BBEC 2073     
+     BBEE 6561     
+     BBF0 7263     
+     BBF2 6820     
+     BBF4 7374     
+     BBF6 7269     
+     BBF8 6E67     
+     BBFA 2E20     
+     BBFC 2049     
+     BBFE 676E     
+     BC00 6F72     
+     BC02 696E     
+     BC04 6720     
+     BC06 6361     
+     BC08 7365     
+0360                                  even
+0361 BC0A 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
+     BC0C 3920     
+     BC0E 4261     
+     BC10 636B     
+     BC12 2020     
+     BC14 4633     
+     BC16 2043     
+     BC18 6C65     
+     BC1A 6172     
+     BC1C 2020     
+     BC1E 4648     
+     BC20 2048     
+     BC22 6F6D     
+     BC24 6520     
+     BC26 2046     
+     BC28 4C20     
+     BC2A 454F     
+     BC2C 4C20     
+     BC2E 205E     
+     BC30 4320     
+     BC32 4361     
+     BC34 7365     
+0362 BC36 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
+     BC38 0902     
+     BC3A 1302     
+     BC3C 1C02     
+     BC3E 2402     
+     BC40 FF       
+0363                                  even
+0364               
+0365               ;--------------------------------------------------------------
+0366               ; Dialog "Replace"
+0367               ;--------------------------------------------------------------
+0368 BC42 0B04     txt.head.replace   byte 11,4,1
+     BC44 01       
+0369 BC45   20                        text ' Replace '
+     BC46 5265     
+     BC48 706C     
+     BC4A 6163     
+     BC4C 6520     
+0370 BC4E 1645     txt.hint.replace   stri 'Enter text to replace.'
+     BC50 6E74     
+     BC52 6572     
+     BC54 2074     
+     BC56 6578     
+     BC58 7420     
+     BC5A 746F     
+     BC5C 2072     
+     BC5E 6570     
+     BC60 6C61     
+     BC62 6365     
+     BC64 2E       
+0371                                  even
+0372 BC66 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
+     BC68 6E74     
+     BC6A 6572     
+     BC6C 2074     
+     BC6E 6578     
+     BC70 7420     
+     BC72 746F     
+     BC74 2072     
+     BC76 6570     
+     BC78 6C61     
+     BC7A 6365     
+     BC7C 2E20     
+     BC7E 2049     
+     BC80 676E     
+     BC82 6F72     
+     BC84 696E     
+     BC86 6720     
+     BC88 6361     
+     BC8A 7365     
+0373                                  even
+0374 BC8C 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
+     BC8E 6E74     
+     BC90 6572     
+     BC92 2072     
+     BC94 6570     
+     BC96 6C61     
+     BC98 6365     
+     BC9A 6D65     
+     BC9C 6E74     
+     BC9E 2074     
+     BCA0 6578     
+     BCA2 742E     
+     BCA4 2045     
+     BCA6 6D70     
+     BCA8 7479     
+     BCAA 2064     
+     BCAC 656C     
+     BCAE 6574     
+     BCB0 6573     
+     BCB2 2074     
+     BCB4 6865     
+     BCB6 206D     
+     BCB8 6174     
+     BCBA 6368     
+     BCBC 2E       
+0375                                  even
+0376 BCBE 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
+     BCC0 6E74     
+     BCC2 6572     
+     BCC4 2072     
+     BCC6 6570     
+     BCC8 6C61     
+     BCCA 6365     
+     BCCC 6D65     
+     BCCE 6E74     
+     BCD0 2074     
+     BCD2 6578     
+     BCD4 742E     
+     BCD6 2045     
+     BCD8 6D70     
+     BCDA 7479     
+     BCDC 2064     
+     BCDE 656C     
+     BCE0 6574     
+     BCE2 6573     
+     BCE4 2074     
+     BCE6 6865     
+     BCE8 206D     
+     BCEA 6174     
+     BCEC 6368     
+     BCEE 2E20     
+     BCF0 2049     
+     BCF2 676E     
+     BCF4 6F72     
+     BCF6 696E     
+     BCF8 6720     
+     BCFA 6361     
+     BCFC 7365     
+0377                                  even
+0378      BC0A     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
+0379      BC36     col.keys.replace   equ col.keys.find
+0380                                  even
                    < stevie_b3.asm
 0053                       ;------------------------------------------------------
 0054                       ; Activate bank 1
 0055                       ;------------------------------------------------------
-0056 BCFC 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
-     BCFE 6002     
+0056 BCFE 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
+     BD00 6002     
 0057               
 0061               
-0062 BD00 0460  28         b     @kickstart.code2      ; Jump to entry routine
-     BD02 6000     
+0062 BD02 0460  28         b     @kickstart.code2      ; Jump to entry routine
+     BD04 6000     
 0063               ***************************************************************
 0064               * Step 2: Include main editor modules
 0065               ********|*****|*********************|**************************
@@ -15330,7 +15332,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C90 A724     
 0038               
 0039 6C92 0204  20         li    tmp0,pos.info.shortcuts
-     6C94 BB96     
+     6C94 BB98     
 0040 6C96 C804  38         mov   tmp0,@cmdb.panmarkers ; Show letter markers
      6C98 A72A     
 0041               
@@ -15340,17 +15342,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6CA0 A728     
 0044               
 0045 6CA2 0204  20         li    tmp0,txt.hint.shortcuts
-     6CA4 BBA0     
+     6CA4 BBA2     
 0046 6CA6 C804  38         mov   tmp0,@cmdb.panhint    ; Empty hint
      6CA8 A726     
 0047               
 0048 6CAA 0204  20         li    tmp0,txt.keys.shortcuts
-     6CAC BBA2     
+     6CAC BBA4     
 0049 6CAE C804  38         mov   tmp0,@cmdb.pankeys    ; Keylist in status line
      6CB0 A72C     
 0050               
 0051 6CB2 0204  20         li    tmp0,col.keys.shortcuts
-     6CB4 BBBC     
+     6CB4 BBBE     
 0052 6CB6 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
      6CB8 A72E     
 0053               
@@ -15540,7 +15542,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6D5A A71E     
 0042               
 0043 6D5C 0204  20         li    tmp0,txt.head.find
-     6D5E BBC2     
+     6D5E BBC4     
 0044 6D60 C804  38         mov   tmp0,@cmdb.panhead    ; Header for dialog
      6D62 A722     
 0045               
@@ -15552,7 +15554,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6D6E A728     
 0049               
 0050 6D70 0204  20         li    tmp0,txt.hint.find
-     6D72 BBCB     
+     6D72 BBCD     
 0051 6D74 C804  38         mov   tmp0,@cmdb.panhint    ; Show 'Enter search string.'
      6D76 A726     
 0052               
@@ -15560,22 +15562,22 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6D7A AD9C     
 0054 6D7C 1303  14         jeq   dialog.find.hint
 0055 6D7E 0204  20         li    tmp0,txt.hint.find2.ci
-     6D80 BBE4     
+     6D80 BBE6     
 0056 6D82 1002  14         jmp   dialog.find.hint2
 0057               dialog.find.hint:
 0058 6D84 0204  20         li    tmp0,txt.hint.find2
-     6D86 BBCE     
+     6D86 BBD0     
 0059               dialog.find.hint2:
 0060 6D88 C804  38         mov   tmp0,@cmdb.panhint2   ; Show prompt + case state
      6D8A A728     
 0061               
 0062 6D8C 0204  20         li    tmp0,txt.keys.find
-     6D8E BC08     
+     6D8E BC0A     
 0063 6D90 C804  38         mov   tmp0,@cmdb.pankeys    ; Keylist in status line
      6D92 A72C     
 0064               
 0065 6D94 0204  20         li    tmp0,col.keys.find
-     6D96 BC34     
+     6D96 BC36     
 0066 6D98 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
      6D9A A72E     
 0067               
@@ -15674,7 +15676,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6DE6 A71E     
 0047               
 0048 6DE8 0204  20         li    tmp0,txt.head.replace
-     6DEA BC40     
+     6DEA BC42     
 0049 6DEC C804  38         mov   tmp0,@cmdb.panhead    ; Header for dialog
      6DEE A722     
 0050               
@@ -15692,22 +15694,22 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E02 AD9C     
 0058 6E04 1303  14         jeq   dialog.replace.hint
 0059 6E06 0204  20         li    tmp0,txt.hint.replace.ci
-     6E08 BC64     
+     6E08 BC66     
 0060 6E0A 1002  14         jmp   dialog.replace.hint2
 0061               dialog.replace.hint:
 0062 6E0C 0204  20         li    tmp0,txt.hint.replace
-     6E0E BC4C     
+     6E0E BC4E     
 0063               dialog.replace.hint2:
 0064 6E10 C804  38         mov   tmp0,@cmdb.panhint2   ; Show 'Enter text to replace.' + case state
      6E12 A728     
 0065               
 0066 6E14 0204  20         li    tmp0,txt.keys.replace
-     6E16 BC08     
+     6E16 BC0A     
 0067 6E18 C804  38         mov   tmp0,@cmdb.pankeys    ; Keylist in status line
      6E1A A72C     
 0068               
 0069 6E1C 0204  20         li    tmp0,col.keys.replace
-     6E1E BC34     
+     6E1E BC36     
 0070 6E20 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
      6E22 A72E     
 0071               
@@ -15779,7 +15781,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E56 A71E     
 0115               
 0116 6E58 0204  20         li    tmp0,txt.head.replace
-     6E5A BC40     
+     6E5A BC42     
 0117 6E5C C804  38         mov   tmp0,@cmdb.panhead    ; Header for dialog
      6E5E A722     
 0118               
@@ -15797,22 +15799,22 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E72 AD9C     
 0126 6E74 1303  14         jeq   dialog.replace.with.hint
 0127 6E76 0204  20         li    tmp0,txt.hint.replace.with.ci
-     6E78 BCBC     
+     6E78 BCBE     
 0128 6E7A 1002  14         jmp   dialog.replace.with.hint2
 0129               dialog.replace.with.hint:
 0130 6E7C 0204  20         li    tmp0,txt.hint.replace.with
-     6E7E BC8A     
+     6E7E BC8C     
 0131               dialog.replace.with.hint2:
 0132 6E80 C804  38         mov   tmp0,@cmdb.panhint2   ; Show 'Enter replacement text...' + case state
      6E82 A728     
 0133               
 0134 6E84 0204  20         li    tmp0,txt.keys.replace
-     6E86 BC08     
+     6E86 BC0A     
 0135 6E88 C804  38         mov   tmp0,@cmdb.pankeys    ; Keylist in status line
      6E8A A72C     
 0136               
 0137 6E8C 0204  20         li    tmp0,col.keys.replace
-     6E8E BC34     
+     6E8E BC36     
 0138 6E90 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
      6E92 A72E     
 0139               
@@ -16201,13 +16203,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6FD2 AD9C     
 0250 6FD4 1305  14         jeq   edk.act.cmdb.case.toggle.with.sens
 0251 6FD6 0204  20         li    tmp0,txt.hint.replace.with.ci
-     6FD8 BCBC     
+     6FD8 BCBE     
 0252 6FDA C804  38         mov   tmp0,@cmdb.panhint2
      6FDC A728     
 0253 6FDE 101E  14         jmp   edk.act.cmdb.case.toggle.redraw
 0254               edk.act.cmdb.case.toggle.with.sens:
 0255 6FE0 0204  20         li    tmp0,txt.hint.replace.with
-     6FE2 BC8A     
+     6FE2 BC8C     
 0256 6FE4 C804  38         mov   tmp0,@cmdb.panhint2
      6FE6 A728     
 0257 6FE8 1019  14         jmp   edk.act.cmdb.case.toggle.redraw
@@ -16219,13 +16221,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6FEC AD9C     
 0263 6FEE 1305  14         jeq   edk.act.cmdb.case.toggle.find.sens
 0264 6FF0 0204  20         li    tmp0,txt.hint.find2.ci
-     6FF2 BBE4     
+     6FF2 BBE6     
 0265 6FF4 C804  38         mov   tmp0,@cmdb.panhint2
      6FF6 A728     
 0266 6FF8 1011  14         jmp   edk.act.cmdb.case.toggle.redraw
 0267               edk.act.cmdb.case.toggle.find.sens:
 0268 6FFA 0204  20         li    tmp0,txt.hint.find2
-     6FFC BBCE     
+     6FFC BBD0     
 0269 6FFE C804  38         mov   tmp0,@cmdb.panhint2
      7000 A728     
 0270 7002 100C  14         jmp   edk.act.cmdb.case.toggle.redraw
@@ -16237,13 +16239,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7006 AD9C     
 0276 7008 1305  14         jeq   edk.act.cmdb.case.toggle.replace.sens
 0277 700A 0204  20         li    tmp0,txt.hint.replace.ci
-     700C BC64     
+     700C BC66     
 0278 700E C804  38         mov   tmp0,@cmdb.panhint2
      7010 A728     
 0279 7012 1004  14         jmp   edk.act.cmdb.case.toggle.redraw
 0280               edk.act.cmdb.case.toggle.replace.sens:
 0281 7014 0204  20         li    tmp0,txt.hint.replace
-     7016 BC4C     
+     7016 BC4E     
 0282 7018 C804  38         mov   tmp0,@cmdb.panhint2
      701A A728     
 0283                       ;------------------------------------------------------
@@ -19468,7 +19470,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     col.keys.delete..... >b056 :     
     col.keys.dir........ >b056 :     
     col.keys.file....... >b6ea :     
-    col.keys.find....... >bc34 :     
+    col.keys.find....... >bc36 :     
     col.keys.font....... >bb4d :     
     col.keys.goto....... >b3ee :     
     col.keys.hist....... >b755 :     
@@ -19478,12 +19480,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     col.keys.open....... >b056 :     
     col.keys.print1..... >b18c :     
     col.keys.print2..... >b1cd :     
-    col.keys.replace.... >bc34 :     
+    col.keys.replace.... >bc36 :     
     col.keys.replace.prompt >3c04 :     
     col.keys.run........ >b056 :     
     col.keys.save1...... >b18c :     
     col.keys.save2...... >b1cd :     
-    col.keys.shortcuts.. >bbbc :     
+    col.keys.shortcuts.. >bbbe :     
     col.keys.unsaved.... >b48a :     
     colrow.............. >0050 :     
     config.............. >0002 :     
@@ -20457,7 +20459,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     pos.info.font....... >bb18 :     
     pos.info.menu....... >b5ad :     
     pos.info.menulock... >b5f7 :     
-    pos.info.shortcuts.. >bb96 :     
+    pos.info.shortcuts.. >bb98 :     
     prefix.............. >2a4a :     
     putat............... >2442 :     
     puthex.............. >2a4c :     
@@ -20831,7 +20833,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.head.delete..... >b200 :     
     txt.head.dir........ >b2be :     
     txt.head.file....... >b628 :     
-    txt.head.find....... >bbc2 :     
+    txt.head.find....... >bbc4 :     
     txt.head.font....... >baf8 :     
     txt.head.goto....... >b380 :     
     txt.head.hist....... >b6f0 :     
@@ -20840,7 +20842,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.head.open....... >b0ea :     
     txt.head.print...... >b210 :     
     txt.head.print2..... >b21f :     
-    txt.head.replace.... >bc40 :     
+    txt.head.replace.... >bc42 :     
     txt.head.run........ >b25c :     
     txt.head.save....... >b122 :     
     txt.head.save2...... >b130 :     
@@ -20863,9 +20865,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.hint.dir........ >b0a4 :     
     txt.hint.dir2....... >b2ca :     
     txt.hint.filepicker. >b0a4 :     
-    txt.hint.find....... >bbcb :     
-    txt.hint.find2...... >bbce :     
-    txt.hint.find2.ci... >bbe4 :     
+    txt.hint.find....... >bbcd :     
+    txt.hint.find2...... >bbd0 :     
+    txt.hint.find2.ci... >bbe6 :     
     txt.hint.font....... >bb1c :     
     txt.hint.goto....... >b38e :     
     txt.hint.hist....... >b701 :     
@@ -20877,15 +20879,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.hint.open2...... >b0f8 :     
     txt.hint.path....... >b064 :     
     txt.hint.print...... >b22f :     
-    txt.hint.replace.... >bc4c :     
-    txt.hint.replace.ci. >bc64 :     
-    txt.hint.replace.with >bc8a :     
-    txt.hint.replace.with.ci >bcbc :     
+    txt.hint.replace.... >bc4e :     
+    txt.hint.replace.ci. >bc66 :     
+    txt.hint.replace.with >bc8c :     
+    txt.hint.replace.with.ci >bcbe :     
     txt.hint.run........ >b0a4 :     
     txt.hint.run2....... >b293 :     
     txt.hint.sams....... >b06a :     
     txt.hint.save....... >b147 :     
-    txt.hint.shortcuts.. >bba0 :     
+    txt.hint.shortcuts.. >bba2 :     
     txt.hint.unsaved.... >b42c :     
     txt.hist.columns.... >b75e :     
     txt.hist.empty...... >b787 :     
@@ -20935,7 +20937,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.keys.delete..... >b012 :     
     txt.keys.dir........ >b012 :     
     txt.keys.file....... >b6d0 :     
-    txt.keys.find....... >bc08 :     
+    txt.keys.find....... >bc0a :     
     txt.keys.font....... >bb33 :     
     txt.keys.goto....... >b3cb :     
     txt.keys.hist....... >b729 :     
@@ -20945,12 +20947,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.keys.open....... >b012 :     
     txt.keys.print1..... >b157 :     
     txt.keys.print2..... >b198 :     
-    txt.keys.replace.... >bc08 :     
+    txt.keys.replace.... >bc0a :     
     txt.keys.replace.prompt >3bde :     
     txt.keys.run........ >b012 :     
     txt.keys.save1...... >b157 :     
     txt.keys.save2...... >b198 :     
-    txt.keys.shortcuts.. >bba2 :     
+    txt.keys.shortcuts.. >bba4 :     
     txt.keys.unsaved.... >b464 :     
     txt.linelen.off..... >77d0 :     
     txt.linelen.on...... >77c0 :     

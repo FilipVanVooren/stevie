@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261214-1303350
+0002               * BUILD: 261214-1351150
 0003               ***************************************************************
                    < stevie_b1.asm
 0025                       copy  "equ.rom.build.asm"   ; Cartridge build options
@@ -10501,7 +10501,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0086                       ;-------------------------------------------------------
 0087               edkey.key.process.loadmap.cmdb:
 0088 61C6 0206  20         li    tmp2,keymap_actions.cmdb
-     61C8 7CA8     
+     61C8 7CAC     
 0089                       ;-------------------------------------------------------
 0090                       ; (5) Iterate over keyboard map for matching action key
 0091                       ;-------------------------------------------------------
@@ -18154,552 +18154,555 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0185 7C5A 9A00             byte  key.ctrl.z, pane.focus.fb
 0186 7C5C 7932             data  pane.colorscheme.cycle
 0187               
-0188 7C5E BC00             byte  key.fctn.0, pane.focus.fb
-0189 7C60 7AB4             data  tibasic
+0188 7C5E 8E00             byte  key.ctrl.n, pane.focus.fb
+0189 7C60 67A2             data  edk.act.toggle.linenum
 0190               
-0191 7C62 B000             byte  key.ctrl.0, pane.focus.fb
-0192 7C64 7666             data  dialog.basic
+0191 7C62 BC00             byte  key.fctn.0, pane.focus.fb
+0192 7C64 7AB4             data  tibasic
 0193               
-0194 7C66 B400             byte  key.ctrl.4, pane.focus.fb
-0195 7C68 69CE             data  edk.act.find.reset
+0194 7C66 B000             byte  key.ctrl.0, pane.focus.fb
+0195 7C68 7666             data  dialog.basic
 0196               
-0197 7C6A BB00             byte  key.ctrl.slash, pane.focus.fb
-0198 7C6C 7670             data  dialog.shortcuts
-0199                       ;-------------------------------------------------------
-0200                       ; Dialog keys
-0201                       ;-------------------------------------------------------
-0202 7C6E 8100             byte  key.ctrl.a, pane.focus.fb
-0203 7C70 7652             data  dialog.append
-0204               
-0205 7C72 8400             byte  key.ctrl.d, pane.focus.fb
-0206 7C74 67DC             data  edk.act.delblock_or_filedel
+0197 7C6A B400             byte  key.ctrl.4, pane.focus.fb
+0198 7C6C 69CE             data  edk.act.find.reset
+0199               
+0200 7C6E BB00             byte  key.ctrl.slash, pane.focus.fb
+0201 7C70 7670             data  dialog.shortcuts
+0202                       ;-------------------------------------------------------
+0203                       ; Dialog keys
+0204                       ;-------------------------------------------------------
+0205 7C72 8100             byte  key.ctrl.a, pane.focus.fb
+0206 7C74 7652             data  dialog.append
 0207               
-0208 7C76 8800             byte  key.ctrl.h, pane.focus.fb
-0209 7C78 75EA             data  dialog.help
+0208 7C76 8400             byte  key.ctrl.d, pane.focus.fb
+0209 7C78 67DC             data  edk.act.delblock_or_filedel
 0210               
-0211 7C7A 8600             byte  key.ctrl.f, pane.focus.fb
-0212 7C7C 76B8             data  dialog.find
+0211 7C7A 8800             byte  key.ctrl.h, pane.focus.fb
+0212 7C7C 75EA             data  dialog.help
 0213               
-0214 7C7E 8900             byte  key.ctrl.i, pane.focus.fb
-0215 7C80 7608             data  dialog.insert
+0214 7C7E 8600             byte  key.ctrl.f, pane.focus.fb
+0215 7C80 76B8             data  dialog.find
 0216               
-0217 7C82 8C00             byte  key.ctrl.l, pane.focus.fb
-0218 7C84 7216             data  edk.act.cmdb.lock
+0217 7C82 8900             byte  key.ctrl.i, pane.focus.fb
+0218 7C84 7608             data  dialog.insert
 0219               
-0220 7C86 9300             byte  key.ctrl.s, pane.focus.fb
-0221 7C88 75FE             data  dialog.save
+0220 7C86 8C00             byte  key.ctrl.l, pane.focus.fb
+0221 7C88 7216             data  edk.act.cmdb.lock
 0222               
-0223 7C8A 8F00             byte  key.ctrl.o, pane.focus.fb
-0224 7C8C 75F4             data  dialog.open
+0223 7C8A 9300             byte  key.ctrl.s, pane.focus.fb
+0224 7C8C 75FE             data  dialog.save
 0225               
-0226 7C8E 9500             byte  key.ctrl.u, pane.focus.fb
-0227 7C90 7234             data  edk.act.cmdb.unlock
+0226 7C8E 8F00             byte  key.ctrl.o, pane.focus.fb
+0227 7C90 75F4             data  dialog.open
 0228               
-0229 7C92 9000             byte  key.ctrl.p, pane.focus.fb
-0230 7C94 7612             data  dialog.print
+0229 7C92 9500             byte  key.ctrl.u, pane.focus.fb
+0230 7C94 7234             data  edk.act.cmdb.unlock
 0231               
-0232 7C96 9200             byte  key.ctrl.r, pane.focus.fb
-0233 7C98 7698             data  dialog.run
+0232 7C96 9000             byte  key.ctrl.p, pane.focus.fb
+0233 7C98 7612             data  dialog.print
 0234               
-0235 7C9A 9900             byte  key.ctrl.y, pane.focus.fb
-0236 7C9C 76E8             data  dialog.hist
+0235 7C9A 9200             byte  key.ctrl.r, pane.focus.fb
+0236 7C9C 7698             data  dialog.run
 0237               
-0238 7C9E 9400             byte  key.ctrl.t, pane.focus.fb
-0239 7CA0 77C6             data  edk.act.cmdb.replace.enter
+0238 7C9E 9900             byte  key.ctrl.y, pane.focus.fb
+0239 7CA0 76E8             data  dialog.hist
 0240               
-0241                       ;
-0242                       ; FCTN-9 has multiple purposes, if block mode is on
-0243                       ; reset block, otherwise show dialog "Main Menu".
+0241 7CA2 9400             byte  key.ctrl.t, pane.focus.fb
+0242 7CA4 77C6             data  edk.act.cmdb.replace.enter
+0243               
 0244                       ;
-0245 7CA2 0F00             byte  key.fctn.9, pane.focus.fb
-0246 7CA4 76A2             data  dialog.main
-0247                       ;-------------------------------------------------------
-0248                       ; End of list
-0249                       ;-------------------------------------------------------
-0250 7CA6 FFFF             data  EOL                           ; EOL
-0251               
-0252               
-0253               *---------------------------------------------------------------
-0254               * Action keys mapping table: Command Buffer (CMDB)
-0255               *---------------------------------------------------------------
-0256               keymap_actions.cmdb:
-0257                       ;-------------------------------------------------------
-0258                       ; Find and Replace dialogs: ^C toggles case sensitivity.
-0259                       ; These entries come first so they win over the catalog
-0260                       ; browser's ^C (scope pane.focus.cmdb) while one of the
-0261                       ; dialogs has focus.
-0262                       ;-------------------------------------------------------
-0263 7CA8 8346             byte  key.ctrl.c, id.dialog.find
-0264 7CAA 77EE             data  edk.act.cmdb.case.toggle
-0265               
-0266 7CAC 8347             byte  key.ctrl.c, id.dialog.replace
+0245                       ; FCTN-9 has multiple purposes, if block mode is on
+0246                       ; reset block, otherwise show dialog "Main Menu".
+0247                       ;
+0248 7CA6 0F00             byte  key.fctn.9, pane.focus.fb
+0249 7CA8 76A2             data  dialog.main
+0250                       ;-------------------------------------------------------
+0251                       ; End of list
+0252                       ;-------------------------------------------------------
+0253 7CAA FFFF             data  EOL                           ; EOL
+0254               
+0255               
+0256               *---------------------------------------------------------------
+0257               * Action keys mapping table: Command Buffer (CMDB)
+0258               *---------------------------------------------------------------
+0259               keymap_actions.cmdb:
+0260                       ;-------------------------------------------------------
+0261                       ; Find and Replace dialogs: ^C toggles case sensitivity.
+0262                       ; These entries come first so they win over the catalog
+0263                       ; browser's ^C (scope pane.focus.cmdb) while one of the
+0264                       ; dialogs has focus.
+0265                       ;-------------------------------------------------------
+0266 7CAC 8346             byte  key.ctrl.c, id.dialog.find
 0267 7CAE 77EE             data  edk.act.cmdb.case.toggle
 0268               
-0269 7CB0 8348             byte  key.ctrl.c, id.dialog.replace.with
+0269 7CB0 8347             byte  key.ctrl.c, id.dialog.replace
 0270 7CB2 77EE             data  edk.act.cmdb.case.toggle
-0271                       ;-------------------------------------------------------
-0272                       ; Dialog: Main Menu
-0273                       ;-------------------------------------------------------
-0274 7CB4 4664             byte  key.uc.f, id.dialog.main
-0275 7CB6 761C             data  dialog.file
-0276               
-0277 7CB8 4264             byte  key.uc.b, id.dialog.main
-0278 7CBA 7666             data  dialog.basic
+0271               
+0272 7CB4 8348             byte  key.ctrl.c, id.dialog.replace.with
+0273 7CB6 77EE             data  edk.act.cmdb.case.toggle
+0274                       ;-------------------------------------------------------
+0275                       ; Dialog: Main Menu
+0276                       ;-------------------------------------------------------
+0277 7CB8 4664             byte  key.uc.f, id.dialog.main
+0278 7CBA 761C             data  dialog.file
 0279               
-0280 7CBC 4364             byte  key.uc.c, id.dialog.main
-0281 7CBE 765C             data  dialog.cartridge
+0280 7CBC 4264             byte  key.uc.b, id.dialog.main
+0281 7CBE 7666             data  dialog.basic
 0282               
-0283 7CC0 4F64             byte  key.uc.o, id.dialog.main
-0284 7CC2 7648             data  dialog.config
+0283 7CC0 4364             byte  key.uc.c, id.dialog.main
+0284 7CC2 765C             data  dialog.cartridge
 0285               
-0286 7CC4 5364             byte  key.uc.s, id.dialog.main
-0287 7CC6 7670             data  dialog.shortcuts
+0286 7CC4 4F64             byte  key.uc.o, id.dialog.main
+0287 7CC6 7648             data  dialog.config
 0288               
-0289 7CC8 4864             byte  key.uc.h, id.dialog.main
-0290 7CCA 75EA             data  dialog.help
+0289 7CC8 5364             byte  key.uc.s, id.dialog.main
+0290 7CCA 7670             data  dialog.shortcuts
 0291               
-0292 7CCC 5164             byte  key.uc.q, id.dialog.main
-0293 7CCE 67BE             data  edk.act.quit
+0292 7CCC 4864             byte  key.uc.h, id.dialog.main
+0293 7CCE 75EA             data  dialog.help
 0294               
-0295 7CD0 4C64             byte  key.uc.l, id.dialog.main
-0296 7CD2 7216             data  edk.act.cmdb.lock
+0295 7CD0 5164             byte  key.uc.q, id.dialog.main
+0296 7CD2 67BE             data  edk.act.quit
 0297               
-0298 7CD4 5564             byte  key.uc.u, id.dialog.main
-0299 7CD6 7234             data  edk.act.cmdb.unlock
+0298 7CD4 4C64             byte  key.uc.l, id.dialog.main
+0299 7CD6 7216             data  edk.act.cmdb.lock
 0300               
-0301 7CD8 0F64             byte  key.fctn.9, id.dialog.main
-0302 7CDA 713C             data  edk.act.cmdb.close.dialog
-0303                       ;-------------------------------------------------------
-0304                       ; Dialog: File
-0305                       ;-------------------------------------------------------
-0306 7CDC 4E69             byte  key.uc.n, id.dialog.file
-0307 7CDE 6B6E             data  edk.act.cmdb.file.new
-0308               
-0309 7CE0 4F69             byte  key.uc.o, id.dialog.file
-0310 7CE2 75F4             data  dialog.open
+0301 7CD8 5564             byte  key.uc.u, id.dialog.main
+0302 7CDA 7234             data  edk.act.cmdb.unlock
+0303               
+0304 7CDC 0F64             byte  key.fctn.9, id.dialog.main
+0305 7CDE 713C             data  edk.act.cmdb.close.dialog
+0306                       ;-------------------------------------------------------
+0307                       ; Dialog: File
+0308                       ;-------------------------------------------------------
+0309 7CE0 4E69             byte  key.uc.n, id.dialog.file
+0310 7CE2 6B6E             data  edk.act.cmdb.file.new
 0311               
-0312 7CE4 5369             byte  key.uc.s, id.dialog.file
-0313 7CE6 75FE             data  dialog.save
+0312 7CE4 4F69             byte  key.uc.o, id.dialog.file
+0313 7CE6 75F4             data  dialog.open
 0314               
-0315 7CE8 4969             byte  key.uc.i, id.dialog.file
-0316 7CEA 7608             data  dialog.insert
+0315 7CE8 5369             byte  key.uc.s, id.dialog.file
+0316 7CEA 75FE             data  dialog.save
 0317               
-0318 7CEC 4169             byte  key.uc.a, id.dialog.file
-0319 7CEE 7652             data  dialog.append
+0318 7CEC 4969             byte  key.uc.i, id.dialog.file
+0319 7CEE 7608             data  dialog.insert
 0320               
-0321 7CF0 4469             byte  key.uc.d, id.dialog.file
-0322 7CF2 76C2             data  dialog.delete
+0321 7CF0 4169             byte  key.uc.a, id.dialog.file
+0322 7CF2 7652             data  dialog.append
 0323               
-0324 7CF4 4369             byte  key.uc.c, id.dialog.file
-0325 7CF6 767A             data  dialog.cat
+0324 7CF4 4469             byte  key.uc.d, id.dialog.file
+0325 7CF6 76C2             data  dialog.delete
 0326               
-0327 7CF8 5069             byte  key.uc.p, id.dialog.file
-0328 7CFA 7612             data  dialog.print
+0327 7CF8 4369             byte  key.uc.c, id.dialog.file
+0328 7CFA 767A             data  dialog.cat
 0329               
-0330 7CFC 5269             byte  key.uc.r, id.dialog.file
-0331 7CFE 7698             data  dialog.run
+0330 7CFC 5069             byte  key.uc.p, id.dialog.file
+0331 7CFE 7612             data  dialog.print
 0332               
-0333 7D00 4869             byte  key.uc.h, id.dialog.file
-0334 7D02 76E8             data  dialog.hist
-0335                       ;-------------------------------------------------------
-0336                       ; Dialog: Open file
-0337                       ;-------------------------------------------------------
-0338 7D04 0D0A             byte  key.enter, id.dialog.open
-0339 7D06 6B98             data  edk.act.cmdb.load
-0340               
-0341 7D08 0B0A             byte  key.fctn.e, id.dialog.open
-0342 7D0A 703A             data  edk.act.cmdb.pick.prev
+0333 7D00 5269             byte  key.uc.r, id.dialog.file
+0334 7D02 7698             data  dialog.run
+0335               
+0336 7D04 4869             byte  key.uc.h, id.dialog.file
+0337 7D06 76E8             data  dialog.hist
+0338                       ;-------------------------------------------------------
+0339                       ; Dialog: Open file
+0340                       ;-------------------------------------------------------
+0341 7D08 0D0A             byte  key.enter, id.dialog.open
+0342 7D0A 6B98             data  edk.act.cmdb.load
 0343               
-0344 7D0C 0A0A             byte  key.fctn.x, id.dialog.open
-0345 7D0E 7062             data  edk.act.cmdb.pick.next
+0344 7D0C 0B0A             byte  key.fctn.e, id.dialog.open
+0345 7D0E 703A             data  edk.act.cmdb.pick.prev
 0346               
-0347 7D10 200A             byte  key.space, id.dialog.open
-0348 7D12 708A             data  edk.act.cmdb.updir
+0347 7D10 0A0A             byte  key.fctn.x, id.dialog.open
+0348 7D12 7062             data  edk.act.cmdb.pick.next
 0349               
-0350 7D14 920A             byte  key.ctrl.r, id.dialog.open
-0351 7D16 7698             data  dialog.run
-0352                       ;-------------------------------------------------------
-0353                       ; Dialog: Insert file at line ...
-0354                       ;-------------------------------------------------------
-0355 7D18 0D0B             byte  key.enter, id.dialog.insert
-0356 7D1A 6C04             data  edk.act.cmdb.insert
-0357               
-0358 7D1C 0B0B             byte  key.fctn.e, id.dialog.insert
-0359 7D1E 703A             data  edk.act.cmdb.pick.prev
+0350 7D14 200A             byte  key.space, id.dialog.open
+0351 7D16 708A             data  edk.act.cmdb.updir
+0352               
+0353 7D18 920A             byte  key.ctrl.r, id.dialog.open
+0354 7D1A 7698             data  dialog.run
+0355                       ;-------------------------------------------------------
+0356                       ; Dialog: Insert file at line ...
+0357                       ;-------------------------------------------------------
+0358 7D1C 0D0B             byte  key.enter, id.dialog.insert
+0359 7D1E 6C04             data  edk.act.cmdb.insert
 0360               
-0361 7D20 0A0B             byte  key.fctn.x, id.dialog.insert
-0362 7D22 7062             data  edk.act.cmdb.pick.next
+0361 7D20 0B0B             byte  key.fctn.e, id.dialog.insert
+0362 7D22 703A             data  edk.act.cmdb.pick.prev
 0363               
-0364 7D24 200B             byte  key.space, id.dialog.insert
-0365 7D26 708A             data  edk.act.cmdb.updir
-0366                       ;-------------------------------------------------------
-0367                       ; Dialog: Append file
-0368                       ;-------------------------------------------------------
-0369 7D28 0D0C             byte  key.enter, id.dialog.append
-0370 7D2A 6CA8             data  edk.act.cmdb.append
-0371               
-0372 7D2C 0B0C             byte  key.fctn.e, id.dialog.append
-0373 7D2E 703A             data  edk.act.cmdb.pick.prev
+0364 7D24 0A0B             byte  key.fctn.x, id.dialog.insert
+0365 7D26 7062             data  edk.act.cmdb.pick.next
+0366               
+0367 7D28 200B             byte  key.space, id.dialog.insert
+0368 7D2A 708A             data  edk.act.cmdb.updir
+0369                       ;-------------------------------------------------------
+0370                       ; Dialog: Append file
+0371                       ;-------------------------------------------------------
+0372 7D2C 0D0C             byte  key.enter, id.dialog.append
+0373 7D2E 6CA8             data  edk.act.cmdb.append
 0374               
-0375 7D30 0A0C             byte  key.fctn.x, id.dialog.append
-0376 7D32 7062             data  edk.act.cmdb.pick.next
+0375 7D30 0B0C             byte  key.fctn.e, id.dialog.append
+0376 7D32 703A             data  edk.act.cmdb.pick.prev
 0377               
-0378 7D34 200C             byte  key.space, id.dialog.append
-0379 7D36 708A             data  edk.act.cmdb.updir
-0380                       ;-------------------------------------------------------
-0381                       ; Dialog: Run program image (EA5)
-0382                       ;-------------------------------------------------------
-0383 7D38 0D1E             byte  key.enter, id.dialog.run
-0384 7D3A 6FD6             data  edk.act.cmdb.file.run
-0385               
-0386 7D3C 0B1E             byte  key.fctn.e, id.dialog.run
-0387 7D3E 703A             data  edk.act.cmdb.pick.prev
+0378 7D34 0A0C             byte  key.fctn.x, id.dialog.append
+0379 7D36 7062             data  edk.act.cmdb.pick.next
+0380               
+0381 7D38 200C             byte  key.space, id.dialog.append
+0382 7D3A 708A             data  edk.act.cmdb.updir
+0383                       ;-------------------------------------------------------
+0384                       ; Dialog: Run program image (EA5)
+0385                       ;-------------------------------------------------------
+0386 7D3C 0D1E             byte  key.enter, id.dialog.run
+0387 7D3E 6FD6             data  edk.act.cmdb.file.run
 0388               
-0389 7D40 0A1E             byte  key.fctn.x, id.dialog.run
-0390 7D42 7062             data  edk.act.cmdb.pick.next
+0389 7D40 0B1E             byte  key.fctn.e, id.dialog.run
+0390 7D42 703A             data  edk.act.cmdb.pick.prev
 0391               
-0392 7D44 201E             byte  key.space, id.dialog.run
-0393 7D46 708A             data  edk.act.cmdb.updir
+0392 7D44 0A1E             byte  key.fctn.x, id.dialog.run
+0393 7D46 7062             data  edk.act.cmdb.pick.next
 0394               
-0395 7D48 8F1E             byte  key.ctrl.o, id.dialog.run
-0396 7D4A 75F4             data  dialog.open
-0397                       ;-------------------------------------------------------
-0398                       ; Dialog: Copy clipboard to line ...
-0399                       ;-------------------------------------------------------
-0400 7D4C 0167             byte  key.fctn.7, id.dialog.clipboard
-0401 7D4E 763E             data  dialog.clipdev
-0402               
-0403 7D50 3167             byte  key.num.1, id.dialog.clipboard
-0404 7D52 6D38             data  edk.act.cmdb.clip.1
+0395 7D48 201E             byte  key.space, id.dialog.run
+0396 7D4A 708A             data  edk.act.cmdb.updir
+0397               
+0398 7D4C 8F1E             byte  key.ctrl.o, id.dialog.run
+0399 7D4E 75F4             data  dialog.open
+0400                       ;-------------------------------------------------------
+0401                       ; Dialog: Copy clipboard to line ...
+0402                       ;-------------------------------------------------------
+0403 7D50 0167             byte  key.fctn.7, id.dialog.clipboard
+0404 7D52 763E             data  dialog.clipdev
 0405               
-0406 7D54 3267             byte  key.num.2, id.dialog.clipboard
-0407 7D56 6D3E             data  edk.act.cmdb.clip.2
+0406 7D54 3167             byte  key.num.1, id.dialog.clipboard
+0407 7D56 6D38             data  edk.act.cmdb.clip.1
 0408               
-0409 7D58 3367             byte  key.num.3, id.dialog.clipboard
-0410 7D5A 6D44             data  edk.act.cmdb.clip.3
-0411                       ;-------------------------------------------------------
-0412                       ; Dialog: Catalog drive/directory
-0413                       ;-------------------------------------------------------
-0414 7D5C 0D19             byte  key.enter, id.dialog.cat
-0415 7D5E 6B98             data  edk.act.cmdb.load
-0416               
-0417 7D60 0B19             byte  key.fctn.e, id.dialog.cat
-0418 7D62 703A             data  edk.act.cmdb.pick.prev
+0409 7D58 3267             byte  key.num.2, id.dialog.clipboard
+0410 7D5A 6D3E             data  edk.act.cmdb.clip.2
+0411               
+0412 7D5C 3367             byte  key.num.3, id.dialog.clipboard
+0413 7D5E 6D44             data  edk.act.cmdb.clip.3
+0414                       ;-------------------------------------------------------
+0415                       ; Dialog: Catalog drive/directory
+0416                       ;-------------------------------------------------------
+0417 7D60 0D19             byte  key.enter, id.dialog.cat
+0418 7D62 6B98             data  edk.act.cmdb.load
 0419               
-0420 7D64 0A19             byte  key.fctn.x, id.dialog.cat
-0421 7D66 7062             data  edk.act.cmdb.pick.next
+0420 7D64 0B19             byte  key.fctn.e, id.dialog.cat
+0421 7D66 703A             data  edk.act.cmdb.pick.prev
 0422               
-0423 7D68 2019             byte  key.space, id.dialog.cat
-0424 7D6A 708A             data  edk.act.cmdb.updir
+0423 7D68 0A19             byte  key.fctn.x, id.dialog.cat
+0424 7D6A 7062             data  edk.act.cmdb.pick.next
 0425               
-0426 7D6C 0D19             byte  key.enter, id.dialog.cat
-0427 7D6E 6F9A             data  edk.act.cmdb.file.directory.device
-0428                       ;-------------------------------------------------------
-0429                       ; Dialog: File history
-0430                       ;-------------------------------------------------------
-0431 7D70 0D23             byte  key.enter, id.dialog.hist
-0432 7D72 6B98             data  edk.act.cmdb.load
-0433               
-0434 7D74 0B23             byte  key.fctn.e, id.dialog.hist
-0435 7D76 76F2             data  dialog.hist.prev
+0426 7D6C 2019             byte  key.space, id.dialog.cat
+0427 7D6E 708A             data  edk.act.cmdb.updir
+0428               
+0429 7D70 0D19             byte  key.enter, id.dialog.cat
+0430 7D72 6F9A             data  edk.act.cmdb.file.directory.device
+0431                       ;-------------------------------------------------------
+0432                       ; Dialog: File history
+0433                       ;-------------------------------------------------------
+0434 7D74 0D23             byte  key.enter, id.dialog.hist
+0435 7D76 6B98             data  edk.act.cmdb.load
 0436               
-0437 7D78 0A23             byte  key.fctn.x, id.dialog.hist
-0438 7D7A 76FC             data  dialog.hist.next
+0437 7D78 0B23             byte  key.fctn.e, id.dialog.hist
+0438 7D7A 76F2             data  dialog.hist.prev
 0439               
-0440 7D7C 0323             byte  key.fctn.1, id.dialog.hist
-0441 7D7E 7706             data  dialog.hist.delete
-0442                       ;-------------------------------------------------------
-0443                       ; Dialog: Options
-0444                       ;-------------------------------------------------------
-0445 7D80 416C             byte  key.uc.a, id.dialog.opt
-0446 7D82 7144             data  edk.act.cmdb.autoinsert
-0447               
-0448 7D84 436C             byte  key.uc.c, id.dialog.opt
-0449 7D86 763E             data  dialog.clipdev
+0440 7D7C 0A23             byte  key.fctn.x, id.dialog.hist
+0441 7D7E 76FC             data  dialog.hist.next
+0442               
+0443 7D80 0323             byte  key.fctn.1, id.dialog.hist
+0444 7D82 7706             data  dialog.hist.delete
+0445                       ;-------------------------------------------------------
+0446                       ; Dialog: Options
+0447                       ;-------------------------------------------------------
+0448 7D84 416C             byte  key.uc.a, id.dialog.opt
+0449 7D86 7144             data  edk.act.cmdb.autoinsert
 0450               
-0451 7D88 4F6C             byte  key.uc.o, id.dialog.opt
-0452 7D8A 71E4             data  edk.act.cmdb.clock
+0451 7D88 436C             byte  key.uc.c, id.dialog.opt
+0452 7D8A 763E             data  dialog.clipdev
 0453               
-0454 7D8C 466C             byte  key.uc.f, id.dialog.opt
-0455 7D8E 768E             data  dialog.font
+0454 7D8C 4F6C             byte  key.uc.o, id.dialog.opt
+0455 7D8E 71E4             data  edk.act.cmdb.clock
 0456               
-0457 7D90 4C6C             byte  key.uc.l, id.dialog.opt
-0458 7D92 7166             data  edk.act.cmdb.linelen
+0457 7D90 466C             byte  key.uc.f, id.dialog.opt
+0458 7D92 768E             data  dialog.font
 0459               
-0460 7D94 536C             byte  key.uc.s, id.dialog.opt
-0461 7D96 7A16             data  edk.act.cmdb.cfg.save
-0462                       ;-------------------------------------------------------
-0463                       ; Dialog: Configure clipboard
-0464                       ;-------------------------------------------------------
-0465 7D98 0D14             byte  key.enter, id.dialog.opt.clip
-0466 7D9A 6B46             data  edk.act.cmdb.cfg.clip
+0460 7D94 4C6C             byte  key.uc.l, id.dialog.opt
+0461 7D96 7166             data  edk.act.cmdb.linelen
+0462               
+0463 7D98 536C             byte  key.uc.s, id.dialog.opt
+0464 7D9A 7A16             data  edk.act.cmdb.cfg.save
+0465                       ;-------------------------------------------------------
+0466                       ; Dialog: Configure clipboard
 0467                       ;-------------------------------------------------------
-0468                       ; Dialog: Configure font
-0469                       ;-------------------------------------------------------
-0470 7D9C 316E             byte  key.num.1, id.dialog.font
-0471 7D9E 71CE             data  edk.act.cmdb.font1
-0472               
-0473 7DA0 326E             byte  key.num.2, id.dialog.font
-0474 7DA2 71D2             data  edk.act.cmdb.font2
-0475                       ;-------------------------------------------------------
-0476                       ; Dialog: Save file
-0477                       ;-------------------------------------------------------
-0478 7DA4 0B0D             byte  key.fctn.e, id.dialog.save
-0479 7DA6 703A             data  edk.act.cmdb.pick.prev
-0480               
-0481 7DA8 0A0D             byte  key.fctn.x, id.dialog.save
-0482 7DAA 7062             data  edk.act.cmdb.pick.next
+0468 7D9C 0D14             byte  key.enter, id.dialog.opt.clip
+0469 7D9E 6B46             data  edk.act.cmdb.cfg.clip
+0470                       ;-------------------------------------------------------
+0471                       ; Dialog: Configure font
+0472                       ;-------------------------------------------------------
+0473 7DA0 316E             byte  key.num.1, id.dialog.font
+0474 7DA2 71CE             data  edk.act.cmdb.font1
+0475               
+0476 7DA4 326E             byte  key.num.2, id.dialog.font
+0477 7DA6 71D2             data  edk.act.cmdb.font2
+0478                       ;-------------------------------------------------------
+0479                       ; Dialog: Save file
+0480                       ;-------------------------------------------------------
+0481 7DA8 0B0D             byte  key.fctn.e, id.dialog.save
+0482 7DAA 703A             data  edk.act.cmdb.pick.prev
 0483               
-0484 7DAC 200D             byte  key.space, id.dialog.save
-0485 7DAE 708A             data  edk.act.cmdb.updir
+0484 7DAC 0A0D             byte  key.fctn.x, id.dialog.save
+0485 7DAE 7062             data  edk.act.cmdb.pick.next
 0486               
-0487 7DB0 0D0D             byte  key.enter, id.dialog.save
-0488 7DB2 6D78             data  edk.act.cmdb.save
+0487 7DB0 200D             byte  key.space, id.dialog.save
+0488 7DB2 708A             data  edk.act.cmdb.updir
 0489               
-0490 7DB4 0C0D             byte  key.fctn.6, id.dialog.save
-0491 7DB6 7106             data  edk.act.cmdb.lineterm.toggle
-0492                       ;-------------------------------------------------------
-0493                       ; Dialog: Save block to file
-0494                       ;-------------------------------------------------------
-0495 7DB8 0B0E             byte  key.fctn.e, id.dialog.saveblock
-0496 7DBA 703A             data  edk.act.cmdb.pick.prev
-0497               
-0498 7DBC 0A0E             byte  key.fctn.x, id.dialog.saveblock
-0499 7DBE 7062             data  edk.act.cmdb.pick.next
+0490 7DB4 0D0D             byte  key.enter, id.dialog.save
+0491 7DB6 6D78             data  edk.act.cmdb.save
+0492               
+0493 7DB8 0C0D             byte  key.fctn.6, id.dialog.save
+0494 7DBA 7106             data  edk.act.cmdb.lineterm.toggle
+0495                       ;-------------------------------------------------------
+0496                       ; Dialog: Save block to file
+0497                       ;-------------------------------------------------------
+0498 7DBC 0B0E             byte  key.fctn.e, id.dialog.saveblock
+0499 7DBE 703A             data  edk.act.cmdb.pick.prev
 0500               
-0501 7DC0 200E             byte  key.space, id.dialog.saveblock
-0502 7DC2 708A             data  edk.act.cmdb.updir
+0501 7DC0 0A0E             byte  key.fctn.x, id.dialog.saveblock
+0502 7DC2 7062             data  edk.act.cmdb.pick.next
 0503               
-0504 7DC4 0D0E             byte  key.enter, id.dialog.saveblock
-0505 7DC6 6D78             data  edk.act.cmdb.save
+0504 7DC4 200E             byte  key.space, id.dialog.saveblock
+0505 7DC6 708A             data  edk.act.cmdb.updir
 0506               
-0507 7DC8 0C0E             byte  key.fctn.6, id.dialog.saveblock
-0508 7DCA 7106             data  edk.act.cmdb.lineterm.toggle
-0509                       ;-------------------------------------------------------
-0510                       ; Dialog: Print file
-0511                       ;-------------------------------------------------------
-0512 7DCC 0D28             byte  key.enter, id.dialog.print
-0513 7DCE 6DF8             data  edk.act.cmdb.print
-0514               
-0515 7DD0 0D32             byte  key.enter, id.dialog.printblock
+0507 7DC8 0D0E             byte  key.enter, id.dialog.saveblock
+0508 7DCA 6D78             data  edk.act.cmdb.save
+0509               
+0510 7DCC 0C0E             byte  key.fctn.6, id.dialog.saveblock
+0511 7DCE 7106             data  edk.act.cmdb.lineterm.toggle
+0512                       ;-------------------------------------------------------
+0513                       ; Dialog: Print file
+0514                       ;-------------------------------------------------------
+0515 7DD0 0D28             byte  key.enter, id.dialog.print
 0516 7DD2 6DF8             data  edk.act.cmdb.print
 0517               
-0518 7DD4 0C28             byte  key.fctn.6, id.dialog.print
-0519 7DD6 7106             data  edk.act.cmdb.lineterm.toggle
+0518 7DD4 0D32             byte  key.enter, id.dialog.printblock
+0519 7DD6 6DF8             data  edk.act.cmdb.print
 0520               
-0521 7DD8 0C32             byte  key.fctn.6, id.dialog.printblock
+0521 7DD8 0C28             byte  key.fctn.6, id.dialog.print
 0522 7DDA 7106             data  edk.act.cmdb.lineterm.toggle
-0523                       ;-------------------------------------------------------
-0524                       ; Dialog: Delete file
-0525                       ;-------------------------------------------------------
-0526 7DDC 0D0F             byte  key.enter, id.dialog.delete
-0527 7DDE 6E78             data  edk.act.cmdb.file.delete
-0528               
-0529 7DE0 0B0F             byte  key.fctn.e, id.dialog.delete
-0530 7DE2 703A             data  edk.act.cmdb.pick.prev
+0523               
+0524 7DDC 0C32             byte  key.fctn.6, id.dialog.printblock
+0525 7DDE 7106             data  edk.act.cmdb.lineterm.toggle
+0526                       ;-------------------------------------------------------
+0527                       ; Dialog: Delete file
+0528                       ;-------------------------------------------------------
+0529 7DE0 0D0F             byte  key.enter, id.dialog.delete
+0530 7DE2 6E78             data  edk.act.cmdb.file.delete
 0531               
-0532 7DE4 0A0F             byte  key.fctn.x, id.dialog.delete
-0533 7DE6 7062             data  edk.act.cmdb.pick.next
+0532 7DE4 0B0F             byte  key.fctn.e, id.dialog.delete
+0533 7DE6 703A             data  edk.act.cmdb.pick.prev
 0534               
-0535 7DE8 200F             byte  key.space, id.dialog.delete
-0536 7DEA 708A             data  edk.act.cmdb.updir
-0537                       ;-------------------------------------------------------
-0538                       ; Dialog: Unsaved changes
-0539                       ;-------------------------------------------------------
-0540 7DEC 0C65             byte  key.fctn.6, id.dialog.unsaved
-0541 7DEE 70DC             data  edk.act.cmdb.proceed
-0542               
-0543 7DF0 2065             byte  key.space, id.dialog.unsaved
+0535 7DE8 0A0F             byte  key.fctn.x, id.dialog.delete
+0536 7DEA 7062             data  edk.act.cmdb.pick.next
+0537               
+0538 7DEC 200F             byte  key.space, id.dialog.delete
+0539 7DEE 708A             data  edk.act.cmdb.updir
+0540                       ;-------------------------------------------------------
+0541                       ; Dialog: Unsaved changes
+0542                       ;-------------------------------------------------------
+0543 7DF0 0C65             byte  key.fctn.6, id.dialog.unsaved
 0544 7DF2 70DC             data  edk.act.cmdb.proceed
 0545               
-0546 7DF4 0D65             byte  key.enter, id.dialog.unsaved
-0547 7DF6 75FE             data  dialog.save
-0548                       ;-------------------------------------------------------
-0549                       ; Dialog: Cartridge Type
-0550                       ;-------------------------------------------------------
-0551 7DF8 466A             byte  key.uc.f, id.dialog.cart.type
-0552 7DFA 76CC             data  dialog.cart.fg99
+0546 7DF4 2065             byte  key.space, id.dialog.unsaved
+0547 7DF6 70DC             data  edk.act.cmdb.proceed
+0548               
+0549 7DF8 0D65             byte  key.enter, id.dialog.unsaved
+0550 7DFA 75FE             data  dialog.save
+0551                       ;-------------------------------------------------------
+0552                       ; Dialog: Cartridge Type
 0553                       ;-------------------------------------------------------
-0554                       ; Dialog: FinalGROM 99
-0555                       ;-------------------------------------------------------
-0556 7DFC 0D50             byte  key.enter, id.dialog.cart.fg99
-0557 7DFE 7B0C             data  cart.fg99.mgr
+0554 7DFC 466A             byte  key.uc.f, id.dialog.cart.type
+0555 7DFE 76CC             data  dialog.cart.fg99
+0556                       ;-------------------------------------------------------
+0557                       ; Dialog: FinalGROM 99
 0558                       ;-------------------------------------------------------
-0559                       ; Dialog: Basic
-0560                       ;-------------------------------------------------------
-0561 7E00 316B             byte  key.num.1, id.dialog.basic
-0562 7E02 7A9E             data  tibasic1
-0563               
-0564 7E04 326B             byte  key.num.2, id.dialog.basic
-0565 7E06 7AA6             data  tibasic2
+0559 7E00 0D50             byte  key.enter, id.dialog.cart.fg99
+0560 7E02 7B0C             data  cart.fg99.mgr
+0561                       ;-------------------------------------------------------
+0562                       ; Dialog: Basic
+0563                       ;-------------------------------------------------------
+0564 7E04 316B             byte  key.num.1, id.dialog.basic
+0565 7E06 7A9E             data  tibasic1
 0566               
-0567 7E08 336B             byte  key.num.3, id.dialog.basic
-0568 7E0A 7AAE             data  tibasic3
+0567 7E08 326B             byte  key.num.2, id.dialog.basic
+0568 7E0A 7AA6             data  tibasic2
 0569               
-0570 7E0C 0E6B             byte  key.fctn.5, id.dialog.basic
-0571 7E0E 7112             data  edk.act.cmdb.am.toggle
+0570 7E0C 336B             byte  key.num.3, id.dialog.basic
+0571 7E0E 7AAE             data  tibasic3
 0572               
-0573 7E10 206B             byte  key.space, id.dialog.basic
-0574 7E12 7AE0             data  tibasic.uncrunch
-0575                       ;-------------------------------------------------------
-0576                       ; Dialog: Run program image (EA5)
-0577                       ;-------------------------------------------------------
-0578 7E14 0D1E             byte  key.enter, id.dialog.run
-0579 7E16 6FD6             data  edk.act.cmdb.file.run
+0573 7E10 0E6B             byte  key.fctn.5, id.dialog.basic
+0574 7E12 7112             data  edk.act.cmdb.am.toggle
+0575               
+0576 7E14 206B             byte  key.space, id.dialog.basic
+0577 7E16 7AE0             data  tibasic.uncrunch
+0578                       ;-------------------------------------------------------
+0579                       ; Dialog: Run program image (EA5)
 0580                       ;-------------------------------------------------------
-0581                       ; Dialog: Shortcuts
-0582                       ;-------------------------------------------------------
-0583 7E18 436F             byte  key.uc.c, id.dialog.shortcuts
-0584 7E1A 7932             data  pane.colorscheme.cycle
-0585               
-0586 7E1C 526F             byte  key.uc.r, id.dialog.shortcuts
-0587 7E1E 77C6             data  edk.act.cmdb.replace.enter
+0581 7E18 0D1E             byte  key.enter, id.dialog.run
+0582 7E1A 6FD6             data  edk.act.cmdb.file.run
+0583                       ;-------------------------------------------------------
+0584                       ; Dialog: Shortcuts
+0585                       ;-------------------------------------------------------
+0586 7E1C 436F             byte  key.uc.c, id.dialog.shortcuts
+0587 7E1E 7932             data  pane.colorscheme.cycle
 0588               
-0589 7E20 556F             byte  key.uc.u, id.dialog.shortcuts
-0590 7E22 6762             data  edk.act.toggle.ruler
+0589 7E20 526F             byte  key.uc.r, id.dialog.shortcuts
+0590 7E22 77C6             data  edk.act.cmdb.replace.enter
 0591               
-0592 7E24 4E6F             byte  key.uc.n, id.dialog.shortcuts
-0593 7E26 67A2             data  edk.act.toggle.linenum
+0592 7E24 556F             byte  key.uc.u, id.dialog.shortcuts
+0593 7E26 6762             data  edk.act.toggle.ruler
 0594               
-0595 7E28 316F             byte  key.num.1, id.dialog.shortcuts
-0596 7E2A 6854             data  edk.act.block.m1
+0595 7E28 546F             byte  key.uc.t, id.dialog.shortcuts
+0596 7E2A 67A2             data  edk.act.toggle.linenum
 0597               
-0598 7E2C 326F             byte  key.num.2, id.dialog.shortcuts
-0599 7E2E 685C             data  edk.act.block.m2
+0598 7E2C 316F             byte  key.num.1, id.dialog.shortcuts
+0599 7E2E 6854             data  edk.act.block.m1
 0600               
-0601 7E30 466F             byte  key.uc.f, id.dialog.shortcuts
-0602 7E32 76B8             data  dialog.find
+0601 7E30 326F             byte  key.num.2, id.dialog.shortcuts
+0602 7E32 685C             data  edk.act.block.m2
 0603               
-0604 7E34 476F             byte  key.uc.g, id.dialog.shortcuts
-0605 7E36 7684             data  dialog.goto
-0606                       ;-------------------------------------------------------
-0607                       ; Dialog: Goto
-0608                       ;-------------------------------------------------------
-0609 7E38 0D3C             byte  key.enter, id.dialog.goto
-0610 7E3A 717E             data  edk.act.cmdb.goto
+0604 7E34 466F             byte  key.uc.f, id.dialog.shortcuts
+0605 7E36 76B8             data  dialog.find
+0606               
+0607 7E38 476F             byte  key.uc.g, id.dialog.shortcuts
+0608 7E3A 7684             data  dialog.goto
+0609                       ;-------------------------------------------------------
+0610                       ; Dialog: Goto
 0611                       ;-------------------------------------------------------
-0612                       ; Dialog: find
-0613                       ;-------------------------------------------------------
-0614 7E3C 0D46             byte  key.enter, id.dialog.find
-0615 7E3E 7200             data  edk.act.cmdb.find.search
+0612 7E3C 0D3C             byte  key.enter, id.dialog.goto
+0613 7E3E 717E             data  edk.act.cmdb.goto
+0614                       ;-------------------------------------------------------
+0615                       ; Dialog: find
 0616                       ;-------------------------------------------------------
-0617                       ; Dialog: replace (step 1 = text to replace, step 2 =
-0618                       ; replacement text; the prompt that follows has no panel and
-0619                       ; is mapped in keymap_actions.editor)
-0620                       ;-------------------------------------------------------
-0621 7E40 0D47             byte  key.enter, id.dialog.replace
-0622 7E42 77C6             data  edk.act.cmdb.replace.enter
-0623               
-0624 7E44 0D48             byte  key.enter, id.dialog.replace.with
+0617 7E40 0D46             byte  key.enter, id.dialog.find
+0618 7E42 7200             data  edk.act.cmdb.find.search
+0619                       ;-------------------------------------------------------
+0620                       ; Dialog: replace (step 1 = text to replace, step 2 =
+0621                       ; replacement text; the prompt that follows has no panel and
+0622                       ; is mapped in keymap_actions.editor)
+0623                       ;-------------------------------------------------------
+0624 7E44 0D47             byte  key.enter, id.dialog.replace
 0625 7E46 77C6             data  edk.act.cmdb.replace.enter
-0626                       ;-------------------------------------------------------
-0627                       ; Dialog: Help
-0628                       ;-------------------------------------------------------
-0629 7E48 2068             byte  key.space, id.dialog.help
-0630 7E4A 75E4             data  dialog.help.next
-0631               
-0632 7E4C 0F68             byte  key.fctn.9, id.dialog.help
-0633 7E4E 7126             data  edk.act.cmdb.close.about
+0626               
+0627 7E48 0D48             byte  key.enter, id.dialog.replace.with
+0628 7E4A 77C6             data  edk.act.cmdb.replace.enter
+0629                       ;-------------------------------------------------------
+0630                       ; Dialog: Help
+0631                       ;-------------------------------------------------------
+0632 7E4C 2068             byte  key.space, id.dialog.help
+0633 7E4E 75E4             data  dialog.help.next
 0634               
-0635 7E50 0D68             byte  key.enter, id.dialog.help
+0635 7E50 0F68             byte  key.fctn.9, id.dialog.help
 0636 7E52 7126             data  edk.act.cmdb.close.about
-0637                       ;-------------------------------------------------------
-0638                       ; Movement keys
-0639                       ;-------------------------------------------------------
-0640 7E54 0801             byte  key.fctn.s, pane.focus.cmdb
-0641 7E56 6A3E             data  edk.act.cmdb.left
-0642               
-0643 7E58 0901             byte  key.fctn.d, pane.focus.cmdb
-0644 7E5A 6A5A             data  edk.act.cmdb.right
+0637               
+0638 7E54 0D68             byte  key.enter, id.dialog.help
+0639 7E56 7126             data  edk.act.cmdb.close.about
+0640                       ;-------------------------------------------------------
+0641                       ; Movement keys
+0642                       ;-------------------------------------------------------
+0643 7E58 0801             byte  key.fctn.s, pane.focus.cmdb
+0644 7E5A 6A3E             data  edk.act.cmdb.left
 0645               
-0646 7E5C BF01             byte  key.fctn.h, pane.focus.cmdb
-0647 7E5E 6A7E             data  edk.act.cmdb.home
+0646 7E5C 0901             byte  key.fctn.d, pane.focus.cmdb
+0647 7E5E 6A5A             data  edk.act.cmdb.right
 0648               
-0649 7E60 C201             byte  key.fctn.l, pane.focus.cmdb
-0650 7E62 6A9C             data  edk.act.cmdb.end
-0651                       ;-------------------------------------------------------
-0652                       ; Modifier keys
-0653                       ;-------------------------------------------------------
-0654 7E64 0301             byte  key.fctn.1, pane.focus.cmdb
-0655 7E66 6AB4             data  edk.act.cmdb.del_char
-0656               
-0657 7E68 0701             byte  key.fctn.3, pane.focus.cmdb
-0658 7E6A 6AA8             data  edk.act.cmdb.clear
-0659                       ;-------------------------------------------------------
-0660                       ; Other action keys
-0661                       ;-------------------------------------------------------
-0662 7E6C 0F01             byte  key.fctn.9, pane.focus.cmdb
-0663 7E6E 76A2             data  dialog.main
-0664               
-0665 7E70 0501             byte  key.fctn.plus, pane.focus.cmdb
-0666 7E72 67BE             data  edk.act.quit
+0649 7E60 BF01             byte  key.fctn.h, pane.focus.cmdb
+0650 7E62 6A7E             data  edk.act.cmdb.home
+0651               
+0652 7E64 C201             byte  key.fctn.l, pane.focus.cmdb
+0653 7E66 6A9C             data  edk.act.cmdb.end
+0654                       ;-------------------------------------------------------
+0655                       ; Modifier keys
+0656                       ;-------------------------------------------------------
+0657 7E68 0301             byte  key.fctn.1, pane.focus.cmdb
+0658 7E6A 6AB4             data  edk.act.cmdb.del_char
+0659               
+0660 7E6C 0701             byte  key.fctn.3, pane.focus.cmdb
+0661 7E6E 6AA8             data  edk.act.cmdb.clear
+0662                       ;-------------------------------------------------------
+0663                       ; Other action keys
+0664                       ;-------------------------------------------------------
+0665 7E70 0F01             byte  key.fctn.9, pane.focus.cmdb
+0666 7E72 76A2             data  dialog.main
 0667               
-0668 7E74 B001             byte  key.ctrl.0, pane.focus.cmdb
-0669 7E76 6F46             data  edk.act.cmdb.file.directory.tipi
+0668 7E74 0501             byte  key.fctn.plus, pane.focus.cmdb
+0669 7E76 67BE             data  edk.act.quit
 0670               
-0671 7E78 B101             byte  key.ctrl.1, pane.focus.cmdb
-0672 7E7A 6EDC             data  edk.act.cmdb.file.directory.1
+0671 7E78 B001             byte  key.ctrl.0, pane.focus.cmdb
+0672 7E7A 6F46             data  edk.act.cmdb.file.directory.tipi
 0673               
-0674 7E7C B201             byte  key.ctrl.2, pane.focus.cmdb
-0675 7E7E 6EE6             data  edk.act.cmdb.file.directory.2
+0674 7E7C B101             byte  key.ctrl.1, pane.focus.cmdb
+0675 7E7E 6EDC             data  edk.act.cmdb.file.directory.1
 0676               
-0677 7E80 B301             byte  key.ctrl.3, pane.focus.cmdb
-0678 7E82 6EF2             data  edk.act.cmdb.file.directory.3
+0677 7E80 B201             byte  key.ctrl.2, pane.focus.cmdb
+0678 7E82 6EE6             data  edk.act.cmdb.file.directory.2
 0679               
-0680 7E84 B401             byte  key.ctrl.4, pane.focus.cmdb
-0681 7E86 6EFE             data  edk.act.cmdb.file.directory.4
+0680 7E84 B301             byte  key.ctrl.3, pane.focus.cmdb
+0681 7E86 6EF2             data  edk.act.cmdb.file.directory.3
 0682               
-0683 7E88 B501             byte  key.ctrl.5, pane.focus.cmdb
-0684 7E8A 6F0A             data  edk.act.cmdb.file.directory.5
+0683 7E88 B401             byte  key.ctrl.4, pane.focus.cmdb
+0684 7E8A 6EFE             data  edk.act.cmdb.file.directory.4
 0685               
-0686 7E8C B601             byte  key.ctrl.6, pane.focus.cmdb
-0687 7E8E 6F16             data  edk.act.cmdb.file.directory.6
+0686 7E8C B501             byte  key.ctrl.5, pane.focus.cmdb
+0687 7E8E 6F0A             data  edk.act.cmdb.file.directory.5
 0688               
-0689 7E90 B701             byte  key.ctrl.7, pane.focus.cmdb
-0690 7E92 6F22             data  edk.act.cmdb.file.directory.7
+0689 7E90 B601             byte  key.ctrl.6, pane.focus.cmdb
+0690 7E92 6F16             data  edk.act.cmdb.file.directory.6
 0691               
-0692 7E94 9E01             byte  key.ctrl.8, pane.focus.cmdb
-0693 7E96 6F2E             data  edk.act.cmdb.file.directory.8
+0692 7E94 B701             byte  key.ctrl.7, pane.focus.cmdb
+0693 7E96 6F22             data  edk.act.cmdb.file.directory.7
 0694               
-0695 7E98 9F01             byte  key.ctrl.9, pane.focus.cmdb
-0696 7E9A 6F3A             data  edk.act.cmdb.file.directory.9
+0695 7E98 9E01             byte  key.ctrl.8, pane.focus.cmdb
+0696 7E9A 6F2E             data  edk.act.cmdb.file.directory.8
 0697               
-0698 7E9C 8101             byte  key.ctrl.a, pane.focus.cmdb
-0699 7E9E 6F52             data  edk.act.cmdb.file.directory.scs1
+0698 7E9C 9F01             byte  key.ctrl.9, pane.focus.cmdb
+0699 7E9E 6F3A             data  edk.act.cmdb.file.directory.9
 0700               
-0701 7EA0 8201             byte  key.ctrl.b, pane.focus.cmdb
-0702 7EA2 6F5E             data  edk.act.cmdb.file.directory.scs2
+0701 7EA0 8101             byte  key.ctrl.a, pane.focus.cmdb
+0702 7EA2 6F52             data  edk.act.cmdb.file.directory.scs1
 0703               
-0704 7EA4 8301             byte  key.ctrl.c, pane.focus.cmdb
-0705 7EA6 6F6A             data  edk.act.cmdb.file.directory.scs3
+0704 7EA4 8201             byte  key.ctrl.b, pane.focus.cmdb
+0705 7EA6 6F5E             data  edk.act.cmdb.file.directory.scs2
 0706               
-0707 7EA8 8901             byte  key.ctrl.i, pane.focus.cmdb
-0708 7EAA 6F76             data  edk.act.cmdb.file.directory.ide1
+0707 7EA8 8301             byte  key.ctrl.c, pane.focus.cmdb
+0708 7EAA 6F6A             data  edk.act.cmdb.file.directory.scs3
 0709               
-0710 7EAC 8601             byte  key.ctrl.f, pane.focus.cmdb
-0711 7EAE 6F82             data  edk.act.cmdb.file.directory.ide2
+0710 7EAC 8901             byte  key.ctrl.i, pane.focus.cmdb
+0711 7EAE 6F76             data  edk.act.cmdb.file.directory.ide1
 0712               
-0713 7EB0 8701             byte  key.ctrl.g, pane.focus.cmdb
-0714 7EB2 6F8E             data  edk.act.cmdb.file.directory.ide3
+0713 7EB0 8601             byte  key.ctrl.f, pane.focus.cmdb
+0714 7EB2 6F82             data  edk.act.cmdb.file.directory.ide2
 0715               
-0716 7EB4 9301             byte  key.ctrl.s, pane.focus.cmdb
-0717 7EB6 7A64             data  edk.act.filebrowser.prevcol
+0716 7EB4 8701             byte  key.ctrl.g, pane.focus.cmdb
+0717 7EB6 6F8E             data  edk.act.cmdb.file.directory.ide3
 0718               
-0719 7EB8 8401             byte  key.ctrl.d, pane.focus.cmdb
-0720 7EBA 7A6E             data  edk.act.filebrowser.nextcol
+0719 7EB8 9301             byte  key.ctrl.s, pane.focus.cmdb
+0720 7EBA 7A64             data  edk.act.filebrowser.prevcol
 0721               
-0722 7EBC 8501             byte  key.ctrl.e, pane.focus.cmdb
-0723 7EBE 7A78             data  edk.act.filebrowser.prevpage
+0722 7EBC 8401             byte  key.ctrl.d, pane.focus.cmdb
+0723 7EBE 7A6E             data  edk.act.filebrowser.nextcol
 0724               
-0725 7EC0 9801             byte  key.ctrl.x, pane.focus.cmdb
-0726 7EC2 7A82             data  edk.act.filebrowser.nextpage
+0725 7EC0 8501             byte  key.ctrl.e, pane.focus.cmdb
+0726 7EC2 7A78             data  edk.act.filebrowser.prevpage
 0727               
-0728 7EC4 9A01             byte  key.ctrl.z, pane.focus.cmdb
-0729 7EC6 7932             data  pane.colorscheme.cycle
-0730                       ;------------------------------------------------------
-0731                       ; End of list
-0732                       ;-------------------------------------------------------
-0733 7EC8 FFFF             data  EOL                           ; EOL
+0728 7EC4 9801             byte  key.ctrl.x, pane.focus.cmdb
+0729 7EC6 7A82             data  edk.act.filebrowser.nextpage
+0730               
+0731 7EC8 9A01             byte  key.ctrl.z, pane.focus.cmdb
+0732 7ECA 7932             data  pane.colorscheme.cycle
+0733                       ;------------------------------------------------------
+0734                       ; End of list
+0735                       ;-------------------------------------------------------
+0736 7ECC FFFF             data  EOL                           ; EOL
                    < stevie_b1.asm
 0163                       ; Colorscheme table lives in bank 4 (owner of pane.colorscheme.index);
 0164                       ; all other banks reach it through the vector stub. Do not re-include.
@@ -20199,7 +20202,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     key.uc.z............ >005a :     
     keycode1............ >a028 :     
     keycode2............ >a02a :     
-    keymap_actions.cmdb. >7ca8 :     
+    keymap_actions.cmdb. >7cac :     
     keymap_actions.editor >7baa :     
     keymap_repeat.actions >7b66 :     
     keymap_repeat.actions.end >7baa :     

@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261214-1303350
+0002               * BUILD: 261214-1351150
 0003               ***************************************************************
                    < stevie_be.asm
 0025                       ;-----------------------------------------------------------------------
@@ -10135,7 +10135,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      601A 253A     
 0032 601C 60C2                   data dialogs,>b000,enddial-dialogs
      601E B000     
-     6020 0CFC     
+     6020 0CFE     
 0033                       ;------------------------------------------------------
 0034                       ; Restore current SAMS pages
 0035                       ;------------------------------------------------------
@@ -11182,12 +11182,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      65E2 3A20     
 0194                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 65E4 3236                        text '261214-1303350'
+0001 65E4 3236                        text '261214-1351150'
      65E6 3132     
      65E8 3134     
      65EA 2D31     
-     65EC 3330     
-     65EE 3333     
+     65EC 3335     
+     65EE 3131     
      65F0 3530     
                    < data.dialogs.asm
 0195 65F2 202D                        text ' - Stevie 2.2.8 - (c)2018-2026 Filip Van Vooren '
@@ -12081,7 +12081,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C1C 7463     
      6C1E 7574     
      6C20 7320     
-0335 6C22 3543     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Numb   M1   M2'
+0335 6C22 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
      6C24 6F6C     
      6C26 6F72     
      6C28 7320     
@@ -12101,224 +12101,226 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C44 6C65     
      6C46 7220     
      6C48 2020     
-     6C4A 4E75     
-     6C4C 6D62     
-     6C4E 2020     
-     6C50 204D     
-     6C52 3120     
-     6C54 2020     
-     6C56 4D32     
+     6C4A 4775     
+     6C4C 7474     
+     6C4E 6572     
+     6C50 2020     
+     6C52 204D     
+     6C54 3120     
+     6C56 2020     
+     6C58 4D32     
 0336                                  even
 0337                                  ; "Find/Replace" carries two markers (F and R) like
 0338                                  ; "Insert/Append" in the File menu; ruler is marked on its
 0339                                  ; 'U' because 'R' opens Replace, and line numbers on the
-0340                                  ; 'N' of "Numb". Last markers are the digits of M1/M2.
-0341 6C58 0009     pos.info.shortcuts byte 0,9,14,24,32,39,47,52,>ff
-     6C5A 0E18     
-     6C5C 2027     
-     6C5E 2F34     
-     6C60 FF       
-0342                                  even
-0343 6C62 0120     txt.hint.shortcuts stri ' '
-0344                                  even
-0345 6C64 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
-     6C66 3920     
-     6C68 4261     
-     6C6A 636B     
-     6C6C 2020     
-     6C6E 5350     
-     6C70 4143     
-     6C72 4520     
-     6C74 436C     
-     6C76 6F73     
-     6C78 6520     
-     6C7A 6D65     
-     6C7C 6E75     
-0346 6C7E 0002     col.keys.shortcuts byte 0,2,9,5,>ff
-     6C80 0905     
-     6C82 FF       
-0347                                  even
-0348               
-0349               ;--------------------------------------------------------------
-0350               ; Dialog "Find"
-0351               ;--------------------------------------------------------------
-0352 6C84 0804     txt.head.find      byte 8,4,1
-     6C86 01       
-0353 6C87   20                        text ' Find '
-     6C88 4669     
-     6C8A 6E64     
-     6C8C 20       
-0354 6C8D   01     txt.hint.find      stri ''
-     6C8E 00       
-0355                                  even
-0356 6C90 1445     txt.hint.find2     stri 'Enter search string.'
-     6C92 6E74     
-     6C94 6572     
-     6C96 2073     
-     6C98 6561     
-     6C9A 7263     
-     6C9C 6820     
-     6C9E 7374     
-     6CA0 7269     
-     6CA2 6E67     
-     6CA4 2E       
-0357                                  even
-0358 6CA6 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
-     6CA8 6E74     
-     6CAA 6572     
-     6CAC 2073     
-     6CAE 6561     
-     6CB0 7263     
-     6CB2 6820     
-     6CB4 7374     
-     6CB6 7269     
-     6CB8 6E67     
-     6CBA 2E20     
-     6CBC 2049     
-     6CBE 676E     
-     6CC0 6F72     
-     6CC2 696E     
-     6CC4 6720     
-     6CC6 6361     
-     6CC8 7365     
-0359                                  even
-0360 6CCA 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
-     6CCC 3920     
-     6CCE 4261     
-     6CD0 636B     
-     6CD2 2020     
-     6CD4 4633     
-     6CD6 2043     
-     6CD8 6C65     
-     6CDA 6172     
-     6CDC 2020     
-     6CDE 4648     
-     6CE0 2048     
-     6CE2 6F6D     
-     6CE4 6520     
-     6CE6 2046     
-     6CE8 4C20     
-     6CEA 454F     
-     6CEC 4C20     
-     6CEE 205E     
-     6CF0 4320     
-     6CF2 4361     
-     6CF4 7365     
-0361 6CF6 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
-     6CF8 0902     
-     6CFA 1302     
-     6CFC 1C02     
-     6CFE 2402     
-     6D00 FF       
-0362                                  even
-0363               
-0364               ;--------------------------------------------------------------
-0365               ; Dialog "Replace"
-0366               ;--------------------------------------------------------------
-0367 6D02 0B04     txt.head.replace   byte 11,4,1
-     6D04 01       
-0368 6D05   20                        text ' Replace '
-     6D06 5265     
-     6D08 706C     
-     6D0A 6163     
-     6D0C 6520     
-0369 6D0E 1645     txt.hint.replace   stri 'Enter text to replace.'
-     6D10 6E74     
-     6D12 6572     
-     6D14 2074     
-     6D16 6578     
-     6D18 7420     
-     6D1A 746F     
-     6D1C 2072     
-     6D1E 6570     
-     6D20 6C61     
-     6D22 6365     
-     6D24 2E       
-0370                                  even
-0371 6D26 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
-     6D28 6E74     
-     6D2A 6572     
-     6D2C 2074     
-     6D2E 6578     
-     6D30 7420     
-     6D32 746F     
-     6D34 2072     
-     6D36 6570     
-     6D38 6C61     
-     6D3A 6365     
-     6D3C 2E20     
-     6D3E 2049     
-     6D40 676E     
-     6D42 6F72     
-     6D44 696E     
-     6D46 6720     
-     6D48 6361     
-     6D4A 7365     
-0372                                  even
-0373 6D4C 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
-     6D4E 6E74     
-     6D50 6572     
-     6D52 2072     
-     6D54 6570     
-     6D56 6C61     
-     6D58 6365     
-     6D5A 6D65     
-     6D5C 6E74     
-     6D5E 2074     
-     6D60 6578     
-     6D62 742E     
-     6D64 2045     
-     6D66 6D70     
-     6D68 7479     
-     6D6A 2064     
-     6D6C 656C     
-     6D6E 6574     
-     6D70 6573     
-     6D72 2074     
-     6D74 6865     
-     6D76 206D     
-     6D78 6174     
-     6D7A 6368     
-     6D7C 2E       
-0374                                  even
-0375 6D7E 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
-     6D80 6E74     
-     6D82 6572     
-     6D84 2072     
-     6D86 6570     
-     6D88 6C61     
-     6D8A 6365     
-     6D8C 6D65     
-     6D8E 6E74     
-     6D90 2074     
-     6D92 6578     
-     6D94 742E     
-     6D96 2045     
-     6D98 6D70     
-     6D9A 7479     
-     6D9C 2064     
-     6D9E 656C     
-     6DA0 6574     
-     6DA2 6573     
-     6DA4 2074     
-     6DA6 6865     
-     6DA8 206D     
-     6DAA 6174     
-     6DAC 6368     
-     6DAE 2E20     
-     6DB0 2049     
-     6DB2 676E     
-     6DB4 6F72     
-     6DB6 696E     
-     6DB8 6720     
-     6DBA 6361     
-     6DBC 7365     
-0376                                  even
-0377      6CCA     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
-0378      6CF6     col.keys.replace   equ col.keys.find
-0379                                  even
+0340                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
+0341                                  ; Ruler. Last markers are the digits of M1/M2.
+0342 6C5A 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
+     6C5C 0E18     
+     6C5E 2029     
+     6C60 3136     
+     6C62 FF       
+0343                                  even
+0344 6C64 0120     txt.hint.shortcuts stri ' '
+0345                                  even
+0346 6C66 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
+     6C68 3920     
+     6C6A 4261     
+     6C6C 636B     
+     6C6E 2020     
+     6C70 5350     
+     6C72 4143     
+     6C74 4520     
+     6C76 436C     
+     6C78 6F73     
+     6C7A 6520     
+     6C7C 6D65     
+     6C7E 6E75     
+0347 6C80 0002     col.keys.shortcuts byte 0,2,9,5,>ff
+     6C82 0905     
+     6C84 FF       
+0348                                  even
+0349               
+0350               ;--------------------------------------------------------------
+0351               ; Dialog "Find"
+0352               ;--------------------------------------------------------------
+0353 6C86 0804     txt.head.find      byte 8,4,1
+     6C88 01       
+0354 6C89   20                        text ' Find '
+     6C8A 4669     
+     6C8C 6E64     
+     6C8E 20       
+0355 6C8F   01     txt.hint.find      stri ''
+     6C90 00       
+0356                                  even
+0357 6C92 1445     txt.hint.find2     stri 'Enter search string.'
+     6C94 6E74     
+     6C96 6572     
+     6C98 2073     
+     6C9A 6561     
+     6C9C 7263     
+     6C9E 6820     
+     6CA0 7374     
+     6CA2 7269     
+     6CA4 6E67     
+     6CA6 2E       
+0358                                  even
+0359 6CA8 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
+     6CAA 6E74     
+     6CAC 6572     
+     6CAE 2073     
+     6CB0 6561     
+     6CB2 7263     
+     6CB4 6820     
+     6CB6 7374     
+     6CB8 7269     
+     6CBA 6E67     
+     6CBC 2E20     
+     6CBE 2049     
+     6CC0 676E     
+     6CC2 6F72     
+     6CC4 696E     
+     6CC6 6720     
+     6CC8 6361     
+     6CCA 7365     
+0360                                  even
+0361 6CCC 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
+     6CCE 3920     
+     6CD0 4261     
+     6CD2 636B     
+     6CD4 2020     
+     6CD6 4633     
+     6CD8 2043     
+     6CDA 6C65     
+     6CDC 6172     
+     6CDE 2020     
+     6CE0 4648     
+     6CE2 2048     
+     6CE4 6F6D     
+     6CE6 6520     
+     6CE8 2046     
+     6CEA 4C20     
+     6CEC 454F     
+     6CEE 4C20     
+     6CF0 205E     
+     6CF2 4320     
+     6CF4 4361     
+     6CF6 7365     
+0362 6CF8 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
+     6CFA 0902     
+     6CFC 1302     
+     6CFE 1C02     
+     6D00 2402     
+     6D02 FF       
+0363                                  even
+0364               
+0365               ;--------------------------------------------------------------
+0366               ; Dialog "Replace"
+0367               ;--------------------------------------------------------------
+0368 6D04 0B04     txt.head.replace   byte 11,4,1
+     6D06 01       
+0369 6D07   20                        text ' Replace '
+     6D08 5265     
+     6D0A 706C     
+     6D0C 6163     
+     6D0E 6520     
+0370 6D10 1645     txt.hint.replace   stri 'Enter text to replace.'
+     6D12 6E74     
+     6D14 6572     
+     6D16 2074     
+     6D18 6578     
+     6D1A 7420     
+     6D1C 746F     
+     6D1E 2072     
+     6D20 6570     
+     6D22 6C61     
+     6D24 6365     
+     6D26 2E       
+0371                                  even
+0372 6D28 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
+     6D2A 6E74     
+     6D2C 6572     
+     6D2E 2074     
+     6D30 6578     
+     6D32 7420     
+     6D34 746F     
+     6D36 2072     
+     6D38 6570     
+     6D3A 6C61     
+     6D3C 6365     
+     6D3E 2E20     
+     6D40 2049     
+     6D42 676E     
+     6D44 6F72     
+     6D46 696E     
+     6D48 6720     
+     6D4A 6361     
+     6D4C 7365     
+0373                                  even
+0374 6D4E 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
+     6D50 6E74     
+     6D52 6572     
+     6D54 2072     
+     6D56 6570     
+     6D58 6C61     
+     6D5A 6365     
+     6D5C 6D65     
+     6D5E 6E74     
+     6D60 2074     
+     6D62 6578     
+     6D64 742E     
+     6D66 2045     
+     6D68 6D70     
+     6D6A 7479     
+     6D6C 2064     
+     6D6E 656C     
+     6D70 6574     
+     6D72 6573     
+     6D74 2074     
+     6D76 6865     
+     6D78 206D     
+     6D7A 6174     
+     6D7C 6368     
+     6D7E 2E       
+0375                                  even
+0376 6D80 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
+     6D82 6E74     
+     6D84 6572     
+     6D86 2072     
+     6D88 6570     
+     6D8A 6C61     
+     6D8C 6365     
+     6D8E 6D65     
+     6D90 6E74     
+     6D92 2074     
+     6D94 6578     
+     6D96 742E     
+     6D98 2045     
+     6D9A 6D70     
+     6D9C 7479     
+     6D9E 2064     
+     6DA0 656C     
+     6DA2 6574     
+     6DA4 6573     
+     6DA6 2074     
+     6DA8 6865     
+     6DAA 206D     
+     6DAC 6174     
+     6DAE 6368     
+     6DB0 2E20     
+     6DB2 2049     
+     6DB4 676E     
+     6DB6 6F72     
+     6DB8 696E     
+     6DBA 6720     
+     6DBC 6361     
+     6DBE 7365     
+0377                                  even
+0378      6CCC     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
+0379      6CF8     col.keys.replace   equ col.keys.find
+0380                                  even
                    < stevie_be.asm
-0085      6DBE     enddial equ   $                     ; End of dialog data in rom
+0085      6DC0     enddial equ   $                     ; End of dialog data in rom
 0086                       ;-----------------------------------------------------------------------
 0087                       ; Bank full check
 0088                       ;-----------------------------------------------------------------------
@@ -12746,7 +12748,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     col.keys.delete..... >6118 :     
     col.keys.dir........ >6118 :     
     col.keys.file....... >67ac :     
-    col.keys.find....... >6cf6 :     
+    col.keys.find....... >6cf8 :     
     col.keys.font....... >6c0f :     
     col.keys.goto....... >64b0 :     
     col.keys.hist....... >6817 :     
@@ -12756,12 +12758,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     col.keys.open....... >6118 :     
     col.keys.print1..... >624e :     
     col.keys.print2..... >628f :     
-    col.keys.replace.... >6cf6 :     
+    col.keys.replace.... >6cf8 :     
     col.keys.replace.prompt >3c04 :     
     col.keys.run........ >6118 :     
     col.keys.save1...... >624e :     
     col.keys.save2...... >628f :     
-    col.keys.shortcuts.. >6c7e :     
+    col.keys.shortcuts.. >6c80 :     
     col.keys.unsaved.... >654c :     
     colrow.............. >0050 :     
     config.............. >0002 :     
@@ -12944,7 +12946,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.struct.......... >a500 :     
     edb.top............. >c000 :     
     edb.top.ptr......... >a500 :     
-    enddial............. >6dbe :     
+    enddial............. >6dc0 :     
     enknl............... >200e :     
     enusr............... >2012 :     
     eol................. >ffff :     
@@ -13485,7 +13487,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     pos.info.font....... >6bda :     
     pos.info.menu....... >666f :     
     pos.info.menulock... >66b9 :     
-    pos.info.shortcuts.. >6c58 :     
+    pos.info.shortcuts.. >6c5a :     
     prefix.............. >2a4a :     
     putat............... >2442 :     
     puthex.............. >2a4c :     
@@ -13849,7 +13851,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.head.delete..... >62c2 :     
     txt.head.dir........ >6380 :     
     txt.head.file....... >66ea :     
-    txt.head.find....... >6c84 :     
+    txt.head.find....... >6c86 :     
     txt.head.font....... >6bba :     
     txt.head.goto....... >6442 :     
     txt.head.hist....... >67b2 :     
@@ -13858,7 +13860,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.head.open....... >61ac :     
     txt.head.print...... >62d2 :     
     txt.head.print2..... >62e1 :     
-    txt.head.replace.... >6d02 :     
+    txt.head.replace.... >6d04 :     
     txt.head.run........ >631e :     
     txt.head.save....... >61e4 :     
     txt.head.save2...... >61f2 :     
@@ -13881,9 +13883,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.hint.dir........ >6166 :     
     txt.hint.dir2....... >638c :     
     txt.hint.filepicker. >6166 :     
-    txt.hint.find....... >6c8d :     
-    txt.hint.find2...... >6c90 :     
-    txt.hint.find2.ci... >6ca6 :     
+    txt.hint.find....... >6c8f :     
+    txt.hint.find2...... >6c92 :     
+    txt.hint.find2.ci... >6ca8 :     
     txt.hint.font....... >6bde :     
     txt.hint.goto....... >6450 :     
     txt.hint.hist....... >67c3 :     
@@ -13895,15 +13897,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.hint.open2...... >61ba :     
     txt.hint.path....... >6126 :     
     txt.hint.print...... >62f1 :     
-    txt.hint.replace.... >6d0e :     
-    txt.hint.replace.ci. >6d26 :     
-    txt.hint.replace.with >6d4c :     
-    txt.hint.replace.with.ci >6d7e :     
+    txt.hint.replace.... >6d10 :     
+    txt.hint.replace.ci. >6d28 :     
+    txt.hint.replace.with >6d4e :     
+    txt.hint.replace.with.ci >6d80 :     
     txt.hint.run........ >6166 :     
     txt.hint.run2....... >6355 :     
     txt.hint.sams....... >612c :     
     txt.hint.save....... >6209 :     
-    txt.hint.shortcuts.. >6c62 :     
+    txt.hint.shortcuts.. >6c64 :     
     txt.hint.unsaved.... >64ee :     
     txt.hist.columns.... >6820 :     
     txt.hist.empty...... >6849 :     
@@ -13953,7 +13955,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.keys.delete..... >60d4 :     
     txt.keys.dir........ >60d4 :     
     txt.keys.file....... >6792 :     
-    txt.keys.find....... >6cca :     
+    txt.keys.find....... >6ccc :     
     txt.keys.font....... >6bf5 :     
     txt.keys.goto....... >648d :     
     txt.keys.hist....... >67eb :     
@@ -13963,12 +13965,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.keys.open....... >60d4 :     
     txt.keys.print1..... >6219 :     
     txt.keys.print2..... >625a :     
-    txt.keys.replace.... >6cca :     
+    txt.keys.replace.... >6ccc :     
     txt.keys.replace.prompt >3bde :     
     txt.keys.run........ >60d4 :     
     txt.keys.save1...... >6219 :     
     txt.keys.save2...... >625a :     
-    txt.keys.shortcuts.. >6c64 :     
+    txt.keys.shortcuts.. >6c66 :     
     txt.keys.unsaved.... >6526 :     
     txt.lines........... >3b00 :     
     txt.loading......... >3956 :     
