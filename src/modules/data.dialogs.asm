@@ -6,22 +6,22 @@
 ***************************************************************
 txt.stevie:
         .ifeq vdpmode, 2480         ; F18a/PICO9918 24x80
-            text '  Stevie 2.2.7   '
+            text '  Stevie 2.2.8   '
             even
         .endif
 
         .ifeq vdpmode, 3080         ; F18a/PICO9918 30x80
-            text '  Stevie 2.2.7   '
+            text '  Stevie 2.2.8   '
             even
         .endif
 
         .ifeq vdpmode, 4880         ; PICO9918 48x80
-            text '  Stevie 2.2.7   '  
+            text '  Stevie 2.2.8   '  
             even
         .endif
 
         .ifeq vdpmode, 6080         ; PICO9918 60x80
-            text '  Stevie 2.2.7   '  
+            text '  Stevie 2.2.8   '  
             even
         .endif
 
@@ -192,7 +192,7 @@ col.keys.about     byte 0,2,10,5,24,5,>ff
 txt.about.build    byte 69
                    text 'Build: '
                    copy "buildstr.asm"
-                   text ' - Stevie 2.2.7 - (c)2018-2026 Filip Van Vooren '
+                   text ' - Stevie 2.2.8 - (c)2018-2026 Filip Van Vooren '
                    even
 
 ;--------------------------------------------------------------
@@ -332,13 +332,14 @@ col.keys.font      byte 0,2,9,5,>ff
 ;--------------------------------------------------------------
 txt.head.shortcuts byte 13,4,1
                    text ' Shortcuts '
-txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   M1   M2'
+txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
                    even
                    ; "Find/Replace" carries two markers (F and R) like
                    ; "Insert/Append" in the File menu; ruler is marked on its
-                   ; 'U' because 'R' opens Replace. Last markers are the
-                   ; digits of M1/M2.
-pos.info.shortcuts byte 0,9,14,24,32,40,45,>ff
+                   ; 'U' because 'R' opens Replace, and line numbers on the
+                   ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
+                   ; Ruler. Last markers are the digits of M1/M2.
+pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
                    even
 txt.hint.shortcuts stri ' '
                    even

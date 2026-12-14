@@ -276,7 +276,19 @@ tv.clock.state    equ  tv.struct + 64  ; Clock state
 tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
 tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
 tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
-tv.free           equ  tv.struct + 228 ; End of structure
+tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
+tv.free           equ  tv.struct + 230 ; End of structure
+;-------------------------------------------------------------------------------
+; Line number gutter
+;-------------------------------------------------------------------------------
+; The gutter reserves the leftmost columns of the editor pane for line
+; numbers, right aligned in five digits plus a separating blank. The text
+; of a row is dumped into the remaining columns; a cursor in the columns
+; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
+; END stops at the last visible column. Lines wider than the text window
+; are reached with the horizontal scroll keys, like the columns past
+; column 80 are today.
+linenum.width     equ  6               ; Gutter columns: 5 digits + blank
 ;-------------------------------------------------------------------------------
 ; Frame buffer structure               @>a300-a3ff                   (256 bytes)
 ;-------------------------------------------------------------------------------
@@ -303,7 +315,8 @@ fb.scrrows.max    equ  fb.struct + 32  ; Max # of rows on physical screen for fb
 fb.ruler.sit      equ  fb.struct + 34  ; 80 char ruler  (no length-prefix!)
 fb.ruler.tat      equ  fb.struct + 114 ; 80 char colors (no length-prefix!)
 fb.scroll         equ  fb.struct + 194 ; Shift 1 row on the next refresh (>ffff)
-fb.free           equ  fb.struct + 196 ; **free** up to 256
+fb.cursor.state   equ  fb.struct + 196 ; Ruler/gutter state at the last cursor draw
+fb.free           equ  fb.struct + 197 ; **free** up to 256
 ;-------------------------------------------------------------------------------
 ; File handle structure                @>a400-a4ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

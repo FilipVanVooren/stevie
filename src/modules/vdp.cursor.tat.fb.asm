@@ -28,8 +28,9 @@ vdp.cursor.tat.fb:
         ;------------------------------------------------------
         mov   @fb.prevcursor,tmp0    ; Get previous cursor position
         ai    tmp0,>0100             ; Add topline
-        mov   @tv.ruler.visible,tmp1
-        jeq   vdp.cursor.tat.fb.hide ; No ruler visible
+        mov   @fb.cursor.state,tmp1
+        andi  tmp1,>02               ; Ruler visible when this cell was drawn?
+        jeq   vdp.cursor.tat.fb.hide ; No, there is no ruler line to skip
         ai    tmp0,>0100             ; Add ruler line
         ;------------------------------------------------------
         ; Step 1: Hide cursor on previous position
@@ -38,7 +39,21 @@ vdp.cursor.tat.fb.hide:
         dect  stack                 ; \ Push cursor position
         mov   @wyx,*stack           ; /
         mov   tmp0,@wyx             ; Set cursor position
-
+        mov   @fb.cursor.state,tmp1
+        andi  tmp1,>01               ; Gutter visible when this cell was drawn?
+        jeq   vdp.cursor.tat.fb.hide.dump
+        ;------------------------------------------------------
+        ; Gutter: the cell of the old cursor position sits linenum.width
+        ; columns to the right. A cursor that was in the hidden right
+        ; part of a line never had a cell - skip the write.
+        ;------------------------------------------------------
+        mov   @wyx,tmp1
+        ai    tmp1,linenum.width    ; Gutter: the cell sits right of the text
+        mov   tmp1,@wyx
+        andi  tmp1,>00ff            ; Screen column of the old cell
+        ci    tmp1,colrow           ; Beyond the right screen edge?
+        jhe   vdp.cursor.tat.fb.hide.nodump
+vdp.cursor.tat.fb.hide.dump:
         bl    @yx2pnt               ; Calculate VDP address from @WYX
                                     ; \ i  @wyx = Cursor position
                                     ; / o  tmp0 = VDP address
@@ -55,11 +70,10 @@ vdp.cursor.tat.fb.hide:
         ;------------------------------------------------------
         ; Write to VDP TAT to hide cursor
         ;------------------------------------------------------
-vdp.cursor.tat.fb.hide.dump:
         bl    @xvputb               ; VDP put single byte
                                     ; \ i  tmp0 = VDP write address
                                     ; / i  tmp1 = Byte to write 
-
+vdp.cursor.tat.fb.hide.nodump:
         mov   *stack+,@wyx          ; Pop cursor position
         mov   @wyx,@fb.prevcursor   ; Update cursor position
         ;------------------------------------------------------
@@ -72,6 +86,20 @@ vdp.cursor.tat.fb.hide.dump:
         ; Step 3: Show cursor
         ;------------------------------------------------------
 vdp.cursor.tat.fb.show:
+        ; Record the ruler/gutter state used for this draw. The next
+        ; hide clears exactly this cell. Recomputing from the current
+        ; state instead would clear the wrong cell after a gutter or
+        ; ruler toggle, orphaning the old cell as a ghost cursor.
+        clr   tmp1
+        mov   @tv.linenum.visible,tmp0
+        jeq   vdp.cursor.tat.fb.show.rec1
+        inc   tmp1                   ; Bit 0: gutter was visible
+vdp.cursor.tat.fb.show.rec1:
+        mov   @tv.ruler.visible,tmp0
+        jeq   vdp.cursor.tat.fb.show.rec2
+        ai    tmp1,>02               ; Bit 1: ruler was visible
+vdp.cursor.tat.fb.show.rec2:
+        mov   tmp1,@fb.cursor.state
         mov   @tv.ruler.visible,tmp0
         jeq   vdp.cursor.tat.fb.show.noruler
         ;------------------------------------------------------
@@ -80,7 +108,7 @@ vdp.cursor.tat.fb.show:
         mov   @wyx,tmp0             ; Get cursor YX
         ai    tmp0,>0200            ; Topline + ruler adjustment
         mov   tmp0,@wyx             ; Save cursor YX
-        jmp   vdp.cursor.tat.fb.dump
+        jmp   vdp.cursor.tat.fb.show.gutter
         ;------------------------------------------------------
         ; Cursor position adjustment, ruler hidden
         ;------------------------------------------------------
@@ -88,6 +116,20 @@ vdp.cursor.tat.fb.show.noruler:
         mov   @wyx,tmp0             ; Get cursor YX
         ai    tmp0,>0100            ; Topline adjustment
         mov   tmp0,@wyx             ; Save cursor YX
+vdp.cursor.tat.fb.show.gutter:
+        mov   @tv.linenum.visible,tmp0
+        jeq   vdp.cursor.tat.fb.dump
+        ;------------------------------------------------------
+        ; Gutter: the cell of the cursor sits linenum.width columns to
+        ; the right. A cursor in the hidden right part of a line has
+        ; no cell - skip the write.
+        ;------------------------------------------------------
+        mov   @wyx,tmp0
+        ai    tmp0,linenum.width    ; Gutter: the cell sits right of the text
+        mov   tmp0,@wyx
+        andi  tmp0,>00ff            ; Screen column of the cell
+        ci    tmp0,colrow           ; Beyond the right screen edge?
+        jhe   vdp.cursor.tat.fb.exit ; Hidden, so there is no cell
         ;------------------------------------------------------
         ; Calculate VDP address
         ;------------------------------------------------------

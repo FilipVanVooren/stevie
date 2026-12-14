@@ -47,6 +47,7 @@ const OPTIONS = {
     lineLength:  {symbol: 'tv.show.linelen',  address: 0xa23e, kind: 'flag'},
     clock:       {symbol: 'tv.clock.state',   address: 0xa240, kind: 'flag'},
     ruler:       {symbol: 'tv.ruler.visible', address: 0xa210, kind: 'flag'},
+    lineNum:     {symbol: 'tv.linenum.visible', address: 0xa2e4, kind: 'flag'},
     autoUnpack:  {symbol: 'tib.autounpk',     address: 0xa0c0, kind: 'flag'},
     autoLock:    {symbol: 'edb.autolock',     address: 0xa5dc, kind: 'flag'},
     font:        {symbol: 'tv.fontidx',       address: 0xa048, kind: 'number'},

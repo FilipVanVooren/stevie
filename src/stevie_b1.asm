@@ -92,6 +92,7 @@ main:
         copy  "edk.fb.ins.asm"            ; Insert characters or lines
         copy  "edk.fb.mod.asm"            ; Actions for modifier keys
         copy  "edk.fb.ruler.asm"          ; Toggle ruler on/off
+        copy  "edk.fb.linenum.asm"        ; Toggle line numbers on/off
         copy  "edk.fb.misc.asm"           ; Miscelanneous actions
         copy  "edk.fb.file.load.asm"      ; Load file into editor
         copy  "edk.fb.block.asm"          ; Actions block move/copy/delete...

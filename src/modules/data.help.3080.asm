@@ -14,7 +14,7 @@ dialog.help.data.pages:
         ; Page index table
         ;------------------------------------------------------
         data  dialog.help.data.page1,38,37,>142a
-        data  dialog.help.data.page2,39,37,>142a
+        data  dialog.help.data.page2,40,37,>142a
                              ; 1. Pointer to string list, 
                              ; 2. Number of strings to display
                              ; 3. String padding length
@@ -128,3 +128,4 @@ dialog.help.data.page2:
         stri 'ctrl 0   ^0   TI Basic submenu'
         stri 'ctrl u   ^u   Shortcuts menu'
         stri 'ctrl z   ^z   Cycle color schemes'
+        stri 'ctrl n   ^n   Line-number gutter'
