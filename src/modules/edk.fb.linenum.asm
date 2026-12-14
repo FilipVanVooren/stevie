@@ -25,6 +25,14 @@
 * the settings file (LINENUM, see data.cfg.asm).
 ********|*****|*********************|**************************
 edk.act.toggle.linenum:
+        dect  stack
+        mov   tmp0,*stack           ; Push tmp0
+        dect  stack
+        mov   @wyx,*stack           ; Push cursor YX. pane.cmdb.hide below
+                                    ; repositions it from cmdb.fb.yxsave,
+                                    ; which is stale when toggling from the
+                                    ; editor, so the cursor task it schedules
+                                    ; would draw at the wrong row
         mov   @tv.linenum.visible,tmp0
         jeq   edk.act.toggle.linenum.on
         ;------------------------------------------------------
@@ -47,4 +55,6 @@ edk.act.toggle.linenum.fb:
         ; Exit
         ;------------------------------------------------------
 edk.act.toggle.linenum.exit:
+        mov   *stack+,@wyx          ; Restore cursor YX
+        mov   *stack+,tmp0          ; Restore tmp0
         b     @edkey.keyscan.hook.debounce; Back to editor main
