@@ -88,7 +88,6 @@ main:
         copy  "fb.colorlines.asm"     ; Colorize lines in framebuffer
         copy  "fb.vdpdump.asm"        ; Dump framebuffer to VDP SIT
         copy  "fb.scan.fname.asm"     ; Scan line for device & filename
-        copy  "fb.hscroll.asm"        ; Horizontal scroll frame buffer
         copy  "fb.restore.asm"        ; Restore framebuffer to normal opr.
         copy  "fb.refresh.asm"        ; Refresh framebuffer
         copy  "edb.find.replace.asm"  ; Replace search matches
