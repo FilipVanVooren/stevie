@@ -332,13 +332,13 @@ col.keys.font      byte 0,2,9,5,>ff
 ;--------------------------------------------------------------
 txt.head.shortcuts byte 13,4,1
                    text ' Shortcuts '
-txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   M1   M2'
+txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Numb   M1   M2'
                    even
                    ; "Find/Replace" carries two markers (F and R) like
                    ; "Insert/Append" in the File menu; ruler is marked on its
-                   ; 'U' because 'R' opens Replace. Last markers are the
-                   ; digits of M1/M2.
-pos.info.shortcuts byte 0,9,14,24,32,40,45,>ff
+                   ; 'U' because 'R' opens Replace, and line numbers on the
+                   ; 'N' of "Numb". Last markers are the digits of M1/M2.
+pos.info.shortcuts byte 0,9,14,24,32,39,47,52,>ff
                    even
 txt.hint.shortcuts stri ' '
                    even

@@ -10,7 +10,8 @@ Version 2.2.7 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issu
 
 **Editing** — Insert and overwrite modes, with Auto-Insert so ENTER opens a new line instead of
 overwriting at end of line. Character and line operations, word and page navigation, horizontal
-scroll, tab stops, goto line (`^g`), read-only lock, unsaved-changes guard. Two-speed key
+scroll, tab stops, goto line (`^g`), line numbers in a left gutter (`N` in the Shortcuts menu,
+kept as `LINENUM` in the settings file), read-only lock, unsaved-changes guard. Two-speed key
 autorepeat: cursor motion is fast, catalog browsing repeats gently enough to stop on one entry.
 
 **Blocks** — `^SPACE` sets M1/M2 markers; copy, move, delete, save, print and clipboard copy act

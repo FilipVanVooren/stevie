@@ -19,6 +19,12 @@
 ********|*****|*********************|**************************
 fb.vdpdump:
         .pushregs 2                 ; Push return address and registers on stack
+        mov   @tv.linenum.visible,tmp0
+        jne   fb.vdpdump.linenum    ; Line numbers visible? Then the
+                                    ; dump runs row by row with the
+                                    ; gutter, and needs neither the
+                                    ; block copy setup below nor its
+                                    ; registers
         mov   @parm1,tmp1
         ;------------------------------------------------------
         ; Setup start position in VDP memory
@@ -45,6 +51,14 @@ fb.vdpdump.calc:
                                     ; | i  tmp1 = RAM source address
                                     ; / i  tmp2 = Bytes to copy
 
+        clr   @fb.dirty             ; Reset frame buffer dirty flag
+        jmp   fb.vdpdump.exit
+        ;------------------------------------------------------
+        ; Dump row by row, line numbers in the gutter
+        ;------------------------------------------------------
+fb.vdpdump.linenum:
+        bl    @fb.linenum.dump      ; \ i @parm1 = Number of lines
+                                    ; /
         clr   @fb.dirty             ; Reset frame buffer dirty flag
         ;------------------------------------------------------
         ; Exit

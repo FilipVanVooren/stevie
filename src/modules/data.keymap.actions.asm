@@ -589,6 +589,9 @@ keymap_actions.cmdb:
         byte  key.uc.u, id.dialog.shortcuts
         data  edk.act.toggle.ruler
 
+        byte  key.uc.n, id.dialog.shortcuts
+        data  edk.act.toggle.linenum
+
         byte  key.num.1, id.dialog.shortcuts
         data  edk.act.block.m1
 
