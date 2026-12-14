@@ -126,6 +126,14 @@ function createMachine(options = {}) {
         vdp() {
             return console_.getVDP();
         },
+        /**
+         * The shared wasm memory the VDP renderers draw the frame into (the
+         * browser putImageData's exactly this buffer at >20000). Screenshot
+         * tooling reads the RGBA frame from here - see ti99er-lab snapshot.cjs.
+         */
+        wasmBuffer() {
+            return wasmService.getMemoryBuffer();
+        },
         cpu() {
             return console_.getCPU();
         },
