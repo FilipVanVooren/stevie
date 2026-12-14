@@ -50,8 +50,14 @@ dialog.find.map_dialogs:
         li    tmp0,txt.hint.find
         mov   tmp0,@cmdb.panhint    ; Show 'Enter search string.'
 
+        mov   @edb.srch.case,tmp0   ; Case-insensitive search?
+        jeq   dialog.find.hint
+        li    tmp0,txt.hint.find2.ci
+        jmp   dialog.find.hint2
+dialog.find.hint:
         li    tmp0,txt.hint.find2
-        mov   tmp0,@cmdb.panhint2   ; Show toggle
+dialog.find.hint2:
+        mov   tmp0,@cmdb.panhint2   ; Show prompt + case state
 
         li    tmp0,txt.keys.find
         mov   tmp0,@cmdb.pankeys    ; Keylist in status line

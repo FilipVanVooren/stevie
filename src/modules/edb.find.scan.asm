@@ -52,7 +52,23 @@ edb.find.scan
         jgt   !                     ; Continue if length search string > 0
         b     @edb.find.scan.exit   ; Exit early on empty search string
 
-!       c     @edb.block.m1,@w$ffff   ; Marker M1 unset?
+!       ;------------------------------------------------------
+        ; Case mode. The compare runs against a folded copy of
+        ; the search string (edb.srch.stru) when case is ignored,
+        ; and every unpacked line is folded in place before the
+        ; compare. edb.srch.cmpptr selects the compare source.
+        ;------------------------------------------------------
+        mov   @edb.srch.case,tmp0   ; Case-insensitive scan?
+        jeq   edb.find.scan.sens    ; No, compare as typed
+        bl    @edb.find.scan.foldstr ; Yes, fold the search string
+        li    tmp0,edb.srch.stru + 1
+        mov   tmp0,@edb.srch.cmpptr ; Compare against the folded copy
+        jmp   edb.find.scan.casesetup
+edb.find.scan.sens:
+        li    tmp0,edb.srch.str + 1
+        mov   tmp0,@edb.srch.cmpptr ; Compare as typed
+edb.find.scan.casesetup:
+        c     @edb.block.m1,@w$ffff   ; Marker M1 unset?
         jeq   edb.find.scan.showbusy  ; Unset skip block marker
         ;------------------------------------------------------        
         ; Use block markers M1-M2 as search range
@@ -98,9 +114,32 @@ edb.find.scan.unpack_line:
         c     @edb.srch.strlen,tmp2  ; Compare lengths of line and search string
         jgt   edb.find.scan.nextline ; Yes, take shortcut
         ;------------------------------------------------------
+        ; Case-insensitive: fold the unpacked line to upper
+        ; case, in place. The work row is a scratch copy - the
+        ; scan re-unpacks the editor buffer into it when done -
+        ; so folding it damages nothing.
+        ;------------------------------------------------------
+        mov   @edb.srch.case,tmp0   ; Case-insensitive scan?
+        jeq   edb.find.scan.cmpsetup ; No, skip the fold
+        mov   @fb.top.ptr,tmp0      ; Work row characters
+        mov   tmp2,tmp3             ; Character count
+edb.find.scan.foldline:
+        movb  *tmp0,r1              ; Character
+        ci    r1,>6100              ; Below 'a'?
+        jlt   edb.find.scan.foldline.keep
+        ci    r1,>7a00              ; Above 'z'?
+        jgt   edb.find.scan.foldline.keep
+        ai    r1,->2000             ; Upper case
+edb.find.scan.foldline.keep:
+        movb  r1,*tmp0              ; Store the folded character
+        inc   tmp0                  ; Next character
+        dec   tmp3
+        jgt   edb.find.scan.foldline
+edb.find.scan.cmpsetup:
+        ;------------------------------------------------------
         ; Prepare for string compare
         ;------------------------------------------------------
-        li    tmp0,edb.srch.str + 1  ; Reset source for compare (skip len byte)
+        mov   @edb.srch.cmpptr,tmp0 ; Reset source for compare
         mov   @fb.top.ptr,tmp1       ; Destination for compare (unpacked line)
         mov   tmp2,@edb.srch.worklen ; Length of unpacked line
         clr   tmp3                   ; Reset character match counter
@@ -146,7 +185,7 @@ edb.find.scan.compare:
         c     @edb.srch.matches,tmp0 ; / 
         jeq   edb.find.scan.bufffull ; Buffer is full, halt scan
 
-        li    tmp0,edb.srch.str + 1  ; Reset source for compare (skip len byte)
+        mov   @edb.srch.cmpptr,tmp0 ; Reset source for compare
         clr   tmp3                  ; A complete match starts a new candidate
         mov   tmp4,@edb.srch.matchcol
         jmp   edb.find.scan.compare.nextchar
@@ -161,7 +200,7 @@ edb.find.scan.bufffull:
         ; Search string not found. Next try on remaining chars on line
         ;------------------------------------------------------
 edb.find.scan.compare.nomatch        
-        li    tmp0,edb.srch.str + 1   ; Reset source for compare (skip len byte)
+        mov   @edb.srch.cmpptr,tmp0  ; Reset source for compare
         clr   tmp3                    ; Reset character match counter
         inc   tmp4                    ; Update character counter
         mov   tmp4,@edb.srch.matchcol ; \ Update start column of possible match
@@ -271,3 +310,46 @@ edb.find.scan.showmatches:
               byte 0,74
               data edb.srch.matches,rambuf,>3020
         .popregs 4
+
+***************************************************************
+* edb.find.scan.foldstr
+* Fold the search string to upper case into edb.srch.stru
+***************************************************************
+*  bl   @edb.find.scan.foldstr
+*--------------------------------------------------------------
+* INPUT
+* @edb.srch.str    = Search string (length byte prefix)
+* @edb.srch.strlen = Length of search string
+*--------------------------------------------------------------
+* OUTPUT
+* edb.srch.stru = Search string folded to upper case
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,r1
+********|*****|*********************|**************************
+edb.find.scan.foldstr:
+        .pushregs 3                 ; Push return address and tmp0-tmp2
+        dect  stack
+        mov   r1,*stack             ; Push r1
+
+        li    tmp0,edb.srch.str + 1  ; Source characters
+        li    tmp1,edb.srch.stru + 1 ; Destination characters
+        mov   @edb.srch.strlen,tmp2  ; Character count
+edb.find.scan.foldstr.loop:
+        movb  *tmp0+,r1              ; Character, source steps by one
+        ci    r1,>6100               ; Below 'a'?
+        jlt   edb.find.scan.foldstr.keep
+        ci    r1,>7a00               ; Above 'z'?
+        jgt   edb.find.scan.foldstr.keep
+        ai    r1,->2000              ; Upper case
+edb.find.scan.foldstr.keep:
+        movb  r1,*tmp1               ; Store the folded character
+        inc   tmp1                   ; Next destination
+        dec   tmp2
+        jgt   edb.find.scan.foldstr.loop
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+edb.find.scan.foldstr.exit:
+        mov   *stack+,r1             ; Pop r1
+        .popregs 3                   ; Pop registers and return to caller

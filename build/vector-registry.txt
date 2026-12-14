@@ -22,7 +22,7 @@
 #   helper bank<D>                       shared tail-jump trampoline
 #   raw  <name.blk> [bank<D> vec.<N>]   verbatim block
 
-@vectors bank1   # 11/48 slots used
+@vectors bank1   # 12/48 slots used
 slot  1 mem.sams.setup.stevie
 slot  2 tv.clock.start  Start clock task
 slot  3 edb.line.pack.fb
@@ -34,7 +34,7 @@ slot  8 pane.errline.hide
 slot  9 pane.cursor.blink
 slot 10 pane.cursor.hide
 slot 11 pane.errline.show
-slot 12 TRAP
+slot 12 edkey.keyscan.hook.debounce  Keyboard scanning hook
 slot 13 TRAP
 slot 14 TRAP
 slot 15 TRAP
@@ -90,7 +90,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank3   # 39/48 slots used  [extension island]
+@vectors bank3   # 44/48 slots used  [extension island]
 slot  1 dialog.help  Dialog "Help"
 slot  2 dialog.open  Dialog "Open file"
 slot  3 dialog.save  Dialog "Save file"
@@ -134,14 +134,13 @@ slot 40 dialog.hist  Dialog "File history"
 slot 41 dialog.hist.prev  Select the more recent file
 slot 42 dialog.hist.next  Select the less recent file
 slot 43 dialog.hist.delete  Drop the selected file from the history
-slot 44 TRAP
-slot 44 TRAP
-slot 45 TRAP
-slot 46 TRAP
-slot 47 TRAP
-slot 48 TRAP
+slot 44 edk.act.cmdb.replace.enter ENTER in dialog "Replace" (opens step 1 from ^T)
+slot 45 edk.act.cmdb.replace.one Replace the current match, go to the next
+slot 46 edk.act.cmdb.replace.skip Go to the next match without replacing
+slot 47 edk.act.cmdb.replace.all Replace the current match and all that follow
+slot 48 edk.act.cmdb.case.toggle Toggle case sensitivity in Find/Replace
 
-@vectors bank4   # 41/48 slots used  [extension island]
+@vectors bank4   # 45/48 slots used  [extension island]
 slot  1 fb.ruler.init  Setup ruler with tab positions in memory
 slot  2 fb.colorlines  Colorize frame buffer content
 slot  3 fb.vdpdump  Dump frame buffer to VDP SIT
@@ -184,14 +183,14 @@ slot 39 pane.filebrowser.colbar
 slot 40 pane.filebrowser.colbar.remove
 slot 41 pane.cmdb.show  Show command buffer pane (=dialog)
 slot 42 fb.keep.cursor  Keep view and cursor across file ops
-slot 43 TRAP
-slot 44 TRAP
-slot 45 TRAP
-slot 46 TRAP
+slot 43 edb.find.replace.start Scan for matches and position on the first
+slot 44 edb.find.replace.one Replace the current match and go to the next
+slot 45 edb.find.replace.skip Go to the next match without replacing
+slot 46 edb.find.replace.all Replace the current match and all that follow
 slot 47 TRAP
 slot 48 TRAP
 
-@vectors bank5   # 20/48 slots used
+@vectors bank5   # 21/48 slots used
 slot  1 edb.clear.sams
 slot  2 edb.block.mark
 slot  3 edb.block.mark.m1
@@ -213,8 +212,7 @@ slot 18 cfg.load  Load options from settings file
 slot 19 edk.act.cmdb.cfg.save  Save options to settings file
 slot 20 cfg.hist.add  Record a loaded or saved file in the history
 slot 21 cfg.hist.drop  Drop the entry selected in the history picker
-slot 22 TRAP
-slot 22 TRAP
+slot 22 edb.find.scan Scan the editor buffer for the search string
 slot 23 TRAP
 slot 24 TRAP
 slot 25 TRAP
@@ -226,7 +224,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank6   # 7/48 slots used
+@vectors bank6   # 11/48 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -234,10 +232,10 @@ slot  4 vdp.cursor.tat.fb  Set cursor shape (framebuffer)
 slot  5 vdp.cursor.tat  Set cursor shape (cmdb)
 slot  6 vdp.cursor.tat.cmdb.hide  Hide CMDB cursor
 slot  7 tv.set.font  Set font
-slot  8 TRAP
-slot  9 TRAP
-slot 10 TRAP
-slot 11 TRAP
+slot  8 edk.act.filebrowser.prevcol  Previous column in the catalog
+slot  9 edk.act.filebrowser.nextcol  Next column in the catalog
+slot 10 edk.act.filebrowser.prevpage  Previous page in the catalog
+slot 11 edk.act.filebrowser.nextpage  Next page in the catalog
 slot 12 TRAP
 slot 13 TRAP
 slot 14 TRAP
@@ -625,6 +623,11 @@ stub tv.autoinsert.toggle bank3 vec.31 lean form=jmp
 stub tv.clock.toggle bank3 vec.32 lean form=jmp
 stub tv.linelen.toggle bank3 vec.33 lean form=jmp
 stub dialog bank3 vec.36 lean form=jmp
+stub edk.act.cmdb.replace.enter bank3 vec.44 lean form=jmp
+stub edk.act.cmdb.replace.one bank3 vec.45 lean form=jmp
+stub edk.act.cmdb.replace.skip bank3 vec.46 lean form=jmp
+stub edk.act.cmdb.replace.all bank3 vec.47 lean form=jmp
+stub edk.act.cmdb.case.toggle bank3 vec.48 lean form=jmp
 stub error.display bank4 vec.35 lean form=bindirect
 helper bank3
 stub fb.ruler.init bank4 vec.1 lean form=bindirect
@@ -683,6 +686,10 @@ stub vdp.dump.font bank6 vec.2 lean form=jmp
 stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp
 stub tv.set.font bank6 vec.7 lean form=jmp
+stub edk.act.filebrowser.prevcol bank6 vec.8 lean form=jmp
+stub edk.act.filebrowser.nextcol bank6 vec.9 lean form=jmp
+stub edk.act.filebrowser.prevpage bank6 vec.10 lean form=jmp
+stub edk.act.filebrowser.nextpage bank6 vec.11 lean form=jmp
 helper bank6
 raw  bank1-06-tibasic1.blk bank7 vec.4
 raw  bank1-07-tibasic.uncrunch.blk bank7 vec.5
@@ -729,8 +736,10 @@ helper bank1
 stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.pack bank1 vec.3 lean form=jmp
 stub edk.act.cmdb.show bank1 vec.5 lean form=jmp
+stub cmdb.dialog.close bank1 vec.6 lean form=jmp
 helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
+stub pane.cmdb.show bank4 vec.41 lean form=jmp
 stub pane.errline.hide bank1 vec.8 lean form=jmp
 stub pane.cursor.blink bank1 vec.9 lean form=jmp
 stub pane.cursor.hide bank1 vec.10 lean form=jmp
@@ -748,6 +757,10 @@ stub pane.filebrowser bank4 vec.37 lean form=jmp
 stub pane.filebrowser.hilight bank4 vec.38 lean form=jmp
 stub pane.filebrowser.colbar bank4 vec.39 lean form=jmp
 stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=jmp
+stub edb.find.replace.start bank4 vec.43 lean form=jmp
+stub edb.find.replace.one bank4 vec.44 lean form=jmp
+stub edb.find.replace.skip bank4 vec.45 lean form=jmp
+stub edb.find.replace.all bank4 vec.46 lean form=jmp
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
 stub cfg.hist.drop bank5 vec.21 lean form=jmp comment="Drop history entry"
@@ -764,6 +777,8 @@ helper bank1
 stub edb.line.pack.fb bank1 vec.3 lean form=jmp
 stub edb.line.unpack.fb bank1 vec.4 lean form=jmp
 stub pane.cursor.blink bank1 vec.9 lean form=jmp
+stub edb.line.unpack bank1 vec.4 lean form=jmp
+stub pane.cursor.hide bank1 vec.10 lean form=jmp
 helper bank3
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp
 stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
@@ -775,6 +790,10 @@ stub vdp.cursor.tat bank6 vec.5 lean form=jmp
 helper banke
 stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp
+helper bank5
+stub tv.flash.screen bank5 vec.17 lean form=jmp
+stub edb.lock bank5 vec.11 lean form=jmp
+stub edb.find.scan bank5 vec.22 lean form=jmp
 
 @stubs bank5
 helper bank1
@@ -802,6 +821,16 @@ stub tv.set.font bank6 vec.7 inline variant=plain
 
 @stubs bank6
 stub pane.colorscheme.index bank4 vec.33 inline variant=plain
+helper bank1
+stub edkey.keyscan.hook.debounce bank1 vec.12 lean form=jmp
+helper bank2
+stub fm.browse.fname.set bank2 vec.9 lean form=jmp
+helper bank3
+stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
+stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
+helper bank4
+stub pane.filebrowser bank4 vec.37 lean form=jmp
+stub pane.filebrowser.hilight bank4 vec.38 lean form=jmp
 stub edb.block.match bank5 vec.10 inline variant=plain
 
 @stubs bank7

@@ -17,6 +17,8 @@ autorepeat: cursor motion is fast, catalog browsing repeats gently enough to sto
 on the marked range. Copy and move refuse a destination inside it.
 
 **Search** — Find scans the whole buffer into a match index; `^,` and `^.` walk the matches.
+`^C` toggles case sensitivity in Find and Replace. Replace (`^T`) reuses the same match index
+and the M1/M2 range: replace one match, skip it, or replace all that follow.
 
 **Files** — Load, save, insert and append DV80 text, with a configurable line-termination
 character. Print a file or block to any device. Catalog browser with columns and pages, device

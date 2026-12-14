@@ -32,6 +32,27 @@ keymap_repeat.actions.end equ $
 *---------------------------------------------------------------
 keymap_actions.editor:
         ;-------------------------------------------------------
+        ; Replace prompt. Walking the matches keeps the command
+        ; buffer hidden, so focus is on the frame buffer and the
+        ; prompt is scoped to its dialog ID. These entries have to
+        ; come first: ENTER, SPACE and F9 would otherwise insert
+        ; text or open the main menu.
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.one
+
+        byte  key.space, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.one
+
+        byte  key.uc.n, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.skip
+
+        byte  key.uc.a, id.dialog.replace.confirm
+        data  edk.act.cmdb.replace.all
+
+        byte  key.fctn.9, id.dialog.replace.confirm
+        data  cmdb.dialog.close
+        ;-------------------------------------------------------
         ; Movement keys
         ;-------------------------------------------------------
         byte  key.enter, pane.focus.fb
@@ -214,6 +235,9 @@ keymap_actions.editor:
         byte  key.ctrl.y, pane.focus.fb
         data  dialog.hist
 
+        byte  key.ctrl.t, pane.focus.fb
+        data  edk.act.cmdb.replace.enter
+
         ;
         ; FCTN-9 has multiple purposes, if block mode is on
         ; reset block, otherwise show dialog "Main Menu".
@@ -230,6 +254,20 @@ keymap_actions.editor:
 * Action keys mapping table: Command Buffer (CMDB)
 *---------------------------------------------------------------
 keymap_actions.cmdb:
+        ;-------------------------------------------------------
+        ; Find and Replace dialogs: ^C toggles case sensitivity.
+        ; These entries come first so they win over the catalog
+        ; browser's ^C (scope pane.focus.cmdb) while one of the
+        ; dialogs has focus.
+        ;-------------------------------------------------------
+        byte  key.ctrl.c, id.dialog.find
+        data  edk.act.cmdb.case.toggle
+
+        byte  key.ctrl.c, id.dialog.replace
+        data  edk.act.cmdb.case.toggle
+
+        byte  key.ctrl.c, id.dialog.replace.with
+        data  edk.act.cmdb.case.toggle
         ;-------------------------------------------------------
         ; Dialog: Main Menu
         ;-------------------------------------------------------
@@ -546,6 +584,9 @@ keymap_actions.cmdb:
         data  pane.colorscheme.cycle
 
         byte  key.uc.r, id.dialog.shortcuts
+        data  edk.act.cmdb.replace.enter
+
+        byte  key.uc.u, id.dialog.shortcuts
         data  edk.act.toggle.ruler
 
         byte  key.num.1, id.dialog.shortcuts
@@ -569,6 +610,16 @@ keymap_actions.cmdb:
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.find
         data  edk.act.cmdb.find.search
+        ;-------------------------------------------------------
+        ; Dialog: replace (step 1 = text to replace, step 2 =
+        ; replacement text; the prompt that follows has no panel and
+        ; is mapped in keymap_actions.editor)
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.replace
+        data  edk.act.cmdb.replace.enter
+
+        byte  key.enter, id.dialog.replace.with
+        data  edk.act.cmdb.replace.enter
         ;-------------------------------------------------------
         ; Dialog: Help
         ;-------------------------------------------------------
