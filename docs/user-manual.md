@@ -8,7 +8,7 @@ live in SAMS expansion memory rather than CPU RAM, so Stevie handles very large
 files — on the order of 65 000 indexable lines — without you having to think
 about memory management.
 
-This manual describes version **2.2.7**.
+This manual describes version **2.2.9**.
 
 - [Requirements](#requirements)
 - [Starting up](#starting-up)
@@ -159,11 +159,15 @@ things you switch often:
 | **C**olors | Cycle the colour scheme (same as `^Z`) |
 | **F**ind / **R**eplace | Open the Find or Replace dialog |
 | **G**oto | Open the Goto-line dialog |
-| **R**uler | Show or hide the column ruler |
+| **U** | Show or hide the column ruler |
+| **T** | Show or hide the line-number gutter |
 | **M1** / **M2** | Set the block start / end marker |
 
 Each entry is marked with the letter that triggers it. Pressing the letter
-toggles the option and closes the menu.
+toggles the option and closes the menu. The markers are not always the first
+letter of the label: **R** already opens Replace, so the ruler is marked with its
+**U**, and **G** and **U** are taken, so the gutter is marked with the **T** of
+"Gutter".
 
 ### The File menu
 
@@ -348,7 +352,27 @@ column positions — handy for aligned columns and wide tables:
 
 ![The editor with the ruler on](images/manual/05-ruler.png)
 
-Toggle it from the Shortcuts menu (**R**uler) or with the `RULER` setting.
+Toggle it from the Shortcuts menu (the **U** marker) or with the `RULER` setting.
+
+### The line-number gutter
+
+With the gutter on, a line number appears at the left of every row and the text
+starts a few columns further right:
+
+```
+    1 THIS IS THE FIRST LINE
+    2 AND THIS IS THE SECOND
+    3
+```
+
+The numbers follow the view window, so they stay correct as you scroll through a
+long file, and empty rows are numbered too. Rows below the end of the file carry
+no number.
+
+Toggle it with **`^N`** in the editor, from the Shortcuts menu (the **T** marker),
+or with the `LINENUM` setting. Turning it on or off does not change the text:
+the numbers sit beside the file, they are not part of it, and a file saved with
+the gutter on is byte-for-byte the file you would have saved with it off.
 
 ### Colour schemes and font
 
@@ -377,6 +401,7 @@ gets a blank line, with its remark above the key instead.
 |---|---|---|
 | `AUTOINSERT` | Open a new line on ENTER | ON / OFF |
 | `RULER` | Show tab positions above the cursor | ON / OFF |
+| `LINENUM` | Show line numbers in the editor | ON / OFF |
 | `CLOCK` | Show a clock (needs a PI.CLOCK device) | ON / OFF |
 | `LINELEN` | Show length of the current line | ON / OFF |
 | `AUTOUNPACK` | Uncrunch a TI BASIC program when returning | ON / OFF |
@@ -430,6 +455,7 @@ help, reached with **F9** → Help.)
 | FCTN 7 / `^7` | Next / previous tab |
 | `^G` | Goto line |
 | `^,` / `^.` | Goto previous / next match |
+| `^N` | Show or hide the line-number gutter |
 
 ### Editor — file operations
 
@@ -529,4 +555,4 @@ Make sure you saved, and that DSK1 is the drive you expect at power-up.
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.2.7.*
+describes version 2.2.9.*
