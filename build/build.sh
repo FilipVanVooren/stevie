@@ -22,12 +22,15 @@ cd "$BUILD_DIR" || exit 1
 
 source "$LIB_DIR/helper.sh"
 
-# Guard: cross-bank vector tables and stubs are generated from the registry.
-# Fail the build when src/modules drifted away from build/vector-registry.txt.
+# Guards: fail the build before assembling on
+#   - vector tables/stubs that drifted away from build/vector-registry.txt
+#   - a struct field placed at or past its .free marker (stale marker means
+#     the field sits in scratch space and will be overwritten; see the tool)
 if command -v python3 >/dev/null 2>&1; then
     python3 "$TOOLS_DIR/gen_vectors.py" check
+    python3 "$TOOLS_DIR/check_structs.py"
 else
-    log "**** Warning **** python3 not found; skipping vector registry check"
+    log "**** Warning **** python3 not found; skipping vector registry and struct checks"
 fi
 
 
@@ -81,6 +84,66 @@ else
     vdpmodes=("$@")
 fi
 
+# ---------------------------------------------------------------------------
+# Bank headroom report
+#
+# Informational summary of how close each ROM bank is to its size guard. The
+# hard limit is the '.ifge $, >xxxx' check in each stevie_bN.asm, which fails
+# the build on overflow; this surfaces the remaining headroom on every build so
+# pressure is visible before it breaks. The end address is the last emitted
+# address in the bank's listing, so "spare" is approximate to within a byte or
+# two (even-alignment padding after the last data byte). Banks under 128 bytes
+# spare are flagged. Banks without a guard (b0) or listing are skipped.
+#
+# The numbers reflect the listings of the last mode built; bank sizes vary by a
+# few to a few tens of bytes across VDP modes (some code is mode-conditional).
+# The '.ifge' guard itself is checked per mode during assembly, so a real
+# overflow fails the build regardless of what this report shows.
+# ---------------------------------------------------------------------------
+bank_report() {
+    local bank b list src limit end spare status warn=0
+    log "Bank headroom (spare bytes before the .ifge guard, under 128 flagged):"
+    for bank in $banks; do
+        b="${bank#stevie_b}"
+        list="list/${bank}.lst"
+        src="../src/${bank}.asm"
+        [ -f "$list" ] && [ -f "$src" ] || continue
+        grep -q "Bank full check" "$list" || continue
+        limit=$(grep -oE 'ifge \$, >[0-9a-fA-F]+' "$src" | head -1 | grep -oE '[0-9a-fA-F]+$' || true)
+        [ -n "$limit" ] || continue
+        # The address column is field 2 on line-numbered lines and field 1 on
+        # continuation lines (which start with a space). Take the last one
+        # before the guard comment: that is the end of program + data.
+        # shellcheck disable=SC2016
+        end=$(awk '
+            /Bank full check/ { exit }
+            {
+                a = ""
+                if (substr($0, 1, 1) == " ") {
+                    if ($1 ~ /^[0-9A-F][0-9A-F][0-9A-F][0-9A-F]$/) a = $1
+                } else if ($2 ~ /^[0-9A-F][0-9A-F][0-9A-F][0-9A-F]$/) {
+                    a = $2
+                }
+                if (a != "") last = a
+            }
+            END { print last }
+        ' "$list")
+        [ -n "$end" ] || continue
+        spare=$(( 0x$limit - 0x$end ))
+        status="ok"
+        if (( spare < 128 )); then
+            status="LOW"
+            warn=1
+        fi
+        printf "  bank %-2s  end >%-5s limit >%-5s spare %5d  %s\n" \
+            "$b" "$end" "$limit" "$spare" "$status"
+    done
+    if (( warn )); then
+        log "**** Warning **** a bank is under 128 bytes spare;"
+        log "**** Warning **** the next change to it may overflow the bank"
+    fi
+}
+
 # Directories
 workdir="/workspace/stevie/src"
 include="../../spectra2/src/equates,../../spectra2/src/modules,"
@@ -113,3 +176,6 @@ for vdpmode in "${vdpmodes[@]}"; do
         log "Skipping copy to /Volumes/FINALGROM: destination not available"
     fi
 done
+
+# Surface per-bank headroom from the last mode's listings.
+bank_report

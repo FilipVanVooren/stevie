@@ -81,6 +81,37 @@ for exact offsets and field names.
 |            |        |      | >fa00-ffff : free (1536 bytes)                  |
 |------------|--------|------|-------------------------------------------------|
 
+### rambuf scratch space (>a100)
+
+`rambuf` (`equ core2.top`, >a100-a1ff) is Stevie's shared 256-byte scratch
+buffer. Unlike the structures around it, it has **no standing owner**: many
+modules keep temporaries here at offsets chosen per routine, and the set of
+users shifts as the code changes. What makes it safe to reason about is a
+short list of clobber contracts and one nesting rule:
+
+| Bytes      | Clobbered by / meaning                                              |
+|------------|---------------------------------------------------------------------|
+| `+0 .. +4` | `mknum`: the 5 digit bytes of the buffer it is given (Stevie passes `rambuf`); destroys tmp0-tmp4 |
+| `+5 ..`    | `trimnum`: a length-padded string written from index 5 of its buffer; destroys tmp0-tmp3 |
+| elsewhere  | routine-local temporaries; no standing owner                        |
+
+A routine that holds live state across a `mknum` or `trimnum` call must keep
+it clear of those bytes - park it at `rambuf+8` or above; the line-number
+gutter (`fb.linenum.asm`) does exactly this, keeping its row-dump loop state
+at `+8..+14`, above `mknum`'s digit area. A module that holds rambuf state
+across a call documents the offsets in a `* Memory usage` header comment -
+see `edb.line.pack.fb.asm` (`rambuf` = saved `@fb.column`, `+2` = saved row
+start, `+4` = saved row length).
+
+`rambuf` does **not** survive a nested call: `.pushregs` saves tmp0-tmpN and
+r11 only, never rambuf, and a callee is free to reuse any offset. State that
+must survive a call belongs on the stack, or at offsets the callee is known
+not to touch.
+
+To audit the current users:
+
+    grep -rn "rambuf" src/modules/
+
 ### Memory layout when activiating index
 
 The index contains the mapping between editor buffer line numbers and 
