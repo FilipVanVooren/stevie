@@ -15,6 +15,17 @@ const config = require('../harness/config.cjs');
 
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 
+/**
+ * The VDP cursor position (@wyx), which is where the cursor actually blinks.
+ * Distinct from the buffer cursor the status line reports: a toggle that
+ * leaves @wyx stale shows the cursor on the wrong row while typing still
+ * lands in the right one.
+ */
+function vdpCursor(machine) {
+    const yx = machine.peek16(0x832a);
+    return {row: yx >> 8, col: yx & 0xff};
+}
+
 /** Boot an editor with `lines` typed into the buffer. */
 function prepare(lines = ['ALPHA BETA']) {
     const machine = bootStevie({mode});
@@ -56,6 +67,32 @@ test('^N toggles the gutter straight from the editor', () => {
     assertions.screenContains(machine, /1 ALPHA BETA/);
     machine.combo('ctrl+n').run(20);
     assertions.lineEquals(machine, 1, 'ALPHA BETA');
+});
+
+test('^N leaves the cursor on the row it was on', () => {
+    // Toggling refreshes the pane through the command path, which parks the
+    // VDP cursor at the saved editor position. Without saving @wyx around it
+    // the cursor lands on a stale row, so it blinks near the top of the screen
+    // while typing keeps going on the real one.
+    const machine = bootStevie({mode});
+    machine.alphaLock(true).type(
+        Array.from({length: 25}, (_, i) => `Line ${i + 1}`).join('\n'));
+    machine.run(8);
+    // Which row the cursor sits on depends on the mode's pane size (the 24 row
+    // modes scroll); all that matters is that it is not the first one.
+    const before = vdpCursor(machine);
+    assert.ok(before.row > 1,
+              `the cursor should sit below the first row, not row ${before.row}`);
+
+    // The refresh settles over a few frames, so let it before reading @wyx.
+    machine.combo('ctrl+n').run(40);
+    assertions.screenContains(machine, /25 LINE 25/);
+    assert.equal(vdpCursor(machine).row, before.row,
+                 'turning the gutter on must not move the cursor to another row');
+
+    machine.combo('ctrl+n').run(40);
+    assert.equal(vdpCursor(machine).row, before.row,
+                 'turning the gutter off must not move the cursor to another row');
 });
 
 test('the gutter numbers every row', () => {
