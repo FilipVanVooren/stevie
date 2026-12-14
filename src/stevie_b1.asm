@@ -74,6 +74,7 @@ main:
         ; Low-level modules
         ;-----------------------------------------------------------------------
         copy  "mem.sams.setup.asm"        ; SAMS memory setup for Stevie
+        copy  "fb.hscroll.asm"           ; Horizontal scroll frame buffer
         ;-----------------------------------------------------------------------
         ; Keyboard actions
         ;-----------------------------------------------------------------------

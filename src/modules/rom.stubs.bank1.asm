@@ -759,16 +759,6 @@ fb.vdpdump.vector:
         data  vec.3
 
 ***************************************************************
-* Stub for "fb.hscroll"
-* bank4 vec.5
-********|*****|*********************|**************************
-fb.hscroll:
-        mov   @fb.hscroll.vector,@trmpvector
-        b     @_trampoline.bank4.ret ; Longjump
-fb.hscroll.vector:
-        data  vec.5
-
-***************************************************************
 * Stub for "fb.restore"
 * bank4 vec.6
 ********|*****|*********************|**************************

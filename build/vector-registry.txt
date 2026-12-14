@@ -145,7 +145,6 @@ slot  1 fb.ruler.init  Setup ruler with tab positions in memory
 slot  2 fb.colorlines  Colorize frame buffer content
 slot  3 fb.vdpdump  Dump frame buffer to VDP SIT
 slot  4 fb.scan.fname  Scan current line for possible filename
-slot  5 fb.hscroll  Horizontal scroll frame buffer window
 slot  6 fb.restore  Restore frame buffer to normal operations
 slot  7 fb.refresh  Refresh frame buffer
 slot  8 fb.get.nonblank  Get column of first non-blank character
@@ -633,7 +632,6 @@ helper bank3
 stub fb.ruler.init bank4 vec.1 lean form=bindirect
 stub fb.colorlines bank4 vec.2 lean form=bindirect
 stub fb.vdpdump bank4 vec.3 lean form=bindirect
-stub fb.hscroll bank4 vec.5 lean form=bindirect
 stub fb.restore bank4 vec.6 lean form=bindirect
 stub fb.refresh bank4 vec.7 lean form=bindirect
 stub fb.keep.cursor bank4 vec.42 lean form=bindirect

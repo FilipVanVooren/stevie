@@ -9,7 +9,7 @@ vec.1   data  fb.ruler.init         ; Setup ruler with tab positions in memory
 vec.2   data  fb.colorlines         ; Colorize frame buffer content
 vec.3   data  fb.vdpdump            ; Dump frame buffer to VDP SIT
 vec.4   data  fb.scan.fname         ; Scan current line for possible filename
-vec.5   data  fb.hscroll            ; Horizontal scroll frame buffer window
+vec.5   data  cpu.crash             ;
 vec.6   data  fb.restore            ; Restore frame buffer to normal operations
 vec.7   data  fb.refresh            ; Refresh frame buffer
 vec.8   data  fb.get.nonblank       ; Get column of first non-blank character
