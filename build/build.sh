@@ -22,12 +22,15 @@ cd "$BUILD_DIR" || exit 1
 
 source "$LIB_DIR/helper.sh"
 
-# Guard: cross-bank vector tables and stubs are generated from the registry.
-# Fail the build when src/modules drifted away from build/vector-registry.txt.
+# Guards: fail the build before assembling on
+#   - vector tables/stubs that drifted away from build/vector-registry.txt
+#   - a struct field placed at or past its .free marker (stale marker means
+#     the field sits in scratch space and will be overwritten; see the tool)
 if command -v python3 >/dev/null 2>&1; then
     python3 "$TOOLS_DIR/gen_vectors.py" check
+    python3 "$TOOLS_DIR/check_structs.py"
 else
-    log "**** Warning **** python3 not found; skipping vector registry check"
+    log "**** Warning **** python3 not found; skipping vector registry and struct checks"
 fi
 
 
