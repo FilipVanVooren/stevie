@@ -56,7 +56,14 @@ edk.act.filebrowser.nextpage.page.display:
         ; Exit
         ;-------------------------------------------------------
 edk.act.filebrowser.nextpage.exit:
-        mov   *stack+,tmp0          ; Pop tmp0 
-        mov   *stack+,r11           ; Pop R11        
-        b     @edkey.keyscan.hook.debounce
+        .popregs 0                  ; Pop registers and return to caller
+                                    ;
+                                    ; The caller reached this action through
+                                    ; the bank 6 trampoline, which saves a
+                                    ; return address on the stack and pops it
+                                    ; after the call. Returning lets it unwind.
+                                    ; Branching to the keyboard hook exit
+                                    ; instead skipped that and left the stack
+                                    ; dirty, so the next key crashed on the
+                                    ; hook's stack-clean assert.
                                     ; Back to editor main
