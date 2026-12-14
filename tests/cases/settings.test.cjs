@@ -44,7 +44,7 @@ function bootWithoutSettings(options = {}) {
 /** The option values Stevie starts with when no file overrides them. */
 const DEFAULTS = {
     autoinsert: false, lineLength: false, clock: false, ruler: false,
-    autoUnpack: false, autoLock: false,
+    autoUnpack: false, autoLock: false, lineNum: false,
     font: 1, colorScheme: 1, lineTerm: 0x000d,
     device: 'TIPI.', clipboard: 'DSK1.CLIP', printer: 'PI.PIO',
     history: true, histFile: 'DSK1.STEVHIST'
@@ -223,7 +223,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     // starting in column 1. Those keys keep a single blank around the "="
     // instead of the padded key column, so their line reads "KEY = VALUE".
     const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
-    const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'AUTOUNPACK', 'AUTOLOCK',
+    const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'LINENUM', 'AUTOUNPACK', 'AUTOLOCK',
                    'HISTORY', 'FONT', 'COLORSCHEME', 'LINETERM'];
     const long = ['DEVICE', 'CLIPBOARD', 'PRINTER', 'HISTFILE'];
 

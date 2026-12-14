@@ -15,7 +15,7 @@ dialog.help.data.pages:
         ;------------------------------------------------------
         data  dialog.help.data.page1,28,37,>0f2a
         data  dialog.help.data.page2,27,37,>0f2a
-        data  dialog.help.data.page3,16,37,>0000
+        data  dialog.help.data.page3,17,37,>0000
                              ; 1. Pointer to string list, 
                              ; 2. Number of strings to display
                              ; 3. String padding length
@@ -130,6 +130,7 @@ dialog.help.data.page3:
         stri 'ctrl 0   ^0   TI Basic submenu'
         stri 'ctrl u   ^u   Shortcuts menu'
         stri 'ctrl z   ^z   Cycle color schemes'
+        stri 'ctrl n   ^n   Line-number gutter'
         stri ' '
         stri '' 
         stri 'Licensed under GPLv3 or later. This program comes with ABSOLUTELY NO WARRANTY'

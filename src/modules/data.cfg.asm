@@ -64,6 +64,9 @@ cfg.settings:
         data  cfg.key.ruler, tv.ruler.visible, cfg.kind.flag
         data  0, cfg.rem.ruler              ; Show tab positions
 
+        data  cfg.key.linenum, tv.linenum.visible, cfg.kind.flag
+        data  0, cfg.rem.linenum            ; Show line numbers
+
         data  cfg.key.autounpack, tib.autounpk, cfg.kind.flag
         data  0, cfg.rem.autounpack         ; Uncrunch TI Basic program
 
@@ -116,6 +119,8 @@ cfg.key.clock        stri 'CLOCK'
                      even
 cfg.key.ruler        stri 'RULER'
                      even
+cfg.key.linenum      stri 'LINENUM'
+                     even
 cfg.key.autounpack   stri 'AUTOUNPACK'
                      even
 cfg.key.autolock     stri 'AUTOLOCK'
@@ -146,6 +151,8 @@ cfg.rem.linelen      stri 'SHOW LENGTH OF CURRENT LINE'
 cfg.rem.clock        stri 'NEEDS A PI.CLOCK DEVICE'
                      even
 cfg.rem.ruler        stri 'SHOW TAB POSITIONS ABOVE THE CURSOR'
+                     even
+cfg.rem.linenum      stri 'SHOW LINE NUMBERS IN THE EDITOR'
                      even
 cfg.rem.autounpack   stri 'UNCRUNCH TI BASIC PROGRAM WHEN RETURNING'
                      even

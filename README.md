@@ -4,13 +4,14 @@ A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 asse
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
 cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
-Version 2.2.7 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+Version 2.2.8 · GPLv3 · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
 ## Features
 
 **Editing** — Insert and overwrite modes, with Auto-Insert so ENTER opens a new line instead of
 overwriting at end of line. Character and line operations, word and page navigation, horizontal
-scroll, tab stops, goto line (`^g`), read-only lock, unsaved-changes guard. Two-speed key
+scroll, tab stops, goto line (`^g`), line numbers in a left gutter (`N` in the Shortcuts menu,
+kept as `LINENUM` in the settings file), read-only lock, unsaved-changes guard. Two-speed key
 autorepeat: cursor motion is fast, catalog browsing repeats gently enough to stop on one entry.
 
 **Blocks** — `^SPACE` sets M1/M2 markers; copy, move, delete, save, print and clipboard copy act

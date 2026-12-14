@@ -67,6 +67,16 @@ edk.act.end:
         jlt   !                     ; | is right of last character on line,
         li    tmp0,79               ; / except if 80 characters on line.
         ;-------------------------------------------------------
+        ; Gutter: END stops at the last visible column, so the
+        ; cursor never lands in the hidden right part of the line
+        ;-------------------------------------------------------
+        mov   @tv.linenum.visible,tmp1
+        jeq   !
+        li    tmp1,colrow-linenum.width-1
+        c     tmp0,tmp1
+        jle   !
+        mov   tmp1,tmp0
+        ;-------------------------------------------------------
         ; Set cursor X position
         ;-------------------------------------------------------
 !       mov   tmp0,@fb.column       ; Set X position, cursor following char.        
