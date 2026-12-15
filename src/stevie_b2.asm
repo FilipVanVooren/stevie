@@ -79,6 +79,7 @@ main:
         copy  "fh.file.load.ea5.asm"     ; Load EA5 program image into memory
         copy  "fh.file.delete.asm"       ; Delete file
         copy  "fm.loadfile.asm"          ; Load DV80 file into editor buffer
+        copy  "fm.resume.asm"            ; RESUME: load the most recent history file at boot
         copy  "fm.insertfile.asm"        ; Insert DV80 file into editor buffer
         copy  "fm.savefile.asm"          ; Save DV80 file from editor buffer
         copy  "fm.newfile.asm"           ; New DV80 file in editor buffer

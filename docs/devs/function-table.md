@@ -293,6 +293,7 @@
 | fm.loadsave.cb.indicator2.topline | — | — | — | — | — | — | — |
 | fm.loadsave.cb.indicator3 | — | — | — | — | .pushregs | pane.botline.busy.off, putnum, putat | putat, putnum |
 | fm.newfile | 2 | — | — | — | .pushregs, .popregs | rom.farjump | hchar, putat |
+| fm.resume | 2 | — | — | — | .pushregs, .popregs | fm.loadfile, fb.cursor.top | rkscan |
 | fm.run.ea5 | 2 | — | — | @outparm1 | .pushregs, .pushparms, .popparms, .popregs | — | scroff, xfilv |
 | fm.savefile | 2 | — | — | — | .pushregs, .popregs | rom.farjump | xpym2m |
 | get_cursorcolor | — | — | tmp1 | @outparm1 | .pushregs, .popregs | edb.block.match, pane.colorscheme.index | — |
@@ -312,7 +313,7 @@
 | isr.scan.end | — | — | — | — | — | — | — |
 | isr.scan.old | — | — | — | — | — | — | — |
 | isr.showid | — | — | — | — | — | — | — |
-| main.continue | — | — | — | — | .ifeq, .endif | mute, scroff, filv, film, f18unl, putvr, vdp.dump.patterns, tv.set.font, mem.sams.setup.stevie, tv.init, tv.reset, cfg.load, dialog, rom.dialogs2ram, pane.colorscheme.load, at, mkslot, clslot, mkhook | at, clslot, f18unl, film, filv, mkhook, mkslot, mute, putvr, scroff, tmgr |
+| main.continue | — | — | — | — | .ifeq, .endif | mute, scroff, filv, film, f18unl, putvr, vdp.dump.patterns, tv.set.font, mem.sams.setup.stevie, tv.init, tv.reset, cfg.load, dialog, rom.dialogs2ram, pane.colorscheme.load, at, mkslot, clslot, mkhook, fm.resume | at, clslot, f18unl, film, filv, mkhook, mkslot, mute, putvr, rkscan, scroff, tmgr |
 | main.stevie | — | — | — | — | — | putstr | putstr |
 | mem.run.ea5 | 7 | — | — | — | — | rom.farjump | 6040, cpym2v, f18rst, filv, ldfnt, scroff, scron, vidtab |
 | mem.sams.dialogs.off | e | — | @tv.sams.b000, @tv.sams.c000 | — | .pushregs | rom.farjump | xsams.page.set |

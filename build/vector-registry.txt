@@ -56,7 +56,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank2   # 14/48 slots used
+@vectors bank2   # 15/48 slots used
 slot  1 fm.loadfile
 slot  2 fm.insertfile
 slot  3 fm.run.ea5
@@ -75,7 +75,8 @@ slot 15 fh.file.read.rec Read one record into RAM
 slot 16 fh.file.write.rec Write one record from RAM
 slot 17 fh.file.close    Close the file and clear up
 slot 18 edk.act.cmdb.fav.toggle Flag or unflag the picker selection in the favorites
-slot 19 TRAP
+slot 19 fm.resume  RESUME boot load of the most recent history file
+slot 20 TRAP
 slot 20 TRAP
 slot 21 TRAP
 slot 22 TRAP
@@ -609,6 +610,7 @@ stub dialog.hist.next bank3 vec.42 trmp helper=_trampoline.bank3 form=jmp commen
 stub dialog.hist.delete bank3 vec.43 trmp helper=_trampoline.bank3 form=jmp comment="Drop history entry"
 stub dialog.fav bank3 vec.49 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
 stub edk.act.cmdb.fav.toggle bank2 vec.18 lean form=bindirect comment="Flag or unflag a favorite"
+stub fm.resume bank2 vec.19 lean form=bindirect comment="RESUME boot load"
 stub pane.show_hintx bank3 vec.19 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=bindirect
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp

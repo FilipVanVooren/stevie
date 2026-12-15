@@ -75,6 +75,9 @@ cfg.settings:
 
         data  cfg.key.history, cfg.hist.enabled, cfg.kind.flag
         data  0, cfg.rem.history            ; Track the last files used
+
+        data  cfg.key.resume, cfg.hist.resume, cfg.kind.flag
+        data  0, cfg.rem.resume             ; Load the most recent file at startup
         ;------------------------------------------------------
         ; Numbers
         ;------------------------------------------------------
@@ -142,6 +145,8 @@ cfg.key.printer      stri 'PRINTER'
                      even
 cfg.key.history      stri 'HISTORY'
                      even
+cfg.key.resume       stri 'RESUME'
+                     even
 cfg.key.histfile     stri 'HISTFILE'
                      even
 cfg.key.favorites    stri 'FAVORITES'
@@ -176,6 +181,8 @@ cfg.rem.clipboard    stri 'DEVICE AND FILENAME PREFIX OF CLIPBOARD'
 cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
                      even
 cfg.rem.history      stri 'REMEMBER THE LAST 10 FILES LOADED OR SAVED'
+                     even
+cfg.rem.resume       stri 'LOAD THE MOST RECENT FILE AT STARTUP'
                      even
 cfg.rem.histfile     stri 'FILE THAT HOLDS THE HISTORY, DEFAULT DSK1.STEVHIST'
                      even

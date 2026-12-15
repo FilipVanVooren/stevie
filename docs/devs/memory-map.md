@@ -59,8 +59,9 @@ for exact offsets and field names.
 |            |        |      | first) as length-prefixed strings              |
 | >acec-ad9f |  #04   |  180 | Replace/search string buffers (`edb.rpl.*`,    |
 |            |        |      | `edb.srch.stru/case/cmpptr`)                   |
-| >ada0-adff |  #04   |   96 | FREE - history write-pending flag              |
-|            |        |      | (`cfg.hist.pending`) at >ada0                  |
+| >ada0-adff |  #04   |   96 | FREE - RESUME flag (`cfg.hist.resume`) at      |
+|            |        |      | >ada0, history write-pending flag              |
+|            |        |      | (`cfg.hist.pending`) at >ada2                  |
 | >ae00-aeff |  #04   |  256 | Paged-out scratchpad memory (maps >8300-83ff)   |
 | >af00-afff |  #04   |  256 | Far-jump / cartridge bankswitch trampoline stack|
 |------------|--------|------|-------------------------------------------------|

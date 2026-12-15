@@ -489,6 +489,16 @@ edk.act.cmdb.fav.toggle.vector:
         data  vec.18
 
 ***************************************************************
+* Stub for "fm.resume"
+* bank2 vec.19
+********|*****|*********************|**************************
+fm.resume:
+        mov   @fm.resume.vector,@trmpvector
+        b     @_trampoline.bank2.ret ; RESUME boot load
+fm.resume.vector:
+        data  vec.19
+
+***************************************************************
 * Stub for "pane.show_hintx"
 * bank3 vec.19
 ********|*****|*********************|**************************

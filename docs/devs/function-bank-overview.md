@@ -276,7 +276,15 @@ This is the largest Stevie bank; most of the actual editor behavior is here.
 
 ### Main entry / setup
 
-- `main.stevie`, `main.continue` — Stevie function: main editor loop/boot path.
+- `main.stevie`, `main.continue` — Stevie function: main editor loop/boot path. The last boot
+  step is the `RESUME` option: `main.asm` calls `fm.resume` (bank 2, vector slot 19, lean stub
+  in bank 1 - the editor core had no room for the block after the favorites work), and with
+  `RESUME = ON` and a tracked history it hands the most recent entry of `cfg.hist.list` to
+  `fm.loadfile` (bank 2 slot 1, local there) and parks the cursor with `fb.cursor.top`. It runs
+  after the task slots are registered, so the load shows the same progress and "Load completed"
+  message as a manual one. Before the load, one `rkscan` (spectra2, in every bank's runlib)
+  reads the keyboard matrix: the kernel scans it only once `tmgr` runs, so this is the scan that
+  sees a key held during the boot, and a held space bar skips the resume.
 - `mem.sams.setup.stevie`, `mem.sams.setup.stevie.exit` — Stevie bridge: SAMS startup helpers.
 
 ### Keyboard processing
@@ -319,6 +327,9 @@ This bank is all about reading and writing files, EA5 loads, directory browsing,
 - `fh.file.read.mem`, `fh.file.read.edb`, `fh.file.write.edb` — Stevie function: file reading/writing into memory or editor buffer.
 - `fh.file.load.bin`, `fh.file.load.ea5`, `fh.file.delete` — Stevie function: binary/EA5 load and file delete paths.
 - `fm.loadfile`, `fm.insertfile`, `fm.savefile`, `fm.newfile`, `fm.delfile`, `fm.run.ea5` — Stevie function: file-management actions. After a load, insert or save that ended without an error, `fm.history` hands the name of the file to `cfg.hist.add` (vector slot 20, bank 5) when the history is switched on.
+- `fm.resume` — Stevie function: the RESUME boot load (vector slot 19; stub in bank 1) - the
+  checks, the space-bar skip and the `fm.loadfile` call, moved here from `main.asm` when the
+  favorites merge overflowed bank 1 (see the `main.stevie` entry in bank 1).
 - `edk.act.cmdb.fav.toggle` — Stevie function: F1 in the dialog "Open file"; flags or unflags the selected file or directory in the favorites list (`cfg.fav.toggle`, vector slot 12, bank 6) and shows the result as a one-shot overlay message on the top line. Vector slot 18; the keymap in bank 1 reaches it through a lean stub that saves a return address, so the action returns instead of branching to the keyboard hook exit.
 - `fm.clock.read` — Stevie function: clock-related file-manager note/indicator.
 - `fm.browse.fname.set`, `fm.browse.fname.prev`, `fm.browse.fname.next`, `fm.browse.updir`, `fm.directory` — Stevie function: file-browser navigation.
@@ -423,12 +434,17 @@ This bank is mostly the text engine and pane redraw logic.
   `HISTORY` (on by default, `HISTORY = OFF` switches it off) records every file that was loaded or
   saved, most recent first, capped at ten entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
   instead of listing it twice, and the file is read back by `cfg.load` at startup.
+  `RESUME` (off by default) makes the boot path load the most recent entry itself — the boot
+  block is `fm.resume` (bank 2, slot 19; `main.stevie` calls it through a bank 1 stub); the
+  flag is `cfg.hist.resume`, in the free pool at >ada0 (the struct's tail abuts the
+  replace/search buffers at >acec).
 - `cfg.line.read`, `cfg.line.clear`, `cfg.file.open`, `cfg.file.close`, `cfg.save.record` are
   also entry points for `cfg.fav` (bank 6): vector slots 23, 24, 26, 27 and 28. These are the
   bank-5 routines `cfg.fav` may call cross-bank - they take their input in the parm block, which
   the farjump contract allows (see *The farjump tmp-register contract*). The string helpers the
   WIP had exported for the same purpose (`cfg.line.puts`, slot 25; `cfg.hist.copy/equal/move/store`,
-  slots 29-32) returned to TRAP when `cfg.fav` switched to bank-local copies.
+  slots 29-32) returned to TRAP when `cfg.fav` switched to bank-local copies (slot 29 has since
+  been reused for `cfg.hist.save`).
 - `cfg.line.parse`, `cfg.apply.flag`/`.number`/`.string`/`.lineterm`/`.store`,
   `cfg.value.match`, `cfg.parse.number` — Stevie function: parse one line and store the value
   in the option variable; unknown keys and out-of-range values are ignored.

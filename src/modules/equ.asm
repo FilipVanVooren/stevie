@@ -528,6 +528,9 @@ cfg.free          equ  cfg.struct +124 ; End of structure
 * Owned by the cfg modules: only cfg.hist.* writes this structure, which is
 * what makes its fields safe targets for an entry in the settings table.
 * Fields are word-aligned; the length-prefixed strings hold bytes.
+* The struct's tail abuts the replace/search buffers (>acec), so the two
+* single-word cfg.hist flags that are not list state - cfg.hist.resume and
+* cfg.hist.pending - live in the free pool at >ada0/>ada2 (see below).
 cfg.hist.struct     equ  >aa00         ; Structure begin
 cfg.hist.enabled    equ  cfg.hist.struct
                                        ; Track file history (>ffff = on)
@@ -563,8 +566,10 @@ edb.rpl.entry     equ  free.acec + 94  ; Entry being inspected while shifting
 edb.srch.stru     equ  free.acec + 96  ; 80 characters folded search string
 edb.srch.case     equ  free.acec + 176 ; Ignore case flag (>ffff=insensitive)
 edb.srch.cmpptr   equ  free.acec + 178 ; Compare source: str+1 or stru+1
-cfg.hist.pending  equ  free.acec + 180 ; History list changed; task.hist.save writes it
-edb.rpl.free      equ  free.acec + 182 ; **free** up to >adff (94 bytes)
+cfg.hist.resume   equ  free.acec + 180 ; Load the most recent file at startup
+                                       ; (>ffff = on, the RESUME option)
+cfg.hist.pending  equ  free.acec + 182 ; History list changed; task.hist.save writes it
+edb.rpl.free      equ  free.acec + 184 ; **free** up to >adff (92 bytes)
 ;-------------------------------------------------------------------------------
 ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
 ;-------------------------------------------------------------------------------

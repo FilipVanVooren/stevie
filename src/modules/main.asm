@@ -160,6 +160,18 @@ main.continue:
               data edkey.keyscan.hook
                                     ; Setup keyboard scanning hook
         ;-------------------------------------------------------
+        ; RESUME = ON loads the most recent file of the history
+        ;-------------------------------------------------------
+* The load runs exactly like a manual one: fm.loadfile shows the
+* progress, the "Load completed" message and records the file
+* again. A file that is gone reports its I/O error and Stevie
+* boots into an empty editor. Nothing loads while HISTORY is off:
+* the list is only read when it is on, so there is nothing to
+* resume. The block itself lives in fm.resume (bank 2, with the
+* file manager): bank 1 had no room for it after the favorites
+* merge took it down to 22 free bytes.
+        bl    @fm.resume            ; Load the most recent history file
+        ;-------------------------------------------------------
         ; Initialisation complete
         ;-------------------------------------------------------
         li    tmp0,>37D7            ; \ Silence classic99 debugger console,

@@ -389,12 +389,43 @@ editing del_char case and the history hold case).
   regression-tested (the write is deferred, the key is irrelevant to the
   re-fire); the flag key has since moved to ^K so F1 stays the filename
   field's delete-character key. Both changes are regression-tested.
-- **Version bump not done** — still 2.2.9, deliberately: no screen the manual stamps
-  changed (the user manual and README were updated without a bump). Bump
-  when the feature lands, per the convention in `WIP-resume.md`.
+- **Version bump** — master's 2.2.10 came in with the RESUME merge; this branch
+  adds no screen of its own on top (the user manual and README were updated
+  without a bump). Bump again when the feature lands, per the convention in
+  `WIP-resume.md`.
 - **The history picker's F1 delete** and **the `edk.act.del_char` append-position
   no-op** are both fixed on this branch (see the two sections above); the
   `cfg.hist.add` record path stays inline on purpose.
-- **Bank 1 is down to 22 free bytes** - the del_char fix cost it 16. The next
-  feature that needs a trampoline or action there should move code out first
-  (the rebalancing playbook is in `function-bank-overview.md`).
+- **Bank 1 is down to 14 free bytes** - the del_char fix cost it 16, and the
+  merged RESUME boot block would have cost another 60. The boot block moved to
+  bank 2 (see the merge section below) instead of squeezing in. The next
+  feature that needs a trampoline or action in bank 1 should move code out
+  first (the rebalancing playbook is in `function-bank-overview.md`).
+
+## Merging master (RESUME) for PR #107
+
+Master merged the RESUME feature (PR #106) while this branch was in review,
+so PR #107 conflicted. Merging `origin/master` in surfaced three things worth
+recording beyond the mechanical conflict resolution (five files: the harness,
+the settings test, and three docs; the rest were build artifacts).
+
+- **A latent collision on master**: `cfg.hist.resume` was placed at
+  `cfg.hist.struct +748` = `>acec` - exactly where `edb.rpl.str`, the
+  replace/search buffers, live. RESUME off (the default) writes nothing, so
+  master never hit it, but RESUME ON clobbered the buffers on every boot, and
+  turning the history off after RESUME ON wrote two bytes past the struct into
+  `tv.font.start`. Master's comment called the area FREE because the memory map
+  had gone stale. Fixed here: the struct goes back to 748 bytes (`>aa00-aceb`),
+  `cfg.hist.resume` moves to the free pool at `>ada0` (right after the
+  replace/search buffers), `cfg.hist.pending` takes `>ada2`, and the history
+  struct no longer grows. The harness option and the memory map follow.
+- **Bank 1 overflowed**: master's boot-path RESUME block (~74 bytes, in
+  `main.asm`) landed on a bank that the del_char fix had left with 22 free
+  bytes - `Bank 1 cartridge program too large!`. Per the rebalancing playbook,
+  the block moved out of bank 1 into bank 2 as `fm.resume` (vector slot 19,
+  stub in bank 1), where `fm.loadfile` is local anyway. The stub must be
+  `form=bindirect`: `form=jmp` emits a relative jump that is out of range from
+  that position in bank 1. Bank 1 ends at 14 free bytes.
+- **Verification**: all four VDP modes build clean, the vector and struct
+  guards pass (0 dead slots, no stale `.free` markers), and the whole suite -
+  now including master's nine RESUME cases - passes in all four modes.
