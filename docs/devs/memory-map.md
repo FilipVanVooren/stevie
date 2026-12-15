@@ -57,7 +57,10 @@ for exact offsets and field names.
 |            |        |      | enabled flag, entry count, history file name,  |
 |            |        |      | path being recorded, ten paths (most recent    |
 |            |        |      | first) as length-prefixed strings              |
-| >acec-adff |  #04   |  276 | FREE                                            |
+| >acec-ad9f |  #04   |  180 | Replace/search string buffers (`edb.rpl.*`,    |
+|            |        |      | `edb.srch.stru/case/cmpptr`)                   |
+| >ada0-adff |  #04   |   96 | FREE - history write-pending flag              |
+|            |        |      | (`cfg.hist.pending`) at >ada0                  |
 | >ae00-aeff |  #04   |  256 | Paged-out scratchpad memory (maps >8300-83ff)   |
 | >af00-afff |  #04   |  256 | Far-jump / cartridge bankswitch trampoline stack|
 |------------|--------|------|-------------------------------------------------|
@@ -78,12 +81,13 @@ for exact offsets and field names.
 |            |        |      | >f100-f4ff : search results index (rows)        |
 |            |        |      | >f500-f6ff : search results index (cols)        |
 |            |        |      | >f900-f9ff : command history buffer             |
-|            |        |      | >fa00-ff1f : favorites list (`cfg.fav.struct`)  |
+|            |        |      | >fa00-ff21 : favorites list (`cfg.fav.struct`)  |
 |            |        |      |              count (>fa00), file name (62),     |
 |            |        |      |              20 paths of 62 bytes (>fa40),      |
 |            |        |      |              list walk state (>ff18-ff1f),      |
-|            |        |      |              1312 bytes total                   |
-|            |        |      | >ff20-ffff : free (224 bytes)                   |
+|            |        |      |              write-pending flag (>ff20-ff21),   |
+|            |        |      |              1314 bytes total                   |
+|            |        |      | >ff22-ffff : free (222 bytes)                   |
 |------------|--------|------|-------------------------------------------------|
 
 ### rambuf scratch space (>a100)
@@ -156,8 +160,8 @@ Note: Other memory ranges are the same as the regular memory map.
 |            |      |      | >f000-f95f  2400  Stevie VDP scrbuf copy 80x30 |
 |            |      |      | >f960-f97f    32  TI Basic scratchpad memory   |
 |            |      |      | >f980-f9ff   128  FREE                         |
-|            |      |      | >fa00-ff1f  1312  Favorites list (cfg.fav.struct) |
-|            |      |      | >ff20-ffff   224  FREE                         |
+|            |      |      | >fa00-ff21  1314  Favorites list (cfg.fav.struct) |
+|            |      |      | >ff22-ffff   222  FREE                         |
 |------------|------|------|------------------------------------------------|
 
 ## VDP VRAM map

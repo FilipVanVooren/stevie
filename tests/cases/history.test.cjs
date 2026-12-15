@@ -322,9 +322,36 @@ test('FCTN/1 drops the selected file from the list and from the file', () => {
     assert.equal(commandLine(machine), 'DSK1.BBB',
                  assertions.describe(machine, 'The selection should move to the file below.'));
 
-    disk.flushWrites(machine);
+    // The file write is deferred to task.hist.save and lands after the key
+    // is released; wait for the effect instead of counting frames.
+    machine.waitFor((m) => {
+        disk.flushWrites(m);
+        return JSON.stringify(saved(m)) === JSON.stringify(['DSK1.BBB', 'DSK1.AAA']);
+    }, {timeout: 300, message: 'the deferred history write to land'});
     assert.deepEqual(saved(machine), ['DSK1.BBB', 'DSK1.AAA'],
                      'The history file should be rewritten without the dropped file.');
+});
+
+test('holding FCTN/1 in the picker drops one entry - the deferred write ends the re-fire cycle', () => {
+    // The same re-fire the favorites flag had: the drop used to write the
+    // history file synchronously inside the key action, blocking TMGR for
+    // ~30 frames; a key still held when the block ended was re-delivered
+    // as a fresh press, dropping another entry (found while fixing the
+    // favorites double-fire - WIP-favorites.md). The write is deferred to
+    // task.hist.save now, and the task postpones it while the key is held.
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
+    for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
+
+    picker(machine);
+    machine.press('del', {hold: 90, gap: 10});    // a deliberate, long press
+
+    assert.deepEqual(machine.history(), ['DSK1.BBB', 'DSK1.AAA'],
+                     'One press drops one entry, however long the key is held.');
+    machine.waitFor((m) => {
+        disk.flushWrites(m);
+        return JSON.stringify(saved(m)) === JSON.stringify(['DSK1.BBB', 'DSK1.AAA']);
+    }, {timeout: 300, message: 'the deferred history write to land'});
 });
 
 test('dropping the last row keeps a valid selection', () => {

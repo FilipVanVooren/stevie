@@ -6,7 +6,7 @@
 * "Options → Save settings" writes FAVORITES (that file) to the settings
 * file; cfg.load reads it back at startup.
 *
-* The list is user-curated: a path is flagged from the file picker (F1 in the
+* The list is user-curated: a path is flagged from the file picker (^K in the
 * dialog "Open file") and unflagged from the dialog "Favorites" (F1 there).
 * Unlike the history nothing happens automatically - with no file loaded or
 * saved the list stays as it is.
@@ -55,6 +55,7 @@ cfg.fav.init:
         ; Empty list, records uppercased again
         ;------------------------------------------------------
         clr   @cfg.fav.count        ; No entries yet
+        clr   @cfg.fav.pending      ; No deferred write pending
         clr   @cfg.keepcase         ; Settings file keys are uppercased
 cfg.fav.init.exit:
         .popregs 2                  ; Pop registers and return to caller
@@ -207,12 +208,15 @@ cfg.fav.remove.exit:
 * tmp0,tmp1
 *--------------------------------------------------------------
 * Remarks
-* Called by edk.act.cmdb.fav.toggle, the action behind F1 in the
+* Called by edk.act.cmdb.fav.toggle, the action behind ^K in the
 * dialog "Open file". A path that is already flagged is dropped,
 * every other path is flagged at the end of the list while there
-* is room. The list is rewritten to its own file after a change;
-* an I/O error leaves the RAM list correct - only the file stays
-* behind.
+* is room. A change defers the file write to task.fav.save - a
+* synchronous write inside the key action blocked TMGR for the
+* duration of the write, and a held key is re-delivered as a
+* fresh press when TMGR resumes, toggling the list again (the F1
+* double-fire). An I/O error leaves the RAM list correct - only
+* the file stays behind.
 ********|*****|*********************|**************************
 cfg.fav.toggle:
         .pushregs 0                 ; Push return address and registers on stack
@@ -225,10 +229,10 @@ cfg.fav.toggle:
         jeq   cfg.fav.toggle.add    ; Yes, flag it
 
         ;------------------------------------------------------
-        ; Drop the entry and rewrite the favorites file
+        ; Drop the entry and defer writing the favorites file
         ;------------------------------------------------------
         bl    @cfg.fav.remove       ; Drop it and shift the list up
-        bl    @cfg.fav.save         ; Write the favorites file
+        bl    @cfg.fav.defer        ; Ask task.fav.save to write the file
         li    tmp0,1                ; >0001 the path was dropped
         mov   tmp0,@outparm1
         jmp   cfg.fav.toggle.exit   ; Exit
@@ -246,7 +250,7 @@ cfg.fav.toggle.add:
         mov   @parm1,tmp1           ; Path being flagged
         bl    @cfg.fav.copy         ; Store it as a length-prefixed path
         inc   @cfg.fav.count        ; One entry more
-        bl    @cfg.fav.save         ; Write the favorites file
+        bl    @cfg.fav.defer        ; Ask task.fav.save to write the file
         clr   @outparm1             ; >0000 the path was added
         jmp   cfg.fav.toggle.exit   ; Exit
 
@@ -277,9 +281,9 @@ cfg.fav.toggle.exit:
 * tmp0
 *--------------------------------------------------------------
 * Remarks
-* Called by dialog.fav.delete with F1. The favorites file is always
-* rewritten, so the dropped path does not come back at the next
-* startup.
+* Called by dialog.fav.delete with F1. A drop defers the file write
+* to task.fav.save (see cfg.fav.toggle for why), so the dropped
+* path does not come back at the next startup.
 ********|*****|*********************|**************************
 cfg.fav.drop:
         .pushregs 0                 ; Push return address and registers on stack
@@ -293,9 +297,38 @@ cfg.fav.drop:
         jle   cfg.fav.drop.exit     ; Yes, ignore the request
         mov   tmp0,@cfg.fav.index   ; Entry to drop
         bl    @cfg.fav.remove       ; Drop it and shift the list up
-        bl    @cfg.fav.save         ; Write the favorites file
+        bl    @cfg.fav.defer        ; Ask task.fav.save to write the file
 cfg.fav.drop.exit:
         .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
+* cfg.fav.defer - Ask task.fav.save to write the list
+***************************************************************
+* bl  @cfg.fav.defer       (same bank)
+*--------------------------------------------------------------
+* OUTPUT
+* @cfg.fav.pending = 1; slot 4 re-armed for the deferred write
+*--------------------------------------------------------------
+* Register usage
+* none (tmp0-tmp2 preserved)
+*--------------------------------------------------------------
+* Remarks
+* Replaces the synchronous cfg.fav.save the flag/unflag/drop
+* actions used to do. A file write blocks TMGR for its duration
+* (~30 frames), and the keyboard hook runs inside TMGR: a key
+* still held when the block ends is re-delivered as a fresh
+* press, toggling the list again - "Added to favorites" followed
+* immediately by "Favorite removed". Deferring the write keeps
+* the key action short; task.fav.save postpones the write while
+* the key is still held, so one press toggles once.
+********|*****|*********************|**************************
+cfg.fav.defer:
+        .pushregs 1                 ; Push return address and registers on stack
+        li    tmp0,1                ; A change is pending
+        mov   tmp0,@cfg.fav.pending
+        bl    @rsslot               ; \ Re-arm the deferred-write slot
+              data 4                ; / (writes ~0.1 s after the last change)
+        .popregs 1                  ; Pop registers and return to caller
 
 ***************************************************************
 * cfg.fav.save - Write the favorites list to its own file

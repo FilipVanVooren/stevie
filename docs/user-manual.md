@@ -244,7 +244,7 @@ must be a period.
 
 ![The Open file dialog](images/manual/09-open.png)
 
-Press **F1** to flag or unflag the selected file or directory as a favorite
+Press **`^K`** to flag or unflag the selected file or directory as a favorite
 (see [Favorites](#favorites)).
 
 ### Save
@@ -276,7 +276,7 @@ devices and directories:
 | `^E` / `^X` | Previous / next page |
 | `^S` / `^D` | Previous / next column |
 | SPACE | Parent directory |
-| F1 | Flag or unflag the selected file or directory (in the Open dialog) |
+| `^K` | Flag or unflag the selected file or directory (in the Open dialog) |
 | `^0` | TIPI |
 | `^1`-`^9` | DSK1 - DSK9 |
 | `^A`-`^C` | SCS1 - SCS3 |
@@ -304,7 +304,7 @@ grows across sessions. The `HISTFILE` setting stores it elsewhere.
 ### Favorites
 
 Files and directories you flag yourself are kept in a favorites list. In the
-Open dialog, **F1** flags or unflags the selected file or directory — the
+Open dialog, **`^K`** flags or unflags the selected file or directory — the
 dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
 full* on the top line. Menu **File → Hist/Favs** (F) opens the picker:
 
@@ -319,7 +319,7 @@ full* on the top line. Menu **File → Hist/Favs** (F) opens the picker:
 
 The highlighted path is copied into the input line, so you can edit it before
 opening; a path that ends with a period is a directory, and ENTER enters it.
-An empty list says *No favorites yet - flag one with F1 in the Open dialog*.
+An empty list says *No favorites yet - flag one with ^K in the Open dialog*.
 
 The list holds up to 20 paths of up to 60 characters and is mirrored in
 `DSK1.STEVFAVS`, read back at startup. Blank lines and remarks (a line that
@@ -536,7 +536,7 @@ help, reached with **F9** → Help.)
 | `^E` / `^X` | Previous / next page |
 | `^S` / `^D` | Previous / next column |
 | SPACE | Parent directory |
-| F1 | Flag or unflag the selected file or directory |
+| `^K` | Flag or unflag the selected file or directory |
 | `^0` - `^9` | Catalog TIPI / DSK1 - DSK9 |
 | `^A` - `^C` | Catalog SCS1 - SCS3 |
 | `^I` - `^G` | Catalog IDE1 - IDE3 |

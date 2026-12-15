@@ -75,3 +75,28 @@ test('a line can be inserted above the current one', () => {
     machine.type('FIRST');
     assertions.lineEquals(machine, 1, 'FIRST');
 });
+
+test('delete at the append position removes the last character', () => {
+    // The cursor one past the last character - where typing leaves it -
+    // used to make F1 a no-op: the EOL path set the row length to the
+    // column, which at column == length changed nothing (also at HEAD,
+    // before the favorites work). edk.act.del_char now steps back onto
+    // the last character first; the cursor-line variant works as before.
+    machine.press('home');
+    machine.press('f8').run(20);                // fctn 8: insert a line, cursor onto it
+    const line = machine.cursor().line;
+    machine.type('ABC');                        // own line, cursor at append
+    assertions.lineEquals(machine, line, 'ABC');
+
+    machine.press('del');                             // F1 at the append position
+    assertions.lineEquals(machine, line, 'AB');
+    machine.press('del');
+    assertions.lineEquals(machine, line, 'A');
+    machine.press('del');
+    assertions.lineEquals(machine, line, '');
+
+    machine.press('del');                             // empty line: safe no-op
+    assertions.lineEquals(machine, line, '');
+    assert.deepEqual(machine.cursor(), {line, col: 1},
+                     assertions.describe(machine, 'The cursor stays on the empty line.'));
+});

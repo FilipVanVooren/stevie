@@ -33,7 +33,7 @@ vec.25  data  cpu.crash             ;
 vec.26  data  cfg.file.open         ; Open the settings or favorites file
 vec.27  data  cfg.file.close        ; Close the settings or favorites file
 vec.28  data  cfg.save.record       ; Write the work line as a record
-vec.29  data  cpu.crash             ;
+vec.29  data  cfg.hist.save         ; Write the history list to its file
 vec.30  data  cpu.crash             ;
 vec.31  data  cpu.crash             ;
 vec.32  data  cpu.crash             ;

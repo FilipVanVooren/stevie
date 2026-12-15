@@ -14,11 +14,13 @@ loaded or saved the list stays as it is.
 | --- | --- | --- | --- |
 | `FAVORITES` | string | `cfg.fav.fname` (`>fa00` struct, `+2`) | `DSK1.STEVFAVS` |
 
-The gesture: **F1 in the dialog "Open file"** flags or unflags the selected path; menu
-**File → Hist/Favs** (F) opens the dialog "Favorites", where ENTER opens the selected
-path, FCTN/E and FCTN/X move the selection and **F1 drops** the selected entry. Up to 20
-paths of up to 60 characters; a directory is flagged as `DSK1.SUBDIR.` (trailing period)
-and entered as such.
+The gesture: **^K in the dialog "Open file"** flags or unflags the selected path
+(F1 is the filename field's delete-character key and stays that - see *The flag key
+moved from F1 to ^K* below); menu **File → Hist/Favs** (F) opens the dialog
+"Favorites", where ENTER opens the selected path, FCTN/E and FCTN/X move the
+selection and **F1 drops** the selected entry. Up to 20 paths of up to 60
+characters; a directory is flagged as `DSK1.SUBDIR.` (trailing period) and
+entered as such.
 
 ## What was built
 
@@ -175,16 +177,224 @@ separate commits, is preserved on the `favorites-pre-squash` branch:
   12 favorites cases).
 - The ROM images and listings are rebuilt and committed alongside the feature.
 
+## The F1 double-fire: one press added and then immediately removed (fixed)
+
+Found during manual verification. One press of F1 in the dialog "Open file"
+showed *Added to favorites* and then, immediately, *Favorite removed* - and
+the file ended up unflagged. The proposal on the table was to move the key off
+F1 onto an unused Ctrl chord; the probes below show the key is not the trigger,
+so the double-fire fix is in the action's file write. (The key moved to ^K
+anyway - for a different reason, see the next section.)
+
+### What the probes showed
+
+`tests/probe-f1-double.cjs` replays press timings frame by frame and samples
+`cfg.fav.count` (which changes by exactly one per toggle) plus the repeat state;
+`tests/probe-hold-fast.cjs` compares a fast action against the toggle:
+
+| press | result before the fix |
+| --- | --- |
+| F1, the harness's 6-frame hold | 1 toggle - what the committed cases always saw |
+| F1 held 35 / 70 / 150 frames | 2 / 3 / 6 toggles, one every ~25-34 frames |
+| Ctrl+Z (fast, not repeat-armed) held 100 frames | **1 fire** |
+| Ctrl+Z tapped 3x | 3 fires, one per tap |
+
+A fast action held for 100 frames fires once; the toggle, held, re-fires on a
+~25-34 frame cycle. The cycle is the duration of the action's synchronous
+`cfg.fav.save`: the write blocks TMGR for ~30 frames (the keyboard hook runs
+inside TMGR), and a key still held when the block ends is re-delivered as a
+fresh press - ANYKEY cannot tell "held across a block" from "pressed again".
+Each re-delivery toggles the list again: added, removed, added... A deliberate
+press (~0.5 s) outlasts one block, so the user sees exactly the reported pair
+of messages. The harness never caught it because `press()` holds for 6 frames -
+shorter than the block - and releases the key before the first re-delivery.
+The delayed message in the probes (the overlay appearing ~30 frames after the
+toggle) is the same story from the other side: the action drew it only after
+the write finished.
+
+### The fix: defer the write to a task
+
+The key action must stay short; the write moves out of it:
+
+- `cfg.fav.defer` (bank 6, new): sets `cfg.fav.pending` and re-arms TMGR slot 4.
+  `cfg.fav.toggle` (both paths) and `cfg.fav.drop` call it instead of
+  `cfg.fav.save`.
+- `task.fav.save` (RAM-resident, new): slot 4's task, ~0.1 s period. It writes
+  the list through `cfg.fav.save` (bank 6, vector slot 16) via `rom.farjump` -
+  the `task.vdp.cursor` pattern - but **postpones the write while any key is
+  held** (`>8375`), so the write lands after the press that caused it is
+  released. Without that check a press longer than the slot period would
+  re-enter the cycle at the slot period (the write's freeze re-delivers the
+  held key). Multiple changes within the period coalesce into one write of the
+  latest list; `cfg.fav.init` clears the flag at startup (the struct is RAM that
+  is not zeroed at boot).
+- `main.asm`: slot 4 registered (`>0406,task.fav.save`), BTIHI raised to `>0400`.
+
+**Why a dedicated slot and not `@tv.task.oneshot`:** that slot holds a single
+pointer shared by every overlay-message clear (find, lock, cfg.save, the
+catalog callbacks...). A second message within the window would overwrite the
+pending write and the favorites file would silently never be written. A
+dedicated slot owns the write; the message one-shot stays independent.
+
+**Side effect, for the better:** the overlay message is now drawn by the action
+immediately instead of after the write, so it appears at press time.
+
+**Known sibling, not fixed here:** `dialog.hist.delete` -> `cfg.hist.drop` /
+`cfg.hist.save` (F1 in the *history* picker) has the same synchronous-write-
+in-a-key-action pattern and the same re-fire exposure. *(Update: the drop half
+is fixed - see *The history picker's F1 delete* below; `cfg.hist.add` remains
+inline on purpose.)*
+
+### Files touched
+
+| File | Change |
+| --- | --- |
+| `src/modules/task.fav.save.asm` | **new**: the deferred-write task (RAM-resident) |
+| `src/modules/ram.resident.asm` | copies `task.fav.save.asm` |
+| `src/modules/cfg.fav.asm` | `cfg.fav.defer` (new); toggle/drop defer instead of saving; init clears the flag; remarks updated |
+| `src/modules/equ.asm` | `cfg.fav.pending` (`>ff20`), `cfg.fav.free`/FREE shrink to `>ff22` (222 bytes) |
+| `src/modules/main.asm` | slot 4 (`>0406,task.fav.save`), BTIHI `>0400` |
+| `build/vector-registry.txt` + generated vectors | bank 6 slot 16 = `cfg.fav.save` (the farjump target) |
+| `tests/cases/favorites.test.cjs` | 4 cases wait for the deferred write; 1 new case: a 90-frame hold toggles once |
+| `tests/probe-f1-double.cjs`, `tests/probe-hold-fast.cjs` | **new**: the diagnostics above (scratch probes, not in the suite) |
+| `docs/devs/function-table.md`, `function-bank-overview.md`, `memory-map.md` | the defer/task, slot 16, the struct range |
+
+### Verified
+
+`gen_vectors.py check`, `vector_report.py` (sections C/D empty), all four VDP
+modes build clean, `bank_report.py` (bank 1 keeps 38 bytes - it was tight
+before this branch; the slot-4 entry cost it a few bytes), and
+`tests/run.sh --no-build 2480 3080 4880 6080` -> **108 passing + 1 mode-conditional
+skip in every mode** (13 favorites cases, including the new hold regression).
+The probes confirm: F1 held 100 frames -> exactly one toggle; the write lands
+after the release.
+
+## The flag key moved from F1 to ^K
+
+Second finding from the same manual-verification pass: **F1 (FCTN/1) is the
+delete-character key of the filename field** - `key.fctn.1, pane.focus.cmdb`
+maps it to `edk.act.cmdb.del_char`, the same job it has in the editor and in
+every other dialog's input line. The favorites flag had been bound in the
+*dialog* scope (`key.fctn.1, id.dialog.open`), which wins the keymap walk - so
+in the Open dialog F1 flagged instead of deleting a character, taking the
+filename field's delete key away. The fix is to keep F1 for character
+delete there and move the flag to a key nothing else uses.
+
+**Why ^K:** it is free in every scope (editor, command buffer, all dialogs),
+it is not a browser-reserved chord the way ^W (close tab) or ^T (new tab)
+are, js99er only hands Ctrl+C/V back to the browser (`handledByBrowser`) so
+other Ctrl chords reach the TI matrix, and the Open-dialog key line keeps its
+width - "F1 Fav" and "^K Fav" are both two characters, so `col.keys.open`
+(the colour pairs, F1 at position 19) needs no change.
+
+| File | Change |
+| --- | --- |
+| `src/modules/data.keymap.actions.asm` | the Open-dialog entry moves to `key.ctrl.k`, with a comment saying why not F1 |
+| `src/modules/data.dialogs.asm` | key line "F1 Fav" -> "^K Fav"; the empty-list message names ^K |
+| `tests/cases/favorites.test.cjs` | Open-dialog presses use `combo('ctrl+k')`; new case: F1 in the Open dialog deletes a character and flags nothing |
+| `tests/probe-f1-double.cjs`, `probe-hold-fast.cjs` | replay the Ctrl+K chord (the action is the same) |
+| `docs/user-manual.md`, `README.md`, `function-bank-overview.md`, `cfg.fav.asm` remarks | the gesture reads ^K |
+
+The Favorites picker keeps **F1 = drop** - it is a list dialog, its F1 does
+not shadow a filename field, and the hint/key lines there document it.
+
+**A pre-existing quirk found on the way:** `edk.act.del_char` was a **no-op at
+the append position** - the cursor one past the last character, where typing
+leaves it. Fixed on this branch - see *The del_char no-op at the append
+position* below; the F1 case above no longer needs a cursor-left workaround.
+
+**Verified:** all four VDP modes build clean, `vector_report.py` clean, and
+`tests/run.sh --no-build 2480 3080 4880 6080` -> **109 passing + 1
+mode-conditional skip in every mode** (14 favorites cases). The probes replay
+the Ctrl+K chord: held 100 frames -> exactly one toggle.
+
+## The del_char no-op at the append position (fixed)
+
+Found while writing the F1 regression case above: at the append position -
+the cursor one past the last character, where typing leaves it - F1 deleted
+nothing. A clean worktree at HEAD (`e958b4d7`) reproduces it, so it predates
+the favorites work. Both delete paths shared the defect:
+
+- `edk.act.del_char` (editor, bank 1): its EOL path writes `>00` at the
+  cursor and sets the row length to the column. At `column == length` the
+  length assignment changes nothing and the `>00` lands past the end of the
+  line - invisible. At `column == length - 1`, on the last character, it
+  worked - which is why the existing cases never saw it.
+- `cmdb.cmd.delete` (command line, bank 3): explicit -
+  `c @cmdb.column,tmp3 / jhe exit` refuses to delete at `column >= length`.
+
+**Fix** - step back onto the last character first, then the existing EOL
+path does the right thing:
+
+- `edk.fb.del.asm`: between the mid-line branch and the EOL path,
+  `column == length` -> `dec tmp0` (pointer to the last char) +
+  `dec @fb.column`, a named `edk.act.del_char.eol` label for the fall-through.
+  Bank 1 drops to **22 bytes free** - the tightest number on this branch;
+  worth knowing before the next bank-1 feature.
+- `cmdb.cmd.asm`: the same check before the EOL/beyond guard
+  (`dec @cmdb.column`; the guard re-runs and passes). Bank 3 has room.
+
+Repeated F1 at the append position now deletes one character per press down
+to the empty line; F1 on an empty line stays a safe no-op (sanity1). The
+mid-line path is untouched. Cases: `editing.test.cjs` (repeat-delete +
+empty-line no-op, self-contained via f8), and the favorites F1 case lost its
+cursor-left workaround.
+
+## The history picker's F1 delete: the same re-fire (fixed)
+
+The "known sibling" from the double-fire section: `dialog.hist.delete` ->
+`cfg.hist.drop` rewrote the history file synchronously inside the key
+action - hold FCTN/1 in the "File history" picker and the same cycle drops a
+second entry. Same fix as favorites, mirrored:
+
+- `cfg.hist.defer` (bank 5): sets `cfg.hist.pending` and re-arms slot 5.
+  `cfg.hist.drop` calls it instead of `cfg.hist.save`; `cfg.hist.init` clears
+  the flag. The flag lives at `>ada0` - the first word of the free pool after
+  the replace/search buffers (`edb.rpl.*`, `edb.srch.stru/case/cmpptr` occupy
+  `>acec-ad9f`; the struct's own tail is taken). `memory-map.md` now shows
+  that region honestly - it claimed `>acec-adff` was FREE.
+- `task.hist.save` (RAM-resident, new): slot 5's task, ~0.1 s period, writes
+  the list through `cfg.hist.save` (bank 5, vector slot 29) via `rom.farjump`
+  - postponed while any key is held, exactly like `task.fav.save`. Two slots
+  rather than one shared task: the two lists are independent and can be
+  pending at the same time.
+- `main.asm`: slot 5 (`>0506,task.hist.save`), BTIHI `>0500`.
+
+`cfg.hist.add` (the record path, inside a load/save callback) still writes
+inline on purpose: it runs inside a file operation that blocks anyway, and a
+re-delivered key reloads the same file - idempotent, harmless. Noted in the
+module remark.
+
+Cases: the drop case waits for the deferred write by effect; a new case holds
+FCTN/1 90 frames in the picker and asserts one entry dropped.
+
+**Verified:** all four VDP modes build clean, `gen_vectors.py check`,
+`vector_report.py` (0 dead slots), `check_structs.py` and `bank_report.py`
+clean, and `tests/run.sh --no-build 2480 3080 4880 6080` -> **111 passing +
+1 mode-conditional skip in every mode** (112 cases; the two new ones: the
+editing del_char case and the history hold case).
+
 ## What remains
 
-- **Behaviour tests landed**: `tests/cases/favorites.test.cjs`, 12 cases — the FAVORITES
-  option and its round-trip through Save settings, F1 flag/unflag in the Open dialog with
-  the overlay messages and the file mirror, the picker's empty state, list, FE/X selection,
+- **Behaviour tests landed**: `tests/cases/favorites.test.cjs`, 14 cases — the FAVORITES
+  option and its round-trip through Save settings, ^K flag/unflag in the Open dialog with
+  the overlay messages and the file mirror, the hold regression (one press toggles once,
+  however long the key is held), F1 in the Open dialog being delete-character (not the
+  flag), the picker's empty state, list, FE/X selection,
   ENTER and F1 drop, the tolerant file read (also without a settings file — the
   the list-loading regression guard), the 20-entry cap and reboot persistence. The settings test
   and the harness OPTIONS map know the `FAVORITES` option.
 - **Manual verification is pending**: per VDP mode in classic99/js99er, and on real
-  FinalGROM media.
+  FinalGROM media. The F1 double-fire found in the first pass is fixed and
+  regression-tested (the write is deferred, the key is irrelevant to the
+  re-fire); the flag key has since moved to ^K so F1 stays the filename
+  field's delete-character key. Both changes are regression-tested.
 - **Version bump not done** — still 2.2.9, deliberately: no screen the manual stamps
   changed (the user manual and README were updated without a bump). Bump
   when the feature lands, per the convention in `WIP-resume.md`.
+- **The history picker's F1 delete** and **the `edk.act.del_char` append-position
+  no-op** are both fixed on this branch (see the two sections above); the
+  `cfg.hist.add` record path stays inline on purpose.
+- **Bank 1 is down to 22 free bytes** - the del_char fix cost it 16. The next
+  feature that needs a trampoline or action there should move code out first
+  (the rebalancing playbook is in `function-bank-overview.md`).

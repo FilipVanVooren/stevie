@@ -214,7 +214,7 @@ that installs the runtime copy:
   that way, hence the `edb.*` vectors. Page 0 ends where `tv.clip.fname` starts (`>f7f0`), so
   the settings struct (`cfg.struct`, `>a900`) and the file history (`cfg.hist.struct`, `>aa00`)
   have to stay below that - see [memory-map.md](memory-map.md) for the current layout. The
-  favorites list (`cfg.fav.struct`, `>fa00-ff1f`) sits in the same always-mapped RAM and
+  favorites list (`cfg.fav.struct`, `>fa00-ff21`) sits in the same always-mapped RAM and
   follows the same ownership rule: the cfg family owns it - the settings table may point at
   `cfg.fav.fname`, and the "Favorites" picker (bank 3) reads `cfg.fav.count` and `cfg.fav.list`
   through direct addresses - so no vector is needed to read it from any bank.
@@ -337,7 +337,9 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
   subdirectories runs far past the twelve characters a catalog column holds - and copies the
   selected path into the command line, so ENTER stays the ordinary `edk.act.cmdb.load` action and
   typing still replaces the selection. `^E`/`^X` choose, ENTER opens and **FCTN/1** drops the
-  selected file from the list and from the history file (`cfg.hist.drop`, vector slot 21, bank 5);
+  selected file from the list and from its file (`cfg.hist.drop`, vector slot 21, bank 5) - the
+  file write is deferred to `task.hist.save` (TMGR slot 5), the same mechanism the favorites
+  flag uses (see Bank 6), so a held key cannot drop twice;
   dropping the last row moves the selection up and emptying the list clears the command line, so
   ENTER can not open a path that was just dropped. The list itself belongs to `cfg.hist`
   (bank 5); this dialog only reads it. The same routines serve the dialog "Favorites": they
@@ -408,10 +410,16 @@ This bank is mostly the text engine and pane redraw logic.
   Reading a bank-5 address from bank-2 code yields garbage (the DSR then fails with
   `io.err.bad_device_name`, `@fh.pabstat = 0`).
 - `cfg.hist.load`, `cfg.hist.save`, `cfg.hist.init`, `cfg.hist.add`, `cfg.hist.drop`,
-  `cfg.hist.entry`, `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` — Stevie function: the
-  file history (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where the file callbacks
-  live; vector slot 21 for `cfg.hist.drop`, stubbed into bank 3 where the picker lives - it drops
-  the entry the picker selected and rewrites the history file).
+  `cfg.hist.defer`, `cfg.hist.entry`, `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` —
+  Stevie function: the file history (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where
+  the file callbacks live; vector slot 21 for `cfg.hist.drop`, stubbed into bank 3 where the
+  picker lives - it drops the entry the picker selected; vector slot 29 for `cfg.hist.save`, the
+  farjump target of the RAM-resident `task.hist.save`). A drop defers the file write to TMGR
+  slot 5: `cfg.hist.defer` sets `cfg.hist.pending`, and `task.hist.save` writes the list -
+  postponed while any key is held, so a held FCTN/1 drops one entry, not two (the re-fire the
+  favorites flag had - see the bank 6 bullet). The record path (`cfg.hist.add`) still writes
+  inline: it runs inside a file operation that blocks anyway, and a re-delivered key reloads the
+  same file, which is harmless.
   `HISTORY` (on by default, `HISTORY = OFF` switches it off) records every file that was loaded or
   saved, most recent first, capped at ten entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
   instead of listing it twice, and the file is read back by `cfg.load` at startup.
@@ -435,15 +443,20 @@ This bank is more display- and hardware-oriented than the main editor banks.
 - `vdp.cursor.tat`, `vdp.cursor.tat.fb`, `vdp.cursor.tat.cmdb`, `vdp.cursor.tat.cmdb.hide` — Stevie function: cursor tracking / VDP state helpers.
 - `tv.set.font` — Stevie function: set current font.
 - `cfg.fav.toggle`, `cfg.fav.drop`, `cfg.fav.init`, `cfg.fav.load` — Stevie function: the
-  favorites list and its file (vector slots 12-15). The list is `cfg.fav.struct` (`>fa00-ff1f`:
-  entry count, file name, 20 length-prefixed paths, list walk state), mirrored in a DIS/VAR 80
-  file - `DSK1.STEVFAVS` by default, one path per record, hash lines are remarks. `toggle` flags
-  or unflags a path (F1 in the Open dialog), `drop` removes the picker selection (F1 in the
-  "Favorites" dialog), `init` installs the default file name and `load` reads the file at
-  startup (called by `cfg.load`); the file is rewritten after every change. The list
-  manipulations keep **bank-local copies** of the five string helpers they need
-  (`cfg.fav.copy/store/equal/move/puts`) instead of calling the bank-5 originals - see *The
-  farjump tmp-register contract* above.
+  favorites list and its file (vector slots 12-15; `cfg.fav.save` is slot 16). The list is
+  `cfg.fav.struct` (`>fa00-ff21`: entry count, file name, 20 length-prefixed paths, list walk
+  state, deferred-write flag), mirrored in a DIS/VAR 80 file - `DSK1.STEVFAVS` by default, one
+  path per record, hash lines are remarks. `toggle` flags or unflags a path (^K in the Open
+  dialog), `drop` removes the picker selection (F1 in the "Favorites" dialog), `init` installs
+  the default file name and `load` reads the file at startup (called by `cfg.load`). A change
+  does **not** rewrite the file inline: `cfg.fav.defer` sets `cfg.fav.pending` and re-arms
+  TMGR slot 4, and the RAM-resident `task.fav.save` writes the list through `cfg.fav.save`
+  (slot 16) - postponed while any key is held, so the write lands after the press that caused
+  it is released. A synchronous write inside the key action used to block TMGR for ~30 frames
+  and a held key was re-delivered as a fresh press when TMGR resumed, toggling the list again
+  (the F1 double-fire). The list manipulations keep **bank-local copies** of the five string
+  helpers they need (`cfg.fav.copy/store/equal/move/puts`) instead of calling the bank-5
+  originals - see *The farjump tmp-register contract* above.
 - `pane.colorscheme.index` — Stevie function: colorscheme index helper.
 - `cursors` — Spectra2 low-level / data: VDP cursor pattern data.
 

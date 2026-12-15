@@ -1,5 +1,5 @@
 'use strict';
-// The favorites list: paths the user flags with F1 in the Open dialog, kept
+// The favorites list: paths the user flags with ^K in the Open dialog, kept
 // in RAM (cfg.fav.struct), mirrored in DSK1.STEVFAVS (DIS/VAR 80, two remark
 // records on top, one path per record) and read back at startup. The FAVORITES
 // option redirects the file; menu File → Hist/Favs (F) opens the picker, which
@@ -8,7 +8,7 @@
 // Two regression guards live here:
 // - d7384815: the favorites list is read at startup even when NO STEVCFG
 //   exists, so several cases boot with a STEVFAVS and no settings file.
-// - 15805f26: the F1 overlay messages ('Added to favorites' and friends)
+// - 15805f26: the overlay messages ('Added to favorites' and friends)
 //   pick their text after hchar and at overwrote tmp0; the messages are
 //   asserted on screen below.
 
@@ -132,10 +132,13 @@ test('FAVORITES = DSK1.MYFAVS redirects the file the list is written to', () => 
     assert.match(path, /^DSK1\./,
                  assertions.describe(machine, 'The DSK1 catalog should be loaded with a selection.'));
 
-    machine.press('f1').run(10);
+    machine.combo('ctrl+k').run(10);
     machine.waitForText('Added to favorites', {timeout: 120});
 
     assert.deepEqual(favorites(machine), [path], 'The flagged path is in the RAM list.');
+    // The file write is deferred to task.fav.save and lands after the key
+    // is released; the overlay message clears only after that write.
+    messageGone(machine);
     disk.flushWrites(machine);
     assert.ok(disk.hasFile(machine, 'MYFAVS'),
               assertions.describe(machine, 'A flagged path should be written to the redirected file.'));
@@ -168,10 +171,10 @@ test('menu Options writes FAVORITES back and the setting survives a reload', () 
 });
 
 // --------------------------------------------------------------------------
-// F1 in the Open dialog
+// ^K in the Open dialog
 // --------------------------------------------------------------------------
 
-test('F1 in the Open dialog flags and unflags the selected file', () => {
+test('^K in the Open dialog flags and unflags the selected file', () => {
     const machine = boot({settings: null, files: {AAA: ['FIRST'], BBB: ['SECOND']}});
     openCatalog(machine);
 
@@ -181,7 +184,7 @@ test('F1 in the Open dialog flags and unflags the selected file', () => {
     assert.match(path, /^DSK1\./,
                  assertions.describe(machine, 'The DSK1 catalog should be loaded with a selection.'));
 
-    machine.press('f1').run(10);
+    machine.combo('ctrl+k').run(10);
     machine.waitForText('Added to favorites', {timeout: 120});
     messageGone(machine);
 
@@ -194,8 +197,8 @@ test('F1 in the Open dialog flags and unflags the selected file', () => {
     assert.match(records[1], /^# ONE PATH PER RECORD/, 'The file carries the remark about the format.');
     assert.equal(records[HEADER].trimEnd(), path, 'The flagged path is the first record after the remarks.');
 
-    // Unflag: F1 on the same selection toggles it out of the list and the file.
-    machine.press('f1').run(10);
+    // Unflag: ^K on the same selection toggles it out of the list and the file.
+    machine.combo('ctrl+k').run(10);
     machine.waitForText('Favorite removed', {timeout: 120});
     messageGone(machine);
     assert.deepEqual(favorites(machine), [], 'Unflagging empties the RAM list again.');
@@ -206,11 +209,64 @@ test('F1 in the Open dialog flags and unflags the selected file', () => {
     // only after the third press; the round trip must leave exactly that
     // one entry - a drop that corrupts the list would show up as a
     // duplicate or a hole in it.
-    machine.press('f1').run(10);
+    machine.combo('ctrl+k').run(10);
     machine.waitForText('Added to favorites', {timeout: 120});
+    messageGone(machine);
     assert.deepEqual(favorites(machine), [path], 'Flagging the same path again keeps one entry.');
     disk.flushWrites(machine);
     assert.deepEqual(saved(machine), [path], 'The file holds the one entry again.');
+});
+
+test('holding ^K flags the file once - the deferred write ends the re-fire cycle', () => {
+    // The flag action used to rewrite the favorites file synchronously,
+    // inside the keyboard hook - which runs inside TMGR. The write blocked
+    // TMGR for its duration (~30 frames), and a key still held when the
+    // block ended was re-delivered as a fresh press: one press showed
+    // "Added to favorites" and then immediately "Favorite removed" (found
+    // in manual verification of the feature). The write is deferred to
+    // task.fav.save now, and the task postpones it while the key is held,
+    // so a press toggles once however long it lasts.
+    const machine = boot({settings: null, files: {AAA: ['FIRST'], BBB: ['SECOND']}});
+    openCatalog(machine);
+
+    const path = commandLine(machine);
+    assert.match(path, /^DSK1\./,
+                 assertions.describe(machine, 'The DSK1 catalog should be loaded with a selection.'));
+
+    machine.combo('ctrl+k', {hold: 90, gap: 10});   // a deliberate, long press
+    // The overlay message is gone by now (the long press outlasts the
+    // one-shot that clears it), so the list itself is the assertion.
+    assert.deepEqual(favorites(machine), [path],
+                     'One press flags once, however long the key is held.');
+    // A long press postpones the write until the key is released, so the
+    // write can start at the same moment the overlay message clears; wait
+    // for the file itself instead of the message.
+    machine.waitFor((m) => {
+        disk.flushWrites(m);
+        return JSON.stringify(saved(m)) === JSON.stringify([path]);
+    }, {timeout: 300, message: 'the deferred favorites write to land'});
+    assert.deepEqual(saved(machine), [path],
+                     'The deferred write lands after the key is released.');
+});
+
+test('F1 in the Open dialog is the delete-character key, not the flag key', () => {
+    // FCTN/1 is the delete-character key of the filename field (the
+    // pane.focus.cmdb entry in keymap_actions.cmdb). The favorites flag
+    // moved to ^K so F1 keeps that job in the dialog too; a dialog-scope
+    // binding on F1 would shadow the character delete here.
+    const machine = boot({settings: null, files: {AAA: ['FIRST']}});
+    openCatalog(machine);
+
+    const path = commandLine(machine);
+    assert.match(path, /^DSK1\./,
+                 assertions.describe(machine, 'The DSK1 catalog should be loaded with a selection.'));
+
+    machine.press('f1').run(10);        // delete-character at the append position, not flag
+
+    assert.equal(commandLine(machine), path.slice(0, -1),
+                 'F1 should delete the last character of the filename.');
+    assert.deepEqual(favorites(machine), [],
+                     'F1 must not flag anything - that is ^K now.');
 });
 
 test('the twenty-first flag reports that the list is full', () => {
@@ -224,7 +280,7 @@ test('the twenty-first flag reports that the list is full', () => {
                                   AAA: ['FIRST']}});
 
     openCatalog(machine);
-    machine.press('f1').run(10);
+    machine.combo('ctrl+k').run(10);
     machine.waitForText('Favorite list full', {timeout: 120});
 
     assert.deepEqual(favorites(machine), seeded, 'A full list keeps its 20 entries.');
@@ -243,7 +299,7 @@ test('the Favorites picker explains an empty list and F9 closes it', () => {
 
     assert.ok(machine.screen().join('\n').includes('Favorites'),
               assertions.describe(machine, 'The dialog header should read "Favorites".'));
-    assert.match(machine.screen()[2], /No favorites yet - flag one with F1 in the Open dialog/,
+    assert.match(machine.screen()[2], /No favorites yet - flag one with \^K in the Open dialog/,
                  assertions.describe(machine, 'An empty list should explain how to fill it.'));
     assert.match(machine.text(), /F9 Menu\s+ENTER Open\s+FE\/X Select\s+F1 Remove/,
                  assertions.describe(machine, 'The key line should list the picker keys.'));
@@ -305,9 +361,8 @@ test('F1 in the Favorites picker drops the selected entry from list and file', (
 
     favPicker(machine);
     machine.press('f1');                      // Remove the selected (first) entry
-    // The drop rewrites the favorites file first; the command line and the
-    // redraw land a number of frames later, so wait for the effect instead
-    // of counting frames.
+    // The drop redraws the list and moves the selection at once; wait for
+    // that effect instead of counting frames.
     machine.waitFor((m) => commandLine(m) === 'DSK1.BBB',
                     {timeout: 300, message: 'the command line to offer the entry below'});
 
@@ -318,7 +373,12 @@ test('F1 in the Favorites picker drops the selected entry from list and file', (
     assert.equal(commandLine(machine), 'DSK1.BBB',
                  assertions.describe(machine, 'The selection should move to the entry below.'));
 
-    disk.flushWrites(machine);
+    // The file write is deferred to task.fav.save and lands after the key
+    // is released; wait for the effect instead of counting frames.
+    machine.waitFor((m) => {
+        disk.flushWrites(m);
+        return JSON.stringify(saved(m)) === JSON.stringify(['DSK1.BBB']);
+    }, {timeout: 300, message: 'the deferred favorites write to land'});
     assert.deepEqual(saved(machine), ['DSK1.BBB'],
                      'The favorites file should be rewritten without the dropped path.');
 });
@@ -359,8 +419,9 @@ test('favorites survive a reboot', () => {
     assert.match(path, /^DSK1\./,
                  assertions.describe(first, 'The DSK1 catalog should be loaded with a selection.'));
 
-    first.press('f1').run(10);
+    first.combo('ctrl+k').run(10);
     first.waitForText('Added to favorites', {timeout: 120});
+    messageGone(first);                      // the deferred write must land first
 
     const again = reboot(first);
     assert.deepEqual(favorites(again), [path],

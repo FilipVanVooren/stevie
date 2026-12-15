@@ -56,8 +56,10 @@ txt.head.open      byte 13,4,1
                    text ' Open file '
 txt.hint.open      equ  txt.hint.filepicker
 txt.hint.open2     stri 'Enter filename or pick file from catalog.'
-; The keys of txt.keys.default1 plus F1, which flags the selected
-txt.keys.open      stri 'F9 Back  F3 Clear  F1 Fav  ^0 TIPI  ^1-9 DSK1-9  ^A-C SCS1-3  ^I-G IDE1-3  '
+; The keys of txt.keys.default1 plus ^K, which flags the selected
+; file or directory in the favorites list. Not F1 - that is the
+; delete-character key of the filename field.
+txt.keys.open      stri 'F9 Back  F3 Clear  ^K Fav  ^0 TIPI  ^1-9 DSK1-9  ^A-C SCS1-3  ^I-G IDE1-3  '
 col.keys.open      byte 0,2,9,2,19,2,27,2,36,4,49,4,62,4,>ff
                    even
 
@@ -260,7 +262,7 @@ txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
 col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
                    even
 txt.fav.columns    stri ' Device and filename'
-txt.fav.empty      stri ' No favorites yet - flag one with F1 in the Open dialog'
+txt.fav.empty      stri ' No favorites yet - flag one with ^K in the Open dialog'
 txt.fav.none       byte 0                    ; Empty string, clears the command line
                    even
 

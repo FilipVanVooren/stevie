@@ -190,7 +190,7 @@ slot 46 edb.find.replace.all Replace the current match and all that follow
 slot 47 TRAP
 slot 48 TRAP
 
-@vectors bank5   # 31/48 slots used
+@vectors bank5   # 32/48 slots used
 slot  1 edb.clear.sams
 slot  2 edb.block.mark
 slot  3 edb.block.mark.m1
@@ -219,14 +219,14 @@ slot 25 TRAP
 slot 26 cfg.file.open  Open the settings or favorites file
 slot 27 cfg.file.close Close the settings or favorites file
 slot 28 cfg.save.record Write the work line as a record
-slot 29 TRAP
+slot 29 cfg.hist.save Write the history list to its file
 slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 slot 33 TRAP
 slot 34 TRAP
 
-@vectors bank6   # 15/48 slots used
+@vectors bank6   # 16/48 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -242,7 +242,7 @@ slot 12 cfg.fav.toggle Flag or unflag a file or directory in the favorites
 slot 13 cfg.fav.drop  Drop the entry selected in the favorites picker
 slot 14 cfg.fav.init  Install the default favorites filename
 slot 15 cfg.fav.load  Read the favorites file into RAM
-slot 16 TRAP
+slot 16 cfg.fav.save  Write the favorites list to its file
 slot 17 TRAP
 slot 18 TRAP
 slot 19 TRAP

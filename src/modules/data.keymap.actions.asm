@@ -353,7 +353,10 @@ keymap_actions.cmdb:
         byte  key.space, id.dialog.open
         data  edk.act.cmdb.updir
 
-        byte  key.fctn.1, id.dialog.open
+        ; ^K flags or unflags the selection. Not F1: FCTN/1 is the
+        ; delete-character key of the filename field (pane.focus.cmdb
+        ; below), and the dialog scope would shadow it here.
+        byte  key.ctrl.k, id.dialog.open
         data  edk.act.cmdb.fav.toggle
 
         byte  key.ctrl.r, id.dialog.open

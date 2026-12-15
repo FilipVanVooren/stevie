@@ -141,9 +141,11 @@ main.continue:
               data >017f,task.clock        ; | Task 1 - Read clock device              
               data >020f,task.vdp.cursor   ; | Task 2 - Toggle VDP cursor shape
               data >0360,task.oneshot      ; | Task 3 - One shot task
+              data >0406,task.fav.save     ; | Task 4 - Write the favorites file
+              data >0506,task.hist.save    ; | Task 5 - Write the history file
               data eol                     ; /
 
-        li    tmp0,>0300            ; \ Set highest slot to use in MSB.
+        li    tmp0,>0500            ; \ Set highest slot to use in MSB.
         mov   tmp0,@btihi           ; / Tell Task Scheduler 
 
         mov   @tv.clock.state,tmp0  ; Show clock?

@@ -21,7 +21,8 @@
 | cfg.apply.store | 5 | — | tmp2 | — | .popregs | — | — |
 | cfg.apply.string | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.var.ptr | — | .popregs (via cfg.apply.store) | cfg.apply.store | — |
 | cfg.fav.copy | 6 | tmp0,tmp1,tmp2,tmp3 | tmp0 (destination entry), tmp1 (pointer to the length-prefixed string, this bank's ROM or RAM) | — | tail-jump into cfg.fav.store | cfg.fav.store | — |
-| cfg.fav.drop | 6 | tmp0 | @parm1 (entry to drop, base 0) | @cfg.fav.count | .pushregs, .popregs | cfg.fav.remove, cfg.fav.save | — |
+| cfg.fav.defer | 6 | tmp0 | — | @cfg.fav.pending = 1; slot 4 re-armed | .pushregs, .popregs | — | rsslot |
+| cfg.fav.drop | 6 | tmp0 | @parm1 (entry to drop, base 0) | @cfg.fav.count | .pushregs, .popregs | cfg.fav.remove, cfg.fav.defer | — |
 | cfg.fav.entry | 6 | tmp1 | @cfg.fav.index | tmp0 (pointer to that entry) | — | — | — |
 | cfg.fav.equal | 6 | tmp0,tmp1,tmp2,tmp3,tmp4 | tmp0 (first path), tmp1 (second path) | tmp2 (>ffff same, >0000 different) | — | — | — |
 | cfg.fav.find | 6 | tmp0,tmp1,tmp2 (cfg.fav.equal destroys tmp0-tmp4) | @parm1 (path being searched for) | @cfg.fav.index (entry holding the path, cfg.fav.max if not listed) | .pushregs, .popregs | cfg.fav.equal | — |
@@ -32,12 +33,13 @@
 | cfg.fav.remove | 6 | tmp0,tmp1,tmp2 (state lives in cfg.fav.walk and cfg.fav.steps) | @cfg.fav.index (entry to drop) | @cfg.fav.count | .pushregs, .popregs | cfg.fav.entry, cfg.fav.move | — |
 | cfg.fav.save | 6 | tmp0,tmp1,tmp2 | — | @outparm1 (result of the last file operation) | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.fav.puts, cfg.fav.entry, cfg.save.record | file.vmem, film |
 | cfg.fav.store | 6 | tmp0,tmp1,tmp2,tmp3 | tmp0 (destination entry), tmp1 (pointer to the characters), tmp2 (number of characters) | — | — | — | — |
-| cfg.fav.toggle | 6 | tmp0,tmp1 | @parm1 (pointer to the length-prefixed path; a directory ends with a period) | @outparm1 (>0000 added, >0001 dropped, >0002 list full) | .pushregs, .popregs | cfg.fav.find, cfg.fav.remove, cfg.fav.entry, cfg.fav.copy, cfg.fav.save | — |
+| cfg.fav.toggle | 6 | tmp0,tmp1 | @parm1 (pointer to the length-prefixed path; a directory ends with a period) | @outparm1 (>0000 added, >0001 dropped, >0002 list full) | .pushregs, .popregs | cfg.fav.find, cfg.fav.remove, cfg.fav.entry, cfg.fav.copy, cfg.fav.defer | — |
 | cfg.file.close | 5 | tmp0,tmp1,tmp2 | — | — | .pushregs, .popregs | fh.file.close | — |
 | cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1, @cfg.fname.ptr (name to open; selects the settings, history or favorites file) | @outparm1, @fh.pabstat, @fh.ioresult | .pushregs, .popregs | cfg.hist.copy, fh.file.open | — |
 | cfg.hist.add | 5 | tmp0,tmp1,tmp2 | @cfg.hist.enabled, @fh.fname.ptr | @outparm1 | .pushregs, .popregs | cfg.hist.find, cfg.hist.remove, cfg.hist.insert, cfg.hist.save | — |
 | cfg.hist.copy | 5 | tmp0,tmp1,tmp2 | @cfg.hist.new | @cfg.hist.list | .popregs | cfg.hist.store | — |
-| cfg.hist.drop | 5 | tmp0,tmp1,tmp2 | @parm1 (index), @cfg.hist.count, @cfg.hist.enabled | @cfg.hist.count | .pushregs, .popregs | cfg.hist.remove, cfg.hist.save | — |
+| cfg.hist.defer | 5 | tmp0 | — | @cfg.hist.pending = 1; slot 5 re-armed | .pushregs, .popregs | — | rsslot |
+| cfg.hist.drop | 5 | tmp0,tmp1,tmp2 | @parm1 (index), @cfg.hist.count, @cfg.hist.enabled | @cfg.hist.count | .pushregs, .popregs | cfg.hist.remove, cfg.hist.defer | — |
 | cfg.hist.entry | 5 | tmp1 | @cfg.hist.index | tmp0 | .popregs | — | — |
 | cfg.hist.equal | 5 | tmp0,tmp1,tmp2,tmp3 | tmp0, tmp1 | tmp0 | .pushregs, .popregs | — | — |
 | cfg.hist.find | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.hist.list, @cfg.hist.count, @cfg.hist.new | @cfg.hist.index | .pushregs, .popregs | cfg.hist.entry, cfg.hist.equal | — |

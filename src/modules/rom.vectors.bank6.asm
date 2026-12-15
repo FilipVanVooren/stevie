@@ -20,7 +20,7 @@ vec.12  data  cfg.fav.toggle        ; Flag or unflag a file or directory in the 
 vec.13  data  cfg.fav.drop          ; Drop the entry selected in the favorites picker
 vec.14  data  cfg.fav.init          ; Install the default favorites filename
 vec.15  data  cfg.fav.load          ; Read the favorites file into RAM
-vec.16  data  cpu.crash             ;
+vec.16  data  cfg.fav.save          ; Write the favorites list to its file
 vec.17  data  cpu.crash             ;
 vec.18  data  cpu.crash             ;
 vec.19  data  cpu.crash             ;

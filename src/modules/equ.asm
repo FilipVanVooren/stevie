@@ -541,9 +541,7 @@ cfg.hist.list       equ  cfg.hist.struct +128
                                        ; Entries, most recent first (10 x 62)
 cfg.hist.free       equ  cfg.hist.struct +748 ; End of structure
 ;-------------------------------------------------------------------------------
-; FREE                                 @>acec-adff                  (276 bytes)
-;------------------------------------------------------------------------------- 
-free.acec         equ  >acec           ; Begin of free memory
+free.acec         equ  >acec           ; Begin of the replace/search buffers
 ;-------------------------------------------------------------------------------
 ; Replace functionality              @>acec-ad9f                    (180 bytes)
 ;
@@ -565,7 +563,8 @@ edb.rpl.entry     equ  free.acec + 94  ; Entry being inspected while shifting
 edb.srch.stru     equ  free.acec + 96  ; 80 characters folded search string
 edb.srch.case     equ  free.acec + 176 ; Ignore case flag (>ffff=insensitive)
 edb.srch.cmpptr   equ  free.acec + 178 ; Compare source: str+1 or stru+1
-edb.rpl.free      equ  free.acec + 180 ; **free** up to >adff (96 bytes)
+cfg.hist.pending  equ  free.acec + 180 ; History list changed; task.hist.save writes it
+edb.rpl.free      equ  free.acec + 182 ; **free** up to >adff (94 bytes)
 ;-------------------------------------------------------------------------------
 ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
 ;-------------------------------------------------------------------------------
@@ -692,9 +691,11 @@ cfg.fav.steps       equ  cfg.fav.struct +1308
                                        ; Entries left to shift in the list
 cfg.fav.src         equ  cfg.fav.struct +1310
                                        ; First character of a path read from file
-cfg.fav.free        equ  cfg.fav.struct +1312
+cfg.fav.pending     equ  cfg.fav.struct +1312
+                                       ; List changed; task.fav.save writes the file
+cfg.fav.free        equ  cfg.fav.struct +1314
                                        ; End of structure
 ;-------------------------------------------------------------------------------
-; FREE                                 ; @>ff20-ffff                 (224 bytes)
+; FREE                                 ; @>ff22-ffff                 (222 bytes)
 ;-------------------------------------------------------------------------------
-free.size         equ  224             ; Free space size
+free.size         equ  222             ; Free space size
