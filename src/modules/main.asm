@@ -158,6 +158,26 @@ main.continue:
               data edkey.keyscan.hook
                                     ; Setup keyboard scanning hook
         ;-------------------------------------------------------
+        ; RESUME = ON loads the most recent file of the history
+        ;-------------------------------------------------------
+* The load runs exactly like a manual one: fm.loadfile shows the
+* progress, the "Load completed" message and records the file
+* again. A file that is gone reports its I/O error and Stevie
+* boots into an empty editor. Nothing loads while HISTORY is off:
+* the list is only read when it is on, so there is nothing to
+* resume.
+        mov   @cfg.hist.resume,tmp0 ; Resume the most recent file?
+        jeq   main.resume.exit      ; No, start with an empty editor
+        mov   @cfg.hist.enabled,tmp0 ; Is the history tracked at all?
+        jeq   main.resume.exit      ; No, the list was never read
+        mov   @cfg.hist.count,tmp0  ; Is a file recorded?
+        jeq   main.resume.exit      ; No, nothing to resume
+        li    tmp0,cfg.hist.list    ; The most recent file
+        mov   tmp0,@parm1           ; Pass it to the file manager
+        bl    @fm.loadfile          ; Load it into the editor buffer
+        bl    @fb.cursor.top        ; Cursor at the top of the file
+main.resume.exit:
+        ;-------------------------------------------------------
         ; Initialisation complete
         ;-------------------------------------------------------
         li    tmp0,>37D7            ; \ Silence classic99 debugger console,

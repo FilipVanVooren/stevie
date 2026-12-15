@@ -45,7 +45,9 @@ those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a f
 the front instead of listing it twice; the file is read back at startup, so the list grows
 across sessions. `^Y` in the editor, or menu **File → History**, picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
-the chosen path also appears in the input line, so you can type over it.
+the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
+most recent file of the list automatically at startup (off by default, and only while history is
+tracked).
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go

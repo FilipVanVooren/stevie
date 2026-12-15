@@ -53,11 +53,11 @@ for exact offsets and field names.
 |            |        |      | work line (80 chars) + key/value pointers,     |
 |            |        |      | walk state of the settings table, file name to |
 |            |        |      | open, history read/record state                |
-| >aa00-aceb |  #04   |  748 | File history (`cfg.hist.struct`)               |
+| >aa00-aced |  #04   |  750 | File history (`cfg.hist.struct`)               |
 |            |        |      | enabled flag, entry count, history file name,  |
-|            |        |      | path being recorded, ten paths (most recent    |
-|            |        |      | first) as length-prefixed strings              |
-| >acec-adff |  #04   |  276 | FREE                                            |
+|            |        |      | path being recorded, resume flag, ten paths    |
+|            |        |      | (most recent first) as length-prefixed strings |
+| >acee-adff |  #04   |  274 | FREE                                            |
 | >ae00-aeff |  #04   |  256 | Paged-out scratchpad memory (maps >8300-83ff)   |
 | >af00-afff |  #04   |  256 | Far-jump / cartridge bankswitch trampoline stack|
 |------------|--------|------|-------------------------------------------------|
