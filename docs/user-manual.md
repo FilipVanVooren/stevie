@@ -194,15 +194,17 @@ ENTER; Stevie scans the whole buffer and builds a match index.
 
 ### Replace
 
-Press **`^T`** to open the Replace dialog. It reuses the same match index, so
+Press **`^J`** to open the Replace dialog. It reuses the same match index, so
 you can replace matches one at a time or all at once:
 
 ![The Replace dialog](images/manual/07-replace.png)
 
-- Replace the current match and move to the next
-- Skip the current match
-- Replace the current match and all that follow
-- **`^C`** toggles case sensitivity here too
+The prompt that walks the matches answers with:
+
+- **`^R`** (or ENTER) — replace the current match and move to the next
+- **`^N`** — skip the current match
+- **`^A`** — replace the current match and all that follow
+- **F9** — leave the walk; **`^C`** toggles case sensitivity here too
 
 Replace honours the marked block range (see
 [Blocks](#blocks-and-the-clipboard)), so you can limit a replace-all to a

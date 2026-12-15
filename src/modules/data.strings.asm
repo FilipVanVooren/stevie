@@ -88,8 +88,8 @@ col.keys.defaultd  equ col.keys.default
                    even
 ; Walking the matches to replace them has no panel of its own, so its
 ; keys borrow the bottom shortcut bar (see edk.act.cmdb.replace.enter).
-txt.keys.replace.prompt stri 'F9 Done  SPACE Replace  N Skip  A All'
-col.keys.replace.prompt byte 0,2,9,5,24,1,32,1,>ff
+txt.keys.replace.prompt stri 'F9 Done  ^R Replace  ^N Skip  ^A All'
+col.keys.replace.prompt byte 0,2,9,5,21,1,30,1,>ff
                    even
 
 txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'

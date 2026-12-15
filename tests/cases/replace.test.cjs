@@ -1,8 +1,8 @@
 'use strict';
-// Replacing search matches: the two-step input dialog (^T), then the prompt
+// Replacing search matches: the two-step input dialog (^J), then the prompt
 // that walks the matches - which has no panel of its own and lives in the
-// status lines - replacing one match at a time (SPACE or ENTER), skipping
-// matches (N), replacing everything that is left (A), and leaving with F9.
+// status lines - replacing one match at a time (^R or ENTER), skipping
+// matches (^N), replacing everything that is left (^A), and leaving with F9.
 //
 // ^C toggles case sensitivity in the Find and Replace dialogs; the prompt of
 // the open dialog shows the state. The walk itself is case sensitive again:
@@ -26,11 +26,11 @@ function prepare(text) {
 }
 
 /** The prompt is armed when its keys own the bottom status line. */
-const ARMED = /F9 Done\s+SPACE Replace\s+N Skip\s+A All/;
+const ARMED = /F9 Done\s+\^R Replace\s+\^N Skip\s+\^A All/;
 
 /** Open the replace dialog for `search`, then ask for `replacement`. */
 function replaceWith(machine, search, replacement) {
-    machine.combo('ctrl+t').run(10);
+    machine.combo('ctrl+j').run(10);
     machine.waitForText(/Enter text to replace/, {timeout: 200});
 
     machine.type(search).press('enter').run(10);
@@ -43,7 +43,7 @@ function replaceWith(machine, search, replacement) {
 /** Disarm the prompt (if it is still armed) and show the first line. */
 function closeDialog(machine) {
     if (ARMED.test(machine.text())) {
-        machine.press('f9').run(20);           // 'A' disarms it itself
+        machine.press('f9').run(20);           // ^A disarms it itself
     }
     machine.waitFor((m) => !ARMED.test(m.text()),
                     {timeout: 300, message: 'the replace prompt to close'});
@@ -56,15 +56,15 @@ test('replace walks the matches and replaces them one by one', () => {
     replaceWith(machine, 'cat', 'fox');
     assertions.lineEquals(machine, 1, 'CAT DOG CAT');       // first match offered
 
-    machine.press('space').run(20);
+    machine.combo('ctrl+r').run(20);
     assertions.lineEquals(machine, 1, 'FOX DOG CAT');       // second match, same line
 
     // The third match is on the next line; like Find, the walk brings that
     // line to the top of the screen.
-    machine.press('space').run(20);
+    machine.combo('ctrl+r').run(20);
     assertions.lineEquals(machine, 1, 'BIRD CAT');
 
-    machine.type('n').run(20);                               // skip it
+    machine.combo('ctrl+n').run(20);                         // skip it
     assertions.lineEquals(machine, 1, 'FOX DOG FOX');        // ... wraps to the first
 
     closeDialog(machine);
@@ -72,23 +72,23 @@ test('replace walks the matches and replaces them one by one', () => {
     assertions.lineEquals(machine, 2, 'BIRD CAT');           // skipped, not replaced
 });
 
-test('A replaces the remaining matches at once', () => {
+test('^A replaces the remaining matches at once', () => {
     const machine = prepare('cat dog cat\nbird cat');
 
     replaceWith(machine, 'cat', 'fox');
-    machine.type('a').run(60);
+    machine.combo('ctrl+a').run(60);
     closeDialog(machine);                                    // 'A' closes it itself
 
     assertions.lineEquals(machine, 1, 'FOX DOG FOX');
     assertions.lineEquals(machine, 2, 'BIRD FOX');
 });
 
-test('skipping a match keeps it out of A', () => {
+test('skipping a match keeps it out of ^A', () => {
     const machine = prepare('cat dog cat\nbird cat');
 
     replaceWith(machine, 'cat', 'fox');
-    machine.type('n').run(20);                               // skip the first match
-    machine.type('a').run(60);
+    machine.combo('ctrl+n').run(20);                         // skip the first match
+    machine.combo('ctrl+a').run(60);
     closeDialog(machine);
 
     assertions.lineEquals(machine, 1, 'CAT DOG FOX');        // only what followed
@@ -99,7 +99,7 @@ test('an empty replacement deletes every match', () => {
     const machine = prepare('cat dog cat\nbird cat');
 
     replaceWith(machine, 'cat ', '');                        // trailing space: 1 match
-    machine.type('a').run(60);
+    machine.combo('ctrl+a').run(60);
     closeDialog(machine);
 
     assertions.lineEquals(machine, 1, 'DOG CAT');
@@ -109,7 +109,7 @@ test('an empty replacement deletes every match', () => {
 test('a search string that matches nothing leaves the text alone', () => {
     const machine = prepare('cat dog cat\nbird cat');
 
-    machine.combo('ctrl+t').run(10);
+    machine.combo('ctrl+j').run(10);
     machine.waitForText(/Enter text to replace/, {timeout: 200});
     machine.type('zzz').press('enter').run(10);
     machine.waitForText(/Enter replacement text/, {timeout: 200});
@@ -139,7 +139,7 @@ test('a search reset while armed leaves nothing to replace', () => {
     machine.combo('ctrl+4').run(30);                       // reset the search results
     assertions.screenContains(machine, ARMED);             // the prompt waits to be answered
 
-    machine.press('space').run(30);                        // nothing left to replace
+    machine.combo('ctrl+r').run(30);                        // nothing left to replace
     machine.waitFor((m) => !ARMED.test(m.text()),
                     {timeout: 300, message: 'the prompt to give up'});
     assertions.screenContains(machine, /F9-Menu/);         // the editor keys are back
@@ -161,9 +161,26 @@ test('the prompt keeps the screen: status lines only, no panel', () => {
     assert.ok(machine.screen().some((row) => row.includes(`LINE ${lastLine}`)),
               assertions.describe(machine, `Expected 'LINE ${lastLine}' to stay on screen.`));
 
-    machine.press('space').run(20);                   // replace and walk on
+    machine.combo('ctrl+r').run(20);                   // replace and walk on
     assertions.lineEquals(machine, 1, 'LINE 1 CAT');  // next match comes to the top
     closeDialog(machine);
+});
+
+test('the help lists the Find and Replace dialogs', () => {
+    const machine = bootStevie({mode});
+    machine.combo('ctrl+h').run(60);
+    // The pages differ per mode; walk to the page that carries them.
+    for (let page = 0; page < 3; page++) {
+        const text = machine.screen().join('\n');
+        if (/ctrl f\s+\^f\s+Find dialog/.test(text) &&
+            /ctrl j\s+\^j\s+Replace dialog/.test(text)) break;
+        machine.press('space').run(40);
+    }
+    const text = machine.screen().join('\n');
+    assert.match(text, /ctrl f\s+\^f\s+Find dialog/,
+                 'The help should list the key that opens the Find dialog.');
+    assert.match(text, /ctrl j\s+\^j\s+Replace dialog/,
+                 'The help should list the key that opens the Replace dialog.');
 });
 
 test('^C toggles case sensitivity and the replace scan honors it', () => {
@@ -171,7 +188,7 @@ test('^C toggles case sensitivity and the replace scan honors it', () => {
     machine.alphaLock(false).type('cat dog Cat');          // mixed case in the buffer
     machine.run(4);
 
-    machine.combo('ctrl+t').run(10);
+    machine.combo('ctrl+j').run(10);
     machine.waitForText(/Enter text to replace/, {timeout: 200});
 
     machine.combo('ctrl+c').run(10);                       // toggle case sensitivity
@@ -183,7 +200,7 @@ test('^C toggles case sensitivity and the replace scan honors it', () => {
     machine.type('X').press('enter').run(60);
     machine.waitForText(ARMED, {timeout: 400});            // the scan found the matches
 
-    machine.type('a').run(60);                             // replace all
+    machine.combo('ctrl+a').run(60);                             // replace all
     closeDialog(machine);
 
     assertions.lineEquals(machine, 1, 'X dog X');          // 'cat' and 'Cat' both replaced

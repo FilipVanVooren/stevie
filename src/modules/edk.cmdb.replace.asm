@@ -23,7 +23,7 @@
 edk.act.cmdb.replace.enter:
         .pushregs 0                 ; Push return address and registers on stack
         ;-------------------------------------------------------
-        ; Which step is the dialog in? ^T enters here with no
+        ; Which step is the dialog in? ^J enters here with no
         ; replace dialog open and shows step 1 first.
         ;-------------------------------------------------------
         mov   @cmdb.dialog,tmp0

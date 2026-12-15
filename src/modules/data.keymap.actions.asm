@@ -35,19 +35,22 @@ keymap_actions.editor:
         ; Replace prompt. Walking the matches keeps the command
         ; buffer hidden, so focus is on the frame buffer and the
         ; prompt is scoped to its dialog ID. These entries have to
-        ; come first: ENTER, SPACE and F9 would otherwise insert
-        ; text or open the main menu.
+        ; come first: ENTER and F9 would otherwise insert text or
+        ; open the main menu, and ^R, ^N and ^A are the editor's
+        ; run, gutter and append keys. The bare letters the prompt
+        ; used to answer with are unbound again - while it is
+        ; armed they type into the buffer, like any other key.
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.replace.confirm
         data  edk.act.cmdb.replace.one
 
-        byte  key.space, id.dialog.replace.confirm
+        byte  key.ctrl.r, id.dialog.replace.confirm
         data  edk.act.cmdb.replace.one
 
-        byte  key.uc.n, id.dialog.replace.confirm
+        byte  key.ctrl.n, id.dialog.replace.confirm
         data  edk.act.cmdb.replace.skip
 
-        byte  key.uc.a, id.dialog.replace.confirm
+        byte  key.ctrl.a, id.dialog.replace.confirm
         data  edk.act.cmdb.replace.all
 
         byte  key.fctn.9, id.dialog.replace.confirm
@@ -244,7 +247,10 @@ keymap_actions.editor:
         byte  key.fctn.y, pane.focus.fb
         data  dialog.fav
 
-        byte  key.ctrl.t, pane.focus.fb
+        ; ^J opens the Replace dialog. It was ^T before: Ctrl+T
+        ; opens a new tab in a browser and a page cannot prevent
+        ; that, so the chord never reached Stevie there.
+        byte  key.ctrl.j, pane.focus.fb
         data  edk.act.cmdb.replace.enter
 
         ;

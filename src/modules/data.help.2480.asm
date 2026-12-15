@@ -129,6 +129,8 @@ dialog.help.data.page3:
         stri 'fctn 0        TI Basic session'
         stri 'ctrl 0   ^0   TI Basic submenu'
         stri 'ctrl /   ^/   Shortcuts menu'
+        stri 'ctrl f   ^f   Find dialog'
+        stri 'ctrl j   ^j   Replace dialog'
         stri 'ctrl z   ^z   Cycle color schemes'
         stri 'ctrl n   ^n   Line-number gutter'
         stri ' '
