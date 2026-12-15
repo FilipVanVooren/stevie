@@ -44,7 +44,7 @@ function bootWithoutSettings(options = {}) {
 /** The option values Stevie starts with when no file overrides them. */
 const DEFAULTS = {
     autoinsert: false, lineLength: false, clock: false, ruler: false,
-    autoUnpack: false, autoLock: false, lineNum: false,
+    autoUnpack: false, autoLock: false, lineNum: false, resume: false,
     font: 1, colorScheme: 1, lineTerm: 0x000d,
     device: 'TIPI.', clipboard: 'DSK1.CLIP', printer: 'PI.PIO',
     history: true, histFile: 'DSK1.STEVHIST'
@@ -224,7 +224,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     // instead of the padded key column, so their line reads "KEY = VALUE".
     const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
     const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'LINENUM', 'AUTOUNPACK', 'AUTOLOCK',
-                   'HISTORY', 'FONT', 'COLORSCHEME', 'LINETERM'];
+                   'HISTORY', 'RESUME', 'FONT', 'COLORSCHEME', 'LINETERM'];
     const long = ['DEVICE', 'CLIPBOARD', 'PRINTER', 'HISTFILE'];
 
     const optionLines = saved.filter((line) => /^[A-Z]+ +=/.test(line));
@@ -265,7 +265,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
                                 ['RULER', 'OFF'], ['AUTOUNPACK', 'OFF'], ['AUTOLOCK', 'ON'],
                                 ['FONT', '2'], ['COLORSCHEME', '4'], ['LINETERM', '10'],
                                 ['DEVICE', 'DSK2.'], ['CLIPBOARD', 'DSK1.CLIP'],
-                                ['PRINTER', 'PGM2'], ['HISTORY', 'ON'],
+                                ['PRINTER', 'PGM2'], ['HISTORY', 'ON'], ['RESUME', 'OFF'],
                                 ['HISTFILE', 'DSK1.STEVHIST']]) {
         const line = find(key);
         assert.ok(line, `expected a ${key} line in:\n${saved.join('\n')}`);

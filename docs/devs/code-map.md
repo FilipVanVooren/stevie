@@ -21,7 +21,8 @@ docs/devs/            this documentation
   Spectra2/Stevie library to high RAM (`ram.resident.asm`) and branches to `main.stevie`
   (bank 1). Banks 1-7 hold the bulk of the code; banks 8-F are mostly stubs, data and help.
 * `main.stevie` configures VDP, SAMS and editor state (`tv.init`, `tv.reset`), installs the
-  keyboard hook and starts the Spectra2 task manager (`tmgr`).
+  keyboard hook, optionally loads the most recent file of the history (`RESUME = ON`) and starts
+  the Spectra2 task manager (`tmgr`).
 * Each frame's KSCAN calls `edkey.keyscan.hook`. Autorepeat state lives in bank 8; new presses
   and repeats go to `edkey.key.process`, which looks the key up in the keymap tables and jumps
   to an `edk.act.*` handler. Pane redraws are driven by the `task.*` tasks.

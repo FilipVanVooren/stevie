@@ -8,7 +8,7 @@ live in SAMS expansion memory rather than CPU RAM, so Stevie handles very large
 files — on the order of 65 000 indexable lines — without you having to think
 about memory management.
 
-This manual describes version **2.2.9**.
+This manual describes version **2.2.10**.
 
 - [Requirements](#requirements)
 - [Starting up](#starting-up)
@@ -296,6 +296,11 @@ Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
 The history is kept in `DSK1.STEVHIST` and read back at startup, so the list
 grows across sessions. The `HISTFILE` setting stores it elsewhere.
 
+With `RESUME = ON` in the settings file, Stevie opens the most recent file of
+the list automatically at startup — the option is off by default, and does
+nothing while `HISTORY` is off. Hold the space bar down while Stevie boots to
+skip it and start with an empty editor.
+
 ### Print and run
 
 - **`^P`** — print the file (or the marked block) to any device
@@ -414,6 +419,7 @@ gets a blank line, with its remark above the key instead.
 | `PRINTER` | Device or filename used when printing | e.g. TIPI..P |
 | `HISTORY` | Remember the last 10 files loaded or saved | ON / OFF |
 | `HISTFILE` | File that holds the history | default DSK1.STEVHIST |
+| `RESUME` | Open the most recent file at startup (needs HISTORY) | ON / OFF |
 
 For example, to always show the ruler and the clock, and to lock files when
 they load:
@@ -555,4 +561,4 @@ Make sure you saved, and that DSK1 is the drive you expect at power-up.
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.2.9.*
+describes version 2.2.10.*

@@ -516,7 +516,7 @@ cfg.hist.steps    equ  cfg.struct +120 ; Entries left to shift in the list
 cfg.hist.src      equ  cfg.struct +122 ; First character of a path read from file
 cfg.free          equ  cfg.struct +124 ; End of structure
 ;-------------------------------------------------------------------------------
-; File history structures            @>aa00-aceb                  (748 bytes)
+; File history structures            @>aa00-aced                  (750 bytes)
 ;-------------------------------------------------------------------------------
 * Owned by the cfg modules: only cfg.hist.* writes this structure, which is
 * what makes its fields safe targets for an entry in the settings table.
@@ -532,7 +532,10 @@ cfg.hist.new        equ  cfg.hist.struct + 66
                                        ; Path being added to the list (62)
 cfg.hist.list       equ  cfg.hist.struct +128
                                        ; Entries, most recent first (10 x 62)
-cfg.hist.free       equ  cfg.hist.struct +748 ; End of structure
+cfg.hist.resume     equ  cfg.hist.struct +748
+                                       ; Load the most recent file at startup
+                                       ; (>ffff = on, the RESUME option)
+cfg.hist.free       equ  cfg.hist.struct +750 ; End of structure
 ;-------------------------------------------------------------------------------
 ; FREE                                 @>acec-adff                  (276 bytes)
 ;------------------------------------------------------------------------------- 

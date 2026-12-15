@@ -58,6 +58,11 @@ tv.init:
         mov   tmp0,@cfg.hist.enabled ; The HISTORY option of the settings file
                                     ; can switch it off again.
 
+        clr   @cfg.hist.resume      ; Resume the most recent file off by
+                                    ; default: it changes what the editor
+                                    ; shows at startup. The RESUME option of
+                                    ; the settings file can turn it on.
+
         li    tmp0,13               ; \
         mov   tmp0,@tv.lineterm     ; | MSB = 00 Line termination mode off
                                     ; / LSB = 13 Carriage return

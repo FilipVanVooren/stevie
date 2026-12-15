@@ -4,7 +4,7 @@ A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 asse
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
 cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
-Version 2.2.9 · GPLv3 · [User manual](./docs/user-manual.md) · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+Version 2.2.10 · GPLv3 · [User manual](./docs/user-manual.md) · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
 ## Features
 
@@ -45,7 +45,9 @@ those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a f
 the front instead of listing it twice; the file is read back at startup, so the list grows
 across sessions. `^Y` in the editor, or menu **File → History**, picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
-the chosen path also appears in the input line, so you can type over it.
+the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
+most recent file of the list automatically at startup (off by default, and only while history is
+tracked); hold the space bar down while Stevie boots to skip it.
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go

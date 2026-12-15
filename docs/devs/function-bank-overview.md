@@ -232,7 +232,14 @@ This is the largest Stevie bank; most of the actual editor behavior is here.
 
 ### Main entry / setup
 
-- `main.stevie`, `main.continue` — Stevie function: main editor loop/boot path.
+- `main.stevie`, `main.continue` — Stevie function: main editor loop/boot path. The last boot
+  step is the `RESUME` option: with `RESUME = ON` and a tracked history, `main.asm` hands the
+  most recent entry of `cfg.hist.list` to `fm.loadfile` (bank 1 stub, bank 2 slot 1) and parks
+  the cursor with `fb.cursor.top`. It runs after the task slots are registered, so the load
+  shows the same progress and "Load completed" message as a manual one. Before the load, one
+  `rkscan` (spectra2, in every bank's runlib) reads the keyboard matrix: the kernel scans it
+  only once `tmgr` runs, so this is the scan that sees a key held during the boot, and a held
+  space bar skips the resume.
 - `mem.sams.setup.stevie`, `mem.sams.setup.stevie.exit` — Stevie bridge: SAMS startup helpers.
 
 ### Keyboard processing
@@ -356,6 +363,8 @@ This bank is mostly the text engine and pane redraw logic.
   `HISTORY` (on by default, `HISTORY = OFF` switches it off) records every file that was loaded or
   saved, most recent first, capped at ten entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
   instead of listing it twice, and the file is read back by `cfg.load` at startup.
+  `RESUME` (off by default) makes the boot path load the most recent entry itself — see the
+  `main.stevie` entry in bank 1; the flag is `cfg.hist.resume`, the last field of the structure.
 - `cfg.line.parse`, `cfg.apply.flag`/`.number`/`.string`/`.lineterm`/`.store`,
   `cfg.value.match`, `cfg.parse.number` — Stevie function: parse one line and store the value
   in the option variable; unknown keys and out-of-range values are ignored.

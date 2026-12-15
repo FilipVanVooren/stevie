@@ -57,7 +57,8 @@ const OPTIONS = {
     clipboard:   {symbol: 'tv.clip.fname',    address: 0xf840, kind: 'text'},
     printer:     {symbol: 'tv.printer.fname', address: 0xf7f0, kind: 'text'},
     history:     {symbol: 'cfg.hist.enabled', address: 0xaa00, kind: 'flag'},
-    histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'}
+    histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'},
+    resume:      {symbol: 'cfg.hist.resume',  address: 0xacec, kind: 'flag'}
 };
 
 /**
@@ -221,7 +222,9 @@ function saveFile(machine, name, options = {}) {
 /**
  * Boot into the Stevie editor with an empty buffer.
  *
- * @param {object} [options] passed through to createMachine (mode, vdp, image…)
+ * @param {object} [options] passed through to createMachine (mode, vdp, image…);
+ *   `holdKey` names a key held down through the editor's initialisation
+ *   ('space', 'down', …) - Stevie scans the keyboard once while it boots
  * @returns {object} the machine, ready for input
  */
 function bootStevie(options = {}) {
@@ -245,6 +248,26 @@ function bootStevie(options = {}) {
     }
     machine.type(entry);
 
+    // Stevie's own geometry goes on the machine before the wait below: screen
+    // reads fall back to the rows the VDP exposes, and in the tall modes that
+    // is fewer rows than Stevie uses - the bottom help line sits below them.
+    // A startup that loads a file (RESUME = ON) has no "[New file]" top line
+    // to fall back on, so the help line has to be readable from the start.
+    machine.stevie = {
+        mode,
+        rows: modeInfo(mode).rows,
+        cols: 80,
+        menuEntry: entry,
+        configWord: LAYOUT.configWord
+    };
+
+    // A key the test holds through the editor's initialisation: it goes down
+    // before Stevie's first frames run and is released once the UI is up.
+    // Stevie scans the keyboard once while it boots (the RESUME option), so a
+    // held key reaches it - press() would release long before that scan.
+    const input = require('./input.cjs');
+    const held = options.holdKey ? input.holdKey(machine, options.holdKey) : null;
+
     // The editor turns the screen off while it initialises, then draws its UI.
     try {
         machine.waitFor((m) => isReady(m) || NO_VDP.test(m.text()), {timeout,
@@ -257,6 +280,7 @@ function bootStevie(options = {}) {
         throw new Error(why ? `${error.message}\n${why}` : error.message);
     }
 
+    if (held) input.releaseKeys(machine, held);
     machine.run(SETTLE);
 
     /** Open a file through the dialog, waiting for "Load completed". */
@@ -271,13 +295,6 @@ function bootStevie(options = {}) {
     machine.fileState = () => Object.fromEntries(
         Object.entries(FILE_STATE)
               .map(([name, entry]) => [name, machine.peek16(entry.address)]));
-    machine.stevie = {
-        mode,
-        rows: modeInfo(mode).rows,
-        cols: 80,
-        menuEntry: entry,
-        configWord: LAYOUT.configWord
-    };
     /** Spectra2's CONFIG flags word (bit 1 = F18A/PICO9918 found). */
     machine.stevieConfig = () => machine.peek16(LAYOUT.configWord);
     /** Current value of an option from the settings file (see OPTIONS). */
@@ -302,9 +319,10 @@ function pressUntil(machine, predicate, {key = 'space', timeout = 900} = {}) {
 }
 
 /**
- * Is the editor on screen? The bottom help line is not always readable (in the
- * 48 and 60 row modes it sits below the rows the VDP exposes as text), so the
- * unnamed buffer in the top line is the primary signal.
+ * Is the editor on screen? The bottom help line is the signal in every mode -
+ * machine.stevie carries Stevie's row count from before the first frame, so
+ * screen reads reach it even in the tall modes - and the "[New file]" top line
+ * is a second signal for a startup that draws no file.
  */
 function isReady(machine) {
     if (NO_VDP.test(machine.text())) return false;
