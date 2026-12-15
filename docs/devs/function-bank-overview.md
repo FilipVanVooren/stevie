@@ -344,7 +344,9 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
 - `dialog`, `dialog.main`, `dialog.file`, `dialog.cart.type`, `dialog.cart.fg99`, `dialog.help` — Stevie function: dialog framework and specific dialogs.
 - `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.cat`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
 - `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next`, `dialog.hist.delete` — Stevie function:
-  the "File history" picker (vector slots 40-43; menu **File → History**). It draws one path per
+  the "File history" picker (vector slots 40-43; menu **File → History**, or **`^Y`** in the
+  editor). Opening it with a dirty editor buffer raises the "Unsaved changes" dialog first (as
+  `dialog.open` does), so its ENTER cannot silently discard changes. It draws one path per
   row in the area the catalog browser uses - a single column, because a TIPI path with
   subdirectories runs far past the twelve characters a catalog column holds - and copies the
   selected path into the command line, so ENTER stays the ordinary `edk.act.cmdb.load` action and
@@ -359,7 +361,9 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
   is active, through `dialog.list.count` and `dialog.list.base`; F1 drops from `cfg.hist` (slot
   21, bank 5) or from `cfg.fav` (slot 13, bank 6) depending on the active dialog.
 - `dialog.fav` — Stevie function: the "Favorites" picker (vector slot 49, extension island;
-  **FCTN-Y** in the editor, or menu **File → Favorites**, then F). It has no drawing code of its
+  **FCTN-Y** in the editor, or menu **File → Favorites**, then F). Opening it with a dirty editor
+  buffer raises the "Unsaved changes" dialog first (as `dialog.open` does), so its ENTER cannot
+  silently discard changes. It has no drawing code of its
   own: it sets `@cmdb.dialog` to
   `id.dialog.fav` (36) and reuses `dialog.hist.show/mark/command`. ENTER copies the selected
   path into the command line, so ENTER stays the ordinary load action (and a directory path,

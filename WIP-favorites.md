@@ -468,8 +468,16 @@ js99er's TIFDC has no subdirectories, so the case uses the root catalog as the
 editor key needs space freed first (rebalancing playbook in
 `function-bank-overview.md`).
 
-**Known gap, not fixed here**: neither the picker nor the handover checks the
-editor's dirty flag - loading from the favorites list with a dirty buffer
-silently discards the changes (the Open dialog guards that when it opens; the
-favorites path bypasses the guard). Worth deciding where the guard belongs
-before the next favorites change.
+**The dirty-buffer gap is fixed** (follow-up in the same branch): the picker
+path bypassed the "Unsaved changes" guard the Open dialog raises when it
+opens, so loading from the favorites list with a dirty buffer silently
+discarded the changes - and the history picker had the same gap. `dialog.fav`
+and `dialog.hist` now raise `dialog.unsaved` when they open with a dirty
+buffer, exactly like `dialog.open`: F6/SPACE proceed (the choice re-runs the
+dialog action through `cmdb.action.ptr`), ENTER saves first, F9 backs out.
+With the buffer clean (or acknowledged) by the time the picker is up, the
+directory handover and its browser inherit the guard too. The guard sits at
+the dialog entry, not at the load: `edk.act.cmdb.load` lives in bank 1 (10
+bytes free) and is shared with the Open dialog, where the buffer is already
+clean. Tests: two new favorites cases (the warning precedes the picker; F9
+keeps the changes) and one history case.

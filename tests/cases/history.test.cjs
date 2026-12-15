@@ -233,6 +233,21 @@ test('^y in the editor opens the history picker', () => {
                         assertions.describe(machine, 'F9 should close the picker again.'));
 });
 
+test('the history picker warns about unsaved changes before it opens', () => {
+    const machine = boot({settings: ['history = on'], files: {AAA: ['FIRST']}});
+    machine.openFile('DSK1.AAA');
+
+    machine.type('X').run(20);                   // make the buffer dirty
+    machine.combo('ctrl+y').run(60);
+
+    assert.match(machine.screen().join('\n'), /Unsaved changes/,
+                 assertions.describe(machine, 'The picker should warn about unsaved changes first.'));
+
+    machine.press('f6').run(60);                 // proceed
+    assert.match(machine.screen().join('\n'), /File history/,
+                 assertions.describe(machine, 'F6 should proceed to the picker.'));
+});
+
 test('FE/X moves the selection and offers that path', () => {
     const machine = boot({settings: ['history = on'],
                           files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});

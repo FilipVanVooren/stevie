@@ -35,6 +35,9 @@ const CMDB_DIALOG = 0xa71e;
 const ID_DIALOG_OPEN = 10;   // id.dialog.open
 const ID_DIALOG_FAV = 36;    // id.dialog.fav
 
+// edb.dirty (edb.struct >a500 + 6) - the unsaved-changes guard peek.
+const EDB_DIRTY = 0xa506;
+
 /** The paths of the favorites list in RAM, in the order they were flagged. */
 function favorites(machine) {
     const count = machine.peek16(FAV.count);
@@ -380,6 +383,33 @@ test('FCTN-Y stays out of the way inside another dialog', () => {
 
     assert.equal(machine.peek16(CMDB_DIALOG), ID_DIALOG_OPEN,
                  assertions.describe(machine, 'FCTN-Y should not re-enter the picker from the Open dialog.'));
+});
+
+test('the picker warns about unsaved changes before it opens', () => {
+    const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
+
+    machine.type('X').run(20);                   // make the buffer dirty
+    machine.combo('fctn+y').run(60);
+
+    assert.match(machine.screen().join('\n'), /Unsaved changes/,
+                 assertions.describe(machine, 'The picker should warn about unsaved changes first.'));
+
+    machine.press('f6').run(60);                 // proceed
+    assert.match(machine.screen().join('\n'), /Favorites/,
+                 assertions.describe(machine, 'F6 should proceed to the picker.'));
+});
+
+test('backing out of the warning keeps the editor and the changes', () => {
+    const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
+
+    machine.type('X').run(20);
+    machine.combo('fctn+y').run(60);
+    machine.press('esc').run(60);                // F9 back
+
+    assert.doesNotMatch(machine.screen().join('\n'), /Unsaved changes/,
+                        'The warning should be gone.');
+    assert.notEqual(machine.peek8(EDB_DIRTY), 0,
+                    'Backing out should keep the buffer dirty.');
 });
 
 test('the help lists FCTN-Y next to File history', () => {

@@ -42,6 +42,18 @@ dialog.hist.width  equ  76          ; Characters per row, for padding
 dialog.hist:
         .pushregs 0                 ; Push return address and registers on stack
         ;-------------------------------------------------------
+        ; Show dialog "Unsaved changes" if editor buffer dirty -
+        ; the picker's ENTER loads a file, so the guard that the
+        ; Open dialog raises when it opens belongs here too. The
+        ; choice re-runs this action (cmdb.action.ptr).
+        ;-------------------------------------------------------
+        mov   @edb.dirty,tmp0       ; Editor dirty?
+        jeq   dialog.hist.setup  ; No, skip "Unsaved changes"
+
+        bl    @dialog.unsaved       ; Show dialog
+        jmp   dialog.hist.exit   ; The choice re-runs this action
+dialog.hist.setup:
+        ;-------------------------------------------------------
         ; Set SAMS pages that have dialog data
         ;-------------------------------------------------------
         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
