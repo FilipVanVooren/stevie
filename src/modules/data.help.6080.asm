@@ -112,6 +112,6 @@ dialog.help.data.page1:
         stri 'fctn +   ^q   Quit'
         stri 'fctn 0        TI Basic session'
         stri 'ctrl 0   ^0   TI Basic submenu'
-        stri 'ctrl u   ^u   Shortcuts menu'
+        stri 'ctrl /   ^/   Shortcuts menu'
         stri 'ctrl z   ^z   Cycle color schemes'
         stri 'ctrl n   ^n   Line-number gutter'

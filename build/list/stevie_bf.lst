@@ -11508,13 +11508,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6816 626D     
      6818 656E     
      681A 75       
-0115 681B   1C             stri 'ctrl u   ^u   Shortcuts menu'
+0115 681B   1C             stri 'ctrl /   ^/   Shortcuts menu'
      681C 6374     
      681E 726C     
-     6820 2075     
+     6820 202F     
      6822 2020     
      6824 205E     
-     6826 7520     
+     6826 2F20     
      6828 2020     
      682A 5368     
      682C 6F72     

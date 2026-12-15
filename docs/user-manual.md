@@ -149,8 +149,8 @@ backs out one level.
 
 ### The Shortcuts menu
 
-The **Shortcuts** menu (Main Menu → **S**) is a one-key toggle panel for the
-things you switch often:
+The **Shortcuts** menu (Main Menu → **S**, or **`^/`** in the editor) is a
+one-key toggle panel for the things you switch often:
 
 ![The Shortcuts menu](images/manual/04-shortcuts.png)
 
