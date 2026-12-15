@@ -238,6 +238,12 @@ keymap_actions.editor:
         byte  key.ctrl.y, pane.focus.fb
         data  dialog.hist
 
+        ; FCTN-Y opens the favorites picker directly; ^Y is taken by
+        ; the file history. The dialog.fav stub in this bank reaches
+        ; the dialog in bank 3.
+        byte  key.fctn.y, pane.focus.fb
+        data  dialog.fav
+
         byte  key.ctrl.t, pane.focus.fb
         data  edk.act.cmdb.replace.enter
 

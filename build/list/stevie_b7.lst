@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261215-1906430
+0002               * BUILD: 261215-2036080
 0003               ***************************************************************
                    < stevie_b7.asm
 0025                       ;-----------------------------------------------------------------------
@@ -242,263 +242,263 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039      9900     tv.colorize.reset         equ  >9900    ; Colorization off
 0040      00FE     tv.1timeonly              equ  254      ; One-time only flag indicator
 0041      0100     tv.sams.maxpage           equ  256      ; Max SAMS pages supported
-0042               ;-------------------------------------------------------------------------------
-0043               ; Settings file "STEVIECFG" on DSK1
-0044               ;-------------------------------------------------------------------------------
-0045      000D     cfg.key.width             equ  13       ; Key column width in the settings file
-0046      000F     cfg.value.col             equ  15       ; Column where values start (width + "= ")
-0047      0019     cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
-0048                                                       ; before a remark starts with "# "
-0049      003C     cfg.string.max            equ  60       ; Longest string value accepted
-0050      0050     cfg.line.max              equ  fh.rec.length
-0051                                                       ; Longest settings line built, which is
-0052                                                       ; the DIS/VAR 80 record it is written as
-0053      000A     cfg.entry.size            equ  10       ; Bytes per entry in settings table
-0054               ;---------------------------------------------------------------
-0055               ; Kind of value stored by a settings table entry
-0056               ;---------------------------------------------------------------
-0057      0000     cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
-0058      0001     cfg.kind.number           equ  1        ; Unsigned decimal number
-0059      0002     cfg.kind.string           equ  2        ; Length-prefixed string
-0060      0003     cfg.kind.lineterm         equ  3        ; Line termination mode + character
-0061               ;---------------------------------------------------------------
-0062               ; Characters compared in the settings file (byte in MSB)
-0063               ;---------------------------------------------------------------
-0064               ;---------------------------------------------------------------
-0065               ; File history - the last files that were loaded or saved
-0066               ;---------------------------------------------------------------
-0067      000A     cfg.hist.max              equ  10       ; Files kept in the history
-0068      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
-0069      003E     cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
-0070               ;-------------------------------------------------------------------------------
-0071               ; Favorites - files and directories flagged by the user
-0072               ;-------------------------------------------------------------------------------
-0073      0014     cfg.fav.max               equ  20       ; Favorites kept in the list
-0074      003C     cfg.fav.path.max          equ  60       ; Longest device and filename stored
-0075      003E     cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
+0042               
+0043               ;-------------------------------------------------------------------------------
+0044               ; Line number gutter
+0045               ;-------------------------------------------------------------------------------
+0046               ; The gutter reserves the leftmost columns of the editor pane for line
+0047               ; numbers, right aligned in five digits plus a separating blank. The text
+0048               ; of a row is dumped into the remaining columns; a cursor in the columns
+0049               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
+0050               ; END stops at the last visible column. Lines wider than the text window
+0051               ; are reached with the horizontal scroll keys, like the columns past
+0052               ; column 80 are today.
+0053      0006     linenum.width             equ  6        ; Gutter columns: 5 digits + blank
+0054               
+0055               ;-------------------------------------------------------------------------------
+0056               ; Settings file "STEVIECFG" on DSK1
+0057               ;-------------------------------------------------------------------------------
+0058      000D     cfg.key.width             equ  13       ; Key column width in the settings file
+0059      000F     cfg.value.col             equ  15       ; Column where values start (width + "= ")
+0060      0019     cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
+0061                                                       ; before a remark starts with "# "
+0062      003C     cfg.string.max            equ  60       ; Longest string value accepted
+0063      0050     cfg.line.max              equ  fh.rec.length
+0064                                                       ; Longest settings line built, which is
+0065                                                       ; the DIS/VAR 80 record it is written as
+0066      000A     cfg.entry.size            equ  10       ; Bytes per entry in settings table
+0067               ;---------------------------------------------------------------
+0068               ; Kind of value stored by a settings table entry
+0069               ;---------------------------------------------------------------
+0070      0000     cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
+0071      0001     cfg.kind.number           equ  1        ; Unsigned decimal number
+0072      0002     cfg.kind.string           equ  2        ; Length-prefixed string
+0073      0003     cfg.kind.lineterm         equ  3        ; Line termination mode + character
+0074               ;---------------------------------------------------------------
+0075               ; File history - the last files that were loaded or saved
 0076               ;---------------------------------------------------------------
-0077               ; Characters compared in the settings file (byte in MSB)
-0078               ;---------------------------------------------------------------
-0079      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
-0080      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
-0081      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
-0082      3000     cfg.ch.zero               equ  >3000    ; '0'
-0083      3900     cfg.ch.nine               equ  >3900    ; '9'
-0084               ;-------------------------------------------------------------------------------
-0085               ; Stevie Dialog / Pane specific equates
-0086               ;-------------------------------------------------------------------------------
-0087      0000     pane.focus.fb             equ  0       ; Editor pane has focus
-0088      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
-0089      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
-0090               ;-------------------------------------------------------------------------------
-0091               ;   Dialog ID's
-0092               ;-------------------------------------------------------------------------------
-0093      000A     id.dialog.open            equ  10      ; "Open file"
-0094      000B     id.dialog.insert          equ  11      ; "Insert file"
-0095      000C     id.dialog.append          equ  12      ; "Append file"
-0096      000D     id.dialog.save            equ  13      ; "Save file"
-0097      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
-0098      000F     id.dialog.delete          equ  15      ; "Delete file"
-0099      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-0100      0019     id.dialog.cat             equ  25      ; "Catalog"
-0101      001E     id.dialog.run             equ  30      ; "Run program file"
-0102      0023     id.dialog.hist            equ  35      ; "File history"
-0103      0024     id.dialog.fav             equ  36      ; "Favorites"
-0104               ;-------------------------------------------------------------------------------
-0105               ;   Dialog ID's > 30 means file catalog is unsupported
-0106               ;-------------------------------------------------------------------------------
-0107      0028     id.dialog.print           equ  40      ; "Print file"
-0108      0032     id.dialog.printblock      equ  50      ; "Print block"
-0109      003C     id.dialog.goto            equ  60      ; "Goto"
-0110      0046     id.dialog.find            equ  70      ; "Find"
-0111      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
-0112      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
-0113      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
+0077      000A     cfg.hist.max              equ  10       ; Files kept in the history
+0078      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
+0079      003E     cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
+0080               ;-------------------------------------------------------------------------------
+0081               ; Favorites - files and directories flagged by the user
+0082               ;-------------------------------------------------------------------------------
+0083      0014     cfg.fav.max               equ  20       ; Favorites kept in the list
+0084      003C     cfg.fav.path.max          equ  60       ; Longest device and filename stored
+0085      003E     cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
+0086               ;---------------------------------------------------------------
+0087               ; Characters compared in the settings file (byte in MSB)
+0088               ;---------------------------------------------------------------
+0089      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
+0090      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
+0091      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
+0092      3000     cfg.ch.zero               equ  >3000    ; '0'
+0093      3900     cfg.ch.nine               equ  >3900    ; '9'
+0094               ;-------------------------------------------------------------------------------
+0095               ; Stevie Dialog / Pane specific equates
+0096               ;-------------------------------------------------------------------------------
+0097      0000     pane.focus.fb             equ  0       ; Editor pane has focus
+0098      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
+0099      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
+0100               ;-------------------------------------------------------------------------------
+0101               ;   Dialog ID's
+0102               ;-------------------------------------------------------------------------------
+0103      000A     id.dialog.open            equ  10      ; "Open file"
+0104      000B     id.dialog.insert          equ  11      ; "Insert file"
+0105      000C     id.dialog.append          equ  12      ; "Append file"
+0106      000D     id.dialog.save            equ  13      ; "Save file"
+0107      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
+0108      000F     id.dialog.delete          equ  15      ; "Delete file"
+0109      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
+0110      0019     id.dialog.cat             equ  25      ; "Catalog"
+0111      001E     id.dialog.run             equ  30      ; "Run program file"
+0112      0023     id.dialog.hist            equ  35      ; "File history"
+0113      0024     id.dialog.fav             equ  36      ; "Favorites"
 0114               ;-------------------------------------------------------------------------------
-0115               ;   Dialog ID's >= 100 indicate that command prompt should be
-0116               ;   hidden and no characters added to CMDB keyboard buffer.
-0117               ;-------------------------------------------------------------------------------
-0118      0064     id.dialog.main            equ  100     ; "Main Menu"
-0119      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
-0120      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
-0121      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
-0122      0068     id.dialog.help            equ  104     ; "About"
-0123      0069     id.dialog.file            equ  105     ; "File"
-0124      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
-0125      006B     id.dialog.basic           equ  107     ; "TI Basic"
-0126      006C     id.dialog.opt             equ  108     ; "Options"
-0127      006E     id.dialog.font            equ  110     ; "Configure font"
-0128      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
-0129      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
-0130               ;-------------------------------------------------------------------------------
-0131               ; Suffix characters for clipboards
-0132               ;-------------------------------------------------------------------------------
-0133      3100     clip1                     equ  >3100   ; '1'
-0134      3200     clip2                     equ  >3200   ; '2'
-0135      3300     clip3                     equ  >3300   ; '3'
-0136               ;-------------------------------------------------------------------------------
-0137               ; Keyboard flags in Stevie
-0138               ;-------------------------------------------------------------------------------
-0139      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
+0115               ;   Dialog ID's > 30 means file catalog is unsupported
+0116               ;-------------------------------------------------------------------------------
+0117      0028     id.dialog.print           equ  40      ; "Print file"
+0118      0032     id.dialog.printblock      equ  50      ; "Print block"
+0119      003C     id.dialog.goto            equ  60      ; "Goto"
+0120      0046     id.dialog.find            equ  70      ; "Find"
+0121      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
+0122      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
+0123      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
+0124               ;-------------------------------------------------------------------------------
+0125               ;   Dialog ID's >= 100 indicate that command prompt should be
+0126               ;   hidden and no characters added to CMDB keyboard buffer.
+0127               ;-------------------------------------------------------------------------------
+0128      0064     id.dialog.main            equ  100     ; "Main Menu"
+0129      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
+0130      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
+0131      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
+0132      0068     id.dialog.help            equ  104     ; "About"
+0133      0069     id.dialog.file            equ  105     ; "File"
+0134      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
+0135      006B     id.dialog.basic           equ  107     ; "TI Basic"
+0136      006C     id.dialog.opt             equ  108     ; "Options"
+0137      006E     id.dialog.font            equ  110     ; "Configure font"
+0138      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
+0139      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
 0140               ;-------------------------------------------------------------------------------
-0141               ; File work mode
+0141               ; Suffix characters for clipboards
 0142               ;-------------------------------------------------------------------------------
-0143      0001     id.file.loadfile          equ  1       ; Load file
-0144      0002     id.file.insertfile        equ  2       ; Insert file
-0145      0003     id.file.appendfile        equ  3       ; Append file
-0146      0004     id.file.savefile          equ  4       ; Save file
-0147      0005     id.file.saveblock         equ  5       ; Save block to file
-0148      0006     id.file.clipblock         equ  6       ; Save block to clipboard
-0149      0007     id.file.printfile         equ  7       ; Print file
-0150      0008     id.file.printblock        equ  8       ; Print block
-0151      0009     id.file.deletefile        equ  9       ; Delete file
-0152      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
-0153               ;-------------------------------------------------------------------------------
-0154               ; Special file indicator
-0155               ;-------------------------------------------------------------------------------
-0156      0000     id.special.normal         equ  0       ; Normal file
-0157      0002     id.special.readonly       equ  2       ; Read-only file
-0158      0003     id.special.basic          equ  3       ; TI Basic program
-0159               ;-------------------------------------------------------------------------------
-0160               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
-0161               ;-------------------------------------------------------------------------------
-0162      A000     core1.top         equ  >a000           ; Structure begin
-0163      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
-0164      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
-0165      A004     free3             equ  core1.top + 4   ;
-0166      A006     parm9             equ  core1.top + 6   ; Function parameter 9
-0167      A008     parm8             equ  core1.top + 8   ; Function parameter 8
-0168      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
-0169      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
-0170      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
-0171      A010     parm4             equ  core1.top + 16  ; Function parameter 4
-0172      A012     parm3             equ  core1.top + 18  ; Function parameter 3
-0173      A014     parm2             equ  core1.top + 20  ; Function parameter 2
-0174      A016     parm1             equ  core1.top + 22  ; Function parameter 1
-0175      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
-0176      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
-0177      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
-0178      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
-0179      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
-0180      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
-0181      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
-0182      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
-0183      A028     keycode1          equ  core1.top + 40  ; Current key scanned
-0184      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
-0185      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
-0186      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
-0187      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
-0188               ;---------------------------------------------------------------
-0189               ; 2nd repeat speed classes. The dispatcher arms the class of the
-0190               ; action it runs; the repeat engine maps it to an interval.
-0191               ;---------------------------------------------------------------
-0192      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
-0193      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
-0194      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
-0195      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
-0196      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
-0197      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
-0198      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
-0199      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
-0200      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
-0201      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
-0202      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
-0203      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
-0204      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
-0205      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
-0206      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
-0207               ;------------------------------------------------------------------------------
-0208               ; TI Basic session management
-0209               ;------------------------------------------------------------------------------
-0210      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
-0211      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
-0212      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
-0213      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
-0214      A0BC     tib.free1         equ  core1.top + 188 ; **free**
-0215      A0BE     tib.free2         equ  core1.top + 190 ; **free**
-0216      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
-0217      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
-0218      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
-0219      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
-0220      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
-0221      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
-0222      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
-0223      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
-0224      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
-0225      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
-0226      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
-0227      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
-0228      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
-0229      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
-0230      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
-0231      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
-0232      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
-0233      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
-0234      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
-0235      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
-0236      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
-0237      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
-0238      A100     core1.free        equ  core1.top + 256 ; End of structure
-0239               ;-------------------------------------------------------------------------------
-0240               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
-0241               ;-------------------------------------------------------------------------------
-0242      A100     core2.top         equ  >a100           ; Structure begin
-0243      A100     rambuf            equ  core2.top       ; RAM workbuffer
-0244      A200     core2.free        equ  core2.top + 256 ; End of structure
-0245               ;-------------------------------------------------------------------------------
-0246               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
-0247               ;-------------------------------------------------------------------------------
-0248      A200     tv.struct         equ  >a200           ; Structure begin
-0249      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
-0250      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
-0251      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
-0252      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
-0253      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
-0254      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
-0255      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
-0256      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
-0257      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
-0258      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
-0259      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
-0260      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
-0261      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
-0262      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
-0263      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
-0264      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
-0265      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
-0266      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
-0267      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
-0268      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
-0269      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
-0270      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
-0271      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
-0272      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
-0273      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
-0274      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
-0275      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
-0276      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
-0277      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
-0278      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
-0279      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
-0280      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
-0281      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
-0282                                                      ; >0000 Off, >ffff On, >dead No clock
-0283      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
-0284      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
-0285      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
-0286      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
-0287      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
-0288               ;-------------------------------------------------------------------------------
-0289               ; Line number gutter
-0290               ;-------------------------------------------------------------------------------
-0291               ; The gutter reserves the leftmost columns of the editor pane for line
-0292               ; numbers, right aligned in five digits plus a separating blank. The text
-0293               ; of a row is dumped into the remaining columns; a cursor in the columns
-0294               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
-0295               ; END stops at the last visible column. Lines wider than the text window
-0296               ; are reached with the horizontal scroll keys, like the columns past
-0297               ; column 80 are today.
-0298      0006     linenum.width     equ  6               ; Gutter columns: 5 digits + blank
+0143      3100     clip1                     equ  >3100   ; '1'
+0144      3200     clip2                     equ  >3200   ; '2'
+0145      3300     clip3                     equ  >3300   ; '3'
+0146               ;-------------------------------------------------------------------------------
+0147               ; Keyboard flags in Stevie
+0148               ;-------------------------------------------------------------------------------
+0149      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
+0150               ;-------------------------------------------------------------------------------
+0151               ; File work mode
+0152               ;-------------------------------------------------------------------------------
+0153      0001     id.file.loadfile          equ  1       ; Load file
+0154      0002     id.file.insertfile        equ  2       ; Insert file
+0155      0003     id.file.appendfile        equ  3       ; Append file
+0156      0004     id.file.savefile          equ  4       ; Save file
+0157      0005     id.file.saveblock         equ  5       ; Save block to file
+0158      0006     id.file.clipblock         equ  6       ; Save block to clipboard
+0159      0007     id.file.printfile         equ  7       ; Print file
+0160      0008     id.file.printblock        equ  8       ; Print block
+0161      0009     id.file.deletefile        equ  9       ; Delete file
+0162      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
+0163               ;-------------------------------------------------------------------------------
+0164               ; Special file indicator
+0165               ;-------------------------------------------------------------------------------
+0166      0000     id.special.normal         equ  0       ; Normal file
+0167      0002     id.special.readonly       equ  2       ; Read-only file
+0168      0003     id.special.basic          equ  3       ; TI Basic program
+0169               ;-------------------------------------------------------------------------------
+0170               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
+0171               ;-------------------------------------------------------------------------------
+0172      A000     core1.top         equ  >a000           ; Structure begin
+0173      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
+0174      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
+0175      A004     free3             equ  core1.top + 4   ;
+0176      A006     parm9             equ  core1.top + 6   ; Function parameter 9
+0177      A008     parm8             equ  core1.top + 8   ; Function parameter 8
+0178      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
+0179      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
+0180      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
+0181      A010     parm4             equ  core1.top + 16  ; Function parameter 4
+0182      A012     parm3             equ  core1.top + 18  ; Function parameter 3
+0183      A014     parm2             equ  core1.top + 20  ; Function parameter 2
+0184      A016     parm1             equ  core1.top + 22  ; Function parameter 1
+0185      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
+0186      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
+0187      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
+0188      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
+0189      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
+0190      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
+0191      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
+0192      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
+0193      A028     keycode1          equ  core1.top + 40  ; Current key scanned
+0194      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
+0195      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
+0196      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
+0197      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
+0198               ;---------------------------------------------------------------
+0199               ; 2nd repeat speed classes. The dispatcher arms the class of the
+0200               ; action it runs; the repeat engine maps it to an interval.
+0201               ;---------------------------------------------------------------
+0202      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
+0203      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
+0204      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
+0205      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
+0206      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
+0207      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
+0208      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
+0209      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
+0210      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
+0211      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
+0212      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
+0213      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
+0214      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
+0215      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
+0216      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
+0217               ;------------------------------------------------------------------------------
+0218               ; TI Basic session management
+0219               ;------------------------------------------------------------------------------
+0220      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
+0221      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
+0222      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
+0223      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
+0224      A0BC     tib.free1         equ  core1.top + 188 ; **free**
+0225      A0BE     tib.free2         equ  core1.top + 190 ; **free**
+0226      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
+0227      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
+0228      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
+0229      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
+0230      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
+0231      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
+0232      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
+0233      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
+0234      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
+0235      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
+0236      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
+0237      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
+0238      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
+0239      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
+0240      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
+0241      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
+0242      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
+0243      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
+0244      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
+0245      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
+0246      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
+0247      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
+0248      A100     core1.free        equ  core1.top + 256 ; End of structure
+0249               ;-------------------------------------------------------------------------------
+0250               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
+0251               ;-------------------------------------------------------------------------------
+0252      A100     core2.top         equ  >a100           ; Structure begin
+0253      A100     rambuf            equ  core2.top       ; RAM workbuffer
+0254      A200     core2.free        equ  core2.top + 256 ; End of structure
+0255               ;-------------------------------------------------------------------------------
+0256               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
+0257               ;-------------------------------------------------------------------------------
+0258      A200     tv.struct         equ  >a200           ; Structure begin
+0259      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
+0260      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
+0261      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
+0262      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
+0263      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
+0264      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
+0265      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
+0266      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
+0267      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
+0268      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
+0269      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
+0270      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
+0271      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
+0272      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
+0273      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
+0274      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
+0275      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
+0276      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
+0277      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
+0278      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
+0279      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
+0280      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
+0281      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
+0282      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
+0283      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
+0284      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
+0285      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
+0286      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
+0287      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
+0288      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
+0289      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
+0290      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
+0291      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
+0292                                                      ; >0000 Off, >ffff On, >dead No clock
+0293      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
+0294      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
+0295      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
+0296      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
+0297      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
+0298               
 0299               ;-------------------------------------------------------------------------------
 0300               ; Frame buffer structure               @>a300-a3ff                   (256 bytes)
 0301               ;-------------------------------------------------------------------------------
@@ -1192,13 +1192,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0037               
 0041               
 0045               
-0047 6010 1053                 stri 'STEVIE 2.2.10-60'
+0047 6010 1053                 stri 'STEVIE 2.2.11-60'
      6012 5445     
      6014 5649     
      6016 4520     
      6018 322E     
      601A 322E     
-     601C 3130     
+     601C 3131     
      601E 2D36     
      6020 30       
                    < stevie_b7.asm

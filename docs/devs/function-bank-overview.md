@@ -91,8 +91,9 @@ duplicate targets, dangling references).
 The island was widened from 16 to 20 slots (33-52) on 2026-12-15 for the
 favorites feature: bank 3 needed a 17th island slot (slot 49, `dialog.fav`),
 so `bankx.exttab` moved from >7F68 to >7F60 and the banks-3/4 `.ifge` ceilings
-moved with it. `gen_vectors.py` owns all three together, so the island size,
-the equate and the guards cannot disagree.
+moved with it. The directory handover added below later took the next island
+slot (50, `dialog.fav.to.open`). `gen_vectors.py` owns all three together, so
+the island size, the equate and the guards cannot disagree.
 
 Legend:
 - Stevie function: editor logic, file management, dialogs, buffer operations, screen logic, etc.
@@ -332,7 +333,7 @@ This bank is all about reading and writing files, EA5 loads, directory browsing,
   favorites merge overflowed bank 1 (see the `main.stevie` entry in bank 1).
 - `edk.act.cmdb.fav.toggle` — Stevie function: F1 in the dialog "Open file"; flags or unflags the selected file or directory in the favorites list (`cfg.fav.toggle`, vector slot 12, bank 6) and shows the result as a one-shot overlay message on the top line. Vector slot 18; the keymap in bank 1 reaches it through a lean stub that saves a return address, so the action returns instead of branching to the keyboard hook exit.
 - `fm.clock.read` — Stevie function: clock-related file-manager note/indicator.
-- `fm.browse.fname.set`, `fm.browse.fname.prev`, `fm.browse.fname.next`, `fm.browse.updir`, `fm.directory` — Stevie function: file-browser navigation.
+- `fm.browse.fname.set`, `fm.browse.fname.prev`, `fm.browse.fname.next`, `fm.browse.updir`, `fm.directory` — Stevie function: file-browser navigation. `fm.directory` also hands a catalog it read for the favorites picker over to the file dialog (`dialog.fav.to.open`, bank 3), so the picker's keys do not fight the browser.
 - `fm.loadsave.cb.indicator1`, `fm.dir.callback1`, `fm.load.ea5.cb.indicator1`, `fm.clock.read.cb.stopflag`, `fm.delfile.callback1` — Stevie function: callback handlers.
 - `edb.line.unpack` — Spectra2 low-level / bridge: editor-buffer line unpack helper.
 
@@ -343,7 +344,9 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
 - `dialog`, `dialog.main`, `dialog.file`, `dialog.cart.type`, `dialog.cart.fg99`, `dialog.help` — Stevie function: dialog framework and specific dialogs.
 - `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.cat`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
 - `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next`, `dialog.hist.delete` — Stevie function:
-  the "File history" picker (vector slots 40-43; menu **File → History**). It draws one path per
+  the "File history" picker (vector slots 40-43; menu **File → History**, or **`^Y`** in the
+  editor). Opening it with a dirty editor buffer raises the "Unsaved changes" dialog first (as
+  `dialog.open` does), so its ENTER cannot silently discard changes. It draws one path per
   row in the area the catalog browser uses - a single column, because a TIPI path with
   subdirectories runs far past the twelve characters a catalog column holds - and copies the
   selected path into the command line, so ENTER stays the ordinary `edk.act.cmdb.load` action and
@@ -358,11 +361,19 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
   is active, through `dialog.list.count` and `dialog.list.base`; F1 drops from `cfg.hist` (slot
   21, bank 5) or from `cfg.fav` (slot 13, bank 6) depending on the active dialog.
 - `dialog.fav` — Stevie function: the "Favorites" picker (vector slot 49, extension island;
-  menu **File → Favorites**, then F). It has no drawing code of its own: it sets `@cmdb.dialog` to
+  **FCTN-Y** in the editor, or menu **File → Favorites**, then F). Opening it with a dirty editor
+  buffer raises the "Unsaved changes" dialog first (as `dialog.open` does), so its ENTER cannot
+  silently discard changes. It has no drawing code of its
+  own: it sets `@cmdb.dialog` to
   `id.dialog.fav` (36) and reuses `dialog.hist.show/mark/command`. ENTER copies the selected
   path into the command line, so ENTER stays the ordinary load action (and a directory path,
   which ends with a period, is entered as a directory); FCTN/E and FCTN/X move the selection and
   FCTN/1 drops it. The list itself belongs to `cfg.fav` (bank 6); this dialog only reads it.
+  ENTER on a directory favorite reads the catalog and hands the screen over to the file dialog
+  (`dialog.fav.to.open`, vector slot 50, called from `fm.directory.browser` through a bank-2
+  stub): the dialog ID and the pane chrome switch to the file dialog before the browser is
+  drawn, so FE/X and F1 browse the directory instead of the favorites list. The switch lives in
+  bank 3 because the dialog strings sit on the SAMS pages bank 2 cannot see.
 - `pane.show_hintx`, `pane.cmdb.draw`, `pane.cmdb.statlines` — Stevie function: pane and status display helpers.
 - `cmdb.refresh_prompt`, `cmdb.cmd.clear`, `cmdb.cmd.set`, `cmdb.cmd.preset`, `cmdb.cfg.fname` — Stevie function: command-buffer management.
 - `fm.lineterm`, `tv.clock.toggle`, `tv.autoinsert.toggle`, `tv.linelen.toggle` — Stevie function: editor toggles.

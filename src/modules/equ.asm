@@ -39,6 +39,19 @@ fh.ea5.vdpbuf             equ  >0000    ; VRAM address for storing EA5 chunk
 tv.colorize.reset         equ  >9900    ; Colorization off
 tv.1timeonly              equ  254      ; One-time only flag indicator
 tv.sams.maxpage           equ  256      ; Max SAMS pages supported
+
+;-------------------------------------------------------------------------------
+; Line number gutter
+;-------------------------------------------------------------------------------
+; The gutter reserves the leftmost columns of the editor pane for line
+; numbers, right aligned in five digits plus a separating blank. The text
+; of a row is dumped into the remaining columns; a cursor in the columns
+; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
+; END stops at the last visible column. Lines wider than the text window
+; are reached with the horizontal scroll keys, like the columns past
+; column 80 are today.
+linenum.width             equ  6        ; Gutter columns: 5 digits + blank
+
 ;-------------------------------------------------------------------------------
 ; Settings file "STEVIECFG" on DSK1
 ;-------------------------------------------------------------------------------
@@ -58,9 +71,6 @@ cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
 cfg.kind.number           equ  1        ; Unsigned decimal number
 cfg.kind.string           equ  2        ; Length-prefixed string
 cfg.kind.lineterm         equ  3        ; Line termination mode + character
-;---------------------------------------------------------------
-; Characters compared in the settings file (byte in MSB)
-;---------------------------------------------------------------
 ;---------------------------------------------------------------
 ; File history - the last files that were loaded or saved
 ;---------------------------------------------------------------
@@ -285,17 +295,7 @@ tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
 tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
 tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
 tv.free           equ  tv.struct + 230 ; End of structure
-;-------------------------------------------------------------------------------
-; Line number gutter
-;-------------------------------------------------------------------------------
-; The gutter reserves the leftmost columns of the editor pane for line
-; numbers, right aligned in five digits plus a separating blank. The text
-; of a row is dumped into the remaining columns; a cursor in the columns
-; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
-; END stops at the last visible column. Lines wider than the text window
-; are reached with the horizontal scroll keys, like the columns past
-; column 80 are today.
-linenum.width     equ  6               ; Gutter columns: 5 digits + blank
+
 ;-------------------------------------------------------------------------------
 ; Frame buffer structure               @>a300-a3ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

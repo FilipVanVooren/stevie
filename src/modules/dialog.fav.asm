@@ -13,6 +13,12 @@
 * the regular "load the file named in the command line" action - which
 * also enters a directory whose path ends with a period - and typing
 * still replaces the selection with a path of your own.
+*
+* ENTER on a directory favorite reads the catalog and shows the
+* browser, but the picker would keep the dialog ID, so FE/X and F1
+* would still move the favorites list instead of browsing the
+* directory. dialog.fav.to.open below switches the dialog over to
+* the file dialog for that case (bank 2 calls it through a stub).
 
 ***************************************************************
 * dialog.fav
@@ -33,6 +39,18 @@
 ********|*****|*********************|**************************
 dialog.fav:
         .pushregs 0                 ; Push return address and registers on stack
+        ;-------------------------------------------------------
+        ; Show dialog "Unsaved changes" if editor buffer dirty -
+        ; the picker's ENTER loads a file, so the guard that the
+        ; Open dialog raises when it opens belongs here too. The
+        ; choice re-runs this action (cmdb.action.ptr).
+        ;-------------------------------------------------------
+        mov   @edb.dirty,tmp0       ; Editor dirty?
+        jeq   dialog.fav.setup  ; No, skip "Unsaved changes"
+
+        bl    @dialog.unsaved       ; Show dialog
+        jmp   dialog.fav.exit   ; The choice re-runs this action
+dialog.fav.setup:
         ;-------------------------------------------------------
         ; Set SAMS pages that have dialog data
         ;-------------------------------------------------------
@@ -78,4 +96,48 @@ dialog.fav:
         ; Exit
         ;------------------------------------------------------
 dialog.fav.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.fav.to.open
+* Hand a directory catalog over to the file dialog
+***************************************************************
+* bl  @dialog.fav.to.open       (bank 2 stub, called from
+*                               fm.directory.browser)
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog = id.dialog.fav - the caller has checked this
+*--------------------------------------------------------------
+* OUTPUT
+* @cmdb.dialog = id.dialog.open and the pane chrome is the file
+* dialog's, so the catalog shown next is browsed with its keys
+*--------------------------------------------------------------
+* Register usage
+* tmp0
+*--------------------------------------------------------------
+* Notes
+* Only pointers are set: the dialog strings live on the SAMS pages
+* that pane.cmdb.draw maps itself when it paints the pane. The
+* result is the state ENTER on a directory path in the file dialog
+* leaves behind - same dialog ID, same chrome, same keys.
+********|*****|*********************|**************************
+dialog.fav.to.open:
+        .pushregs 0                 ; Push return address and registers on stack
+        li    tmp0,id.dialog.open
+        mov   tmp0,@cmdb.dialog     ; The file dialog owns the catalog
+        li    tmp0,txt.head.open
+        mov   tmp0,@cmdb.panhead    ; Header for dialog
+        li    tmp0,txt.hint.open
+        mov   tmp0,@cmdb.panhint    ; Hint line in dialog
+        li    tmp0,txt.hint.open2
+        mov   tmp0,@cmdb.panhint2   ; Extra hint
+        clr   @cmdb.panmarkers      ; No key markers
+        li    tmp0,txt.keys.open
+        mov   tmp0,@cmdb.pankeys    ; Keylist in status line
+        li    tmp0,col.keys.open
+        mov   tmp0,@cmdb.keycolors  ; Color position for key markers
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+dialog.fav.to.open.exit:
         .popregs 0                  ; Pop registers and return to caller

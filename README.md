@@ -4,7 +4,7 @@ A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 asse
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
 cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
-Version 2.2.10 · GPLv3 · [User manual](./docs/user-manual.md) · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+Version 2.2.11 · GPLv3 · [User manual](./docs/user-manual.md) · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
 ## Features
 
@@ -25,8 +25,9 @@ and the M1/M2 range: replace one match, skip it, or replace all that follow.
 character. Print a file or block to any device. Catalog browser with columns and pages, device
 shortcuts on the command line (`^0` TIPI, `^1`–`^9` DSK, `^a`–`^c` SCS, `^i`/`^f`/`^g` IDE),
 three file-backed clipboards, load and run EA5 images. Flag files and directories as favorites:
-**`^K`** in the Open dialog flags or unflags the selected path, and menu **File → Hist/Favs** (F) opens
-the list (FCTN E/X to choose, ENTER to open, FCTN/1 to drop an entry) — up to 20 paths of up to 60
+**`^K`** in the Open dialog flags or unflags the selected path, and **`FCTN-Y`** in the editor, or
+menu **File → Hist/Favs** (F), opens the list (FCTN E/X to choose, ENTER to open, FCTN/1 to drop
+an entry) — up to 20 paths of up to 60
 characters, mirrored in `DSK1.STEVFAVS` and read back at startup, with `FAVORITES` storing it
 elsewhere. Break aborts a long operation; failures report the DSR status code.
 

@@ -389,10 +389,10 @@ editing del_char case and the history hold case).
   regression-tested (the write is deferred, the key is irrelevant to the
   re-fire); the flag key has since moved to ^K so F1 stays the filename
   field's delete-character key. Both changes are regression-tested.
-- **Version bump** — master's 2.2.10 came in with the RESUME merge; this branch
-  adds no screen of its own on top (the user manual and README were updated
-  without a bump). Bump again when the feature lands, per the convention in
-  `WIP-resume.md`.
+- **Version bump** — done: this branch lands as **2.2.11** (README, the four
+  `STEVIE 2.2.11-*` ROM headers, the five title strings in `data.dialogs.asm`,
+  the two version references in the user manual). Master's 2.2.10 came in with
+  the RESUME merge.
 - **The history picker's F1 delete** and **the `edk.act.del_char` append-position
   no-op** are both fixed on this branch (see the two sections above); the
   `cfg.hist.add` record path stays inline on purpose.
@@ -429,3 +429,55 @@ the settings test, and three docs; the rest were build artifacts).
 - **Verification**: all four VDP modes build clean, the vector and struct
   guards pass (0 dead slots, no stale `.free` markers), and the whole suite -
   now including master's nine RESUME cases - passes in all four modes.
+## Directory favorites and the FCTN-Y shortcut
+
+Two things came out of manual verification of the merged feature:
+
+- **A directory favorite stayed stuck in the picker.** ENTER on one reads the
+  catalog (`fm.directory`) and shows the browser - but the favorites dialog
+  kept `cmdb.dialog = id.dialog.fav`, so FCTN-E/X and FCTN/1 still moved the
+  favorites list (redrawing it over the catalog) and the picker chrome (header,
+  hint, key line) stayed on screen. `fm.directory.browser` now checks for
+  `id.dialog.fav` and calls `dialog.fav.to.open` (bank 3, vector slot 50 - the
+  next free island slot; a `lean` stub in bank 2 with a `_trampoline.bank3.ret`
+  helper, both from the registry), which switches the dialog ID and the pane
+  chrome to the file dialog before the browser is drawn - the end state is
+  exactly the one ENTER on a directory path in the Open dialog leaves behind.
+  The switch lives in bank 3 because the dialog strings (`txt.head.open` and
+  friends) sit on the SAMS dialog pages bank 2 cannot see; the first attempt
+  inlined them in `fm.directory.browser` and the assembler rejected the five
+  unknown symbols.
+- **FCTN-Y opens the picker from the editor.** The list was reachable only
+  through the menu chain (FCTN/9, F, F). A keymap entry
+  (`key.fctn.y, pane.focus.fb -> dialog.fav`, 4 bytes in bank 1, reusing the
+  existing bank-1 stub for `dialog.fav`) opens it directly; the editor scope
+  keeps it from firing inside a dialog. The on-screen help lists it next to
+  File history in all four VDP modes: 2480, 3080 and 4880 each give up one
+  blank entry to make room (their page tables are exactly full - the entry
+  counts in the page index match the column capacity to the byte), 6080 has
+  room and its page-1 count goes 71 to 72. The user manual and README follow.
+
+Tests: four new favorites cases - FCTN-Y opens the picker, FCTN-Y is ignored
+inside the Open dialog, the help lists FCTN-Y (runs in all four modes), and the
+directory handover end to end (ENTER on a `DSK1.` favorite -> catalog in the
+Open dialog -> FCTN-X moves the browser selection -> ENTER opens the file).
+js99er's TIFDC has no subdirectories, so the case uses the root catalog as the
+"directory" - the handover code does not care which directory path it is.
+
+**Bank 1 is down to 10 free bytes** - the keymap entry cost 4. Any further
+editor key needs space freed first (rebalancing playbook in
+`function-bank-overview.md`).
+
+**The dirty-buffer gap is fixed** (follow-up in the same branch): the picker
+path bypassed the "Unsaved changes" guard the Open dialog raises when it
+opens, so loading from the favorites list with a dirty buffer silently
+discarded the changes - and the history picker had the same gap. `dialog.fav`
+and `dialog.hist` now raise `dialog.unsaved` when they open with a dirty
+buffer, exactly like `dialog.open`: F6/SPACE proceed (the choice re-runs the
+dialog action through `cmdb.action.ptr`), ENTER saves first, F9 backs out.
+With the buffer clean (or acknowledged) by the time the picker is up, the
+directory handover and its browser inherit the guard too. The guard sits at
+the dialog entry, not at the load: `edk.act.cmdb.load` lives in bank 1 (10
+bytes free) and is shared with the Open dialog, where the buffer is already
+clean. Tests: two new favorites cases (the warning precedes the picker; F9
+keeps the changes) and one history case.

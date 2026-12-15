@@ -59,7 +59,7 @@ extvec.46 data  edk.act.cmdb.replace.skip ; Go to the next match without replaci
 extvec.47 data  edk.act.cmdb.replace.all ; Replace the current match and all that follow
 extvec.48 data  edk.act.cmdb.case.toggle ; Toggle case sensitivity in Find/Replace
 extvec.49 data  dialog.fav          ; Dialog "Favorites"
-extvec.50 data  cpu.crash           ;
+extvec.50 data  dialog.fav.to.open  ; Hand a directory catalog over to the file dialog
 extvec.51 data  cpu.crash           ;
 extvec.52 data  cpu.crash           ;
 
