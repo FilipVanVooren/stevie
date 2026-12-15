@@ -389,10 +389,10 @@ editing del_char case and the history hold case).
   regression-tested (the write is deferred, the key is irrelevant to the
   re-fire); the flag key has since moved to ^K so F1 stays the filename
   field's delete-character key. Both changes are regression-tested.
-- **Version bump** — master's 2.2.10 came in with the RESUME merge; this branch
-  adds no screen of its own on top (the user manual and README were updated
-  without a bump). Bump again when the feature lands, per the convention in
-  `WIP-resume.md`.
+- **Version bump** — done: this branch lands as **2.2.11** (README, the four
+  `STEVIE 2.2.11-*` ROM headers, the five title strings in `data.dialogs.asm`,
+  the two version references in the user manual). Master's 2.2.10 came in with
+  the RESUME merge.
 - **The history picker's F1 delete** and **the `edk.act.del_char` append-position
   no-op** are both fixed on this branch (see the two sections above); the
   `cfg.hist.add` record path stays inline on purpose.
