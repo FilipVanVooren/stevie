@@ -173,9 +173,9 @@ recent one; menu Options writes `RESUME = ON` back.
 
 ## Pending
 
-- **Version bump not done.** Still 2.2.9. The convention (see
+- **Version bump not done.** Still 2.2.10. The convention (see
   `WIP-file-history.md`) is to bump when the feature lands. Places:
-  `README.md`, `src/modules/rom.header.asm` (the four `STEVIE 2.2.9-*`
+  `README.md`, `src/modules/rom.header.asm` (the four `STEVIE 2.2.10-*`
   strings), `src/modules/data.dialogs.asm` (five title strings),
   `docs/user-manual.md` ("describes version").
 - **Rebuilt ROM images and listings are not committed.** `build/bin` and
