@@ -267,3 +267,43 @@ tv.set.font:
         ;------------------------------------------------------
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Trampoline bank 6 with return
+********|*****|*********************|**************************
+_trampoline.bank6.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "cfg.fav.init"
+* bank6 vec.14
+********|*****|*********************|**************************
+cfg.fav.init:
+        mov   @cfg.fav.init.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+cfg.fav.init.vector:
+        data  vec.14
+
+***************************************************************
+* Stub for "cfg.fav.load"
+* bank6 vec.15
+********|*****|*********************|**************************
+cfg.fav.load:
+        mov   @cfg.fav.load.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+cfg.fav.load.vector:
+        data  vec.15

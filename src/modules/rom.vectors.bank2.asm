@@ -22,7 +22,7 @@ vec.14  data  fh.file.open          ; Open the file the descriptor points at
 vec.15  data  fh.file.read.rec      ; Read one record into RAM
 vec.16  data  fh.file.write.rec     ; Write one record from RAM
 vec.17  data  fh.file.close         ; Close the file and clear up
-vec.18  data  cpu.crash             ;
+vec.18  data  edk.act.cmdb.fav.toggle ; Flag or unflag the picker selection in the favorites
 vec.19  data  cpu.crash             ;
 vec.20  data  cpu.crash             ;
 vec.21  data  cpu.crash             ;

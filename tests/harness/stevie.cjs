@@ -57,7 +57,8 @@ const OPTIONS = {
     clipboard:   {symbol: 'tv.clip.fname',    address: 0xf840, kind: 'text'},
     printer:     {symbol: 'tv.printer.fname', address: 0xf7f0, kind: 'text'},
     history:     {symbol: 'cfg.hist.enabled', address: 0xaa00, kind: 'flag'},
-    histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'}
+    histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'},
+    favorites:   {symbol: 'cfg.fav.fname',    address: 0xfa02, kind: 'text'}
 };
 
 /**

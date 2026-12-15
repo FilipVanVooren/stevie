@@ -28,7 +28,7 @@ docs/devs/            this documentation
 * Each bank file asserts its own size ceiling:
 
   ```asm
-          .ifge   $, >7f88          ; >7f68 in banks 3 and 4 (they carry the island)
+          .ifge   $, >7f88          ; >7f60 in banks 3 and 4 (they carry the island)
           .error  'Aborted. Bank N cartridge program too large!'
           .endif
   ```
@@ -38,8 +38,15 @@ docs/devs/            this documentation
 A call site calls a *stub label*. The stub loads the target vector into `@trmpvector` (scratch
 pad, so it survives the switch) and jumps through `rom.farjump` to the owning bank, which
 returns through its own vector table. Slots 1-32 live in every bank's table at `bankx.vectab`;
-slots 33-48 live in an optional island at `bankx.exttab`, present only in banks 3 and 4. All
-addresses are equated in the generated `src/modules/equ.rom.build.asm`.
+slots 33-52 live in an optional island at `bankx.exttab` (>7F60), present only in banks 3 and 4.
+All addresses are equated in the generated `src/modules/equ.rom.build.asm`.
+
+The trampoline saves the caller's tmp0-tmp3 but **overwrites tmp0-tmp2 with its own parameters**
+before it jumps to the target: a cross-bank entry point must take parameters in the `@parm`
+block, and a callee cannot read the caller's ROM - after the switch, caller-bank addresses read
+as the target bank's bytes. See [function-bank-overview.md](./function-bank-overview.md),
+*The farjump tmp-register contract*, for the full story (the favorites feature's boot crash came
+from exactly this).
 
 To expose a function to other banks:
 
@@ -69,6 +76,7 @@ stay hand-written are `rom.vectors.bank0.asm` (equ-based boot vectors) and `rom.
 | `vdp.*` | VDP patterns, fonts, cursor TAT, line color | `vdp.dump.patterns.asm` |
 | `fm.*` / `fh.*` | file manager operations and callbacks / low-level read-write, DSR link, EA5 | `fm.savefile.asm`, `fh.file.read.edb.asm` |
 | `cmdb.*` | command buffer line, presets, prompts | `cmdb.cmd.set.asm` |
+| `cfg.*` | settings file: load/save/parse, file history, favorites list | `cfg.load.asm`, `cfg.fav.asm` |
 | `dialog.*` | dialog runtime and individual dialogs | `dialog.find.asm`, `dialog.file.open.asm` |
 | `mem.*` | SAMS layout and page setup | `mem.sams.setup.asm` |
 | `tib.*` | TI-Basic session bridge and uncruncher | `tib.uncrunch.prg.asm` |
@@ -104,6 +112,7 @@ The UI is data-driven: dialog text, positions and key-marker colors are tables i
 | Cursor, scrolling, redraw | `fb.*.asm`, `pane.*.asm`, `task.vdp.panes.asm` |
 | Colors, fonts, ruler | `data.colorscheme.asm`, `pane.colorscheme.load.asm`, `tv.set.font.asm`, `src/assets/FONT*`, `data.patterns*.asm` |
 | File I/O, catalog, devices | `fm.*.asm`, `fh.*.asm`, `data.devices.asm`; UI in `dialog.file.*.asm` + `edk.cmdb.file.*.asm` |
+| Favorites list, its file or the picker | `cfg.fav.asm` (bank 6: list, file, defaults), picker `dialog.fav.asm` + F1 action `edk.cmdb.fav.toggle.asm` (banks 3/2), option row in `data.cfg.asm`, keys in `data.keymap.actions.asm` |
 | Dialog or menu text/layout | `data.dialogs.asm` with the runtime in `dialog.asm` |
 | TI-Basic session or uncrunching | `tib.*.asm` (bank 7), token table `data.tib.tokens.asm` |
 | FinalGROM cartridge handling | `cart.fg99.mgr.asm`, `cart.fg99.run.asm`, `dialog.cart.*.asm` |
@@ -114,7 +123,7 @@ The UI is data-driven: dialog text, positions and key-marker colors are tables i
 
 1. Read this document and [function-bank-overview.md](./function-bank-overview.md) first. The
    bank a routine lives in is a deliberate decision.
-2. Bank space is the binding constraint: banks 0, 1 and 7 are currently >97% full. Run
+2. Bank space is the binding constraint: banks 0, 1, 4 and 7 are currently >97% full. Run
    `python3 build/tools/bank_report.py` before adding code and prefer a roomy bank (5, 6, 8-9,
    A-F) unless locality demands otherwise.
 3. Never hand-edit generated files (`rom.vectors.bank[1-f].asm`, `rom.stubs.bank[1-7].asm`,

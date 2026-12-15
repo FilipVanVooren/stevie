@@ -9,6 +9,11 @@
 * The selected path is copied into the command line, so ENTER can be the
 * regular "load the file named in the command line" action and typing still
 * replaces the selection with a path of your own.
+*
+* The dialog "Favorites" (dialog.fav.asm) reuses this code: its routines
+* dispatch on @cmdb.dialog and work on the favorites list (cfg.fav) when
+* that dialog is active, through dialog.list.count and dialog.list.base.
+* The entries of both lists have the same size (cfg.hist.entry.size).
 
 *---------------------------------------------------------------
 * Rows of the history pane (the area above the command buffer)
@@ -124,14 +129,14 @@ dialog.hist.next:
 ********|*****|*********************|**************************
 dialog.hist.pick:
         .pushregs 3                 ; Push return address and registers on stack
-        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        bl    @dialog.list.count    ; Entries in the list (active dialog)
         jeq   dialog.hist.pick.exit ; Nothing to select
         ;------------------------------------------------------
         ; Remove the color bar from the current row
         ;------------------------------------------------------
         bl    @dialog.hist.unmark   ; Normal colors again (destroys tmp0-tmp3)
 
-        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        bl    @dialog.list.count    ; Entries in the list (active dialog)
         dec   tmp0                  ; Last row of the list (DECT would step two)
         mov   @cmdb.dialog.var,tmp1 ; Current row
         ;------------------------------------------------------
@@ -177,26 +182,33 @@ dialog.hist.pick.exit:
 * tmp0,tmp1
 *--------------------------------------------------------------
 * Notes
-* cfg.hist.drop (bank 5) removes the entry and rewrites the
-* history file, so the dropped path does not come back at the
+* cfg.hist.drop (bank 5) or cfg.fav.drop (bank 6) removes the entry and
+* rewrites the list file, so the dropped path does not come back at the
 * next startup. The list is redrawn afterwards and the selection
 * moves up when the last row was dropped, so ENTER can not open
 * the path that was just deleted.
 ********|*****|*********************|**************************
 dialog.hist.delete:
         .pushregs 1                 ; Push return address and registers on stack
-        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        bl    @dialog.list.count    ; Entries in the list (active dialog)
         jeq   dialog.hist.delete.exit ; Nothing to drop
         ;------------------------------------------------------
         ; Drop the selected entry from the list and the file
         ;------------------------------------------------------
         mov   @cmdb.dialog.var,tmp0 ; Selected row
         mov   tmp0,@parm1           ; Entry to drop
+        mov   @cmdb.dialog,tmp1     ; Which dialog is active?
+        ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
+        jeq   dialog.hist.delete.fav
         bl    @cfg.hist.drop        ; Drop it (bank 5)
+        jmp   dialog.hist.delete.dropped
+dialog.hist.delete.fav:
+        bl    @cfg.fav.drop         ; Drop it (bank 6)
+dialog.hist.delete.dropped:
         ;------------------------------------------------------
         ; Keep the selection inside the shortened list
         ;------------------------------------------------------
-        mov   @cfg.hist.count,tmp0  ; Entries left
+        bl    @dialog.list.count    ; Entries in the list (active dialog)
         jeq   dialog.hist.delete.empty ; The list is empty now
         mov   @cmdb.dialog.var,tmp1 ; Selected row
         c     tmp1,tmp0             ; Still an entry in that row?
@@ -274,10 +286,18 @@ dialog.hist.show:
         ;------------------------------------------------------
         ; Column header and rule
         ;------------------------------------------------------
+        mov   @cmdb.dialog,tmp0     ; Which dialog is active?
+        ci    tmp0,id.dialog.fav    ; Dialog "Favorites"?
+        jeq   dialog.hist.show.head.fav
         bl    @putat
               byte dialog.hist.head,1
               data txt.hist.columns
-
+        jmp   dialog.hist.show.rule
+dialog.hist.show.head.fav:
+        bl    @putat
+              byte dialog.hist.head,1
+              data txt.fav.columns
+dialog.hist.show.rule:
         bl    @hchar
               byte dialog.hist.head+1,1,1,dialog.hist.width
               data EOL              ; Horizontal line below the header
@@ -286,10 +306,11 @@ dialog.hist.show:
         ; that walks a list of packed strings, while the history keeps
         ; fixed-size slots so an entry can grow when it is recorded.
         ;------------------------------------------------------
-        mov   @cfg.hist.count,tmp0  ; Entries in the list
+        bl    @dialog.list.count    ; Entries in the list (active dialog)
         jeq   dialog.hist.show.empty
 
-        li    tmp3,cfg.hist.list    ; First path of the list
+        bl    @dialog.list.base     ; Pointer to the first entry
+        mov   tmp0,tmp3             ; of the active list
         clr   tmp4                  ; Row of the list being drawn
 dialog.hist.show.loop:
         dect  stack
@@ -314,16 +335,27 @@ dialog.hist.show.loop:
         ai    tmp3,cfg.hist.entry.size
                                     ; Next entry of the list
         inc   tmp4                  ; Next row
-        c     tmp4,@cfg.hist.count  ; All entries drawn?
+        bl    @dialog.list.count    ; Entries in the list - the list does
+        c     tmp4,tmp0             ; not change while it is drawn, and TMP2
+                                    ; held the last character displayed
         jlt   dialog.hist.show.loop ; No, continue with the next one
         jmp   dialog.hist.show.exit ; Ready
-        ;------------------------------------------------------
-        ; Nothing recorded yet
-        ;------------------------------------------------------
 dialog.hist.show.empty:
+        ;------------------------------------------------------
+        ; Nothing recorded (or flagged) yet
+        ;------------------------------------------------------
+        mov   @cmdb.dialog,tmp0     ; Which dialog is active?
+        ci    tmp0,id.dialog.fav    ; Dialog "Favorites"?
+        jeq   dialog.hist.show.empty.fav
         bl    @putat
               byte dialog.hist.first,2
               data txt.hist.empty
+        jmp   dialog.hist.show.exit
+dialog.hist.show.empty.fav:
+        bl    @putat
+              byte dialog.hist.first,2
+              data txt.fav.empty
+        jmp   dialog.hist.show.exit
 dialog.hist.show.exit:
         mov   *stack+,@wyx          ; Restore the caller's cursor position
         .popregs 4                  ; Pop registers and return to caller
@@ -345,7 +377,7 @@ dialog.hist.show.exit:
 ********|*****|*********************|**************************
 dialog.hist.command:
         .pushregs 2                 ; Push return address and registers on stack
-        li    tmp0,cfg.hist.list    ; \ Walk the list to the selected entry.
+        bl    @dialog.list.base     ; \ Walk the list to the selected entry.
         clr   tmp1                  ; / cfg.hist.entry is not called because a
                                     ; trampoline jump brings no registers back.
 dialog.hist.command.walk:
@@ -462,4 +494,56 @@ dialog.hist.rowxy:
         sla   tmp0,8                ; Row in the MSB of the YX position
         ori   tmp0,1                ; First column of the pane
         mov   tmp0,@wyx             ; Set cursor position
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* dialog.list.count - Entries in the list of the active dialog
+***************************************************************
+* bl  @dialog.list.count
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog = Dialog "File history" or "Favorites"
+*--------------------------------------------------------------
+* OUTPUT
+* tmp0 = Entries in the list
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1
+*--------------------------------------------------------------
+* Remarks
+* The favorites list holds its entries in the same slots as the
+* history entries, so only the address of the count differs between
+* the two lists.
+********|*****|*********************|**************************
+dialog.list.count:
+        li    tmp0,cfg.hist.count   ; Default: the history list
+        mov   @cmdb.dialog,tmp1     ; Which dialog is active?
+        ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
+        jne   dialog.list.count.go  ; No, use the history list
+        li    tmp0,cfg.fav.count    ; Yes, use the favorites list
+dialog.list.count.go:
+        mov   *tmp0,tmp0            ; Entries in the list
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* dialog.list.base - First entry of the list of the active dialog
+***************************************************************
+* bl  @dialog.list.base
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog = Dialog "File history" or "Favorites"
+*--------------------------------------------------------------
+* OUTPUT
+* tmp0 = Pointer to the first entry
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1
+********|*****|*********************|**************************
+dialog.list.base:
+        li    tmp0,cfg.hist.list    ; Default: the history list
+        mov   @cmdb.dialog,tmp1     ; Which dialog is active?
+        ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
+        jne   dialog.list.base.go   ; No, use the history list
+        li    tmp0,cfg.fav.list     ; Yes, use the favorites list
+dialog.list.base.go:
         b     *r11                  ; Return to caller

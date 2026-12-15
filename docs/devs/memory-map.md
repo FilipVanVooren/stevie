@@ -78,7 +78,12 @@ for exact offsets and field names.
 |            |        |      | >f100-f4ff : search results index (rows)        |
 |            |        |      | >f500-f6ff : search results index (cols)        |
 |            |        |      | >f900-f9ff : command history buffer             |
-|            |        |      | >fa00-ffff : free (1536 bytes)                  |
+|            |        |      | >fa00-ff1f : favorites list (`cfg.fav.struct`)  |
+|            |        |      |              count (>fa00), file name (62),     |
+|            |        |      |              20 paths of 62 bytes (>fa40),      |
+|            |        |      |              list walk state (>ff18-ff1f),      |
+|            |        |      |              1312 bytes total                   |
+|            |        |      | >ff20-ffff : free (224 bytes)                   |
 |------------|--------|------|-------------------------------------------------|
 
 ### rambuf scratch space (>a100)
@@ -150,7 +155,9 @@ Note: Other memory ranges are the same as the regular memory map.
 | >f000-ffff |  #07 | 4096 | Stevie VDP, scratchpad, ...                    |
 |            |      |      | >f000-f95f  2400  Stevie VDP scrbuf copy 80x30 |
 |            |      |      | >f960-f97f    32  TI Basic scratchpad memory   |
-|            |      |      | >f980-ffff  1664  FREE                         |
+|            |      |      | >f980-f9ff   128  FREE                         |
+|            |      |      | >fa00-ff1f  1312  Favorites list (cfg.fav.struct) |
+|            |      |      | >ff20-ffff   224  FREE                         |
 |------------|------|------|------------------------------------------------|
 
 ## VDP VRAM map

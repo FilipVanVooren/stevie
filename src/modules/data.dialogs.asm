@@ -56,8 +56,9 @@ txt.head.open      byte 13,4,1
                    text ' Open file '
 txt.hint.open      equ  txt.hint.filepicker
 txt.hint.open2     stri 'Enter filename or pick file from catalog.'
-txt.keys.open      equ txt.keys.default1
-col.keys.open      equ col.keys.default1
+; The keys of txt.keys.default1 plus F1, which flags the selected
+txt.keys.open      stri 'F9 Back  F3 Clear  F1 Fav  ^0 TIPI  ^1-9 DSK1-9  ^A-C SCS1-3  ^I-G IDE1-3  '
+col.keys.open      byte 0,2,9,2,19,2,27,2,36,4,49,4,62,4,>ff
                    even
 
 ;--------------------------------------------------------------
@@ -219,11 +220,14 @@ col.keys.menu2     equ  col.keys.menu
 ;--------------------------------------------------------------
 txt.head.file      byte 8,4,1
                    text ' File '
-txt.info.file      stri 'New   Open   Save   Insert/Append   Delete   Print   Run   Catalog   History'
-pos.info.file      byte 0,6,13,20,27,36,45,53,59,69,>ff
+; One blank between the choices: the line has to carry "Favorites"
+; as well and still fit the 76 characters pane.cmdb.draw pads the menu
+; row to - a longer string crashes tv.pad.string.
+txt.info.file      stri 'New Open Save Insert/Append Delete Print Run Catalog History Favorites'
+pos.info.file      byte 0,4,9,14,21,28,35,41,45,53,61,>ff
                    even
-txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Catalog   History'
-pos.info.filelock  byte 0,6,13,20,29,37,43,53,>ff
+txt.info.filelock  stri 'New Open Save Delete Print Run Catalog History Favorites'
+pos.info.filelock  byte 0,4,9,14,21,27,31,39,47,>ff
                    even
 txt.keys.file      stri 'F9 Back  SPACE Close menu'
 col.keys.file      byte 0,2,9,5,>ff
@@ -241,6 +245,20 @@ col.keys.hist      byte 0,2,9,5,21,4,34,2,>ff
 txt.hist.columns   stri ' Device and filename (most recent first)'
 txt.hist.empty     stri ' Nothing recorded yet - load or save a file first'
 txt.hist.none      byte 0                    ; Empty string, clears the command line
+                   even
+
+;--------------------------------------------------------------
+; Dialog "Favorites"
+;--------------------------------------------------------------
+txt.head.fav       byte 13,4,1
+                   text ' Favorites '
+txt.hint.fav       stri 'FE/X select file  ENTER open  F1 remove'
+txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
+col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
+                   even
+txt.fav.columns    stri ' Device and filename'
+txt.fav.empty      stri ' No favorites yet - flag one with F1 in the Open dialog'
+txt.fav.none       byte 0                    ; Empty string, clears the command line
                    even
 
 ;--------------------------------------------------------------

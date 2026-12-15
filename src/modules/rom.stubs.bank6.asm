@@ -89,6 +89,16 @@ fm.browse.fname.set.vector:
         data  vec.9
 
 ***************************************************************
+* Stub for "file.vmem"
+* bank2 vec.13
+********|*****|*********************|**************************
+file.vmem:
+        mov   @file.vmem.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+file.vmem.vector:
+        data  vec.13
+
+***************************************************************
 * Trampoline bank 3 with return
 ********|*****|*********************|**************************
 _trampoline.bank3.ret:
@@ -187,3 +197,73 @@ edb.block.match:
         ;------------------------------------------------------
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Trampoline bank 5 with return
+********|*****|*********************|**************************
+_trampoline.bank5.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 5
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank5.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "cfg.line.read"
+* bank5 vec.23
+********|*****|*********************|**************************
+cfg.line.read:
+        mov   @cfg.line.read.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+cfg.line.read.vector:
+        data  vec.23
+
+***************************************************************
+* Stub for "cfg.line.clear"
+* bank5 vec.24
+********|*****|*********************|**************************
+cfg.line.clear:
+        mov   @cfg.line.clear.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+cfg.line.clear.vector:
+        data  vec.24
+
+***************************************************************
+* Stub for "cfg.file.open"
+* bank5 vec.26
+********|*****|*********************|**************************
+cfg.file.open:
+        mov   @cfg.file.open.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+cfg.file.open.vector:
+        data  vec.26
+
+***************************************************************
+* Stub for "cfg.file.close"
+* bank5 vec.27
+********|*****|*********************|**************************
+cfg.file.close:
+        mov   @cfg.file.close.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+cfg.file.close.vector:
+        data  vec.27
+
+***************************************************************
+* Stub for "cfg.save.record"
+* bank5 vec.28
+********|*****|*********************|**************************
+cfg.save.record:
+        mov   @cfg.save.record.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; Longjump
+cfg.save.record.vector:
+        data  vec.28

@@ -225,7 +225,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
     const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'LINENUM', 'AUTOUNPACK', 'AUTOLOCK',
                    'HISTORY', 'FONT', 'COLORSCHEME', 'LINETERM'];
-    const long = ['DEVICE', 'CLIPBOARD', 'PRINTER', 'HISTFILE'];
+    const long = ['DEVICE', 'CLIPBOARD', 'PRINTER', 'HISTFILE', 'FAVORITES'];
 
     const optionLines = saved.filter((line) => /^[A-Z]+ +=/.test(line));
     const first = saved.indexOf(optionLines[0]);
@@ -266,7 +266,8 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
                                 ['FONT', '2'], ['COLORSCHEME', '4'], ['LINETERM', '10'],
                                 ['DEVICE', 'DSK2.'], ['CLIPBOARD', 'DSK1.CLIP'],
                                 ['PRINTER', 'PGM2'], ['HISTORY', 'ON'],
-                                ['HISTFILE', 'DSK1.STEVHIST']]) {
+                                ['HISTFILE', 'DSK1.STEVHIST'],
+                                ['FAVORITES', 'DSK1.STEVFAVS']]) {
         const line = find(key);
         assert.ok(line, `expected a ${key} line in:\n${saved.join('\n')}`);
         // The columns are padded ("KEY<blanks>= VALUE<blanks># remark"), so

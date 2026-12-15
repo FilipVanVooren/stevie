@@ -103,6 +103,9 @@ cfg.settings:
 
         data  cfg.key.histfile, cfg.hist.fname, cfg.kind.string
         data  0, cfg.rem.histfile           ; File holding the history
+
+        data  cfg.key.favorites, cfg.fav.fname, cfg.kind.string
+        data  0, cfg.rem.favorites          ; File holding the favorites
         ;------------------------------------------------------
         ; End of table
         ;------------------------------------------------------
@@ -141,6 +144,8 @@ cfg.key.history      stri 'HISTORY'
                      even
 cfg.key.histfile     stri 'HISTFILE'
                      even
+cfg.key.favorites    stri 'FAVORITES'
+                     even
 *--------------------------------------------------------------
 * Remarks as written to the settings file
 *--------------------------------------------------------------
@@ -173,6 +178,8 @@ cfg.rem.printer      stri 'DEVICE OR FILENAME USED WHEN PRINTING'
 cfg.rem.history      stri 'REMEMBER THE LAST 10 FILES LOADED OR SAVED'
                      even
 cfg.rem.histfile     stri 'FILE THAT HOLDS THE HISTORY, DEFAULT DSK1.STEVHIST'
+                     even
+cfg.rem.favorites    stri 'FILE THAT HOLDS THE FAVORITES, DEFAULT DSK1.STEVFAVS'
                      even
 
 *--------------------------------------------------------------

@@ -469,6 +469,26 @@ dialog.hist.delete.vector:
         data  bankx.exttab+20
 
 ***************************************************************
+* Stub for dialog "Favorites"
+* bank3 vec.49
+********|*****|*********************|**************************
+dialog.fav:
+        mov   @dialog.fav.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Show dialog
+dialog.fav.vector:
+        data  bankx.exttab+32
+
+***************************************************************
+* Stub for "edk.act.cmdb.fav.toggle"
+* bank2 vec.18
+********|*****|*********************|**************************
+edk.act.cmdb.fav.toggle:
+        mov   @edk.act.cmdb.fav.toggle.vector,@trmpvector
+        b     @_trampoline.bank2.ret ; Flag or unflag a favorite
+edk.act.cmdb.fav.toggle.vector:
+        data  vec.18
+
+***************************************************************
 * Stub for "pane.show_hintx"
 * bank3 vec.19
 ********|*****|*********************|**************************

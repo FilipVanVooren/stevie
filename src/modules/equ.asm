@@ -67,6 +67,12 @@ cfg.kind.lineterm         equ  3        ; Line termination mode + character
 cfg.hist.max              equ  10       ; Files kept in the history
 cfg.hist.path.max         equ  60       ; Longest device and filename stored
 cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
+;-------------------------------------------------------------------------------
+; Favorites - files and directories flagged by the user
+;-------------------------------------------------------------------------------
+cfg.fav.max               equ  20       ; Favorites kept in the list
+cfg.fav.path.max          equ  60       ; Longest device and filename stored
+cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
 ;---------------------------------------------------------------
 ; Characters compared in the settings file (byte in MSB)
 ;---------------------------------------------------------------
@@ -94,6 +100,7 @@ id.dialog.opt.clip        equ  20      ; "Configure clipboard"
 id.dialog.cat             equ  25      ; "Catalog"
 id.dialog.run             equ  30      ; "Run program file"
 id.dialog.hist            equ  35      ; "File history"
+id.dialog.fav             equ  36      ; "Favorites"
 ;-------------------------------------------------------------------------------
 ;   Dialog ID's > 30 means file catalog is unsupported
 ;-------------------------------------------------------------------------------
@@ -665,6 +672,29 @@ heap.free         equ  heap.top + 480  ; **free** up to >f8ff
 cmdb.top          equ  >f900           ; Top of command history buffer
 cmdb.size         equ  256             ; Command buffer size  
 ;-------------------------------------------------------------------------------
-; FREE                                 ; @>fa00-ffff                (1536 bytes)
+; Favorites structures                @>fa00-ff1f                 (1312 bytes)
 ;-------------------------------------------------------------------------------
-free.size         equ  1536            ; Free space size
+* Owned by the cfg modules: only cfg.fav.* writes this structure, which is
+* what makes its fields safe targets for an entry in the settings table.
+* Fields are word-aligned; the length-prefixed strings hold bytes.
+cfg.fav.struct      equ  >fa00         ; Structure begin
+cfg.fav.count       equ  cfg.fav.struct
+                                       ; Entries in the list (0-20)
+cfg.fav.fname       equ  cfg.fav.struct + 2
+                                       ; Device and filename of the favorites (62)
+cfg.fav.list        equ  cfg.fav.struct + 64
+                                       ; Entries in the order flagged (20 x 62)
+cfg.fav.index       equ  cfg.fav.struct +1304
+                                       ; Entry being read from/written to the list
+cfg.fav.walk        equ  cfg.fav.struct +1306
+                                       ; Pointer walking through the favorites list
+cfg.fav.steps       equ  cfg.fav.struct +1308
+                                       ; Entries left to shift in the list
+cfg.fav.src         equ  cfg.fav.struct +1310
+                                       ; First character of a path read from file
+cfg.fav.free        equ  cfg.fav.struct +1312
+                                       ; End of structure
+;-------------------------------------------------------------------------------
+; FREE                                 ; @>ff20-ffff                 (224 bytes)
+;-------------------------------------------------------------------------------
+free.size         equ  224             ; Free space size

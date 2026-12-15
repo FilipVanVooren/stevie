@@ -369,6 +369,16 @@ cfg.hist.drop.vector:
         data  vec.21
 
 ***************************************************************
+* Stub for "cfg.fav.drop"
+* bank6 vec.13
+********|*****|*********************|**************************
+cfg.fav.drop:
+        mov   @cfg.fav.drop.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Drop favorite entry
+cfg.fav.drop.vector:
+        data  vec.13
+
+***************************************************************
 * Trampoline bank 6 with return
 ********|*****|*********************|**************************
 _trampoline.bank6.ret:

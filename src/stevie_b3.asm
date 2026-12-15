@@ -67,7 +67,9 @@ main:
         aorg  kickstart.code2       ; >6000
         bl    @cpu.crash            ; Should never get here
         ;-----------------------------------------------------------------------
-        ; Dialogs (1) - Full Do not add more dialogs to bank 3!
+        ; Dialogs (1) - Bank 3 is the dialog bank. Check build/tools/bank_report.py
+        ; for free program space and gen_vectors.py for free vector slots
+        ; before adding more dialogs.
         ;-----------------------------------------------------------------------
         copy  "dialog.asm"              ; Dialog initialisation code
         copy  "dialog.main.asm"         ; Dialog "Stevie Menu"
@@ -84,6 +86,7 @@ main:
         copy  "dialog.file.run.asm"     ; Dialog "Run program image (EA5)"
         copy  "dialog.file.catalog.asm" ; Dialog "Catalog"
         copy  "dialog.hist.asm"         ; Dialog "File history"
+        copy  "dialog.fav.asm"          ; Dialog "Favorites"
         copy  "dialog.opt.asm"          ; Dialog "Options"
         copy  "dialog.opt.clip.asm"     ; Dialog "Configure clipboard"
         copy  "dialog.font.asm"         ; Dialog "Configure font"
@@ -126,7 +129,7 @@ main:
         ;-----------------------------------------------------------------------
         ; Bank full check
         ;-----------------------------------------------------------------------
-        .ifge $, >7f68
+        .ifge $, >7f60
               .error 'Aborted. Bank 3 cartridge program too large!'
         .endif      
         ;-----------------------------------------------------------------------

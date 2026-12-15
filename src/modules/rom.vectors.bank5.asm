@@ -27,12 +27,12 @@ vec.19  data  edk.act.cmdb.cfg.save ; Save options to settings file
 vec.20  data  cfg.hist.add          ; Record a loaded or saved file in the history
 vec.21  data  cfg.hist.drop         ; Drop the entry selected in the history picker
 vec.22  data  edb.find.scan         ; Scan the editor buffer for the search string
-vec.23  data  cpu.crash             ;
-vec.24  data  cpu.crash             ;
+vec.23  data  cfg.line.read         ; Read a line of the settings or favorites file
+vec.24  data  cfg.line.clear        ; Reset the work line of the settings file
 vec.25  data  cpu.crash             ;
-vec.26  data  cpu.crash             ;
-vec.27  data  cpu.crash             ;
-vec.28  data  cpu.crash             ;
+vec.26  data  cfg.file.open         ; Open the settings or favorites file
+vec.27  data  cfg.file.close        ; Close the settings or favorites file
+vec.28  data  cfg.save.record       ; Write the work line as a record
 vec.29  data  cpu.crash             ;
 vec.30  data  cpu.crash             ;
 vec.31  data  cpu.crash             ;
