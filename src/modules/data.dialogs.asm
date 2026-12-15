@@ -220,14 +220,17 @@ col.keys.menu2     equ  col.keys.menu
 ;--------------------------------------------------------------
 txt.head.file      byte 8,4,1
                    text ' File '
-; One blank between the choices: the line has to carry "Favorites"
-; as well and still fit the 76 characters pane.cmdb.draw pads the menu
-; row to - a longer string crashes tv.pad.string.
-txt.info.file      stri 'New Open Save Insert/Append Delete Print Run Catalog History Favorites'
-pos.info.file      byte 0,4,9,14,21,28,35,41,45,53,61,>ff
+; Three blanks between the choices, as before. "Catalog" is shown as
+; "Cat" and History and Favorites are combined into "Hist/Favs" - one
+; label, two keys, marked like Insert/Append marks I and A - so the
+; line carries every choice and still fits the 76 characters
+; pane.cmdb.draw pads the menu row to; a longer string crashes
+; tv.pad.string.
+txt.info.file      stri 'New   Open   Save   Insert/Append   Delete   Print   Run   Cat   Hist/Favs'
+pos.info.file      byte 0,6,13,20,27,36,45,53,59,65,70,>ff
                    even
-txt.info.filelock  stri 'New Open Save Delete Print Run Catalog History Favorites'
-pos.info.filelock  byte 0,4,9,14,21,27,31,39,47,>ff
+txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Cat   Hist/Favs'
+pos.info.filelock  byte 0,6,13,20,29,37,43,49,54,>ff
                    even
 txt.keys.file      stri 'F9 Back  SPACE Close menu'
 col.keys.file      byte 0,2,9,5,>ff

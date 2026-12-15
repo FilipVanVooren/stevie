@@ -2,7 +2,7 @@
 // The favorites list: paths the user flags with F1 in the Open dialog, kept
 // in RAM (cfg.fav.struct), mirrored in DSK1.STEVFAVS (DIS/VAR 80, two remark
 // records on top, one path per record) and read back at startup. The FAVORITES
-// option redirects the file; menu File → Favorites opens the picker, which
+// option redirects the file; menu File → Hist/Favs (F) opens the picker, which
 // shares its dialog code with the file history (dialog.hist).
 //
 // Two regression guards live here:
@@ -64,7 +64,7 @@ function commandLine(machine) {
     return match[1].replace(/\s*\u00b7\s*$/, '').trimEnd();   // drop the pane border
 }
 
-/** Open the Favorites picker through menu File → Favorites. */
+/** Open the Favorites picker through menu File → Hist/Favs (F). */
 function favPicker(machine) {
     machine.press('f9').run(10).type('f').run(10).type('f').run(40);
     return machine;
@@ -233,7 +233,7 @@ test('the twenty-first flag reports that the list is full', () => {
 });
 
 // --------------------------------------------------------------------------
-// The Favorites picker (menu File → Favorites)
+// The Favorites picker (menu File → Hist/Favs, F)
 // --------------------------------------------------------------------------
 
 test('the Favorites picker explains an empty list and F9 closes it', () => {

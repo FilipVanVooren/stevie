@@ -25,7 +25,7 @@ and the M1/M2 range: replace one match, skip it, or replace all that follow.
 character. Print a file or block to any device. Catalog browser with columns and pages, device
 shortcuts on the command line (`^0` TIPI, `^1`–`^9` DSK, `^a`–`^c` SCS, `^i`/`^f`/`^g` IDE),
 three file-backed clipboards, load and run EA5 images. Flag files and directories as favorites:
-**F1** in the Open dialog flags or unflags the selected path, and menu **File → Favorites** opens
+**F1** in the Open dialog flags or unflags the selected path, and menu **File → Hist/Favs** (F) opens
 the list (FCTN E/X to choose, ENTER to open, FCTN/1 to drop an entry) — up to 20 paths of up to 60
 characters, mirrored in `DSK1.STEVFAVS` and read back at startup, with `FAVORITES` storing it
 elsewhere. Break aborts a long operation; failures report the DSR status code.
@@ -46,7 +46,7 @@ menu **Unlock** (`^u`) restores editing.
 rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) after each of
 those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a file moves it to
 the front instead of listing it twice; the file is read back at startup, so the list grows
-across sessions. `^Y` in the editor, or menu **File → History**, picks from that list: one path
+across sessions. `^Y` in the editor, or menu **File → Hist/Favs** (H), picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
 the chosen path also appears in the input line, so you can type over it.
 

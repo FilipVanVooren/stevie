@@ -135,7 +135,7 @@ The Main Menu offers:
 
 | Choice | Opens |
 |---|---|
-| **F**ile | File operations: New, Open, Save, Insert/Append, Delete, Print, Run, Catalog, History, Favorites |
+| **F**ile | File operations: New, Open, Save, Insert/Append, Delete, Print, Run, Cat, Hist/Favs |
 | **B**asic | TI BASIC session controls |
 | **C**art | Cartridge type / FinalGROM options |
 | **S**hortcuts | The toggle panel (see below) |
@@ -176,8 +176,8 @@ Main Menu → **F** opens the File menu:
 ![The File menu](images/manual/12-file-menu.png)
 
 It gathers the file operations that are also available as control keys: New,
-Open, Save, Insert/Append, Delete, Print, Run, Catalog and History, plus
-Favorites.
+Open, Save, Insert/Append, Delete, Print, Run, Cat and Hist/Favs — H opens the
+file history, F the favorites list.
 
 ## Searching and replacing
 
@@ -265,7 +265,7 @@ first.
 
 ### The catalog browser
 
-The catalog (File menu → Catalog, or **`^O`** → catalog navigation) browses
+The catalog (File menu → Cat, or **`^O`** → catalog navigation) browses
 devices and directories:
 
 ![The Catalog browser listing DSK1](images/manual/11-catalog.png)
@@ -306,7 +306,7 @@ grows across sessions. The `HISTFILE` setting stores it elsewhere.
 Files and directories you flag yourself are kept in a favorites list. In the
 Open dialog, **F1** flags or unflags the selected file or directory — the
 dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
-full* on the top line. Menu **File → Favorites** opens the picker:
+full* on the top line. Menu **File → Hist/Favs** (F) opens the picker:
 
 ![The Favorites picker](images/manual/15-favorites.png)
 

@@ -15,7 +15,7 @@ loaded or saved the list stays as it is.
 | `FAVORITES` | string | `cfg.fav.fname` (`>fa00` struct, `+2`) | `DSK1.STEVFAVS` |
 
 The gesture: **F1 in the dialog "Open file"** flags or unflags the selected path; menu
-**File → Favorites** (F in the File menu) opens the dialog "Favorites", where ENTER opens the selected
+**File → Hist/Favs** (F) opens the dialog "Favorites", where ENTER opens the selected
 path, FCTN/E and FCTN/X move the selection and **F1 drops** the selected entry. Up to 20
 paths of up to 60 characters; a directory is flagged as `DSK1.SUBDIR.` (trailing period)
 and entered as such.
@@ -114,9 +114,12 @@ separate commits, is preserved on the `favorites-pre-squash` branch:
    from "boot crash in every test" to green.
 2. **The menu row no longer fit.** `txt.info.file` grew to 79 characters
    with the added Favorites choice, but `pane.cmdb.draw` pads the menu row to 76 and
-   `tv.pad.string` crashes on an overlong string — opening the File menu crashed the ROM.
-   One blank between the choices fits the line in 70 (56 in the locked variant);
-   `pos.info.file`/`pos.info.filelock` mark the new columns.
+   `tv.pad.string` crashes on an overlong string - opening the File menu crashed the ROM.
+   "Catalog" is shown as "Cat" and History and Favorites are combined into
+   "Hist/Favs" - one label, two keys, marked like Insert/Append marks I and A -
+   so the three blanks between the choices stay and the line fits in 74
+   (58 in the locked variant); `pos.info.file`/`pos.info.filelock` mark the
+   columns.
 3. **The overlay-message pointer was clobbered.**
    `edk.act.cmdb.fav.toggle` kept the message pointer in tmp0 across `bl @hchar` and
    `bl @at`: hchar draws through `yx2pnt`, which leaves the VDP address in tmp0, so
