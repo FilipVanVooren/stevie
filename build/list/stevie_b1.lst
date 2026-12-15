@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261215-1906430
+0002               * BUILD: 261215-2011550
 0003               ***************************************************************
                    < stevie_b1.asm
 0025                       copy  "equ.rom.build.asm"   ; Cartridge build options
@@ -242,263 +242,263 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039      9900     tv.colorize.reset         equ  >9900    ; Colorization off
 0040      00FE     tv.1timeonly              equ  254      ; One-time only flag indicator
 0041      0100     tv.sams.maxpage           equ  256      ; Max SAMS pages supported
-0042               ;-------------------------------------------------------------------------------
-0043               ; Settings file "STEVIECFG" on DSK1
-0044               ;-------------------------------------------------------------------------------
-0045      000D     cfg.key.width             equ  13       ; Key column width in the settings file
-0046      000F     cfg.value.col             equ  15       ; Column where values start (width + "= ")
-0047      0019     cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
-0048                                                       ; before a remark starts with "# "
-0049      003C     cfg.string.max            equ  60       ; Longest string value accepted
-0050      0050     cfg.line.max              equ  fh.rec.length
-0051                                                       ; Longest settings line built, which is
-0052                                                       ; the DIS/VAR 80 record it is written as
-0053      000A     cfg.entry.size            equ  10       ; Bytes per entry in settings table
-0054               ;---------------------------------------------------------------
-0055               ; Kind of value stored by a settings table entry
-0056               ;---------------------------------------------------------------
-0057      0000     cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
-0058      0001     cfg.kind.number           equ  1        ; Unsigned decimal number
-0059      0002     cfg.kind.string           equ  2        ; Length-prefixed string
-0060      0003     cfg.kind.lineterm         equ  3        ; Line termination mode + character
-0061               ;---------------------------------------------------------------
-0062               ; Characters compared in the settings file (byte in MSB)
-0063               ;---------------------------------------------------------------
-0064               ;---------------------------------------------------------------
-0065               ; File history - the last files that were loaded or saved
-0066               ;---------------------------------------------------------------
-0067      000A     cfg.hist.max              equ  10       ; Files kept in the history
-0068      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
-0069      003E     cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
-0070               ;-------------------------------------------------------------------------------
-0071               ; Favorites - files and directories flagged by the user
-0072               ;-------------------------------------------------------------------------------
-0073      0014     cfg.fav.max               equ  20       ; Favorites kept in the list
-0074      003C     cfg.fav.path.max          equ  60       ; Longest device and filename stored
-0075      003E     cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
+0042               
+0043               ;-------------------------------------------------------------------------------
+0044               ; Line number gutter
+0045               ;-------------------------------------------------------------------------------
+0046               ; The gutter reserves the leftmost columns of the editor pane for line
+0047               ; numbers, right aligned in five digits plus a separating blank. The text
+0048               ; of a row is dumped into the remaining columns; a cursor in the columns
+0049               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
+0050               ; END stops at the last visible column. Lines wider than the text window
+0051               ; are reached with the horizontal scroll keys, like the columns past
+0052               ; column 80 are today.
+0053      0006     linenum.width             equ  6        ; Gutter columns: 5 digits + blank
+0054               
+0055               ;-------------------------------------------------------------------------------
+0056               ; Settings file "STEVIECFG" on DSK1
+0057               ;-------------------------------------------------------------------------------
+0058      000D     cfg.key.width             equ  13       ; Key column width in the settings file
+0059      000F     cfg.value.col             equ  15       ; Column where values start (width + "= ")
+0060      0019     cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
+0061                                                       ; before a remark starts with "# "
+0062      003C     cfg.string.max            equ  60       ; Longest string value accepted
+0063      0050     cfg.line.max              equ  fh.rec.length
+0064                                                       ; Longest settings line built, which is
+0065                                                       ; the DIS/VAR 80 record it is written as
+0066      000A     cfg.entry.size            equ  10       ; Bytes per entry in settings table
+0067               ;---------------------------------------------------------------
+0068               ; Kind of value stored by a settings table entry
+0069               ;---------------------------------------------------------------
+0070      0000     cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
+0071      0001     cfg.kind.number           equ  1        ; Unsigned decimal number
+0072      0002     cfg.kind.string           equ  2        ; Length-prefixed string
+0073      0003     cfg.kind.lineterm         equ  3        ; Line termination mode + character
+0074               ;---------------------------------------------------------------
+0075               ; File history - the last files that were loaded or saved
 0076               ;---------------------------------------------------------------
-0077               ; Characters compared in the settings file (byte in MSB)
-0078               ;---------------------------------------------------------------
-0079      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
-0080      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
-0081      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
-0082      3000     cfg.ch.zero               equ  >3000    ; '0'
-0083      3900     cfg.ch.nine               equ  >3900    ; '9'
-0084               ;-------------------------------------------------------------------------------
-0085               ; Stevie Dialog / Pane specific equates
-0086               ;-------------------------------------------------------------------------------
-0087      0000     pane.focus.fb             equ  0       ; Editor pane has focus
-0088      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
-0089      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
-0090               ;-------------------------------------------------------------------------------
-0091               ;   Dialog ID's
-0092               ;-------------------------------------------------------------------------------
-0093      000A     id.dialog.open            equ  10      ; "Open file"
-0094      000B     id.dialog.insert          equ  11      ; "Insert file"
-0095      000C     id.dialog.append          equ  12      ; "Append file"
-0096      000D     id.dialog.save            equ  13      ; "Save file"
-0097      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
-0098      000F     id.dialog.delete          equ  15      ; "Delete file"
-0099      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-0100      0019     id.dialog.cat             equ  25      ; "Catalog"
-0101      001E     id.dialog.run             equ  30      ; "Run program file"
-0102      0023     id.dialog.hist            equ  35      ; "File history"
-0103      0024     id.dialog.fav             equ  36      ; "Favorites"
-0104               ;-------------------------------------------------------------------------------
-0105               ;   Dialog ID's > 30 means file catalog is unsupported
-0106               ;-------------------------------------------------------------------------------
-0107      0028     id.dialog.print           equ  40      ; "Print file"
-0108      0032     id.dialog.printblock      equ  50      ; "Print block"
-0109      003C     id.dialog.goto            equ  60      ; "Goto"
-0110      0046     id.dialog.find            equ  70      ; "Find"
-0111      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
-0112      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
-0113      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
+0077      000A     cfg.hist.max              equ  10       ; Files kept in the history
+0078      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
+0079      003E     cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
+0080               ;-------------------------------------------------------------------------------
+0081               ; Favorites - files and directories flagged by the user
+0082               ;-------------------------------------------------------------------------------
+0083      0014     cfg.fav.max               equ  20       ; Favorites kept in the list
+0084      003C     cfg.fav.path.max          equ  60       ; Longest device and filename stored
+0085      003E     cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
+0086               ;---------------------------------------------------------------
+0087               ; Characters compared in the settings file (byte in MSB)
+0088               ;---------------------------------------------------------------
+0089      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
+0090      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
+0091      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
+0092      3000     cfg.ch.zero               equ  >3000    ; '0'
+0093      3900     cfg.ch.nine               equ  >3900    ; '9'
+0094               ;-------------------------------------------------------------------------------
+0095               ; Stevie Dialog / Pane specific equates
+0096               ;-------------------------------------------------------------------------------
+0097      0000     pane.focus.fb             equ  0       ; Editor pane has focus
+0098      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
+0099      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
+0100               ;-------------------------------------------------------------------------------
+0101               ;   Dialog ID's
+0102               ;-------------------------------------------------------------------------------
+0103      000A     id.dialog.open            equ  10      ; "Open file"
+0104      000B     id.dialog.insert          equ  11      ; "Insert file"
+0105      000C     id.dialog.append          equ  12      ; "Append file"
+0106      000D     id.dialog.save            equ  13      ; "Save file"
+0107      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
+0108      000F     id.dialog.delete          equ  15      ; "Delete file"
+0109      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
+0110      0019     id.dialog.cat             equ  25      ; "Catalog"
+0111      001E     id.dialog.run             equ  30      ; "Run program file"
+0112      0023     id.dialog.hist            equ  35      ; "File history"
+0113      0024     id.dialog.fav             equ  36      ; "Favorites"
 0114               ;-------------------------------------------------------------------------------
-0115               ;   Dialog ID's >= 100 indicate that command prompt should be
-0116               ;   hidden and no characters added to CMDB keyboard buffer.
-0117               ;-------------------------------------------------------------------------------
-0118      0064     id.dialog.main            equ  100     ; "Main Menu"
-0119      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
-0120      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
-0121      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
-0122      0068     id.dialog.help            equ  104     ; "About"
-0123      0069     id.dialog.file            equ  105     ; "File"
-0124      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
-0125      006B     id.dialog.basic           equ  107     ; "TI Basic"
-0126      006C     id.dialog.opt             equ  108     ; "Options"
-0127      006E     id.dialog.font            equ  110     ; "Configure font"
-0128      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
-0129      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
-0130               ;-------------------------------------------------------------------------------
-0131               ; Suffix characters for clipboards
-0132               ;-------------------------------------------------------------------------------
-0133      3100     clip1                     equ  >3100   ; '1'
-0134      3200     clip2                     equ  >3200   ; '2'
-0135      3300     clip3                     equ  >3300   ; '3'
-0136               ;-------------------------------------------------------------------------------
-0137               ; Keyboard flags in Stevie
-0138               ;-------------------------------------------------------------------------------
-0139      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
+0115               ;   Dialog ID's > 30 means file catalog is unsupported
+0116               ;-------------------------------------------------------------------------------
+0117      0028     id.dialog.print           equ  40      ; "Print file"
+0118      0032     id.dialog.printblock      equ  50      ; "Print block"
+0119      003C     id.dialog.goto            equ  60      ; "Goto"
+0120      0046     id.dialog.find            equ  70      ; "Find"
+0121      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
+0122      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
+0123      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
+0124               ;-------------------------------------------------------------------------------
+0125               ;   Dialog ID's >= 100 indicate that command prompt should be
+0126               ;   hidden and no characters added to CMDB keyboard buffer.
+0127               ;-------------------------------------------------------------------------------
+0128      0064     id.dialog.main            equ  100     ; "Main Menu"
+0129      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
+0130      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
+0131      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
+0132      0068     id.dialog.help            equ  104     ; "About"
+0133      0069     id.dialog.file            equ  105     ; "File"
+0134      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
+0135      006B     id.dialog.basic           equ  107     ; "TI Basic"
+0136      006C     id.dialog.opt             equ  108     ; "Options"
+0137      006E     id.dialog.font            equ  110     ; "Configure font"
+0138      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
+0139      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
 0140               ;-------------------------------------------------------------------------------
-0141               ; File work mode
+0141               ; Suffix characters for clipboards
 0142               ;-------------------------------------------------------------------------------
-0143      0001     id.file.loadfile          equ  1       ; Load file
-0144      0002     id.file.insertfile        equ  2       ; Insert file
-0145      0003     id.file.appendfile        equ  3       ; Append file
-0146      0004     id.file.savefile          equ  4       ; Save file
-0147      0005     id.file.saveblock         equ  5       ; Save block to file
-0148      0006     id.file.clipblock         equ  6       ; Save block to clipboard
-0149      0007     id.file.printfile         equ  7       ; Print file
-0150      0008     id.file.printblock        equ  8       ; Print block
-0151      0009     id.file.deletefile        equ  9       ; Delete file
-0152      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
-0153               ;-------------------------------------------------------------------------------
-0154               ; Special file indicator
-0155               ;-------------------------------------------------------------------------------
-0156      0000     id.special.normal         equ  0       ; Normal file
-0157      0002     id.special.readonly       equ  2       ; Read-only file
-0158      0003     id.special.basic          equ  3       ; TI Basic program
-0159               ;-------------------------------------------------------------------------------
-0160               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
-0161               ;-------------------------------------------------------------------------------
-0162      A000     core1.top         equ  >a000           ; Structure begin
-0163      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
-0164      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
-0165      A004     free3             equ  core1.top + 4   ;
-0166      A006     parm9             equ  core1.top + 6   ; Function parameter 9
-0167      A008     parm8             equ  core1.top + 8   ; Function parameter 8
-0168      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
-0169      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
-0170      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
-0171      A010     parm4             equ  core1.top + 16  ; Function parameter 4
-0172      A012     parm3             equ  core1.top + 18  ; Function parameter 3
-0173      A014     parm2             equ  core1.top + 20  ; Function parameter 2
-0174      A016     parm1             equ  core1.top + 22  ; Function parameter 1
-0175      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
-0176      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
-0177      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
-0178      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
-0179      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
-0180      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
-0181      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
-0182      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
-0183      A028     keycode1          equ  core1.top + 40  ; Current key scanned
-0184      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
-0185      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
-0186      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
-0187      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
-0188               ;---------------------------------------------------------------
-0189               ; 2nd repeat speed classes. The dispatcher arms the class of the
-0190               ; action it runs; the repeat engine maps it to an interval.
-0191               ;---------------------------------------------------------------
-0192      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
-0193      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
-0194      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
-0195      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
-0196      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
-0197      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
-0198      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
-0199      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
-0200      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
-0201      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
-0202      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
-0203      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
-0204      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
-0205      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
-0206      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
-0207               ;------------------------------------------------------------------------------
-0208               ; TI Basic session management
-0209               ;------------------------------------------------------------------------------
-0210      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
-0211      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
-0212      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
-0213      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
-0214      A0BC     tib.free1         equ  core1.top + 188 ; **free**
-0215      A0BE     tib.free2         equ  core1.top + 190 ; **free**
-0216      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
-0217      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
-0218      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
-0219      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
-0220      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
-0221      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
-0222      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
-0223      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
-0224      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
-0225      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
-0226      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
-0227      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
-0228      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
-0229      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
-0230      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
-0231      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
-0232      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
-0233      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
-0234      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
-0235      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
-0236      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
-0237      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
-0238      A100     core1.free        equ  core1.top + 256 ; End of structure
-0239               ;-------------------------------------------------------------------------------
-0240               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
-0241               ;-------------------------------------------------------------------------------
-0242      A100     core2.top         equ  >a100           ; Structure begin
-0243      A100     rambuf            equ  core2.top       ; RAM workbuffer
-0244      A200     core2.free        equ  core2.top + 256 ; End of structure
-0245               ;-------------------------------------------------------------------------------
-0246               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
-0247               ;-------------------------------------------------------------------------------
-0248      A200     tv.struct         equ  >a200           ; Structure begin
-0249      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
-0250      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
-0251      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
-0252      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
-0253      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
-0254      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
-0255      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
-0256      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
-0257      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
-0258      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
-0259      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
-0260      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
-0261      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
-0262      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
-0263      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
-0264      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
-0265      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
-0266      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
-0267      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
-0268      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
-0269      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
-0270      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
-0271      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
-0272      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
-0273      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
-0274      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
-0275      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
-0276      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
-0277      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
-0278      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
-0279      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
-0280      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
-0281      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
-0282                                                      ; >0000 Off, >ffff On, >dead No clock
-0283      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
-0284      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
-0285      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
-0286      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
-0287      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
-0288               ;-------------------------------------------------------------------------------
-0289               ; Line number gutter
-0290               ;-------------------------------------------------------------------------------
-0291               ; The gutter reserves the leftmost columns of the editor pane for line
-0292               ; numbers, right aligned in five digits plus a separating blank. The text
-0293               ; of a row is dumped into the remaining columns; a cursor in the columns
-0294               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
-0295               ; END stops at the last visible column. Lines wider than the text window
-0296               ; are reached with the horizontal scroll keys, like the columns past
-0297               ; column 80 are today.
-0298      0006     linenum.width     equ  6               ; Gutter columns: 5 digits + blank
+0143      3100     clip1                     equ  >3100   ; '1'
+0144      3200     clip2                     equ  >3200   ; '2'
+0145      3300     clip3                     equ  >3300   ; '3'
+0146               ;-------------------------------------------------------------------------------
+0147               ; Keyboard flags in Stevie
+0148               ;-------------------------------------------------------------------------------
+0149      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
+0150               ;-------------------------------------------------------------------------------
+0151               ; File work mode
+0152               ;-------------------------------------------------------------------------------
+0153      0001     id.file.loadfile          equ  1       ; Load file
+0154      0002     id.file.insertfile        equ  2       ; Insert file
+0155      0003     id.file.appendfile        equ  3       ; Append file
+0156      0004     id.file.savefile          equ  4       ; Save file
+0157      0005     id.file.saveblock         equ  5       ; Save block to file
+0158      0006     id.file.clipblock         equ  6       ; Save block to clipboard
+0159      0007     id.file.printfile         equ  7       ; Print file
+0160      0008     id.file.printblock        equ  8       ; Print block
+0161      0009     id.file.deletefile        equ  9       ; Delete file
+0162      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
+0163               ;-------------------------------------------------------------------------------
+0164               ; Special file indicator
+0165               ;-------------------------------------------------------------------------------
+0166      0000     id.special.normal         equ  0       ; Normal file
+0167      0002     id.special.readonly       equ  2       ; Read-only file
+0168      0003     id.special.basic          equ  3       ; TI Basic program
+0169               ;-------------------------------------------------------------------------------
+0170               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
+0171               ;-------------------------------------------------------------------------------
+0172      A000     core1.top         equ  >a000           ; Structure begin
+0173      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
+0174      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
+0175      A004     free3             equ  core1.top + 4   ;
+0176      A006     parm9             equ  core1.top + 6   ; Function parameter 9
+0177      A008     parm8             equ  core1.top + 8   ; Function parameter 8
+0178      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
+0179      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
+0180      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
+0181      A010     parm4             equ  core1.top + 16  ; Function parameter 4
+0182      A012     parm3             equ  core1.top + 18  ; Function parameter 3
+0183      A014     parm2             equ  core1.top + 20  ; Function parameter 2
+0184      A016     parm1             equ  core1.top + 22  ; Function parameter 1
+0185      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
+0186      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
+0187      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
+0188      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
+0189      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
+0190      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
+0191      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
+0192      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
+0193      A028     keycode1          equ  core1.top + 40  ; Current key scanned
+0194      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
+0195      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
+0196      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
+0197      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
+0198               ;---------------------------------------------------------------
+0199               ; 2nd repeat speed classes. The dispatcher arms the class of the
+0200               ; action it runs; the repeat engine maps it to an interval.
+0201               ;---------------------------------------------------------------
+0202      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
+0203      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
+0204      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
+0205      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
+0206      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
+0207      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
+0208      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
+0209      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
+0210      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
+0211      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
+0212      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
+0213      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
+0214      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
+0215      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
+0216      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
+0217               ;------------------------------------------------------------------------------
+0218               ; TI Basic session management
+0219               ;------------------------------------------------------------------------------
+0220      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
+0221      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
+0222      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
+0223      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
+0224      A0BC     tib.free1         equ  core1.top + 188 ; **free**
+0225      A0BE     tib.free2         equ  core1.top + 190 ; **free**
+0226      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
+0227      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
+0228      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
+0229      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
+0230      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
+0231      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
+0232      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
+0233      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
+0234      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
+0235      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
+0236      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
+0237      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
+0238      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
+0239      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
+0240      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
+0241      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
+0242      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
+0243      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
+0244      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
+0245      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
+0246      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
+0247      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
+0248      A100     core1.free        equ  core1.top + 256 ; End of structure
+0249               ;-------------------------------------------------------------------------------
+0250               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
+0251               ;-------------------------------------------------------------------------------
+0252      A100     core2.top         equ  >a100           ; Structure begin
+0253      A100     rambuf            equ  core2.top       ; RAM workbuffer
+0254      A200     core2.free        equ  core2.top + 256 ; End of structure
+0255               ;-------------------------------------------------------------------------------
+0256               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
+0257               ;-------------------------------------------------------------------------------
+0258      A200     tv.struct         equ  >a200           ; Structure begin
+0259      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
+0260      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
+0261      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
+0262      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
+0263      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
+0264      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
+0265      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
+0266      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
+0267      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
+0268      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
+0269      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
+0270      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
+0271      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
+0272      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
+0273      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
+0274      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
+0275      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
+0276      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
+0277      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
+0278      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
+0279      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
+0280      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
+0281      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
+0282      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
+0283      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
+0284      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
+0285      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
+0286      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
+0287      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
+0288      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
+0289      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
+0290      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
+0291      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
+0292                                                      ; >0000 Off, >ffff On, >dead No clock
+0293      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
+0294      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
+0295      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
+0296      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
+0297      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
+0298               
 0299               ;-------------------------------------------------------------------------------
 0300               ; Frame buffer structure               @>a300-a3ff                   (256 bytes)
 0301               ;-------------------------------------------------------------------------------
@@ -10805,7 +10805,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0086                       ;-------------------------------------------------------
 0087               edkey.key.process.loadmap.cmdb:
 0088 6214 0206  20         li    tmp2,keymap_actions.cmdb
-     6216 7D40     
+     6216 7D44     
 0089                       ;-------------------------------------------------------
 0090                       ; (5) Iterate over keyboard map for matching action key
 0091                       ;-------------------------------------------------------
@@ -18589,527 +18589,533 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0238 7D32 9900             byte  key.ctrl.y, pane.focus.fb
 0239 7D34 7766             data  dialog.hist
 0240               
-0241 7D36 9400             byte  key.ctrl.t, pane.focus.fb
-0242 7D38 7866             data  edk.act.cmdb.replace.enter
-0243               
-0244                       ;
-0245                       ; FCTN-9 has multiple purposes, if block mode is on
-0246                       ; reset block, otherwise show dialog "Main Menu".
-0247                       ;
-0248 7D3A 0F00             byte  key.fctn.9, pane.focus.fb
-0249 7D3C 7720             data  dialog.main
-0250                       ;-------------------------------------------------------
-0251                       ; End of list
-0252                       ;-------------------------------------------------------
-0253 7D3E FFFF             data  EOL                           ; EOL
-0254               
-0255               
-0256               *---------------------------------------------------------------
-0257               * Action keys mapping table: Command Buffer (CMDB)
-0258               *---------------------------------------------------------------
-0259               keymap_actions.cmdb:
-0260                       ;-------------------------------------------------------
-0261                       ; Find and Replace dialogs: ^C toggles case sensitivity.
-0262                       ; These entries come first so they win over the catalog
-0263                       ; browser's ^C (scope pane.focus.cmdb) while one of the
-0264                       ; dialogs has focus.
-0265                       ;-------------------------------------------------------
-0266 7D40 8346             byte  key.ctrl.c, id.dialog.find
-0267 7D42 788E             data  edk.act.cmdb.case.toggle
-0268               
-0269 7D44 8347             byte  key.ctrl.c, id.dialog.replace
-0270 7D46 788E             data  edk.act.cmdb.case.toggle
-0271               
-0272 7D48 8348             byte  key.ctrl.c, id.dialog.replace.with
-0273 7D4A 788E             data  edk.act.cmdb.case.toggle
-0274                       ;-------------------------------------------------------
-0275                       ; Dialog: Main Menu
-0276                       ;-------------------------------------------------------
-0277 7D4C 4664             byte  key.uc.f, id.dialog.main
-0278 7D4E 769A             data  dialog.file
-0279               
-0280 7D50 4264             byte  key.uc.b, id.dialog.main
-0281 7D52 76E4             data  dialog.basic
-0282               
-0283 7D54 4364             byte  key.uc.c, id.dialog.main
-0284 7D56 76DA             data  dialog.cartridge
+0241                       ; FCTN-Y opens the favorites picker directly; ^Y is taken by
+0242                       ; the file history. The dialog.fav stub in this bank reaches
+0243                       ; the dialog in bank 3.
+0244 7D36 C600             byte  key.fctn.y, pane.focus.fb
+0245 7D38 778E             data  dialog.fav
+0246               
+0247 7D3A 9400             byte  key.ctrl.t, pane.focus.fb
+0248 7D3C 7866             data  edk.act.cmdb.replace.enter
+0249               
+0250                       ;
+0251                       ; FCTN-9 has multiple purposes, if block mode is on
+0252                       ; reset block, otherwise show dialog "Main Menu".
+0253                       ;
+0254 7D3E 0F00             byte  key.fctn.9, pane.focus.fb
+0255 7D40 7720             data  dialog.main
+0256                       ;-------------------------------------------------------
+0257                       ; End of list
+0258                       ;-------------------------------------------------------
+0259 7D42 FFFF             data  EOL                           ; EOL
+0260               
+0261               
+0262               *---------------------------------------------------------------
+0263               * Action keys mapping table: Command Buffer (CMDB)
+0264               *---------------------------------------------------------------
+0265               keymap_actions.cmdb:
+0266                       ;-------------------------------------------------------
+0267                       ; Find and Replace dialogs: ^C toggles case sensitivity.
+0268                       ; These entries come first so they win over the catalog
+0269                       ; browser's ^C (scope pane.focus.cmdb) while one of the
+0270                       ; dialogs has focus.
+0271                       ;-------------------------------------------------------
+0272 7D44 8346             byte  key.ctrl.c, id.dialog.find
+0273 7D46 788E             data  edk.act.cmdb.case.toggle
+0274               
+0275 7D48 8347             byte  key.ctrl.c, id.dialog.replace
+0276 7D4A 788E             data  edk.act.cmdb.case.toggle
+0277               
+0278 7D4C 8348             byte  key.ctrl.c, id.dialog.replace.with
+0279 7D4E 788E             data  edk.act.cmdb.case.toggle
+0280                       ;-------------------------------------------------------
+0281                       ; Dialog: Main Menu
+0282                       ;-------------------------------------------------------
+0283 7D50 4664             byte  key.uc.f, id.dialog.main
+0284 7D52 769A             data  dialog.file
 0285               
-0286 7D58 4F64             byte  key.uc.o, id.dialog.main
-0287 7D5A 76C6             data  dialog.config
+0286 7D54 4264             byte  key.uc.b, id.dialog.main
+0287 7D56 76E4             data  dialog.basic
 0288               
-0289 7D5C 5364             byte  key.uc.s, id.dialog.main
-0290 7D5E 76EE             data  dialog.shortcuts
+0289 7D58 4364             byte  key.uc.c, id.dialog.main
+0290 7D5A 76DA             data  dialog.cartridge
 0291               
-0292 7D60 4864             byte  key.uc.h, id.dialog.main
-0293 7D62 7668             data  dialog.help
+0292 7D5C 4F64             byte  key.uc.o, id.dialog.main
+0293 7D5E 76C6             data  dialog.config
 0294               
-0295 7D64 5164             byte  key.uc.q, id.dialog.main
-0296 7D66 6828             data  edk.act.quit
+0295 7D60 5364             byte  key.uc.s, id.dialog.main
+0296 7D62 76EE             data  dialog.shortcuts
 0297               
-0298 7D68 4C64             byte  key.uc.l, id.dialog.main
-0299 7D6A 7280             data  edk.act.cmdb.lock
+0298 7D64 4864             byte  key.uc.h, id.dialog.main
+0299 7D66 7668             data  dialog.help
 0300               
-0301 7D6C 5564             byte  key.uc.u, id.dialog.main
-0302 7D6E 729E             data  edk.act.cmdb.unlock
+0301 7D68 5164             byte  key.uc.q, id.dialog.main
+0302 7D6A 6828             data  edk.act.quit
 0303               
-0304 7D70 0F64             byte  key.fctn.9, id.dialog.main
-0305 7D72 71A6             data  edk.act.cmdb.close.dialog
-0306                       ;-------------------------------------------------------
-0307                       ; Dialog: File
-0308                       ;-------------------------------------------------------
-0309 7D74 4E69             byte  key.uc.n, id.dialog.file
-0310 7D76 6BD8             data  edk.act.cmdb.file.new
-0311               
-0312 7D78 4F69             byte  key.uc.o, id.dialog.file
-0313 7D7A 7672             data  dialog.open
-0314               
-0315 7D7C 5369             byte  key.uc.s, id.dialog.file
-0316 7D7E 767C             data  dialog.save
+0304 7D6C 4C64             byte  key.uc.l, id.dialog.main
+0305 7D6E 7280             data  edk.act.cmdb.lock
+0306               
+0307 7D70 5564             byte  key.uc.u, id.dialog.main
+0308 7D72 729E             data  edk.act.cmdb.unlock
+0309               
+0310 7D74 0F64             byte  key.fctn.9, id.dialog.main
+0311 7D76 71A6             data  edk.act.cmdb.close.dialog
+0312                       ;-------------------------------------------------------
+0313                       ; Dialog: File
+0314                       ;-------------------------------------------------------
+0315 7D78 4E69             byte  key.uc.n, id.dialog.file
+0316 7D7A 6BD8             data  edk.act.cmdb.file.new
 0317               
-0318 7D80 4969             byte  key.uc.i, id.dialog.file
-0319 7D82 7686             data  dialog.insert
+0318 7D7C 4F69             byte  key.uc.o, id.dialog.file
+0319 7D7E 7672             data  dialog.open
 0320               
-0321 7D84 4169             byte  key.uc.a, id.dialog.file
-0322 7D86 76D0             data  dialog.append
+0321 7D80 5369             byte  key.uc.s, id.dialog.file
+0322 7D82 767C             data  dialog.save
 0323               
-0324 7D88 4469             byte  key.uc.d, id.dialog.file
-0325 7D8A 7740             data  dialog.delete
+0324 7D84 4969             byte  key.uc.i, id.dialog.file
+0325 7D86 7686             data  dialog.insert
 0326               
-0327 7D8C 4369             byte  key.uc.c, id.dialog.file
-0328 7D8E 76F8             data  dialog.cat
+0327 7D88 4169             byte  key.uc.a, id.dialog.file
+0328 7D8A 76D0             data  dialog.append
 0329               
-0330 7D90 5069             byte  key.uc.p, id.dialog.file
-0331 7D92 7690             data  dialog.print
+0330 7D8C 4469             byte  key.uc.d, id.dialog.file
+0331 7D8E 7740             data  dialog.delete
 0332               
-0333 7D94 5269             byte  key.uc.r, id.dialog.file
-0334 7D96 7716             data  dialog.run
+0333 7D90 4369             byte  key.uc.c, id.dialog.file
+0334 7D92 76F8             data  dialog.cat
 0335               
-0336 7D98 4869             byte  key.uc.h, id.dialog.file
-0337 7D9A 7766             data  dialog.hist
+0336 7D94 5069             byte  key.uc.p, id.dialog.file
+0337 7D96 7690             data  dialog.print
 0338               
-0339 7D9C 4669             byte  key.uc.f, id.dialog.file
-0340 7D9E 778E             data  dialog.fav
-0341                       ;-------------------------------------------------------
-0342                       ; Dialog: Open file
-0343                       ;-------------------------------------------------------
-0344 7DA0 0D0A             byte  key.enter, id.dialog.open
-0345 7DA2 6C02             data  edk.act.cmdb.load
-0346               
-0347 7DA4 0B0A             byte  key.fctn.e, id.dialog.open
-0348 7DA6 70A4             data  edk.act.cmdb.pick.prev
-0349               
-0350 7DA8 0A0A             byte  key.fctn.x, id.dialog.open
-0351 7DAA 70CC             data  edk.act.cmdb.pick.next
+0339 7D98 5269             byte  key.uc.r, id.dialog.file
+0340 7D9A 7716             data  dialog.run
+0341               
+0342 7D9C 4869             byte  key.uc.h, id.dialog.file
+0343 7D9E 7766             data  dialog.hist
+0344               
+0345 7DA0 4669             byte  key.uc.f, id.dialog.file
+0346 7DA2 778E             data  dialog.fav
+0347                       ;-------------------------------------------------------
+0348                       ; Dialog: Open file
+0349                       ;-------------------------------------------------------
+0350 7DA4 0D0A             byte  key.enter, id.dialog.open
+0351 7DA6 6C02             data  edk.act.cmdb.load
 0352               
-0353 7DAC 200A             byte  key.space, id.dialog.open
-0354 7DAE 70F4             data  edk.act.cmdb.updir
+0353 7DA8 0B0A             byte  key.fctn.e, id.dialog.open
+0354 7DAA 70A4             data  edk.act.cmdb.pick.prev
 0355               
-0356                       ; ^K flags or unflags the selection. Not F1: FCTN/1 is the
-0357                       ; delete-character key of the filename field (pane.focus.cmdb
-0358                       ; below), and the dialog scope would shadow it here.
-0359 7DB0 8B0A             byte  key.ctrl.k, id.dialog.open
-0360 7DB2 7798             data  edk.act.cmdb.fav.toggle
+0356 7DAC 0A0A             byte  key.fctn.x, id.dialog.open
+0357 7DAE 70CC             data  edk.act.cmdb.pick.next
+0358               
+0359 7DB0 200A             byte  key.space, id.dialog.open
+0360 7DB2 70F4             data  edk.act.cmdb.updir
 0361               
-0362 7DB4 920A             byte  key.ctrl.r, id.dialog.open
-0363 7DB6 7716             data  dialog.run
-0364                       ;-------------------------------------------------------
-0365                       ; Dialog: Insert file at line ...
-0366                       ;-------------------------------------------------------
-0367 7DB8 0D0B             byte  key.enter, id.dialog.insert
-0368 7DBA 6C6E             data  edk.act.cmdb.insert
-0369               
-0370 7DBC 0B0B             byte  key.fctn.e, id.dialog.insert
-0371 7DBE 70A4             data  edk.act.cmdb.pick.prev
-0372               
-0373 7DC0 0A0B             byte  key.fctn.x, id.dialog.insert
-0374 7DC2 70CC             data  edk.act.cmdb.pick.next
+0362                       ; ^K flags or unflags the selection. Not F1: FCTN/1 is the
+0363                       ; delete-character key of the filename field (pane.focus.cmdb
+0364                       ; below), and the dialog scope would shadow it here.
+0365 7DB4 8B0A             byte  key.ctrl.k, id.dialog.open
+0366 7DB6 7798             data  edk.act.cmdb.fav.toggle
+0367               
+0368 7DB8 920A             byte  key.ctrl.r, id.dialog.open
+0369 7DBA 7716             data  dialog.run
+0370                       ;-------------------------------------------------------
+0371                       ; Dialog: Insert file at line ...
+0372                       ;-------------------------------------------------------
+0373 7DBC 0D0B             byte  key.enter, id.dialog.insert
+0374 7DBE 6C6E             data  edk.act.cmdb.insert
 0375               
-0376 7DC4 200B             byte  key.space, id.dialog.insert
-0377 7DC6 70F4             data  edk.act.cmdb.updir
-0378                       ;-------------------------------------------------------
-0379                       ; Dialog: Append file
-0380                       ;-------------------------------------------------------
-0381 7DC8 0D0C             byte  key.enter, id.dialog.append
-0382 7DCA 6D12             data  edk.act.cmdb.append
-0383               
-0384 7DCC 0B0C             byte  key.fctn.e, id.dialog.append
-0385 7DCE 70A4             data  edk.act.cmdb.pick.prev
-0386               
-0387 7DD0 0A0C             byte  key.fctn.x, id.dialog.append
-0388 7DD2 70CC             data  edk.act.cmdb.pick.next
+0376 7DC0 0B0B             byte  key.fctn.e, id.dialog.insert
+0377 7DC2 70A4             data  edk.act.cmdb.pick.prev
+0378               
+0379 7DC4 0A0B             byte  key.fctn.x, id.dialog.insert
+0380 7DC6 70CC             data  edk.act.cmdb.pick.next
+0381               
+0382 7DC8 200B             byte  key.space, id.dialog.insert
+0383 7DCA 70F4             data  edk.act.cmdb.updir
+0384                       ;-------------------------------------------------------
+0385                       ; Dialog: Append file
+0386                       ;-------------------------------------------------------
+0387 7DCC 0D0C             byte  key.enter, id.dialog.append
+0388 7DCE 6D12             data  edk.act.cmdb.append
 0389               
-0390 7DD4 200C             byte  key.space, id.dialog.append
-0391 7DD6 70F4             data  edk.act.cmdb.updir
-0392                       ;-------------------------------------------------------
-0393                       ; Dialog: Run program image (EA5)
-0394                       ;-------------------------------------------------------
-0395 7DD8 0D1E             byte  key.enter, id.dialog.run
-0396 7DDA 7040             data  edk.act.cmdb.file.run
-0397               
-0398 7DDC 0B1E             byte  key.fctn.e, id.dialog.run
-0399 7DDE 70A4             data  edk.act.cmdb.pick.prev
-0400               
-0401 7DE0 0A1E             byte  key.fctn.x, id.dialog.run
-0402 7DE2 70CC             data  edk.act.cmdb.pick.next
+0390 7DD0 0B0C             byte  key.fctn.e, id.dialog.append
+0391 7DD2 70A4             data  edk.act.cmdb.pick.prev
+0392               
+0393 7DD4 0A0C             byte  key.fctn.x, id.dialog.append
+0394 7DD6 70CC             data  edk.act.cmdb.pick.next
+0395               
+0396 7DD8 200C             byte  key.space, id.dialog.append
+0397 7DDA 70F4             data  edk.act.cmdb.updir
+0398                       ;-------------------------------------------------------
+0399                       ; Dialog: Run program image (EA5)
+0400                       ;-------------------------------------------------------
+0401 7DDC 0D1E             byte  key.enter, id.dialog.run
+0402 7DDE 7040             data  edk.act.cmdb.file.run
 0403               
-0404 7DE4 201E             byte  key.space, id.dialog.run
-0405 7DE6 70F4             data  edk.act.cmdb.updir
+0404 7DE0 0B1E             byte  key.fctn.e, id.dialog.run
+0405 7DE2 70A4             data  edk.act.cmdb.pick.prev
 0406               
-0407 7DE8 8F1E             byte  key.ctrl.o, id.dialog.run
-0408 7DEA 7672             data  dialog.open
-0409                       ;-------------------------------------------------------
-0410                       ; Dialog: Copy clipboard to line ...
-0411                       ;-------------------------------------------------------
-0412 7DEC 0167             byte  key.fctn.7, id.dialog.clipboard
-0413 7DEE 76BC             data  dialog.clipdev
-0414               
-0415 7DF0 3167             byte  key.num.1, id.dialog.clipboard
-0416 7DF2 6DA2             data  edk.act.cmdb.clip.1
-0417               
-0418 7DF4 3267             byte  key.num.2, id.dialog.clipboard
-0419 7DF6 6DA8             data  edk.act.cmdb.clip.2
+0407 7DE4 0A1E             byte  key.fctn.x, id.dialog.run
+0408 7DE6 70CC             data  edk.act.cmdb.pick.next
+0409               
+0410 7DE8 201E             byte  key.space, id.dialog.run
+0411 7DEA 70F4             data  edk.act.cmdb.updir
+0412               
+0413 7DEC 8F1E             byte  key.ctrl.o, id.dialog.run
+0414 7DEE 7672             data  dialog.open
+0415                       ;-------------------------------------------------------
+0416                       ; Dialog: Copy clipboard to line ...
+0417                       ;-------------------------------------------------------
+0418 7DF0 0167             byte  key.fctn.7, id.dialog.clipboard
+0419 7DF2 76BC             data  dialog.clipdev
 0420               
-0421 7DF8 3367             byte  key.num.3, id.dialog.clipboard
-0422 7DFA 6DAE             data  edk.act.cmdb.clip.3
-0423                       ;-------------------------------------------------------
-0424                       ; Dialog: Catalog drive/directory
-0425                       ;-------------------------------------------------------
-0426 7DFC 0D19             byte  key.enter, id.dialog.cat
-0427 7DFE 6C02             data  edk.act.cmdb.load
-0428               
-0429 7E00 0B19             byte  key.fctn.e, id.dialog.cat
-0430 7E02 70A4             data  edk.act.cmdb.pick.prev
-0431               
-0432 7E04 0A19             byte  key.fctn.x, id.dialog.cat
-0433 7E06 70CC             data  edk.act.cmdb.pick.next
+0421 7DF4 3167             byte  key.num.1, id.dialog.clipboard
+0422 7DF6 6DA2             data  edk.act.cmdb.clip.1
+0423               
+0424 7DF8 3267             byte  key.num.2, id.dialog.clipboard
+0425 7DFA 6DA8             data  edk.act.cmdb.clip.2
+0426               
+0427 7DFC 3367             byte  key.num.3, id.dialog.clipboard
+0428 7DFE 6DAE             data  edk.act.cmdb.clip.3
+0429                       ;-------------------------------------------------------
+0430                       ; Dialog: Catalog drive/directory
+0431                       ;-------------------------------------------------------
+0432 7E00 0D19             byte  key.enter, id.dialog.cat
+0433 7E02 6C02             data  edk.act.cmdb.load
 0434               
-0435 7E08 2019             byte  key.space, id.dialog.cat
-0436 7E0A 70F4             data  edk.act.cmdb.updir
+0435 7E04 0B19             byte  key.fctn.e, id.dialog.cat
+0436 7E06 70A4             data  edk.act.cmdb.pick.prev
 0437               
-0438 7E0C 0D19             byte  key.enter, id.dialog.cat
-0439 7E0E 7004             data  edk.act.cmdb.file.directory.device
-0440                       ;-------------------------------------------------------
-0441                       ; Dialog: File history
-0442                       ;-------------------------------------------------------
-0443 7E10 0D23             byte  key.enter, id.dialog.hist
-0444 7E12 6C02             data  edk.act.cmdb.load
-0445               
-0446 7E14 0B23             byte  key.fctn.e, id.dialog.hist
-0447 7E16 7770             data  dialog.hist.prev
-0448               
-0449 7E18 0A23             byte  key.fctn.x, id.dialog.hist
-0450 7E1A 777A             data  dialog.hist.next
+0438 7E08 0A19             byte  key.fctn.x, id.dialog.cat
+0439 7E0A 70CC             data  edk.act.cmdb.pick.next
+0440               
+0441 7E0C 2019             byte  key.space, id.dialog.cat
+0442 7E0E 70F4             data  edk.act.cmdb.updir
+0443               
+0444 7E10 0D19             byte  key.enter, id.dialog.cat
+0445 7E12 7004             data  edk.act.cmdb.file.directory.device
+0446                       ;-------------------------------------------------------
+0447                       ; Dialog: File history
+0448                       ;-------------------------------------------------------
+0449 7E14 0D23             byte  key.enter, id.dialog.hist
+0450 7E16 6C02             data  edk.act.cmdb.load
 0451               
-0452 7E1C 0323             byte  key.fctn.1, id.dialog.hist
-0453 7E1E 7784             data  dialog.hist.delete
-0454                       ;-------------------------------------------------------
-0455                       ; Dialog: Favorites - the list picker is shared with the
-0456                       ; file history: the actions below dispatch on the dialog
-0457                       ; ID and work on the favorites list when it is active
-0458                       ;-------------------------------------------------------
-0459 7E20 0D24             byte  key.enter, id.dialog.fav
-0460 7E22 6C02             data  edk.act.cmdb.load
-0461               
-0462 7E24 0B24             byte  key.fctn.e, id.dialog.fav
-0463 7E26 7770             data  dialog.hist.prev
-0464               
-0465 7E28 0A24             byte  key.fctn.x, id.dialog.fav
-0466 7E2A 777A             data  dialog.hist.next
+0452 7E18 0B23             byte  key.fctn.e, id.dialog.hist
+0453 7E1A 7770             data  dialog.hist.prev
+0454               
+0455 7E1C 0A23             byte  key.fctn.x, id.dialog.hist
+0456 7E1E 777A             data  dialog.hist.next
+0457               
+0458 7E20 0323             byte  key.fctn.1, id.dialog.hist
+0459 7E22 7784             data  dialog.hist.delete
+0460                       ;-------------------------------------------------------
+0461                       ; Dialog: Favorites - the list picker is shared with the
+0462                       ; file history: the actions below dispatch on the dialog
+0463                       ; ID and work on the favorites list when it is active
+0464                       ;-------------------------------------------------------
+0465 7E24 0D24             byte  key.enter, id.dialog.fav
+0466 7E26 6C02             data  edk.act.cmdb.load
 0467               
-0468 7E2C 0324             byte  key.fctn.1, id.dialog.fav
-0469 7E2E 7784             data  dialog.hist.delete
-0470                       ;-------------------------------------------------------
-0471                       ; Dialog: Options
-0472                       ;-------------------------------------------------------
-0473 7E30 416C             byte  key.uc.a, id.dialog.opt
-0474 7E32 71AE             data  edk.act.cmdb.autoinsert
-0475               
-0476 7E34 436C             byte  key.uc.c, id.dialog.opt
-0477 7E36 76BC             data  dialog.clipdev
-0478               
-0479 7E38 4F6C             byte  key.uc.o, id.dialog.opt
-0480 7E3A 724E             data  edk.act.cmdb.clock
+0468 7E28 0B24             byte  key.fctn.e, id.dialog.fav
+0469 7E2A 7770             data  dialog.hist.prev
+0470               
+0471 7E2C 0A24             byte  key.fctn.x, id.dialog.fav
+0472 7E2E 777A             data  dialog.hist.next
+0473               
+0474 7E30 0324             byte  key.fctn.1, id.dialog.fav
+0475 7E32 7784             data  dialog.hist.delete
+0476                       ;-------------------------------------------------------
+0477                       ; Dialog: Options
+0478                       ;-------------------------------------------------------
+0479 7E34 416C             byte  key.uc.a, id.dialog.opt
+0480 7E36 71AE             data  edk.act.cmdb.autoinsert
 0481               
-0482 7E3C 466C             byte  key.uc.f, id.dialog.opt
-0483 7E3E 770C             data  dialog.font
+0482 7E38 436C             byte  key.uc.c, id.dialog.opt
+0483 7E3A 76BC             data  dialog.clipdev
 0484               
-0485 7E40 4C6C             byte  key.uc.l, id.dialog.opt
-0486 7E42 71D0             data  edk.act.cmdb.linelen
+0485 7E3C 4F6C             byte  key.uc.o, id.dialog.opt
+0486 7E3E 724E             data  edk.act.cmdb.clock
 0487               
-0488 7E44 536C             byte  key.uc.s, id.dialog.opt
-0489 7E46 7AAA             data  edk.act.cmdb.cfg.save
-0490                       ;-------------------------------------------------------
-0491                       ; Dialog: Configure clipboard
-0492                       ;-------------------------------------------------------
-0493 7E48 0D14             byte  key.enter, id.dialog.opt.clip
-0494 7E4A 6BB0             data  edk.act.cmdb.cfg.clip
-0495                       ;-------------------------------------------------------
-0496                       ; Dialog: Configure font
-0497                       ;-------------------------------------------------------
-0498 7E4C 316E             byte  key.num.1, id.dialog.font
-0499 7E4E 7238             data  edk.act.cmdb.font1
-0500               
-0501 7E50 326E             byte  key.num.2, id.dialog.font
-0502 7E52 723C             data  edk.act.cmdb.font2
+0488 7E40 466C             byte  key.uc.f, id.dialog.opt
+0489 7E42 770C             data  dialog.font
+0490               
+0491 7E44 4C6C             byte  key.uc.l, id.dialog.opt
+0492 7E46 71D0             data  edk.act.cmdb.linelen
+0493               
+0494 7E48 536C             byte  key.uc.s, id.dialog.opt
+0495 7E4A 7AAA             data  edk.act.cmdb.cfg.save
+0496                       ;-------------------------------------------------------
+0497                       ; Dialog: Configure clipboard
+0498                       ;-------------------------------------------------------
+0499 7E4C 0D14             byte  key.enter, id.dialog.opt.clip
+0500 7E4E 6BB0             data  edk.act.cmdb.cfg.clip
+0501                       ;-------------------------------------------------------
+0502                       ; Dialog: Configure font
 0503                       ;-------------------------------------------------------
-0504                       ; Dialog: Save file
-0505                       ;-------------------------------------------------------
-0506 7E54 0B0D             byte  key.fctn.e, id.dialog.save
-0507 7E56 70A4             data  edk.act.cmdb.pick.prev
-0508               
-0509 7E58 0A0D             byte  key.fctn.x, id.dialog.save
-0510 7E5A 70CC             data  edk.act.cmdb.pick.next
-0511               
-0512 7E5C 200D             byte  key.space, id.dialog.save
-0513 7E5E 70F4             data  edk.act.cmdb.updir
+0504 7E50 316E             byte  key.num.1, id.dialog.font
+0505 7E52 7238             data  edk.act.cmdb.font1
+0506               
+0507 7E54 326E             byte  key.num.2, id.dialog.font
+0508 7E56 723C             data  edk.act.cmdb.font2
+0509                       ;-------------------------------------------------------
+0510                       ; Dialog: Save file
+0511                       ;-------------------------------------------------------
+0512 7E58 0B0D             byte  key.fctn.e, id.dialog.save
+0513 7E5A 70A4             data  edk.act.cmdb.pick.prev
 0514               
-0515 7E60 0D0D             byte  key.enter, id.dialog.save
-0516 7E62 6DE2             data  edk.act.cmdb.save
+0515 7E5C 0A0D             byte  key.fctn.x, id.dialog.save
+0516 7E5E 70CC             data  edk.act.cmdb.pick.next
 0517               
-0518 7E64 0C0D             byte  key.fctn.6, id.dialog.save
-0519 7E66 7170             data  edk.act.cmdb.lineterm.toggle
-0520                       ;-------------------------------------------------------
-0521                       ; Dialog: Save block to file
-0522                       ;-------------------------------------------------------
-0523 7E68 0B0E             byte  key.fctn.e, id.dialog.saveblock
-0524 7E6A 70A4             data  edk.act.cmdb.pick.prev
-0525               
-0526 7E6C 0A0E             byte  key.fctn.x, id.dialog.saveblock
-0527 7E6E 70CC             data  edk.act.cmdb.pick.next
-0528               
-0529 7E70 200E             byte  key.space, id.dialog.saveblock
-0530 7E72 70F4             data  edk.act.cmdb.updir
+0518 7E60 200D             byte  key.space, id.dialog.save
+0519 7E62 70F4             data  edk.act.cmdb.updir
+0520               
+0521 7E64 0D0D             byte  key.enter, id.dialog.save
+0522 7E66 6DE2             data  edk.act.cmdb.save
+0523               
+0524 7E68 0C0D             byte  key.fctn.6, id.dialog.save
+0525 7E6A 7170             data  edk.act.cmdb.lineterm.toggle
+0526                       ;-------------------------------------------------------
+0527                       ; Dialog: Save block to file
+0528                       ;-------------------------------------------------------
+0529 7E6C 0B0E             byte  key.fctn.e, id.dialog.saveblock
+0530 7E6E 70A4             data  edk.act.cmdb.pick.prev
 0531               
-0532 7E74 0D0E             byte  key.enter, id.dialog.saveblock
-0533 7E76 6DE2             data  edk.act.cmdb.save
+0532 7E70 0A0E             byte  key.fctn.x, id.dialog.saveblock
+0533 7E72 70CC             data  edk.act.cmdb.pick.next
 0534               
-0535 7E78 0C0E             byte  key.fctn.6, id.dialog.saveblock
-0536 7E7A 7170             data  edk.act.cmdb.lineterm.toggle
-0537                       ;-------------------------------------------------------
-0538                       ; Dialog: Print file
-0539                       ;-------------------------------------------------------
-0540 7E7C 0D28             byte  key.enter, id.dialog.print
-0541 7E7E 6E62             data  edk.act.cmdb.print
-0542               
-0543 7E80 0D32             byte  key.enter, id.dialog.printblock
-0544 7E82 6E62             data  edk.act.cmdb.print
-0545               
-0546 7E84 0C28             byte  key.fctn.6, id.dialog.print
-0547 7E86 7170             data  edk.act.cmdb.lineterm.toggle
+0535 7E74 200E             byte  key.space, id.dialog.saveblock
+0536 7E76 70F4             data  edk.act.cmdb.updir
+0537               
+0538 7E78 0D0E             byte  key.enter, id.dialog.saveblock
+0539 7E7A 6DE2             data  edk.act.cmdb.save
+0540               
+0541 7E7C 0C0E             byte  key.fctn.6, id.dialog.saveblock
+0542 7E7E 7170             data  edk.act.cmdb.lineterm.toggle
+0543                       ;-------------------------------------------------------
+0544                       ; Dialog: Print file
+0545                       ;-------------------------------------------------------
+0546 7E80 0D28             byte  key.enter, id.dialog.print
+0547 7E82 6E62             data  edk.act.cmdb.print
 0548               
-0549 7E88 0C32             byte  key.fctn.6, id.dialog.printblock
-0550 7E8A 7170             data  edk.act.cmdb.lineterm.toggle
-0551                       ;-------------------------------------------------------
-0552                       ; Dialog: Delete file
-0553                       ;-------------------------------------------------------
-0554 7E8C 0D0F             byte  key.enter, id.dialog.delete
-0555 7E8E 6EE2             data  edk.act.cmdb.file.delete
-0556               
-0557 7E90 0B0F             byte  key.fctn.e, id.dialog.delete
-0558 7E92 70A4             data  edk.act.cmdb.pick.prev
-0559               
-0560 7E94 0A0F             byte  key.fctn.x, id.dialog.delete
-0561 7E96 70CC             data  edk.act.cmdb.pick.next
+0549 7E84 0D32             byte  key.enter, id.dialog.printblock
+0550 7E86 6E62             data  edk.act.cmdb.print
+0551               
+0552 7E88 0C28             byte  key.fctn.6, id.dialog.print
+0553 7E8A 7170             data  edk.act.cmdb.lineterm.toggle
+0554               
+0555 7E8C 0C32             byte  key.fctn.6, id.dialog.printblock
+0556 7E8E 7170             data  edk.act.cmdb.lineterm.toggle
+0557                       ;-------------------------------------------------------
+0558                       ; Dialog: Delete file
+0559                       ;-------------------------------------------------------
+0560 7E90 0D0F             byte  key.enter, id.dialog.delete
+0561 7E92 6EE2             data  edk.act.cmdb.file.delete
 0562               
-0563 7E98 200F             byte  key.space, id.dialog.delete
-0564 7E9A 70F4             data  edk.act.cmdb.updir
-0565                       ;-------------------------------------------------------
-0566                       ; Dialog: Unsaved changes
-0567                       ;-------------------------------------------------------
-0568 7E9C 0C65             byte  key.fctn.6, id.dialog.unsaved
-0569 7E9E 7146             data  edk.act.cmdb.proceed
-0570               
-0571 7EA0 2065             byte  key.space, id.dialog.unsaved
-0572 7EA2 7146             data  edk.act.cmdb.proceed
-0573               
-0574 7EA4 0D65             byte  key.enter, id.dialog.unsaved
-0575 7EA6 767C             data  dialog.save
-0576                       ;-------------------------------------------------------
-0577                       ; Dialog: Cartridge Type
-0578                       ;-------------------------------------------------------
-0579 7EA8 466A             byte  key.uc.f, id.dialog.cart.type
-0580 7EAA 774A             data  dialog.cart.fg99
-0581                       ;-------------------------------------------------------
-0582                       ; Dialog: FinalGROM 99
-0583                       ;-------------------------------------------------------
-0584 7EAC 0D50             byte  key.enter, id.dialog.cart.fg99
-0585 7EAE 7BA0             data  cart.fg99.mgr
-0586                       ;-------------------------------------------------------
-0587                       ; Dialog: Basic
-0588                       ;-------------------------------------------------------
-0589 7EB0 316B             byte  key.num.1, id.dialog.basic
-0590 7EB2 7B32             data  tibasic1
-0591               
-0592 7EB4 326B             byte  key.num.2, id.dialog.basic
-0593 7EB6 7B3A             data  tibasic2
-0594               
-0595 7EB8 336B             byte  key.num.3, id.dialog.basic
-0596 7EBA 7B42             data  tibasic3
+0563 7E94 0B0F             byte  key.fctn.e, id.dialog.delete
+0564 7E96 70A4             data  edk.act.cmdb.pick.prev
+0565               
+0566 7E98 0A0F             byte  key.fctn.x, id.dialog.delete
+0567 7E9A 70CC             data  edk.act.cmdb.pick.next
+0568               
+0569 7E9C 200F             byte  key.space, id.dialog.delete
+0570 7E9E 70F4             data  edk.act.cmdb.updir
+0571                       ;-------------------------------------------------------
+0572                       ; Dialog: Unsaved changes
+0573                       ;-------------------------------------------------------
+0574 7EA0 0C65             byte  key.fctn.6, id.dialog.unsaved
+0575 7EA2 7146             data  edk.act.cmdb.proceed
+0576               
+0577 7EA4 2065             byte  key.space, id.dialog.unsaved
+0578 7EA6 7146             data  edk.act.cmdb.proceed
+0579               
+0580 7EA8 0D65             byte  key.enter, id.dialog.unsaved
+0581 7EAA 767C             data  dialog.save
+0582                       ;-------------------------------------------------------
+0583                       ; Dialog: Cartridge Type
+0584                       ;-------------------------------------------------------
+0585 7EAC 466A             byte  key.uc.f, id.dialog.cart.type
+0586 7EAE 774A             data  dialog.cart.fg99
+0587                       ;-------------------------------------------------------
+0588                       ; Dialog: FinalGROM 99
+0589                       ;-------------------------------------------------------
+0590 7EB0 0D50             byte  key.enter, id.dialog.cart.fg99
+0591 7EB2 7BA0             data  cart.fg99.mgr
+0592                       ;-------------------------------------------------------
+0593                       ; Dialog: Basic
+0594                       ;-------------------------------------------------------
+0595 7EB4 316B             byte  key.num.1, id.dialog.basic
+0596 7EB6 7B32             data  tibasic1
 0597               
-0598 7EBC 0E6B             byte  key.fctn.5, id.dialog.basic
-0599 7EBE 717C             data  edk.act.cmdb.am.toggle
+0598 7EB8 326B             byte  key.num.2, id.dialog.basic
+0599 7EBA 7B3A             data  tibasic2
 0600               
-0601 7EC0 206B             byte  key.space, id.dialog.basic
-0602 7EC2 7B74             data  tibasic.uncrunch
-0603                       ;-------------------------------------------------------
-0604                       ; Dialog: Run program image (EA5)
-0605                       ;-------------------------------------------------------
-0606 7EC4 0D1E             byte  key.enter, id.dialog.run
-0607 7EC6 7040             data  edk.act.cmdb.file.run
-0608                       ;-------------------------------------------------------
-0609                       ; Dialog: Shortcuts
-0610                       ;-------------------------------------------------------
-0611 7EC8 436F             byte  key.uc.c, id.dialog.shortcuts
-0612 7ECA 79C6             data  pane.colorscheme.cycle
-0613               
-0614 7ECC 526F             byte  key.uc.r, id.dialog.shortcuts
-0615 7ECE 7866             data  edk.act.cmdb.replace.enter
-0616               
-0617 7ED0 556F             byte  key.uc.u, id.dialog.shortcuts
-0618 7ED2 67BC             data  edk.act.toggle.ruler
+0601 7EBC 336B             byte  key.num.3, id.dialog.basic
+0602 7EBE 7B42             data  tibasic3
+0603               
+0604 7EC0 0E6B             byte  key.fctn.5, id.dialog.basic
+0605 7EC2 717C             data  edk.act.cmdb.am.toggle
+0606               
+0607 7EC4 206B             byte  key.space, id.dialog.basic
+0608 7EC6 7B74             data  tibasic.uncrunch
+0609                       ;-------------------------------------------------------
+0610                       ; Dialog: Run program image (EA5)
+0611                       ;-------------------------------------------------------
+0612 7EC8 0D1E             byte  key.enter, id.dialog.run
+0613 7ECA 7040             data  edk.act.cmdb.file.run
+0614                       ;-------------------------------------------------------
+0615                       ; Dialog: Shortcuts
+0616                       ;-------------------------------------------------------
+0617 7ECC 436F             byte  key.uc.c, id.dialog.shortcuts
+0618 7ECE 79C6             data  pane.colorscheme.cycle
 0619               
-0620 7ED4 546F             byte  key.uc.t, id.dialog.shortcuts
-0621 7ED6 67FC             data  edk.act.toggle.linenum
+0620 7ED0 526F             byte  key.uc.r, id.dialog.shortcuts
+0621 7ED2 7866             data  edk.act.cmdb.replace.enter
 0622               
-0623 7ED8 316F             byte  key.num.1, id.dialog.shortcuts
-0624 7EDA 68BE             data  edk.act.block.m1
+0623 7ED4 556F             byte  key.uc.u, id.dialog.shortcuts
+0624 7ED6 67BC             data  edk.act.toggle.ruler
 0625               
-0626 7EDC 326F             byte  key.num.2, id.dialog.shortcuts
-0627 7EDE 68C6             data  edk.act.block.m2
+0626 7ED8 546F             byte  key.uc.t, id.dialog.shortcuts
+0627 7EDA 67FC             data  edk.act.toggle.linenum
 0628               
-0629 7EE0 466F             byte  key.uc.f, id.dialog.shortcuts
-0630 7EE2 7736             data  dialog.find
+0629 7EDC 316F             byte  key.num.1, id.dialog.shortcuts
+0630 7EDE 68BE             data  edk.act.block.m1
 0631               
-0632 7EE4 476F             byte  key.uc.g, id.dialog.shortcuts
-0633 7EE6 7702             data  dialog.goto
-0634                       ;-------------------------------------------------------
-0635                       ; Dialog: Goto
-0636                       ;-------------------------------------------------------
-0637 7EE8 0D3C             byte  key.enter, id.dialog.goto
-0638 7EEA 71E8             data  edk.act.cmdb.goto
-0639                       ;-------------------------------------------------------
-0640                       ; Dialog: find
-0641                       ;-------------------------------------------------------
-0642 7EEC 0D46             byte  key.enter, id.dialog.find
-0643 7EEE 726A             data  edk.act.cmdb.find.search
-0644                       ;-------------------------------------------------------
-0645                       ; Dialog: replace (step 1 = text to replace, step 2 =
-0646                       ; replacement text; the prompt that follows has no panel and
-0647                       ; is mapped in keymap_actions.editor)
-0648                       ;-------------------------------------------------------
-0649 7EF0 0D47             byte  key.enter, id.dialog.replace
-0650 7EF2 7866             data  edk.act.cmdb.replace.enter
-0651               
-0652 7EF4 0D48             byte  key.enter, id.dialog.replace.with
-0653 7EF6 7866             data  edk.act.cmdb.replace.enter
+0632 7EE0 326F             byte  key.num.2, id.dialog.shortcuts
+0633 7EE2 68C6             data  edk.act.block.m2
+0634               
+0635 7EE4 466F             byte  key.uc.f, id.dialog.shortcuts
+0636 7EE6 7736             data  dialog.find
+0637               
+0638 7EE8 476F             byte  key.uc.g, id.dialog.shortcuts
+0639 7EEA 7702             data  dialog.goto
+0640                       ;-------------------------------------------------------
+0641                       ; Dialog: Goto
+0642                       ;-------------------------------------------------------
+0643 7EEC 0D3C             byte  key.enter, id.dialog.goto
+0644 7EEE 71E8             data  edk.act.cmdb.goto
+0645                       ;-------------------------------------------------------
+0646                       ; Dialog: find
+0647                       ;-------------------------------------------------------
+0648 7EF0 0D46             byte  key.enter, id.dialog.find
+0649 7EF2 726A             data  edk.act.cmdb.find.search
+0650                       ;-------------------------------------------------------
+0651                       ; Dialog: replace (step 1 = text to replace, step 2 =
+0652                       ; replacement text; the prompt that follows has no panel and
+0653                       ; is mapped in keymap_actions.editor)
 0654                       ;-------------------------------------------------------
-0655                       ; Dialog: Help
-0656                       ;-------------------------------------------------------
-0657 7EF8 2068             byte  key.space, id.dialog.help
-0658 7EFA 7662             data  dialog.help.next
-0659               
-0660 7EFC 0F68             byte  key.fctn.9, id.dialog.help
-0661 7EFE 7190             data  edk.act.cmdb.close.about
-0662               
-0663 7F00 0D68             byte  key.enter, id.dialog.help
-0664 7F02 7190             data  edk.act.cmdb.close.about
-0665                       ;-------------------------------------------------------
-0666                       ; Movement keys
-0667                       ;-------------------------------------------------------
-0668 7F04 0801             byte  key.fctn.s, pane.focus.cmdb
-0669 7F06 6AA8             data  edk.act.cmdb.left
-0670               
-0671 7F08 0901             byte  key.fctn.d, pane.focus.cmdb
-0672 7F0A 6AC4             data  edk.act.cmdb.right
-0673               
-0674 7F0C BF01             byte  key.fctn.h, pane.focus.cmdb
-0675 7F0E 6AE8             data  edk.act.cmdb.home
+0655 7EF4 0D47             byte  key.enter, id.dialog.replace
+0656 7EF6 7866             data  edk.act.cmdb.replace.enter
+0657               
+0658 7EF8 0D48             byte  key.enter, id.dialog.replace.with
+0659 7EFA 7866             data  edk.act.cmdb.replace.enter
+0660                       ;-------------------------------------------------------
+0661                       ; Dialog: Help
+0662                       ;-------------------------------------------------------
+0663 7EFC 2068             byte  key.space, id.dialog.help
+0664 7EFE 7662             data  dialog.help.next
+0665               
+0666 7F00 0F68             byte  key.fctn.9, id.dialog.help
+0667 7F02 7190             data  edk.act.cmdb.close.about
+0668               
+0669 7F04 0D68             byte  key.enter, id.dialog.help
+0670 7F06 7190             data  edk.act.cmdb.close.about
+0671                       ;-------------------------------------------------------
+0672                       ; Movement keys
+0673                       ;-------------------------------------------------------
+0674 7F08 0801             byte  key.fctn.s, pane.focus.cmdb
+0675 7F0A 6AA8             data  edk.act.cmdb.left
 0676               
-0677 7F10 C201             byte  key.fctn.l, pane.focus.cmdb
-0678 7F12 6B06             data  edk.act.cmdb.end
-0679                       ;-------------------------------------------------------
-0680                       ; Modifier keys
-0681                       ;-------------------------------------------------------
-0682 7F14 0301             byte  key.fctn.1, pane.focus.cmdb
-0683 7F16 6B1E             data  edk.act.cmdb.del_char
-0684               
-0685 7F18 0701             byte  key.fctn.3, pane.focus.cmdb
-0686 7F1A 6B12             data  edk.act.cmdb.clear
+0677 7F0C 0901             byte  key.fctn.d, pane.focus.cmdb
+0678 7F0E 6AC4             data  edk.act.cmdb.right
+0679               
+0680 7F10 BF01             byte  key.fctn.h, pane.focus.cmdb
+0681 7F12 6AE8             data  edk.act.cmdb.home
+0682               
+0683 7F14 C201             byte  key.fctn.l, pane.focus.cmdb
+0684 7F16 6B06             data  edk.act.cmdb.end
+0685                       ;-------------------------------------------------------
+0686                       ; Modifier keys
 0687                       ;-------------------------------------------------------
-0688                       ; Other action keys
-0689                       ;-------------------------------------------------------
-0690 7F1C 0F01             byte  key.fctn.9, pane.focus.cmdb
-0691 7F1E 7720             data  dialog.main
-0692               
-0693 7F20 0501             byte  key.fctn.plus, pane.focus.cmdb
-0694 7F22 6828             data  edk.act.quit
-0695               
-0696 7F24 B001             byte  key.ctrl.0, pane.focus.cmdb
-0697 7F26 6FB0             data  edk.act.cmdb.file.directory.tipi
+0688 7F18 0301             byte  key.fctn.1, pane.focus.cmdb
+0689 7F1A 6B1E             data  edk.act.cmdb.del_char
+0690               
+0691 7F1C 0701             byte  key.fctn.3, pane.focus.cmdb
+0692 7F1E 6B12             data  edk.act.cmdb.clear
+0693                       ;-------------------------------------------------------
+0694                       ; Other action keys
+0695                       ;-------------------------------------------------------
+0696 7F20 0F01             byte  key.fctn.9, pane.focus.cmdb
+0697 7F22 7720             data  dialog.main
 0698               
-0699 7F28 B101             byte  key.ctrl.1, pane.focus.cmdb
-0700 7F2A 6F46             data  edk.act.cmdb.file.directory.1
+0699 7F24 0501             byte  key.fctn.plus, pane.focus.cmdb
+0700 7F26 6828             data  edk.act.quit
 0701               
-0702 7F2C B201             byte  key.ctrl.2, pane.focus.cmdb
-0703 7F2E 6F50             data  edk.act.cmdb.file.directory.2
+0702 7F28 B001             byte  key.ctrl.0, pane.focus.cmdb
+0703 7F2A 6FB0             data  edk.act.cmdb.file.directory.tipi
 0704               
-0705 7F30 B301             byte  key.ctrl.3, pane.focus.cmdb
-0706 7F32 6F5C             data  edk.act.cmdb.file.directory.3
+0705 7F2C B101             byte  key.ctrl.1, pane.focus.cmdb
+0706 7F2E 6F46             data  edk.act.cmdb.file.directory.1
 0707               
-0708 7F34 B401             byte  key.ctrl.4, pane.focus.cmdb
-0709 7F36 6F68             data  edk.act.cmdb.file.directory.4
+0708 7F30 B201             byte  key.ctrl.2, pane.focus.cmdb
+0709 7F32 6F50             data  edk.act.cmdb.file.directory.2
 0710               
-0711 7F38 B501             byte  key.ctrl.5, pane.focus.cmdb
-0712 7F3A 6F74             data  edk.act.cmdb.file.directory.5
+0711 7F34 B301             byte  key.ctrl.3, pane.focus.cmdb
+0712 7F36 6F5C             data  edk.act.cmdb.file.directory.3
 0713               
-0714 7F3C B601             byte  key.ctrl.6, pane.focus.cmdb
-0715 7F3E 6F80             data  edk.act.cmdb.file.directory.6
+0714 7F38 B401             byte  key.ctrl.4, pane.focus.cmdb
+0715 7F3A 6F68             data  edk.act.cmdb.file.directory.4
 0716               
-0717 7F40 B701             byte  key.ctrl.7, pane.focus.cmdb
-0718 7F42 6F8C             data  edk.act.cmdb.file.directory.7
+0717 7F3C B501             byte  key.ctrl.5, pane.focus.cmdb
+0718 7F3E 6F74             data  edk.act.cmdb.file.directory.5
 0719               
-0720 7F44 9E01             byte  key.ctrl.8, pane.focus.cmdb
-0721 7F46 6F98             data  edk.act.cmdb.file.directory.8
+0720 7F40 B601             byte  key.ctrl.6, pane.focus.cmdb
+0721 7F42 6F80             data  edk.act.cmdb.file.directory.6
 0722               
-0723 7F48 9F01             byte  key.ctrl.9, pane.focus.cmdb
-0724 7F4A 6FA4             data  edk.act.cmdb.file.directory.9
+0723 7F44 B701             byte  key.ctrl.7, pane.focus.cmdb
+0724 7F46 6F8C             data  edk.act.cmdb.file.directory.7
 0725               
-0726 7F4C 8101             byte  key.ctrl.a, pane.focus.cmdb
-0727 7F4E 6FBC             data  edk.act.cmdb.file.directory.scs1
+0726 7F48 9E01             byte  key.ctrl.8, pane.focus.cmdb
+0727 7F4A 6F98             data  edk.act.cmdb.file.directory.8
 0728               
-0729 7F50 8201             byte  key.ctrl.b, pane.focus.cmdb
-0730 7F52 6FC8             data  edk.act.cmdb.file.directory.scs2
+0729 7F4C 9F01             byte  key.ctrl.9, pane.focus.cmdb
+0730 7F4E 6FA4             data  edk.act.cmdb.file.directory.9
 0731               
-0732 7F54 8301             byte  key.ctrl.c, pane.focus.cmdb
-0733 7F56 6FD4             data  edk.act.cmdb.file.directory.scs3
+0732 7F50 8101             byte  key.ctrl.a, pane.focus.cmdb
+0733 7F52 6FBC             data  edk.act.cmdb.file.directory.scs1
 0734               
-0735 7F58 8901             byte  key.ctrl.i, pane.focus.cmdb
-0736 7F5A 6FE0             data  edk.act.cmdb.file.directory.ide1
+0735 7F54 8201             byte  key.ctrl.b, pane.focus.cmdb
+0736 7F56 6FC8             data  edk.act.cmdb.file.directory.scs2
 0737               
-0738 7F5C 8601             byte  key.ctrl.f, pane.focus.cmdb
-0739 7F5E 6FEC             data  edk.act.cmdb.file.directory.ide2
+0738 7F58 8301             byte  key.ctrl.c, pane.focus.cmdb
+0739 7F5A 6FD4             data  edk.act.cmdb.file.directory.scs3
 0740               
-0741 7F60 8701             byte  key.ctrl.g, pane.focus.cmdb
-0742 7F62 6FF8             data  edk.act.cmdb.file.directory.ide3
+0741 7F5C 8901             byte  key.ctrl.i, pane.focus.cmdb
+0742 7F5E 6FE0             data  edk.act.cmdb.file.directory.ide1
 0743               
-0744 7F64 9301             byte  key.ctrl.s, pane.focus.cmdb
-0745 7F66 7AF8             data  edk.act.filebrowser.prevcol
+0744 7F60 8601             byte  key.ctrl.f, pane.focus.cmdb
+0745 7F62 6FEC             data  edk.act.cmdb.file.directory.ide2
 0746               
-0747 7F68 8401             byte  key.ctrl.d, pane.focus.cmdb
-0748 7F6A 7B02             data  edk.act.filebrowser.nextcol
+0747 7F64 8701             byte  key.ctrl.g, pane.focus.cmdb
+0748 7F66 6FF8             data  edk.act.cmdb.file.directory.ide3
 0749               
-0750 7F6C 8501             byte  key.ctrl.e, pane.focus.cmdb
-0751 7F6E 7B0C             data  edk.act.filebrowser.prevpage
+0750 7F68 9301             byte  key.ctrl.s, pane.focus.cmdb
+0751 7F6A 7AF8             data  edk.act.filebrowser.prevcol
 0752               
-0753 7F70 9801             byte  key.ctrl.x, pane.focus.cmdb
-0754 7F72 7B16             data  edk.act.filebrowser.nextpage
+0753 7F6C 8401             byte  key.ctrl.d, pane.focus.cmdb
+0754 7F6E 7B02             data  edk.act.filebrowser.nextcol
 0755               
-0756 7F74 9A01             byte  key.ctrl.z, pane.focus.cmdb
-0757 7F76 79C6             data  pane.colorscheme.cycle
-0758                       ;------------------------------------------------------
-0759                       ; End of list
-0760                       ;-------------------------------------------------------
-0761 7F78 FFFF             data  EOL                           ; EOL
+0756 7F70 8501             byte  key.ctrl.e, pane.focus.cmdb
+0757 7F72 7B0C             data  edk.act.filebrowser.prevpage
+0758               
+0759 7F74 9801             byte  key.ctrl.x, pane.focus.cmdb
+0760 7F76 7B16             data  edk.act.filebrowser.nextpage
+0761               
+0762 7F78 9A01             byte  key.ctrl.z, pane.focus.cmdb
+0763 7F7A 79C6             data  pane.colorscheme.cycle
+0764                       ;------------------------------------------------------
+0765                       ; End of list
+0766                       ;-------------------------------------------------------
+0767 7F7C FFFF             data  EOL                           ; EOL
                    < stevie_b1.asm
 0164                       ; Colorscheme table lives in bank 4 (owner of pane.colorscheme.index);
 0165                       ; all other banks reach it through the vector stub. Do not re-include.
@@ -20635,7 +20641,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     key.uc.z............ >005a :     
     keycode1............ >a028 :     
     keycode2............ >a02a :     
-    keymap_actions.cmdb. >7d40 :     
+    keymap_actions.cmdb. >7d44 :     
     keymap_actions.editor >7c3e :     
     keymap_repeat.actions >7bfa :     
     keymap_repeat.actions.end >7c3e :     

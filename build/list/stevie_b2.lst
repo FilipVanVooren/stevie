@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261215-1906430
+0002               * BUILD: 261215-2011550
 0003               ***************************************************************
                    < stevie_b2.asm
 0025                       ;-----------------------------------------------------------------------
@@ -242,263 +242,263 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039      9900     tv.colorize.reset         equ  >9900    ; Colorization off
 0040      00FE     tv.1timeonly              equ  254      ; One-time only flag indicator
 0041      0100     tv.sams.maxpage           equ  256      ; Max SAMS pages supported
-0042               ;-------------------------------------------------------------------------------
-0043               ; Settings file "STEVIECFG" on DSK1
-0044               ;-------------------------------------------------------------------------------
-0045      000D     cfg.key.width             equ  13       ; Key column width in the settings file
-0046      000F     cfg.value.col             equ  15       ; Column where values start (width + "= ")
-0047      0019     cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
-0048                                                       ; before a remark starts with "# "
-0049      003C     cfg.string.max            equ  60       ; Longest string value accepted
-0050      0050     cfg.line.max              equ  fh.rec.length
-0051                                                       ; Longest settings line built, which is
-0052                                                       ; the DIS/VAR 80 record it is written as
-0053      000A     cfg.entry.size            equ  10       ; Bytes per entry in settings table
-0054               ;---------------------------------------------------------------
-0055               ; Kind of value stored by a settings table entry
-0056               ;---------------------------------------------------------------
-0057      0000     cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
-0058      0001     cfg.kind.number           equ  1        ; Unsigned decimal number
-0059      0002     cfg.kind.string           equ  2        ; Length-prefixed string
-0060      0003     cfg.kind.lineterm         equ  3        ; Line termination mode + character
-0061               ;---------------------------------------------------------------
-0062               ; Characters compared in the settings file (byte in MSB)
-0063               ;---------------------------------------------------------------
-0064               ;---------------------------------------------------------------
-0065               ; File history - the last files that were loaded or saved
-0066               ;---------------------------------------------------------------
-0067      000A     cfg.hist.max              equ  10       ; Files kept in the history
-0068      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
-0069      003E     cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
-0070               ;-------------------------------------------------------------------------------
-0071               ; Favorites - files and directories flagged by the user
-0072               ;-------------------------------------------------------------------------------
-0073      0014     cfg.fav.max               equ  20       ; Favorites kept in the list
-0074      003C     cfg.fav.path.max          equ  60       ; Longest device and filename stored
-0075      003E     cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
+0042               
+0043               ;-------------------------------------------------------------------------------
+0044               ; Line number gutter
+0045               ;-------------------------------------------------------------------------------
+0046               ; The gutter reserves the leftmost columns of the editor pane for line
+0047               ; numbers, right aligned in five digits plus a separating blank. The text
+0048               ; of a row is dumped into the remaining columns; a cursor in the columns
+0049               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
+0050               ; END stops at the last visible column. Lines wider than the text window
+0051               ; are reached with the horizontal scroll keys, like the columns past
+0052               ; column 80 are today.
+0053      0006     linenum.width             equ  6        ; Gutter columns: 5 digits + blank
+0054               
+0055               ;-------------------------------------------------------------------------------
+0056               ; Settings file "STEVIECFG" on DSK1
+0057               ;-------------------------------------------------------------------------------
+0058      000D     cfg.key.width             equ  13       ; Key column width in the settings file
+0059      000F     cfg.value.col             equ  15       ; Column where values start (width + "= ")
+0060      0019     cfg.rem.width             equ  25       ; Characters of "KEY = VALUE" written
+0061                                                       ; before a remark starts with "# "
+0062      003C     cfg.string.max            equ  60       ; Longest string value accepted
+0063      0050     cfg.line.max              equ  fh.rec.length
+0064                                                       ; Longest settings line built, which is
+0065                                                       ; the DIS/VAR 80 record it is written as
+0066      000A     cfg.entry.size            equ  10       ; Bytes per entry in settings table
+0067               ;---------------------------------------------------------------
+0068               ; Kind of value stored by a settings table entry
+0069               ;---------------------------------------------------------------
+0070      0000     cfg.kind.flag             equ  0        ; Flag: ON/OFF (>ffff = on)
+0071      0001     cfg.kind.number           equ  1        ; Unsigned decimal number
+0072      0002     cfg.kind.string           equ  2        ; Length-prefixed string
+0073      0003     cfg.kind.lineterm         equ  3        ; Line termination mode + character
+0074               ;---------------------------------------------------------------
+0075               ; File history - the last files that were loaded or saved
 0076               ;---------------------------------------------------------------
-0077               ; Characters compared in the settings file (byte in MSB)
-0078               ;---------------------------------------------------------------
-0079      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
-0080      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
-0081      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
-0082      3000     cfg.ch.zero               equ  >3000    ; '0'
-0083      3900     cfg.ch.nine               equ  >3900    ; '9'
-0084               ;-------------------------------------------------------------------------------
-0085               ; Stevie Dialog / Pane specific equates
-0086               ;-------------------------------------------------------------------------------
-0087      0000     pane.focus.fb             equ  0       ; Editor pane has focus
-0088      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
-0089      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
-0090               ;-------------------------------------------------------------------------------
-0091               ;   Dialog ID's
-0092               ;-------------------------------------------------------------------------------
-0093      000A     id.dialog.open            equ  10      ; "Open file"
-0094      000B     id.dialog.insert          equ  11      ; "Insert file"
-0095      000C     id.dialog.append          equ  12      ; "Append file"
-0096      000D     id.dialog.save            equ  13      ; "Save file"
-0097      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
-0098      000F     id.dialog.delete          equ  15      ; "Delete file"
-0099      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-0100      0019     id.dialog.cat             equ  25      ; "Catalog"
-0101      001E     id.dialog.run             equ  30      ; "Run program file"
-0102      0023     id.dialog.hist            equ  35      ; "File history"
-0103      0024     id.dialog.fav             equ  36      ; "Favorites"
-0104               ;-------------------------------------------------------------------------------
-0105               ;   Dialog ID's > 30 means file catalog is unsupported
-0106               ;-------------------------------------------------------------------------------
-0107      0028     id.dialog.print           equ  40      ; "Print file"
-0108      0032     id.dialog.printblock      equ  50      ; "Print block"
-0109      003C     id.dialog.goto            equ  60      ; "Goto"
-0110      0046     id.dialog.find            equ  70      ; "Find"
-0111      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
-0112      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
-0113      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
+0077      000A     cfg.hist.max              equ  10       ; Files kept in the history
+0078      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
+0079      003E     cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
+0080               ;-------------------------------------------------------------------------------
+0081               ; Favorites - files and directories flagged by the user
+0082               ;-------------------------------------------------------------------------------
+0083      0014     cfg.fav.max               equ  20       ; Favorites kept in the list
+0084      003C     cfg.fav.path.max          equ  60       ; Longest device and filename stored
+0085      003E     cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
+0086               ;---------------------------------------------------------------
+0087               ; Characters compared in the settings file (byte in MSB)
+0088               ;---------------------------------------------------------------
+0089      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
+0090      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
+0091      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
+0092      3000     cfg.ch.zero               equ  >3000    ; '0'
+0093      3900     cfg.ch.nine               equ  >3900    ; '9'
+0094               ;-------------------------------------------------------------------------------
+0095               ; Stevie Dialog / Pane specific equates
+0096               ;-------------------------------------------------------------------------------
+0097      0000     pane.focus.fb             equ  0       ; Editor pane has focus
+0098      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
+0099      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
+0100               ;-------------------------------------------------------------------------------
+0101               ;   Dialog ID's
+0102               ;-------------------------------------------------------------------------------
+0103      000A     id.dialog.open            equ  10      ; "Open file"
+0104      000B     id.dialog.insert          equ  11      ; "Insert file"
+0105      000C     id.dialog.append          equ  12      ; "Append file"
+0106      000D     id.dialog.save            equ  13      ; "Save file"
+0107      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
+0108      000F     id.dialog.delete          equ  15      ; "Delete file"
+0109      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
+0110      0019     id.dialog.cat             equ  25      ; "Catalog"
+0111      001E     id.dialog.run             equ  30      ; "Run program file"
+0112      0023     id.dialog.hist            equ  35      ; "File history"
+0113      0024     id.dialog.fav             equ  36      ; "Favorites"
 0114               ;-------------------------------------------------------------------------------
-0115               ;   Dialog ID's >= 100 indicate that command prompt should be
-0116               ;   hidden and no characters added to CMDB keyboard buffer.
-0117               ;-------------------------------------------------------------------------------
-0118      0064     id.dialog.main            equ  100     ; "Main Menu"
-0119      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
-0120      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
-0121      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
-0122      0068     id.dialog.help            equ  104     ; "About"
-0123      0069     id.dialog.file            equ  105     ; "File"
-0124      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
-0125      006B     id.dialog.basic           equ  107     ; "TI Basic"
-0126      006C     id.dialog.opt             equ  108     ; "Options"
-0127      006E     id.dialog.font            equ  110     ; "Configure font"
-0128      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
-0129      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
-0130               ;-------------------------------------------------------------------------------
-0131               ; Suffix characters for clipboards
-0132               ;-------------------------------------------------------------------------------
-0133      3100     clip1                     equ  >3100   ; '1'
-0134      3200     clip2                     equ  >3200   ; '2'
-0135      3300     clip3                     equ  >3300   ; '3'
-0136               ;-------------------------------------------------------------------------------
-0137               ; Keyboard flags in Stevie
-0138               ;-------------------------------------------------------------------------------
-0139      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
+0115               ;   Dialog ID's > 30 means file catalog is unsupported
+0116               ;-------------------------------------------------------------------------------
+0117      0028     id.dialog.print           equ  40      ; "Print file"
+0118      0032     id.dialog.printblock      equ  50      ; "Print block"
+0119      003C     id.dialog.goto            equ  60      ; "Goto"
+0120      0046     id.dialog.find            equ  70      ; "Find"
+0121      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
+0122      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
+0123      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
+0124               ;-------------------------------------------------------------------------------
+0125               ;   Dialog ID's >= 100 indicate that command prompt should be
+0126               ;   hidden and no characters added to CMDB keyboard buffer.
+0127               ;-------------------------------------------------------------------------------
+0128      0064     id.dialog.main            equ  100     ; "Main Menu"
+0129      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
+0130      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
+0131      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
+0132      0068     id.dialog.help            equ  104     ; "About"
+0133      0069     id.dialog.file            equ  105     ; "File"
+0134      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
+0135      006B     id.dialog.basic           equ  107     ; "TI Basic"
+0136      006C     id.dialog.opt             equ  108     ; "Options"
+0137      006E     id.dialog.font            equ  110     ; "Configure font"
+0138      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
+0139      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
 0140               ;-------------------------------------------------------------------------------
-0141               ; File work mode
+0141               ; Suffix characters for clipboards
 0142               ;-------------------------------------------------------------------------------
-0143      0001     id.file.loadfile          equ  1       ; Load file
-0144      0002     id.file.insertfile        equ  2       ; Insert file
-0145      0003     id.file.appendfile        equ  3       ; Append file
-0146      0004     id.file.savefile          equ  4       ; Save file
-0147      0005     id.file.saveblock         equ  5       ; Save block to file
-0148      0006     id.file.clipblock         equ  6       ; Save block to clipboard
-0149      0007     id.file.printfile         equ  7       ; Print file
-0150      0008     id.file.printblock        equ  8       ; Print block
-0151      0009     id.file.deletefile        equ  9       ; Delete file
-0152      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
-0153               ;-------------------------------------------------------------------------------
-0154               ; Special file indicator
-0155               ;-------------------------------------------------------------------------------
-0156      0000     id.special.normal         equ  0       ; Normal file
-0157      0002     id.special.readonly       equ  2       ; Read-only file
-0158      0003     id.special.basic          equ  3       ; TI Basic program
-0159               ;-------------------------------------------------------------------------------
-0160               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
-0161               ;-------------------------------------------------------------------------------
-0162      A000     core1.top         equ  >a000           ; Structure begin
-0163      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
-0164      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
-0165      A004     free3             equ  core1.top + 4   ;
-0166      A006     parm9             equ  core1.top + 6   ; Function parameter 9
-0167      A008     parm8             equ  core1.top + 8   ; Function parameter 8
-0168      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
-0169      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
-0170      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
-0171      A010     parm4             equ  core1.top + 16  ; Function parameter 4
-0172      A012     parm3             equ  core1.top + 18  ; Function parameter 3
-0173      A014     parm2             equ  core1.top + 20  ; Function parameter 2
-0174      A016     parm1             equ  core1.top + 22  ; Function parameter 1
-0175      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
-0176      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
-0177      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
-0178      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
-0179      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
-0180      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
-0181      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
-0182      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
-0183      A028     keycode1          equ  core1.top + 40  ; Current key scanned
-0184      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
-0185      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
-0186      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
-0187      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
-0188               ;---------------------------------------------------------------
-0189               ; 2nd repeat speed classes. The dispatcher arms the class of the
-0190               ; action it runs; the repeat engine maps it to an interval.
-0191               ;---------------------------------------------------------------
-0192      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
-0193      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
-0194      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
-0195      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
-0196      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
-0197      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
-0198      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
-0199      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
-0200      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
-0201      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
-0202      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
-0203      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
-0204      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
-0205      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
-0206      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
-0207               ;------------------------------------------------------------------------------
-0208               ; TI Basic session management
-0209               ;------------------------------------------------------------------------------
-0210      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
-0211      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
-0212      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
-0213      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
-0214      A0BC     tib.free1         equ  core1.top + 188 ; **free**
-0215      A0BE     tib.free2         equ  core1.top + 190 ; **free**
-0216      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
-0217      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
-0218      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
-0219      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
-0220      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
-0221      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
-0222      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
-0223      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
-0224      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
-0225      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
-0226      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
-0227      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
-0228      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
-0229      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
-0230      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
-0231      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
-0232      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
-0233      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
-0234      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
-0235      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
-0236      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
-0237      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
-0238      A100     core1.free        equ  core1.top + 256 ; End of structure
-0239               ;-------------------------------------------------------------------------------
-0240               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
-0241               ;-------------------------------------------------------------------------------
-0242      A100     core2.top         equ  >a100           ; Structure begin
-0243      A100     rambuf            equ  core2.top       ; RAM workbuffer
-0244      A200     core2.free        equ  core2.top + 256 ; End of structure
-0245               ;-------------------------------------------------------------------------------
-0246               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
-0247               ;-------------------------------------------------------------------------------
-0248      A200     tv.struct         equ  >a200           ; Structure begin
-0249      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
-0250      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
-0251      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
-0252      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
-0253      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
-0254      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
-0255      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
-0256      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
-0257      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
-0258      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
-0259      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
-0260      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
-0261      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
-0262      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
-0263      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
-0264      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
-0265      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
-0266      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
-0267      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
-0268      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
-0269      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
-0270      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
-0271      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
-0272      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
-0273      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
-0274      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
-0275      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
-0276      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
-0277      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
-0278      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
-0279      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
-0280      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
-0281      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
-0282                                                      ; >0000 Off, >ffff On, >dead No clock
-0283      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
-0284      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
-0285      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
-0286      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
-0287      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
-0288               ;-------------------------------------------------------------------------------
-0289               ; Line number gutter
-0290               ;-------------------------------------------------------------------------------
-0291               ; The gutter reserves the leftmost columns of the editor pane for line
-0292               ; numbers, right aligned in five digits plus a separating blank. The text
-0293               ; of a row is dumped into the remaining columns; a cursor in the columns
-0294               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
-0295               ; END stops at the last visible column. Lines wider than the text window
-0296               ; are reached with the horizontal scroll keys, like the columns past
-0297               ; column 80 are today.
-0298      0006     linenum.width     equ  6               ; Gutter columns: 5 digits + blank
+0143      3100     clip1                     equ  >3100   ; '1'
+0144      3200     clip2                     equ  >3200   ; '2'
+0145      3300     clip3                     equ  >3300   ; '3'
+0146               ;-------------------------------------------------------------------------------
+0147               ; Keyboard flags in Stevie
+0148               ;-------------------------------------------------------------------------------
+0149      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
+0150               ;-------------------------------------------------------------------------------
+0151               ; File work mode
+0152               ;-------------------------------------------------------------------------------
+0153      0001     id.file.loadfile          equ  1       ; Load file
+0154      0002     id.file.insertfile        equ  2       ; Insert file
+0155      0003     id.file.appendfile        equ  3       ; Append file
+0156      0004     id.file.savefile          equ  4       ; Save file
+0157      0005     id.file.saveblock         equ  5       ; Save block to file
+0158      0006     id.file.clipblock         equ  6       ; Save block to clipboard
+0159      0007     id.file.printfile         equ  7       ; Print file
+0160      0008     id.file.printblock        equ  8       ; Print block
+0161      0009     id.file.deletefile        equ  9       ; Delete file
+0162      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
+0163               ;-------------------------------------------------------------------------------
+0164               ; Special file indicator
+0165               ;-------------------------------------------------------------------------------
+0166      0000     id.special.normal         equ  0       ; Normal file
+0167      0002     id.special.readonly       equ  2       ; Read-only file
+0168      0003     id.special.basic          equ  3       ; TI Basic program
+0169               ;-------------------------------------------------------------------------------
+0170               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
+0171               ;-------------------------------------------------------------------------------
+0172      A000     core1.top         equ  >a000           ; Structure begin
+0173      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
+0174      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
+0175      A004     free3             equ  core1.top + 4   ;
+0176      A006     parm9             equ  core1.top + 6   ; Function parameter 9
+0177      A008     parm8             equ  core1.top + 8   ; Function parameter 8
+0178      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
+0179      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
+0180      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
+0181      A010     parm4             equ  core1.top + 16  ; Function parameter 4
+0182      A012     parm3             equ  core1.top + 18  ; Function parameter 3
+0183      A014     parm2             equ  core1.top + 20  ; Function parameter 2
+0184      A016     parm1             equ  core1.top + 22  ; Function parameter 1
+0185      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
+0186      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
+0187      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
+0188      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
+0189      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
+0190      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
+0191      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
+0192      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
+0193      A028     keycode1          equ  core1.top + 40  ; Current key scanned
+0194      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
+0195      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
+0196      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
+0197      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
+0198               ;---------------------------------------------------------------
+0199               ; 2nd repeat speed classes. The dispatcher arms the class of the
+0200               ; action it runs; the repeat engine maps it to an interval.
+0201               ;---------------------------------------------------------------
+0202      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
+0203      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
+0204      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
+0205      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
+0206      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
+0207      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
+0208      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
+0209      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
+0210      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
+0211      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
+0212      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
+0213      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
+0214      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
+0215      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
+0216      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
+0217               ;------------------------------------------------------------------------------
+0218               ; TI Basic session management
+0219               ;------------------------------------------------------------------------------
+0220      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
+0221      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
+0222      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
+0223      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
+0224      A0BC     tib.free1         equ  core1.top + 188 ; **free**
+0225      A0BE     tib.free2         equ  core1.top + 190 ; **free**
+0226      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
+0227      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
+0228      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
+0229      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
+0230      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
+0231      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
+0232      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
+0233      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
+0234      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
+0235      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
+0236      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
+0237      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
+0238      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
+0239      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
+0240      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
+0241      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
+0242      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
+0243      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
+0244      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
+0245      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
+0246      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
+0247      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
+0248      A100     core1.free        equ  core1.top + 256 ; End of structure
+0249               ;-------------------------------------------------------------------------------
+0250               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
+0251               ;-------------------------------------------------------------------------------
+0252      A100     core2.top         equ  >a100           ; Structure begin
+0253      A100     rambuf            equ  core2.top       ; RAM workbuffer
+0254      A200     core2.free        equ  core2.top + 256 ; End of structure
+0255               ;-------------------------------------------------------------------------------
+0256               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
+0257               ;-------------------------------------------------------------------------------
+0258      A200     tv.struct         equ  >a200           ; Structure begin
+0259      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
+0260      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
+0261      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
+0262      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
+0263      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
+0264      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
+0265      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
+0266      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
+0267      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
+0268      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
+0269      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
+0270      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
+0271      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
+0272      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
+0273      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
+0274      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
+0275      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
+0276      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
+0277      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
+0278      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
+0279      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
+0280      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
+0281      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
+0282      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
+0283      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
+0284      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
+0285      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
+0286      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
+0287      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
+0288      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
+0289      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
+0290      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
+0291      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
+0292                                                      ; >0000 Off, >ffff On, >dead No clock
+0293      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
+0294      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
+0295      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
+0296      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
+0297      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
+0298               
 0299               ;-------------------------------------------------------------------------------
 0300               ; Frame buffer structure               @>a300-a3ff                   (256 bytes)
 0301               ;-------------------------------------------------------------------------------
@@ -10457,7 +10457,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      60A0 0000     
 0088 60A2 1602  14         jne   fh.file.pab.go
 0089 60A4 0205  20         li    tmp1,fh.file.pab.header ; Yes, the default DIS/VAR 80 one
-     60A6 7D98     
+     60A6 7DC2     
 0090               fh.file.pab.go:
 0091 60A8 0206  20         li    tmp2,9                ; 9 bytes to copy
      60AA 0009     
@@ -11247,7 +11247,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      636A A00C     
      636C A458     
 0054 636E 0204  20         li    tmp0,fh.file.pab.header
-     6370 7D98     
+     6370 7DC2     
 0055 6372 C804  38         mov   tmp0,@fh.pabtpl.ptr   ; PAB template for DIS/VAR 80
      6374 A466     
 0056 6376 0204  20         li    tmp0,io.seq.inp.dis.var
@@ -11514,7 +11514,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0254                                                   ; the DSR scratchpad garbage
 0255               
 0256 647C 06A0  32         bl    @mem.sams.setup.stevie
-     647E 7D46     
+     647E 7D70     
 0257                                                   ; Restore SAMS windows
 0258                       ;------------------------------------------------------
 0259                       ; Callback "Memory full error"
@@ -11544,7 +11544,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0278                                                   ; the DSR scratchpad garbage
 0279               
 0280 649C 06A0  32         bl    @mem.sams.setup.stevie  ; Restore SAMS windows
-     649E 7D46     
+     649E 7D70     
 0281               
 0282 64A0 C120  34         mov   @fh.callback4,tmp0      ; Get pointer to Callback "File I/O error"
      64A2 A456     
@@ -11574,7 +11574,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0302                                                   ; the DSR scratchpad garbage
 0303               
 0304 64BC 06A0  32         bl    @mem.sams.setup.stevie
-     64BE 7D46     
+     64BE 7D70     
 0305                                                   ; Restore SAMS windows
 0306                       ;------------------------------------------------------
 0307                       ; Callback "File I/O error"
@@ -11593,7 +11593,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0318                                                   ; the DSR scratchpad garbage
 0319               
 0320 64CE 06A0  32         bl    @mem.sams.setup.stevie
-     64D0 7D46     
+     64D0 7D70     
 0321                                                   ; Restore SAMS windows
 0322                       ;------------------------------------------------------
 0323                       ; Callback "Close file"
@@ -11718,7 +11718,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      654C A008     
      654E A45A     
 0049 6550 0204  20         li    tmp0,fh.file.pab.header
-     6552 7D98     
+     6552 7DC2     
 0050 6554 C804  38         mov   tmp0,@fh.pabtpl.ptr   ; PAB template for DIS/VAR 80
      6556 A466     
 0051 6558 0204  20         li    tmp0,io.seq.out.dis.var
@@ -11788,7 +11788,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      65A0 A012     
 0098               
 0099 65A2 06A0  32         bl    @edb.line.unpack      ; Unpack line
-     65A4 7BCE     
+     65A4 7BDC     
 0100                                                   ; \ i  parm1    = Line to unpack
 0101                                                   ; | i  parm2    = Target row in frame buffer
 0102                                                   ; | i  parm3    = Column offset
@@ -11900,7 +11900,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0183                                                   ; the DSR scratchpad garbage
 0184               
 0185 661A 06A0  32         bl    @mem.sams.setup.stevie   ; Restore SAMS windows
-     661C 7D46     
+     661C 7D70     
 0186               
 0187 661E C120  34         mov   @fh.callback4,tmp0       ; Get pointer to Callback "File I/O error"
      6620 A456     
@@ -11927,7 +11927,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0206                                                   ; the DSR scratchpad garbage
 0207               
 0208 6632 06A0  32         bl    @mem.sams.setup.stevie
-     6634 7D46     
+     6634 7D70     
 0209                                                   ; Restore SAMS windows
 0210                       ;------------------------------------------------------
 0211                       ; Callback "File I/O error"
@@ -11945,7 +11945,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0221                                                   ; the DSR scratchpad garbage
 0222               
 0223 6642 06A0  32         bl    @mem.sams.setup.stevie
-     6644 7D46     
+     6644 7D70     
 0224                                                   ; Restore SAMS windows
 0225                       ;------------------------------------------------------
 0226                       ; Callback "Close file"
@@ -12084,7 +12084,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      66B6 A454     
 0053               
 0054 66B8 0204  20         li    tmp0,fh.file.pab.header.binimage
-     66BA 7DAC     
+     66BA 7DD6     
 0055 66BC C804  38         mov   tmp0,@fh.pabtpl.ptr   ; Set pointer to PAB template in ROM/RAM
      66BE A466     
 0056               
@@ -12421,7 +12421,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6832 200A     
 0033 6834 FFFF                   data eol
 0034 6836 06A0  32         bl    @pane.botline.busy.on ; \ Put busy indicator on
-     6838 7C44     
+     6838 7C6E     
 0035                                                   ; /
 0036                       ;------------------------------------------------------
 0037                       ; Step 1: Set parameters
@@ -12720,7 +12720,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      699A A454     
 0055               
 0056 699C 0204  20         li    tmp0,fh.file.pab.header.delete
-     699E 7DB6     
+     699E 7DE0     
 0057 69A0 C804  38         mov   tmp0,@fh.pabtpl.ptr    ; Set pointer to PAB template in ROM/RAM
      69A2 A466     
 0058 69A4 04E0  34         clr   @fh.ftype.init         ; File type/mode (in LSB)
@@ -12965,7 +12965,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6AAC A230     
 0066               
 0067 6AAE 06A0  32         bl    @pane.colorscheme.load
-     6AB0 7C12     
+     6AB0 7C3C     
 0068                                                   ; Reload color scheme
 0069                                                   ; \ i  @parm1 = Skip screen off if >FFFF
 0070                                                   ; | i  @parm2 = Skip colorizing marked lines
@@ -12984,7 +12984,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0080                       ; Reset editor
 0081                       ;-------------------------------------------------------
 0082 6ABE 06A0  32         bl    @tv.reset             ; Reset editor
-     6AC0 7D22     
+     6AC0 7D4C     
 0083                       ;-------------------------------------------------------
 0084                       ; Change filename
 0085                       ;-------------------------------------------------------
@@ -13205,7 +13205,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0068 6B96 06A0  32         bl    @fm.loadfile          ; Load it into the editor buffer
      6B98 6A34     
 0069 6B9A 06A0  32         bl    @fb.cursor.top        ; Cursor at the top of the file
-     6B9C 7C30     
+     6B9C 7C5A     
 0070               fm.resume.exit:
 0071                       .popregs 0                  ; Pop registers and return to caller
      **** ****     > POPREGS
@@ -13517,7 +13517,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0022               * Put message
 0023               *--------------------------------------------------------------
 0024 6CAA 06A0  32         bl    @pane.botline.busy.on ; \ Put busy indicator on
-     6CAC 7C44     
+     6CAC 7C6E     
 0025                                                   ; /
 0026 6CAE 06A0  32         bl    @putat
      6CB0 2442     
@@ -13527,9 +13527,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0030               * Clear SAMS pages and exit editor
 0031               *--------------------------------------------------------------
 0032 6CB6 06A0  32         bl    @edb.clear.sams       ; Clear SAMS memory used by editor buffer
-     6CB8 7C92     
+     6CB8 7CBC     
 0033 6CBA 06A0  32         bl    @tv.reset             ; Reset editor
-     6CBC 7D22     
+     6CBC 7D4C     
 0034               *--------------------------------------------------------------
 0035               * Remove message
 0036               *--------------------------------------------------------------
@@ -13543,7 +13543,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6CCA A23A     
 0042               
 0043 6CCC 06A0  32         bl    @pane.botline.busy.off  ; \ Put busyline indicator off
-     6CCE 7C4E     
+     6CCE 7C78     
 0044                                                     ; /
 0045               *--------------------------------------------------------------
 0046               * Exit
@@ -13673,7 +13673,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0067                                                   ; / @parm3 = Skip filebrowser flag
 0068               
 0069 6D3A 06A0  32         bl    @pane.cmdb.hide       ; Hide CMDB pane
-     6D3C 7C58     
+     6D3C 7C82     
 0070               *--------------------------------------------------------------
 0071               * Exit
 0072               *--------------------------------------------------------------
@@ -13810,7 +13810,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6DC2 A230     
 0059               
 0060 6DC4 06A0  32         bl    @pane.colorscheme.load
-     6DC6 7C12     
+     6DC6 7C3C     
 0061                                                   ; Reload color scheme
 0062                                                   ; \ i  @parm1 = Skip screen off if >FFFF
 0063                                                   ; | i  @parm2 = Skip colorizing marked lines
@@ -13837,7 +13837,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0070                       ; Reset editor
 0071                       ;-------------------------------------------------------
 0072 6DDA 06A0  32         bl    @tv.reset             ; Reset editor
-     6DDC 7D22     
+     6DDC 7D4C     
 0073                       ;-------------------------------------------------------
 0074                       ; Load EA5 program image into memory
 0075                       ;-------------------------------------------------------
@@ -13857,7 +13857,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6DEE A016     
 0086               
 0087 6DF0 06A0  32         bl    @mem.run.ea5          ; Run EA5 memory image
-     6DF2 7D34     
+     6DF2 7D5E     
 0088                                                   ; \ i  @parm1 = Entrypoint in EA5 program
 0089                                                   ; /
 0090 6DF4 1002  14         jmp   fm.run.ea5.exit
@@ -13866,7 +13866,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0093                       ;-------------------------------------------------------
 0094               fm.run.ea5.error:
 0095 6DF6 06A0  32         bl    @fb.cursor.top        ; Goto top of file
-     6DF8 7C30     
+     6DF8 7C5A     
 0096               *--------------------------------------------------------------
 0097               * Exit
 0098               *--------------------------------------------------------------
@@ -13945,7 +13945,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Read clock data into memory
 0025                       ;-------------------------------------------------------
 0026 6E3A 0204  20         li    tmp0,def.clock        ; \ Pointer to clock device string
-     6E3C 7E20     
+     6E3C 7E4A     
 0027 6E3E C804  38         mov   tmp0,@parm1           ; /
      6E40 A016     
 0028 6E42 04E0  34         clr   @parm2                ; Callback function "Before open file"
@@ -13969,7 +13969,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E60 A00A     
 0039               
 0040 6E62 0204  20         li    tmp0,fh.file.pab.clock
-     6E64 7DA2     
+     6E64 7DCC     
 0041 6E66 C804  38         mov   tmp0,@parm8           ; PAB Header template for reading clock
      6E68 A008     
 0042               
@@ -14011,7 +14011,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0073 6E80 C804  38         mov   tmp0,@tv.clock.state  ; Set clock state to "No clock found"
      6E82 A240     
 0074 6E84 06A0  32         bl    @fm.clock.off         ; Turn clock off (reset clock data)
-     6E86 7CBA     
+     6E86 7CE4     
 0075               *--------------------------------------------------------------
 0076               * Exit
 0077               *--------------------------------------------------------------
@@ -14147,7 +14147,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0071 6F0E FFFF                   data eol
 0072               
 0073 6F10 06A0  32         bl    @pane.botline.busy.on ; \ Put busy indicator on
-     6F12 7C44     
+     6F12 7C6E     
 0074                                                   ; /
 0075               
 0076 6F14 C120  34         mov   @fh.fopmode,tmp0      ; Check file operation mode
@@ -14354,7 +14354,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0225                       ;------------------------------------------------------
 0226               fm.loadsave.cb.indicator2.refresh:
 0227 6FFA 06A0  32         bl    @fb.refresh           ; Refresh frame buffer
-     6FFC 7C9C     
+     6FFC 7CC6     
 0228                                                   ; \ i  @parm1 = Line to start with
 0229                                                   ; /
 0230               
@@ -14368,7 +14368,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7004 A31E     
      7006 A016     
 0237 7008 06A0  32         bl    @fb.vdpdump           ; Dump frame buffer to VDP SIT
-     700A 7BD8     
+     700A 7BE6     
 0238                                                   ; \ i  @parm1 = number of lines to dump
 0239                                                   ; /
 0240                       ;------------------------------------------------------
@@ -14474,7 +14474,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0306                       ; Restore status line colors
 0307                       ;------------------------------------------------------
 0308 7078 06A0  32         bl    @pane.botline.busy.off  ; \ Put busyline indicator off
-     707A 7C4E     
+     707A 7C78     
 0309                                                     ; /
 0310                       ;------------------------------------------------------
 0311                       ; Only show updated KB if loading/saving full file
@@ -14577,7 +14577,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      70F8 A016     
 0383               
 0384 70FA 06A0  32         bl    @cfg.hist.add         ; Make the file the most recent entry
-     70FC 7CC4     
+     70FC 7CEE     
 0385                                                   ; \ i  @parm1 = Pointer to length-prefixed
 0386                                                   ; |            string with device & filename
 0387                                                   ; / o  none; does nothing when HISTORY is off
@@ -14767,7 +14767,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0524                       ;------------------------------------------------------
 0525               fm.loadsave.cb.fioerr.errmsg:
 0526 71DE 06A0  32         bl    @pane.errline.show    ; Show error line
-     71E0 7BF6     
+     71E0 7C04     
 0527               
 0528 71E2 0204  20         li    tmp0,id.file.interrupt ; \ Flag "keyboard interrupt" set?
      71E4 FFFF     
@@ -14791,7 +14791,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0543                       ; Restore status line colors
 0544                       ;------------------------------------------------------
 0545 7200 06A0  32 !       bl    @pane.botline.busy.off  ; \ Put busyline indicator off
-     7202 7C4E     
+     7202 7C78     
 0546                                                     ; /
 0547                       ;-------------------------------------------------------
 0548                       ; Setup one shot task for removing overlay message
@@ -14868,13 +14868,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0601                       ; Display memory full error message
 0602                       ;------------------------------------------------------
 0603 7250 06A0  32         bl    @pane.errline.show    ; Show error line
-     7252 7BF6     
+     7252 7C04     
 0604               
 0605                       ;------------------------------------------------------
 0606                       ; Restore status line colors
 0607                       ;------------------------------------------------------
 0608 7254 06A0  32         bl    @pane.botline.busy.off  ; \ Put busyline indicator off
-     7256 7C4E     
+     7256 7C78     
 0609                                                     ; /
 0610                       ;------------------------------------------------------
 0611                       ; Exit
@@ -15017,7 +15017,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0111                       ; Show reading directory message
 0112                       ;------------------------------------------------------
 0113 728A 06A0  32         bl    @pane.botline.busy.on ; \ Put busy indicator on
-     728C 7C44     
+     728C 7C6E     
 0114                                                   ; /
 0115               
 0116 728E 06A0  32         bl    @putat
@@ -15471,7 +15471,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0480                       ; Restore status line colors
 0481                       ;------------------------------------------------------
 0482 745A 06A0  32         bl    @pane.botline.busy.off ; \ Put busyline indicator off
-     745C 7C4E     
+     745C 7C78     
 0483                                                    ; /
 0484               
 0485 745E 0720  34         seto  @cmdb.dirty           ; Command buffer dirty (text changed!)
@@ -15556,7 +15556,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0542                       ; Restore status line colors
 0543                       ;------------------------------------------------------
 0544 7498 06A0  32         bl    @pane.botline.busy.off
-     749A 7C4E     
+     749A 7C78     
 0545                                                   ; Put busyline indicator off
 0546               
 0547                       ; Depending on the device DSR used (emulators, real HW)
@@ -15630,7 +15630,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0595                       ; Restore status line colors
 0596                       ;------------------------------------------------------
 0597 74CE 06A0  32         bl    @pane.botline.busy.off  ; \ Put busyline indicator off
-     74D0 7C4E     
+     74D0 7C78     
 0598                                                     ; /
 0599                       ;------------------------------------------------------
 0600                       ; Exit
@@ -15750,7 +15750,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0068                       ; Restore status line colors
 0069                       ;------------------------------------------------------
 0070 7534 06A0  32         bl    @pane.botline.busy.off  ; \ Put busyline indicator off
-     7536 7C4E     
+     7536 7C78     
 0071                                                     ; /
 0072                       ;-------------------------------------------------------
 0073                       ; Show message
@@ -15830,17 +15830,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0118                       ; Restore VDP patterns, set font and colorscheme
 0119                       ;------------------------------------------------------
 0120 7584 06A0  32         bl    @vdp.dump.patterns    ; Dump patterns to VDP
-     7586 7CE0     
+     7586 7D0A     
 0121               
 0122 7588 04E0  34         clr   @parm1                ; Pick font 0
      758A A016     
 0123 758C 06A0  32         bl    @tv.set.font          ; Set current font (dumps font to VDP)
-     758E 7D06     
+     758E 7D30     
 0124                                                   ; \ i  @parm1       = Font index (0-5)
 0125                                                   ; / o  @tv.font.ptr = Pointer to font
 0126               
 0127 7590 06A0  32         bl    @pane.colorscheme.load
-     7592 7C12     
+     7592 7C3C     
 0128                                                   ; Reload color scheme
 0129                                                   ; \ i  @parm1 = Skip screen off if >FFFF
 0130                                                   ; | i  @parm2 = Skip colorizing marked lines
@@ -15923,7 +15923,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0192                       ;------------------------------------------------------
 0193               fm.load.ea5.cb.fioerr.errmsg:
 0194 75EC 06A0  32         bl    @pane.errline.show    ; Show error line
-     75EE 7BF6     
+     75EE 7C04     
 0195               
 0196 75F0 06A0  32         bl    @putnum               ; Convert unsigned number to string
      75F2 2AD4     
@@ -15941,7 +15941,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0207                       ; Restore status line colors
 0208                       ;------------------------------------------------------
 0209 7604 06A0  32         bl    @pane.botline.busy.off  ; \ Put busyline indicator off
-     7606 7C4E     
+     7606 7C78     
 0210                                                     ; /
 0211                       ;-------------------------------------------------------
 0212                       ; Setup one shot task for removing overlay message
@@ -16054,7 +16054,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0028 7658 FFFF                   data eol
 0029               
 0030 765A 06A0  32         bl    @pane.botline.busy.on ; \ Put busy indicator on
-     765C 7C44     
+     765C 7C6E     
 0031                                                   ; /
 0032               
 0033 765E 06A0  32         bl    @putat
@@ -16118,7 +16118,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0072                       ; Restore status line colors
 0073                       ;------------------------------------------------------
 0074 768A 06A0  32         bl    @pane.botline.busy.off ; Put busyline indicator off
-     768C 7C4E     
+     768C 7C78     
 0075                       ;-------------------------------------------------------
 0076                       ; Show message 'File deleted'
 0077                       ;-------------------------------------------------------
@@ -16370,7 +16370,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0057                                                   ; Calculate 1st filename on page
 0058               
 0059 7780 06A0  32         bl    @pane.filebrowser     ; Refresh filebrowser pane
-     7782 7C62     
+     7782 7C8C     
 0060               
 0061 7784 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
      7786 76AC     
@@ -16501,7 +16501,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      77E4 E232     
 0062               
 0063 77E6 06A0  32         bl    @pane.filebrowser     ; Refresh filebrowser pane
-     77E8 7C62     
+     77E8 7C8C     
 0064               
 0065 77EA 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
      77EC 76AC     
@@ -16745,13 +16745,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034                       ; Remove filepicker color bar and old files from screen
 0035                       ;------------------------------------------------------
 0036 78C4 06A0  32         bl    @vdp.cursor.tat.cmdb.hide
-     78C6 7CF4     
+     78C6 7D1E     
 0037                                                   ; Hide CMDB cursor
 0038                                                   ; \ i @cmdb.cursor     = New Cursor position
 0039                                                   ; / i @cmdb.prevcursor = Old cursor position
 0040               
 0041 78C8 06A0  32         bl    @pane.filebrowser.colbar.remove
-     78CA 7C76     
+     78CA 7CA0     
 0042                                                   ; Remove filepicker color bar
 0043                                                   ; \ i  @cat.barpos = YX position color bar
 0044                                                   ; /
@@ -16792,7 +16792,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      78F6 A014     
 0069 78F8 0A14  18         sla   tmp0,1                ; Word align
 0070 78FA C824  54         mov   @device.list(tmp0),@parm1
-     78FC 7E2A     
+     78FC 7E54     
      78FE A016     
 0071                                                   ; Set device string
 0072                       ;-------------------------------------------------------
@@ -16810,7 +16810,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7910 002E     
 0083 7912 1302  14         jeq   fm.directory.read     ; Read device catalog
 0084 7914 0460  28         b     @fm.directory.exit    ; No dot, exit early
-     7916 7AAA     
+     7916 7AB8     
 0085                       ;-------------------------------------------------------
 0086                       ; (1) Read drive/directory catalog into memory
 0087                       ;-------------------------------------------------------
@@ -16846,7 +16846,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7946 A00A     
 0106               
 0107 7948 0204  20         li    tmp0,fh.file.pab.header.cat
-     794A 7D8E     
+     794A 7DB8     
 0108 794C C804  38         mov   tmp0,@parm8           ; PAB Header template for reading catalog
      794E A008     
 0109               
@@ -16873,7 +16873,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0125                                                   ; / i  tmp2 = bytes to copy
 0126               
 0127 796A 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     796C 7BEC     
+     796C 7BFA     
 0128                       ;-------------------------------------------------------
 0129                       ; Read catalog into memory
 0130                       ;-------------------------------------------------------
@@ -17023,11 +17023,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0241 7A08 C160  34         mov   @cat.var2,tmp1                 ; Pointer to filetype string list
      7A0A E288     
 0242 7A0C C564  46         mov   @txt.filetypes(tmp0),*tmp1     ; Write length prefix byte & char 1
-     7A0E 7AD4     
+     7A0E 7AE2     
 0243 7A10 D547  30         movb  tmp3,*tmp1                     ; Overwrite length prefix byte
 0244 7A12 05C5  14         inct  tmp1                           ; Skip 2 bytes
 0245 7A14 CD64  50         mov   @txt.filetypes+2(tmp0),*tmp1+  ; Write char 2-3
-     7A16 7AD6     
+     7A16 7AE4     
 0246 7A18 C546  30         mov   tmp2,*tmp1                     ; Fill char 4-5 with whitespace
 0247                       ;-------------------------------------------------------
 0248                       ; Only set record length for filetype 1-4 (DF,DV,IF,IV)
@@ -17125,99 +17125,112 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7A92 A242     
 0324 7A94 0284  22         ci    tmp0,>ffff            ; Skip filebrowser if >ffff
      7A96 FFFF     
-0325 7A98 1308  14         jeq   fm.directory.exit     ; Yes, exit early
-0326               *--------------------------------------------------------------
-0327               * Show filebrowser
-0328               *--------------------------------------------------------------
-0329 7A9A 04E0  34         clr   @cat.shortcut.idx     ; 1st file/dir in list
-     7A9C E232     
-0330 7A9E 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
-     7AA0 76AC     
-0331                                                   ; \ i  @tv.devpath = Current device name
-0332                                                   ; | i  @cat.shortcut.idx = Index in catalog
-0333                                                   ; |        filename pointerlist
-0334                                                   ; |
-0335                                                   ; | o  @cat.fullfname = Combined string with
-0336                                                   ; /        device & filename
-0337               
-0338 7AA2 06A0  32         bl    @pane.cursor.blink    ; Blink cursor again
-     7AA4 7BE2     
-0339 7AA6 06A0  32         bl    @pane.filebrowser     ; Browse files
-     7AA8 7C62     
-0340               *--------------------------------------------------------------
-0341               * Exit
-0342               *--------------------------------------------------------------
-0343               fm.directory.exit:
-0344                       .popparms 9                 ; Pop parameters p9-p1 from stack
+0325 7A98 130F  14         jeq   fm.directory.exit     ; Yes, exit early
+0326                       ;------------------------------------------------------
+0327                       ; Coming from the favorites picker? Hand the catalog over
+0328                       ; to the file dialog (bank 3 - the dialog strings live on
+0329                       ; the SAMS pages, so the switch happens there), so the
+0330                       ; directory is browsed with the file dialog's keys instead
+0331                       ; of the picker's - which would otherwise keep FE/X and F1
+0332                       ; for the favorites list and fight the browser.
+0333                       ;------------------------------------------------------
+0334 7A9A C160  34         mov   @cmdb.dialog,tmp1     ; Which dialog is active?
+     7A9C A71E     
+0335 7A9E 0285  22         ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
+     7AA0 0024     
+0336 7AA2 1602  14         jne   fm.directory.browser.fav
+0337 7AA4 06A0  32         bl    @dialog.fav.to.open   ; Hand over (bank 3, returns)
+     7AA6 7C20     
+0338               fm.directory.browser.fav:
+0339 7AA8 04E0  34         clr   @cat.shortcut.idx     ; 1st file/dir in list
+     7AAA E232     
+0340 7AAC 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
+     7AAE 76AC     
+0341                                                   ; \ i  @tv.devpath = Current device name
+0342                                                   ; | i  @cat.shortcut.idx = Index in catalog
+0343                                                   ; |        filename pointerlist
+0344                                                   ; |
+0345                                                   ; | o  @cat.fullfname = Combined string with
+0346                                                   ; /        device & filename
+0347               
+0348 7AB0 06A0  32         bl    @pane.cursor.blink    ; Blink cursor again
+     7AB2 7BF0     
+0349 7AB4 06A0  32         bl    @pane.filebrowser     ; Browse files
+     7AB6 7C8C     
+0350               *--------------------------------------------------------------
+0351               * Exit
+0352               *--------------------------------------------------------------
+0353               fm.directory.exit:
+0354                       .popparms 9                 ; Pop parameters p9-p1 from stack
      **** ****     > POPPARMS
-0001 7AAA C804  38         mov   tmp0,@macvar1         ; Backup tmp0 in macro variable
-     7AAC A000     
+0001 7AB8 C804  38         mov   tmp0,@macvar1         ; Backup tmp0 in macro variable
+     7ABA A000     
 0002                       ;
 0003                       ; Calculate address of highest paramter to pop
 0004                       ;
-0005 7AAE 0204  20         li    tmp0,parm1 - ((9 - 1) * 2)
-     7AB0 A006     
-0007 7AB2 CD39  46         mov   *stack+,*tmp0+        ; Pop parm9
-0010 7AB4 CD39  46         mov   *stack+,*tmp0+        ; Pop parm8
-0013 7AB6 CD39  46         mov   *stack+,*tmp0+        ; Pop parm7
-0016 7AB8 CD39  46         mov   *stack+,*tmp0+        ; Pop parm6
-0019 7ABA CD39  46         mov   *stack+,*tmp0+        ; Pop parm5
-0022 7ABC CD39  46         mov   *stack+,*tmp0+        ; Pop parm4
-0025 7ABE CD39  46         mov   *stack+,*tmp0+        ; Pop parm3
-0028 7AC0 CD39  46         mov   *stack+,*tmp0+        ; Pop parm2
-0031 7AC2 CD39  46         mov   *stack+,*tmp0+        ; Pop parm1
-0033 7AC4 C120  34         mov   @macvar1,tmp0         ; Restore tmp0
-     7AC6 A000     
+0005 7ABC 0204  20         li    tmp0,parm1 - ((9 - 1) * 2)
+     7ABE A006     
+0007 7AC0 CD39  46         mov   *stack+,*tmp0+        ; Pop parm9
+0010 7AC2 CD39  46         mov   *stack+,*tmp0+        ; Pop parm8
+0013 7AC4 CD39  46         mov   *stack+,*tmp0+        ; Pop parm7
+0016 7AC6 CD39  46         mov   *stack+,*tmp0+        ; Pop parm6
+0019 7AC8 CD39  46         mov   *stack+,*tmp0+        ; Pop parm5
+0022 7ACA CD39  46         mov   *stack+,*tmp0+        ; Pop parm4
+0025 7ACC CD39  46         mov   *stack+,*tmp0+        ; Pop parm3
+0028 7ACE CD39  46         mov   *stack+,*tmp0+        ; Pop parm2
+0031 7AD0 CD39  46         mov   *stack+,*tmp0+        ; Pop parm1
+0033 7AD2 C120  34         mov   @macvar1,tmp0         ; Restore tmp0
+     7AD4 A000     
                    < fm.directory.asm
-0345                       .popregs 3                  ; Pop registers and return to caller
+0355                       .popregs 3                  ; Pop registers and return to caller
      **** ****     > POPREGS
-0005 7AC8 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
-0008 7ACA C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
-0011 7ACC C179  30         mov   *stack+,tmp1          ; Pop tmp1
-0014 7ACE C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 7AD0 C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 7AD2 045B  20         b     *r11                  ; Return
+0005 7AD6 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 7AD8 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 7ADA C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 7ADC C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 7ADE C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 7AE0 045B  20         b     *r11                  ; Return
                    < fm.directory.asm
-0346               
-0347               
-0348 7AD4 0356     txt.ftype0    stri 'VOL'
-     7AD6 4F4C     
-0349 7AD8 0344     txt.ftype1    stri 'DF '
-     7ADA 4620     
-0350 7ADC 0344     txt.ftype2    stri 'DV '
-     7ADE 5620     
-0351 7AE0 0349     txt.ftype3    stri 'IF '
-     7AE2 4620     
-0352 7AE4 0349     txt.ftype4    stri 'IV '
-     7AE6 5620     
-0353 7AE8 0350     txt.ftype5    stri 'PRG'
-     7AEA 5247     
-0354 7AEC 0653     txt.ftype6    stri 'SUBDIR'
-     7AEE 5542     
-     7AF0 4449     
-     7AF2 52       
-0355      7AD4     txt.filetypes equ  txt.ftype0
 0356               
-0357               data.printf.recsize:
-0358 7AF3   43            text   'Catalog. File type record size: %u'
-     7AF4 6174     
-     7AF6 616C     
-     7AF8 6F67     
-     7AFA 2E20     
-     7AFC 4669     
-     7AFE 6C65     
-     7B00 2074     
-     7B02 7970     
-     7B04 6520     
-     7B06 7265     
-     7B08 636F     
-     7B0A 7264     
-     7B0C 2073     
-     7B0E 697A     
-     7B10 653A     
-     7B12 2025     
-     7B14 75       
-0359 7B15   00            byte   0
+0357               
+0358 7AE2 0356     txt.ftype0    stri 'VOL'
+     7AE4 4F4C     
+0359 7AE6 0344     txt.ftype1    stri 'DF '
+     7AE8 4620     
+0360 7AEA 0344     txt.ftype2    stri 'DV '
+     7AEC 5620     
+0361 7AEE 0349     txt.ftype3    stri 'IF '
+     7AF0 4620     
+0362 7AF2 0349     txt.ftype4    stri 'IV '
+     7AF4 5620     
+0363 7AF6 0350     txt.ftype5    stri 'PRG'
+     7AF8 5247     
+0364 7AFA 0653     txt.ftype6    stri 'SUBDIR'
+     7AFC 5542     
+     7AFE 4449     
+     7B00 52       
+0365      7AE2     txt.filetypes equ  txt.ftype0
+0366               
+0367               data.printf.recsize:
+0368 7B01   43            text   'Catalog. File type record size: %u'
+     7B02 6174     
+     7B04 616C     
+     7B06 6F67     
+     7B08 2E20     
+     7B0A 4669     
+     7B0C 6C65     
+     7B0E 2074     
+     7B10 7970     
+     7B12 6520     
+     7B14 7265     
+     7B16 636F     
+     7B18 7264     
+     7B1A 2073     
+     7B1C 697A     
+     7B1E 653A     
+     7B20 2025     
+     7B22 75       
+0369 7B23   00            byte   0
                    < stevie_b2.asm
 0099                       copy  "edk.cmdb.fav.toggle.asm"  ; Flag file or directory as favorite
      **** ****     > edk.cmdb.fav.toggle.asm
@@ -17255,38 +17268,38 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0032               edk.act.cmdb.fav.toggle:
 0033                       .pushregs 0                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
-0001 7B16 0229  22         ai    stack,-(0 * 2 + 4)   ; Make room on stack for registers
-     7B18 FFFC     
-0015 7B1A CE44  34         mov   tmp0,*stack+          ; Push tmp0
-0017 7B1C C64B  30         mov   r11,*stack            ; Push return address
-0018 7B1E 0229  22         ai    stack,-(0 * 2 + 2)   ; Set stack pointer back to original position
-     7B20 FFFE     
+0001 7B24 0229  22         ai    stack,-(0 * 2 + 4)   ; Make room on stack for registers
+     7B26 FFFC     
+0015 7B28 CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 7B2A C64B  30         mov   r11,*stack            ; Push return address
+0018 7B2C 0229  22         ai    stack,-(0 * 2 + 2)   ; Set stack pointer back to original position
+     7B2E FFFE     
                    < edk.cmdb.fav.toggle.asm
 0034                       ;------------------------------------------------------
 0035                       ; Nothing selected when the catalog is empty
 0036                       ;------------------------------------------------------
-0037 7B22 C120  34         mov   @cat.filecount,tmp0   ; Entries in the catalog
-     7B24 E220     
-0038 7B26 132A  14         jeq   edk.act.cmdb.fav.toggle.exit
+0037 7B30 C120  34         mov   @cat.filecount,tmp0   ; Entries in the catalog
+     7B32 E220     
+0038 7B34 132A  14         jeq   edk.act.cmdb.fav.toggle.exit
 0039                                                   ; Yes, there is nothing to flag
 0040                       ;------------------------------------------------------
 0041                       ; Build the path of the selected entry
 0042                       ;------------------------------------------------------
-0043 7B28 06A0  32         bl    @fm.browse.fname.set  ; Device and filename of the selection
-     7B2A 76AC     
+0043 7B36 06A0  32         bl    @fm.browse.fname.set  ; Device and filename of the selection
+     7B38 76AC     
 0044                                                   ; \ i  @tv.devpath = Current device name
 0045                                                   ; | i  @cat.shortcut.idx = Index in catalog
 0046                                                   ; / o  @cat.fullfname = Combined string
 0047                       ;------------------------------------------------------
 0048                       ; Flag or unflag the path
 0049                       ;------------------------------------------------------
-0050 7B2C 0204  20         li    tmp0,cat.fullfname    ; Device and filename of the selection
-     7B2E E236     
-0051 7B30 C804  38         mov   tmp0,@parm1           ; Pass it on to the favorites list
-     7B32 A016     
+0050 7B3A 0204  20         li    tmp0,cat.fullfname    ; Device and filename of the selection
+     7B3C E236     
+0051 7B3E C804  38         mov   tmp0,@parm1           ; Pass it on to the favorites list
+     7B40 A016     
 0052               
-0053 7B34 06A0  32         bl    @cfg.fav.toggle       ; Flag or unflag it (bank 6, via stub)
-     7B36 7D18     
+0053 7B42 06A0  32         bl    @cfg.fav.toggle       ; Flag or unflag it (bank 6, via stub)
+     7B44 7D42     
 0054                                                   ; \ i  @parm1 = Pointer to length-prefixed
 0055                                                   ; |            string with device & filename
 0056                                                   ; / o  @outparm1 = >0000 added, >0001
@@ -17294,15 +17307,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0058                       ;------------------------------------------------------
 0059                       ; Show what happened
 0060                       ;------------------------------------------------------
-0061 7B38 06A0  32         bl    @hchar
-     7B3A 2832     
-0062 7B3C 0032                   byte 0,50,32,20
-     7B3E 2014     
-0063 7B40 FFFF                   data EOL              ; Erase any previous message
+0061 7B46 06A0  32         bl    @hchar
+     7B48 2832     
+0062 7B4A 0032                   byte 0,50,32,20
+     7B4C 2014     
+0063 7B4E FFFF                   data EOL              ; Erase any previous message
 0064               
-0065 7B42 06A0  32         bl    @at
-     7B44 2726     
-0066 7B46 0034                   byte 0,52             ; Position cursor
+0065 7B50 06A0  32         bl    @at
+     7B52 2726     
+0066 7B54 0034                   byte 0,52             ; Position cursor
 0067               
 0068                       ;------------------------------------------------------
 0069                       ; Pick the message - hchar and at overwrite TMP0 (hchar
@@ -17310,84 +17323,84 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0071                       ; is made after both calls, from @outparm1, which they do
 0072                       ; not touch.
 0073                       ;------------------------------------------------------
-0074 7B48 C120  34         mov   @outparm1,tmp0        ; Result of the toggle operation
-     7B4A A018     
-0075 7B4C 0284  22         ci    tmp0,0                ; Path added to the list?
-     7B4E 0000     
-0076 7B50 1306  14         jeq   edk.act.cmdb.fav.toggle.added
-0077 7B52 0284  22         ci    tmp0,1                ; Path dropped from the list?
-     7B54 0001     
-0078 7B56 1306  14         jeq   edk.act.cmdb.fav.toggle.dropped
+0074 7B56 C120  34         mov   @outparm1,tmp0        ; Result of the toggle operation
+     7B58 A018     
+0075 7B5A 0284  22         ci    tmp0,0                ; Path added to the list?
+     7B5C 0000     
+0076 7B5E 1306  14         jeq   edk.act.cmdb.fav.toggle.added
+0077 7B60 0284  22         ci    tmp0,1                ; Path dropped from the list?
+     7B62 0001     
+0078 7B64 1306  14         jeq   edk.act.cmdb.fav.toggle.dropped
 0079               
-0080 7B58 0204  20         li    tmp0,txt.fav.full     ; The list is full
-     7B5A 7BA8     
-0081 7B5C 1005  14         jmp   edk.act.cmdb.fav.toggle.show
+0080 7B66 0204  20         li    tmp0,txt.fav.full     ; The list is full
+     7B68 7BB6     
+0081 7B6A 1005  14         jmp   edk.act.cmdb.fav.toggle.show
 0082               edk.act.cmdb.fav.toggle.added:
-0083 7B5E 0204  20         li    tmp0,txt.fav.added    ; Path added to the list
-     7B60 7B82     
-0084 7B62 1002  14         jmp   edk.act.cmdb.fav.toggle.show
+0083 7B6C 0204  20         li    tmp0,txt.fav.added    ; Path added to the list
+     7B6E 7B90     
+0084 7B70 1002  14         jmp   edk.act.cmdb.fav.toggle.show
 0085               edk.act.cmdb.fav.toggle.dropped:
-0086 7B64 0204  20         li    tmp0,txt.fav.removed  ; Path dropped from the list
-     7B66 7B96     
+0086 7B72 0204  20         li    tmp0,txt.fav.removed  ; Path dropped from the list
+     7B74 7BA4     
 0087               edk.act.cmdb.fav.toggle.show:
-0088 7B68 C144  18         mov   tmp0,tmp1             ; Pointer to the message
-0089 7B6A 06A0  32         bl    @xutst0               ; Display the message
-     7B6C 2420     
+0088 7B76 C144  18         mov   tmp0,tmp1             ; Pointer to the message
+0089 7B78 06A0  32         bl    @xutst0               ; Display the message
+     7B7A 2420     
 0090                                                   ; \ i  tmp1 = Pointer to string
 0091                                                   ; / i  @wyx = Cursor position at
 0092                       ;------------------------------------------------------
 0093                       ; Setup one shot task for removing overlay message
 0094                       ;------------------------------------------------------
-0095 7B6E 0204  20         li    tmp0,pane.topline.oneshot.clearmsg
-     7B70 38BE     
-0096 7B72 C804  38         mov   tmp0,@tv.task.oneshot
-     7B74 A22C     
+0095 7B7C 0204  20         li    tmp0,pane.topline.oneshot.clearmsg
+     7B7E 38BE     
+0096 7B80 C804  38         mov   tmp0,@tv.task.oneshot
+     7B82 A22C     
 0097               
-0098 7B76 06A0  32         bl    @rsslot               ; \ Reset loop counter slot 3
-     7B78 301E     
-0099 7B7A 0003                   data 3                ; / for getting consistent delay
+0098 7B84 06A0  32         bl    @rsslot               ; \ Reset loop counter slot 3
+     7B86 301E     
+0099 7B88 0003                   data 3                ; / for getting consistent delay
 0100                       ;------------------------------------------------------
 0101                       ; Exit
 0102                       ;------------------------------------------------------
 0103               edk.act.cmdb.fav.toggle.exit:
 0104                       .popregs 0                  ; Pop registers and return to caller
      **** ****     > POPREGS
-0014 7B7C C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 7B7E C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 7B80 045B  20         b     *r11                  ; Return
+0014 7B8A C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 7B8C C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 7B8E 045B  20         b     *r11                  ; Return
                    < edk.cmdb.fav.toggle.asm
 0105               
-0106 7B82 1241     txt.fav.added   stri  'Added to favorites'
-     7B84 6464     
-     7B86 6564     
-     7B88 2074     
-     7B8A 6F20     
-     7B8C 6661     
-     7B8E 766F     
-     7B90 7269     
-     7B92 7465     
-     7B94 73       
+0106 7B90 1241     txt.fav.added   stri  'Added to favorites'
+     7B92 6464     
+     7B94 6564     
+     7B96 2074     
+     7B98 6F20     
+     7B9A 6661     
+     7B9C 766F     
+     7B9E 7269     
+     7BA0 7465     
+     7BA2 73       
 0107                               even
-0108 7B96 1046     txt.fav.removed stri  'Favorite removed'
-     7B98 6176     
-     7B9A 6F72     
-     7B9C 6974     
-     7B9E 6520     
-     7BA0 7265     
-     7BA2 6D6F     
-     7BA4 7665     
-     7BA6 64       
+0108 7BA4 1046     txt.fav.removed stri  'Favorite removed'
+     7BA6 6176     
+     7BA8 6F72     
+     7BAA 6974     
+     7BAC 6520     
+     7BAE 7265     
+     7BB0 6D6F     
+     7BB2 7665     
+     7BB4 64       
 0109                               even
-0110 7BA8 1246     txt.fav.full    stri  'Favorite list full'
-     7BAA 6176     
-     7BAC 6F72     
-     7BAE 6974     
-     7BB0 6520     
-     7BB2 6C69     
-     7BB4 7374     
-     7BB6 2066     
-     7BB8 756C     
-     7BBA 6C       
+0110 7BB6 1246     txt.fav.full    stri  'Favorite list full'
+     7BB8 6176     
+     7BBA 6F72     
+     7BBC 6974     
+     7BBE 6520     
+     7BC0 6C69     
+     7BC2 7374     
+     7BC4 2066     
+     7BC6 756C     
+     7BC8 6C       
 0111                               even
                    < stevie_b2.asm
 0100                       ;-----------------------------------------------------------------------
@@ -17409,473 +17422,506 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0012               * Trampoline bank 1 with return
 0013               ********|*****|*********************|**************************
 0014               _trampoline.bank1.ret:
-0015 7BBC 0649  14         dect  stack
-0016 7BBE C64B  30         mov   r11,*stack            ; Save return address
+0015 7BCA 0649  14         dect  stack
+0016 7BCC C64B  30         mov   r11,*stack            ; Save return address
 0017                       ;------------------------------------------------------
 0018                       ; Call routine in bank 1
 0019                       ;------------------------------------------------------
-0020 7BC0 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7BC2 30EA     
-0021 7BC4 6002                   data bank1.rom        ; | i  p0 = bank address
-0022 7BC6 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0020 7BCE 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7BD0 30EA     
+0021 7BD2 6002                   data bank1.rom        ; | i  p0 = bank address
+0022 7BD4 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0023                                                   ; |         (deref @trmpvector)
-0024 7BC8 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0024 7BD6 6004                   data bankid           ; / i  p2 = Source ROM bank for return
 0025                       ;------------------------------------------------------
 0026                       ; Exit
 0027                       ;------------------------------------------------------
-0028 7BCA C2F9  30         mov   *stack+,r11           ; Pop r11
-0029 7BCC 045B  20         b     *r11                  ; Return to caller
+0028 7BD8 C2F9  30         mov   *stack+,r11           ; Pop r11
+0029 7BDA 045B  20         b     *r11                  ; Return to caller
 0030               
 0031               ***************************************************************
 0032               * Stub for "edb.line.unpack"
 0033               * bank1 vec.4
 0034               ********|*****|*********************|**************************
 0035               edb.line.unpack:
-0036 7BCE C820  54         mov   @edb.line.unpack.vector,@trmpvector
-     7BD0 7BD6     
-     7BD2 A034     
-0037 7BD4 10F3  14         jmp   _trampoline.bank1.ret ; Longjump
+0036 7BDC C820  54         mov   @edb.line.unpack.vector,@trmpvector
+     7BDE 7BE4     
+     7BE0 A034     
+0037 7BE2 10F3  14         jmp   _trampoline.bank1.ret ; Longjump
 0038               edb.line.unpack.vector:
-0039 7BD6 7F8E             data  vec.4
+0039 7BE4 7F8E             data  vec.4
 0040               
 0041               ***************************************************************
 0042               * Stub for "fb.vdpdump"
 0043               * bank1 vec.7
 0044               ********|*****|*********************|**************************
 0045               fb.vdpdump:
-0046 7BD8 C820  54         mov   @fb.vdpdump.vector,@trmpvector
-     7BDA 7BE0     
-     7BDC A034     
-0047 7BDE 10EE  14         jmp   _trampoline.bank1.ret ; Longjump
+0046 7BE6 C820  54         mov   @fb.vdpdump.vector,@trmpvector
+     7BE8 7BEE     
+     7BEA A034     
+0047 7BEC 10EE  14         jmp   _trampoline.bank1.ret ; Longjump
 0048               fb.vdpdump.vector:
-0049 7BE0 7F94             data  vec.7
+0049 7BEE 7F94             data  vec.7
 0050               
 0051               ***************************************************************
 0052               * Stub for "pane.cursor.blink"
 0053               * bank1 vec.9
 0054               ********|*****|*********************|**************************
 0055               pane.cursor.blink:
-0056 7BE2 C820  54         mov   @pane.cursor.blink.vector,@trmpvector
-     7BE4 7BEA     
-     7BE6 A034     
-0057 7BE8 10E9  14         jmp   _trampoline.bank1.ret ; Longjump
+0056 7BF0 C820  54         mov   @pane.cursor.blink.vector,@trmpvector
+     7BF2 7BF8     
+     7BF4 A034     
+0057 7BF6 10E9  14         jmp   _trampoline.bank1.ret ; Longjump
 0058               pane.cursor.blink.vector:
-0059 7BEA 7F98             data  vec.9
+0059 7BF8 7F98             data  vec.9
 0060               
 0061               ***************************************************************
 0062               * Stub for "pane.cursor.hide"
 0063               * bank1 vec.10
 0064               ********|*****|*********************|**************************
 0065               pane.cursor.hide:
-0066 7BEC C820  54         mov   @pane.cursor.hide.vector,@trmpvector
-     7BEE 7BF4     
-     7BF0 A034     
-0067 7BF2 10E4  14         jmp   _trampoline.bank1.ret ; Longjump
+0066 7BFA C820  54         mov   @pane.cursor.hide.vector,@trmpvector
+     7BFC 7C02     
+     7BFE A034     
+0067 7C00 10E4  14         jmp   _trampoline.bank1.ret ; Longjump
 0068               pane.cursor.hide.vector:
-0069 7BF4 7F9A             data  vec.10
+0069 7C02 7F9A             data  vec.10
 0070               
 0071               ***************************************************************
 0072               * Stub for "pane.errline.show"
 0073               * bank1 vec.11
 0074               ********|*****|*********************|**************************
 0075               pane.errline.show:
-0076 7BF6 C820  54         mov   @pane.errline.show.vector,@trmpvector
-     7BF8 7BFE     
-     7BFA A034     
-0077 7BFC 10DF  14         jmp   _trampoline.bank1.ret ; Longjump
+0076 7C04 C820  54         mov   @pane.errline.show.vector,@trmpvector
+     7C06 7C0C     
+     7C08 A034     
+0077 7C0A 10DF  14         jmp   _trampoline.bank1.ret ; Longjump
 0078               pane.errline.show.vector:
-0079 7BFE 7F9C             data  vec.11
+0079 7C0C 7F9C             data  vec.11
 0080               
 0081               ***************************************************************
-0082               * Trampoline bank 4 with return
+0082               * Trampoline bank 3 with return
 0083               ********|*****|*********************|**************************
-0084               _trampoline.bank4.ret:
-0085 7C00 0649  14         dect  stack
-0086 7C02 C64B  30         mov   r11,*stack            ; Save return address
+0084               _trampoline.bank3.ret:
+0085 7C0E 0649  14         dect  stack
+0086 7C10 C64B  30         mov   r11,*stack            ; Save return address
 0087                       ;------------------------------------------------------
-0088                       ; Call routine in bank 4
+0088                       ; Call routine in bank 3
 0089                       ;------------------------------------------------------
-0090 7C04 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7C06 30EA     
-0091 7C08 6008                   data bank4.rom        ; | i  p0 = bank address
-0092 7C0A FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0090 7C12 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7C14 30EA     
+0091 7C16 6006                   data bank3.rom        ; | i  p0 = bank address
+0092 7C18 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0093                                                   ; |         (deref @trmpvector)
-0094 7C0C 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0094 7C1A 6004                   data bankid           ; / i  p2 = Source ROM bank for return
 0095                       ;------------------------------------------------------
 0096                       ; Exit
 0097                       ;------------------------------------------------------
-0098 7C0E C2F9  30         mov   *stack+,r11           ; Pop r11
-0099 7C10 045B  20         b     *r11                  ; Return to caller
+0098 7C1C C2F9  30         mov   *stack+,r11           ; Pop r11
+0099 7C1E 045B  20         b     *r11                  ; Return to caller
 0100               
 0101               ***************************************************************
-0102               * Stub for "pane.colorscheme.load"
-0103               * bank4 vec.31
+0102               * Stub for "dialog.fav.to.open"
+0103               * bank3 vec.50
 0104               ********|*****|*********************|**************************
-0105               pane.colorscheme.load:
-0106 7C12 C820  54         mov   @pane.colorscheme.load.vector,@trmpvector
-     7C14 7C1A     
-     7C16 A034     
-0107 7C18 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
-0108               pane.colorscheme.load.vector:
-0109 7C1A 7FC4             data  vec.31
+0105               dialog.fav.to.open:
+0106 7C20 C820  54         mov   @dialog.fav.to.open.vector,@trmpvector
+     7C22 7C28     
+     7C24 A034     
+0107 7C26 10F3  14         jmp   _trampoline.bank3.ret ; Hand a directory catalog over to the file dialog
+0108               dialog.fav.to.open.vector:
+0109 7C28 7F82             data  bankx.exttab+34
 0110               
 0111               ***************************************************************
-0112               * Stub for "pane.colorscheme.botline"
-0113               * bank4 vec.32
-0114               ********|*****|*********************|**************************
-0115               pane.colorscheme.botline:
-0116 7C1C C820  54         mov   @pane.colorscheme.botline.vector,@trmpvector
-     7C1E 7C24     
-     7C20 A034     
-0117 7C22 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
-0118               pane.colorscheme.botline.vector:
-0119 7C24 7FC6             data  vec.32
-0120               
-0121               ***************************************************************
-0122               * Stub for "pane.cmdb.show"
-0123               * bank4 vec.41
-0124               ********|*****|*********************|**************************
-0125               pane.cmdb.show:
-0126 7C26 C820  54         mov   @pane.cmdb.show.vector,@trmpvector
-     7C28 7C2E     
-     7C2A A034     
-0127 7C2C 10E9  14         jmp   _trampoline.bank4.ret ; Longjump
-0128               pane.cmdb.show.vector:
-0129 7C2E 7F70             data  bankx.exttab+16
+0112               * Trampoline bank 4 with return
+0113               ********|*****|*********************|**************************
+0114               _trampoline.bank4.ret:
+0115 7C2A 0649  14         dect  stack
+0116 7C2C C64B  30         mov   r11,*stack            ; Save return address
+0117                       ;------------------------------------------------------
+0118                       ; Call routine in bank 4
+0119                       ;------------------------------------------------------
+0120 7C2E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7C30 30EA     
+0121 7C32 6008                   data bank4.rom        ; | i  p0 = bank address
+0122 7C34 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0123                                                   ; |         (deref @trmpvector)
+0124 7C36 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0125                       ;------------------------------------------------------
+0126                       ; Exit
+0127                       ;------------------------------------------------------
+0128 7C38 C2F9  30         mov   *stack+,r11           ; Pop r11
+0129 7C3A 045B  20         b     *r11                  ; Return to caller
 0130               
 0131               ***************************************************************
-0132               * Stub for "fb.cursor.top"
-0133               * bank4 vec.15
+0132               * Stub for "pane.colorscheme.load"
+0133               * bank4 vec.31
 0134               ********|*****|*********************|**************************
-0135               fb.cursor.top:
-0136 7C30 C820  54         mov   @fb.cursor.top.vector,@trmpvector
-     7C32 7C38     
-     7C34 A034     
-0137 7C36 10E4  14         jmp   _trampoline.bank4.ret ; Longjump
-0138               fb.cursor.top.vector:
-0139 7C38 7FA4             data  vec.15
+0135               pane.colorscheme.load:
+0136 7C3C C820  54         mov   @pane.colorscheme.load.vector,@trmpvector
+     7C3E 7C44     
+     7C40 A034     
+0137 7C42 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
+0138               pane.colorscheme.load.vector:
+0139 7C44 7FC4             data  vec.31
 0140               
 0141               ***************************************************************
-0142               * Stub for "fb.goto.nextmatch"
-0143               * bank4 vec.22
+0142               * Stub for "pane.colorscheme.botline"
+0143               * bank4 vec.32
 0144               ********|*****|*********************|**************************
-0145               fb.goto.nextmatch:
-0146 7C3A C820  54         mov   @fb.goto.nextmatch.vector,@trmpvector
-     7C3C 7C42     
-     7C3E A034     
-0147 7C40 10DF  14         jmp   _trampoline.bank4.ret ; Longjump
-0148               fb.goto.nextmatch.vector:
-0149 7C42 7FB2             data  vec.22
+0145               pane.colorscheme.botline:
+0146 7C46 C820  54         mov   @pane.colorscheme.botline.vector,@trmpvector
+     7C48 7C4E     
+     7C4A A034     
+0147 7C4C 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
+0148               pane.colorscheme.botline.vector:
+0149 7C4E 7FC6             data  vec.32
 0150               
 0151               ***************************************************************
-0152               * Stub for "pane.botline.busy.on"
-0153               * bank4 vec.28
+0152               * Stub for "pane.cmdb.show"
+0153               * bank4 vec.41
 0154               ********|*****|*********************|**************************
-0155               pane.botline.busy.on:
-0156 7C44 C820  54         mov   @pane.botline.busy.on.vector,@trmpvector
-     7C46 7C4C     
-     7C48 A034     
-0157 7C4A 10DA  14         jmp   _trampoline.bank4.ret ; Longjump
-0158               pane.botline.busy.on.vector:
-0159 7C4C 7FBE             data  vec.28
+0155               pane.cmdb.show:
+0156 7C50 C820  54         mov   @pane.cmdb.show.vector,@trmpvector
+     7C52 7C58     
+     7C54 A034     
+0157 7C56 10E9  14         jmp   _trampoline.bank4.ret ; Longjump
+0158               pane.cmdb.show.vector:
+0159 7C58 7F70             data  bankx.exttab+16
 0160               
 0161               ***************************************************************
-0162               * Stub for "pane.botline.busy.off"
-0163               * bank4 vec.29
+0162               * Stub for "fb.cursor.top"
+0163               * bank4 vec.15
 0164               ********|*****|*********************|**************************
-0165               pane.botline.busy.off:
-0166 7C4E C820  54         mov   @pane.botline.busy.off.vector,@trmpvector
-     7C50 7C56     
-     7C52 A034     
-0167 7C54 10D5  14         jmp   _trampoline.bank4.ret ; Longjump
-0168               pane.botline.busy.off.vector:
-0169 7C56 7FC0             data  vec.29
+0165               fb.cursor.top:
+0166 7C5A C820  54         mov   @fb.cursor.top.vector,@trmpvector
+     7C5C 7C62     
+     7C5E A034     
+0167 7C60 10E4  14         jmp   _trampoline.bank4.ret ; Longjump
+0168               fb.cursor.top.vector:
+0169 7C62 7FA4             data  vec.15
 0170               
 0171               ***************************************************************
-0172               * Stub for "pane.cmdb.hide"
-0173               * bank4 vec.36
+0172               * Stub for "fb.goto.nextmatch"
+0173               * bank4 vec.22
 0174               ********|*****|*********************|**************************
-0175               pane.cmdb.hide:
-0176 7C58 C820  54         mov   @pane.cmdb.hide.vector,@trmpvector
-     7C5A 7C60     
-     7C5C A034     
-0177 7C5E 10D0  14         jmp   _trampoline.bank4.ret ; Longjump
-0178               pane.cmdb.hide.vector:
-0179 7C60 7F66             data  bankx.exttab+6
+0175               fb.goto.nextmatch:
+0176 7C64 C820  54         mov   @fb.goto.nextmatch.vector,@trmpvector
+     7C66 7C6C     
+     7C68 A034     
+0177 7C6A 10DF  14         jmp   _trampoline.bank4.ret ; Longjump
+0178               fb.goto.nextmatch.vector:
+0179 7C6C 7FB2             data  vec.22
 0180               
 0181               ***************************************************************
-0182               * Stub for "pane.filebrowser"
-0183               * bank4 vec.37
+0182               * Stub for "pane.botline.busy.on"
+0183               * bank4 vec.28
 0184               ********|*****|*********************|**************************
-0185               pane.filebrowser:
-0186 7C62 C820  54         mov   @pane.filebrowser.vector,@trmpvector
-     7C64 7C6A     
-     7C66 A034     
-0187 7C68 10CB  14         jmp   _trampoline.bank4.ret ; Longjump
-0188               pane.filebrowser.vector:
-0189 7C6A 7F68             data  bankx.exttab+8
+0185               pane.botline.busy.on:
+0186 7C6E C820  54         mov   @pane.botline.busy.on.vector,@trmpvector
+     7C70 7C76     
+     7C72 A034     
+0187 7C74 10DA  14         jmp   _trampoline.bank4.ret ; Longjump
+0188               pane.botline.busy.on.vector:
+0189 7C76 7FBE             data  vec.28
 0190               
 0191               ***************************************************************
-0192               * Stub for "pane.filebrowser.colbar"
-0193               * bank4 vec.39
+0192               * Stub for "pane.botline.busy.off"
+0193               * bank4 vec.29
 0194               ********|*****|*********************|**************************
-0195               pane.filebrowser.colbar:
-0196 7C6C C820  54         mov   @pane.filebrowser.colbar.vector,@trmpvector
-     7C6E 7C74     
-     7C70 A034     
-0197 7C72 10C6  14         jmp   _trampoline.bank4.ret ; Longjump
-0198               pane.filebrowser.colbar.vector:
-0199 7C74 7F6C             data  bankx.exttab+12
+0195               pane.botline.busy.off:
+0196 7C78 C820  54         mov   @pane.botline.busy.off.vector,@trmpvector
+     7C7A 7C80     
+     7C7C A034     
+0197 7C7E 10D5  14         jmp   _trampoline.bank4.ret ; Longjump
+0198               pane.botline.busy.off.vector:
+0199 7C80 7FC0             data  vec.29
 0200               
 0201               ***************************************************************
-0202               * Stub for "pane.filebrowser.colbar.remove"
-0203               * bank4 vec.40
+0202               * Stub for "pane.cmdb.hide"
+0203               * bank4 vec.36
 0204               ********|*****|*********************|**************************
-0205               pane.filebrowser.colbar.remove:
-0206 7C76 C820  54         mov   @pane.filebrowser.colbar.remove.vector,@trmpvector
-     7C78 7C7E     
-     7C7A A034     
-0207 7C7C 10C1  14         jmp   _trampoline.bank4.ret ; Longjump
-0208               pane.filebrowser.colbar.remove.vector:
-0209 7C7E 7F6E             data  bankx.exttab+14
+0205               pane.cmdb.hide:
+0206 7C82 C820  54         mov   @pane.cmdb.hide.vector,@trmpvector
+     7C84 7C8A     
+     7C86 A034     
+0207 7C88 10D0  14         jmp   _trampoline.bank4.ret ; Longjump
+0208               pane.cmdb.hide.vector:
+0209 7C8A 7F66             data  bankx.exttab+6
 0210               
 0211               ***************************************************************
-0212               * Trampoline bank 5 with return
-0213               ********|*****|*********************|**************************
-0214               _trampoline.bank5.ret:
-0215 7C80 0649  14         dect  stack
-0216 7C82 C64B  30         mov   r11,*stack            ; Save return address
-0217                       ;------------------------------------------------------
-0218                       ; Call routine in bank 5
-0219                       ;------------------------------------------------------
-0220 7C84 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7C86 30EA     
-0221 7C88 600A                   data bank5.rom        ; | i  p0 = bank address
-0222 7C8A FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0223                                                   ; |         (deref @trmpvector)
-0224 7C8C 6004                   data bankid           ; / i  p2 = Source ROM bank for return
-0225                       ;------------------------------------------------------
-0226                       ; Exit
-0227                       ;------------------------------------------------------
-0228 7C8E C2F9  30         mov   *stack+,r11           ; Pop r11
-0229 7C90 045B  20         b     *r11                  ; Return to caller
+0212               * Stub for "pane.filebrowser"
+0213               * bank4 vec.37
+0214               ********|*****|*********************|**************************
+0215               pane.filebrowser:
+0216 7C8C C820  54         mov   @pane.filebrowser.vector,@trmpvector
+     7C8E 7C94     
+     7C90 A034     
+0217 7C92 10CB  14         jmp   _trampoline.bank4.ret ; Longjump
+0218               pane.filebrowser.vector:
+0219 7C94 7F68             data  bankx.exttab+8
+0220               
+0221               ***************************************************************
+0222               * Stub for "pane.filebrowser.colbar"
+0223               * bank4 vec.39
+0224               ********|*****|*********************|**************************
+0225               pane.filebrowser.colbar:
+0226 7C96 C820  54         mov   @pane.filebrowser.colbar.vector,@trmpvector
+     7C98 7C9E     
+     7C9A A034     
+0227 7C9C 10C6  14         jmp   _trampoline.bank4.ret ; Longjump
+0228               pane.filebrowser.colbar.vector:
+0229 7C9E 7F6C             data  bankx.exttab+12
 0230               
 0231               ***************************************************************
-0232               * Stub for "edb.clear.sams"
-0233               * bank5 vec.1
+0232               * Stub for "pane.filebrowser.colbar.remove"
+0233               * bank4 vec.40
 0234               ********|*****|*********************|**************************
-0235               edb.clear.sams:
-0236 7C92 C820  54         mov   @edb.clear.sams.vector,@trmpvector
-     7C94 7C9A     
-     7C96 A034     
-0237 7C98 10F3  14         jmp   _trampoline.bank5.ret ; Longjump
-0238               edb.clear.sams.vector:
-0239 7C9A 7F88             data  vec.1
+0235               pane.filebrowser.colbar.remove:
+0236 7CA0 C820  54         mov   @pane.filebrowser.colbar.remove.vector,@trmpvector
+     7CA2 7CA8     
+     7CA4 A034     
+0237 7CA6 10C1  14         jmp   _trampoline.bank4.ret ; Longjump
+0238               pane.filebrowser.colbar.remove.vector:
+0239 7CA8 7F6E             data  bankx.exttab+14
 0240               
 0241               ***************************************************************
-0242               * Stub for "fb.refresh"
-0243               * bank4 vec.7
-0244               ********|*****|*********************|**************************
-0245               fb.refresh:
-0246 7C9C C820  54         mov   @fb.refresh.vector,@trmpvector
-     7C9E 7CA4     
-     7CA0 A034     
-0247 7CA2 10AE  14         jmp   _trampoline.bank4.ret ; Longjump
-0248               fb.refresh.vector:
-0249 7CA4 7F94             data  vec.7
-0250               
-0251               ***************************************************************
-0252               * Stub for "edb.find.init"
-0253               * bank5 vec.13
-0254               ********|*****|*********************|**************************
-0255               edb.find.init:
-0256 7CA6 C820  54         mov   @edb.find.init.vector,@trmpvector
-     7CA8 7CAE     
-     7CAA A034     
-0257 7CAC 10E9  14         jmp   _trampoline.bank5.ret ; Longjump
-0258               edb.find.init.vector:
-0259 7CAE 7FA0             data  vec.13
+0242               * Trampoline bank 5 with return
+0243               ********|*****|*********************|**************************
+0244               _trampoline.bank5.ret:
+0245 7CAA 0649  14         dect  stack
+0246 7CAC C64B  30         mov   r11,*stack            ; Save return address
+0247                       ;------------------------------------------------------
+0248                       ; Call routine in bank 5
+0249                       ;------------------------------------------------------
+0250 7CAE 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7CB0 30EA     
+0251 7CB2 600A                   data bank5.rom        ; | i  p0 = bank address
+0252 7CB4 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0253                                                   ; |         (deref @trmpvector)
+0254 7CB6 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0255                       ;------------------------------------------------------
+0256                       ; Exit
+0257                       ;------------------------------------------------------
+0258 7CB8 C2F9  30         mov   *stack+,r11           ; Pop r11
+0259 7CBA 045B  20         b     *r11                  ; Return to caller
 0260               
 0261               ***************************************************************
-0262               * Stub for "edb.find.search"
-0263               * bank5 vec.14
+0262               * Stub for "edb.clear.sams"
+0263               * bank5 vec.1
 0264               ********|*****|*********************|**************************
-0265               edb.find.search:
-0266 7CB0 C820  54         mov   @edb.find.search.vector,@trmpvector
-     7CB2 7CB8     
-     7CB4 A034     
-0267 7CB6 10E4  14         jmp   _trampoline.bank5.ret ; Longjump
-0268               edb.find.search.vector:
-0269 7CB8 7FA2             data  vec.14
+0265               edb.clear.sams:
+0266 7CBC C820  54         mov   @edb.clear.sams.vector,@trmpvector
+     7CBE 7CC4     
+     7CC0 A034     
+0267 7CC2 10F3  14         jmp   _trampoline.bank5.ret ; Longjump
+0268               edb.clear.sams.vector:
+0269 7CC4 7F88             data  vec.1
 0270               
 0271               ***************************************************************
-0272               * Stub for "fm.clock.off"
-0273               * bank5 vec.16
+0272               * Stub for "fb.refresh"
+0273               * bank4 vec.7
 0274               ********|*****|*********************|**************************
-0275               fm.clock.off:
-0276 7CBA C820  54         mov   @fm.clock.off.vector,@trmpvector
-     7CBC 7CC2     
-     7CBE A034     
-0277 7CC0 10DF  14         jmp   _trampoline.bank5.ret ; Longjump
-0278               fm.clock.off.vector:
-0279 7CC2 7FA6             data  vec.16
+0275               fb.refresh:
+0276 7CC6 C820  54         mov   @fb.refresh.vector,@trmpvector
+     7CC8 7CCE     
+     7CCA A034     
+0277 7CCC 10AE  14         jmp   _trampoline.bank4.ret ; Longjump
+0278               fb.refresh.vector:
+0279 7CCE 7F94             data  vec.7
 0280               
 0281               ***************************************************************
-0282               * Stub for "cfg.hist.add"
-0283               * bank5 vec.20
+0282               * Stub for "edb.find.init"
+0283               * bank5 vec.13
 0284               ********|*****|*********************|**************************
-0285               cfg.hist.add:
-0286 7CC4 C820  54         mov   @cfg.hist.add.vector,@trmpvector
-     7CC6 7CCC     
-     7CC8 A034     
-0287 7CCA 10DA  14         jmp   _trampoline.bank5.ret ; Longjump
-0288               cfg.hist.add.vector:
-0289 7CCC 7FAE             data  vec.20
+0285               edb.find.init:
+0286 7CD0 C820  54         mov   @edb.find.init.vector,@trmpvector
+     7CD2 7CD8     
+     7CD4 A034     
+0287 7CD6 10E9  14         jmp   _trampoline.bank5.ret ; Longjump
+0288               edb.find.init.vector:
+0289 7CD8 7FA0             data  vec.13
 0290               
 0291               ***************************************************************
-0292               * Trampoline bank 6 with return
-0293               ********|*****|*********************|**************************
-0294               _trampoline.bank6.ret:
-0295 7CCE 0649  14         dect  stack
-0296 7CD0 C64B  30         mov   r11,*stack            ; Save return address
-0297                       ;------------------------------------------------------
-0298                       ; Call routine in bank 6
-0299                       ;------------------------------------------------------
-0300 7CD2 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7CD4 30EA     
-0301 7CD6 600C                   data bank6.rom        ; | i  p0 = bank address
-0302 7CD8 FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0303                                                   ; |         (deref @trmpvector)
-0304 7CDA 6004                   data bankid           ; / i  p2 = Source ROM bank for return
-0305                       ;------------------------------------------------------
-0306                       ; Exit
-0307                       ;------------------------------------------------------
-0308 7CDC C2F9  30         mov   *stack+,r11           ; Pop r11
-0309 7CDE 045B  20         b     *r11                  ; Return to caller
+0292               * Stub for "edb.find.search"
+0293               * bank5 vec.14
+0294               ********|*****|*********************|**************************
+0295               edb.find.search:
+0296 7CDA C820  54         mov   @edb.find.search.vector,@trmpvector
+     7CDC 7CE2     
+     7CDE A034     
+0297 7CE0 10E4  14         jmp   _trampoline.bank5.ret ; Longjump
+0298               edb.find.search.vector:
+0299 7CE2 7FA2             data  vec.14
+0300               
+0301               ***************************************************************
+0302               * Stub for "fm.clock.off"
+0303               * bank5 vec.16
+0304               ********|*****|*********************|**************************
+0305               fm.clock.off:
+0306 7CE4 C820  54         mov   @fm.clock.off.vector,@trmpvector
+     7CE6 7CEC     
+     7CE8 A034     
+0307 7CEA 10DF  14         jmp   _trampoline.bank5.ret ; Longjump
+0308               fm.clock.off.vector:
+0309 7CEC 7FA6             data  vec.16
 0310               
 0311               ***************************************************************
-0312               * Stub for "vdp.dump.patterns"
-0313               * bank6 vec.1
+0312               * Stub for "cfg.hist.add"
+0313               * bank5 vec.20
 0314               ********|*****|*********************|**************************
-0315               vdp.dump.patterns:
-0316 7CE0 C820  54         mov   @vdp.dump.patterns.vector,@trmpvector
-     7CE2 7CE8     
-     7CE4 A034     
-0317 7CE6 10F3  14         jmp   _trampoline.bank6.ret ; Longjump
-0318               vdp.dump.patterns.vector:
-0319 7CE8 7F88             data  vec.1
+0315               cfg.hist.add:
+0316 7CEE C820  54         mov   @cfg.hist.add.vector,@trmpvector
+     7CF0 7CF6     
+     7CF2 A034     
+0317 7CF4 10DA  14         jmp   _trampoline.bank5.ret ; Longjump
+0318               cfg.hist.add.vector:
+0319 7CF6 7FAE             data  vec.20
 0320               
 0321               ***************************************************************
-0322               * Stub for "vdp.colors.line"
-0323               * bank6 vec.3
-0324               ********|*****|*********************|**************************
-0325               vdp.colors.line:
-0326 7CEA C820  54         mov   @vdp.colors.line.vector,@trmpvector
-     7CEC 7CF2     
-     7CEE A034     
-0327 7CF0 10EE  14         jmp   _trampoline.bank6.ret ; Longjump
-0328               vdp.colors.line.vector:
-0329 7CF2 7F8C             data  vec.3
-0330               
-0331               ***************************************************************
-0332               * Stub for "vdp.cursor.tat.cmdb.hide"
-0333               * bank6 vec.6
-0334               ********|*****|*********************|**************************
-0335               vdp.cursor.tat.cmdb.hide:
-0336 7CF4 0649  14         dect  stack
-0337 7CF6 C64B  30         mov   r11,*stack            ; Save return address
-0338                       ;------------------------------------------------------
-0339                       ; Call function in bank 6
-0340                       ;------------------------------------------------------
-0341 7CF8 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7CFA 30EA     
-0342 7CFC 600C                   data bank6.rom        ; | i  p0 = bank address
-0343 7CFE 7F92                   data vec.6            ; | i  p1 = Vector with target address
-0344 7D00 6004                   data bankid           ; / i  p2 = Source ROM bank for return
-0345                       ;------------------------------------------------------
-0346                       ; Exit
-0347                       ;------------------------------------------------------
-0348               vdp.cursor.tat.cmdb.hide.exit:
-0349 7D02 C2F9  30         mov   *stack+,r11           ; Pop r11
-0350 7D04 045B  20         b     *r11                  ; Return to caller
-0351               
-0352               ***************************************************************
-0353               * Stub for "tv.set.font"
-0354               * bank6 vec.7
-0355               ********|*****|*********************|**************************
-0356               tv.set.font:
-0357 7D06 0649  14         dect  stack
-0358 7D08 C64B  30         mov   r11,*stack            ; Save return address
-0359                       ;------------------------------------------------------
-0360                       ; Call function in bank 6
-0361                       ;------------------------------------------------------
-0362 7D0A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D0C 30EA     
-0363 7D0E 600C                   data bank6.rom        ; | i  p0 = bank address
-0364 7D10 7F94                   data vec.7            ; | i  p1 = Vector with target address
-0365 7D12 6004                   data bankid           ; / i  p2 = Source ROM bank for return
-0366                       ;------------------------------------------------------
-0367                       ; Exit
+0322               * Trampoline bank 6 with return
+0323               ********|*****|*********************|**************************
+0324               _trampoline.bank6.ret:
+0325 7CF8 0649  14         dect  stack
+0326 7CFA C64B  30         mov   r11,*stack            ; Save return address
+0327                       ;------------------------------------------------------
+0328                       ; Call routine in bank 6
+0329                       ;------------------------------------------------------
+0330 7CFC 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7CFE 30EA     
+0331 7D00 600C                   data bank6.rom        ; | i  p0 = bank address
+0332 7D02 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0333                                                   ; |         (deref @trmpvector)
+0334 7D04 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0335                       ;------------------------------------------------------
+0336                       ; Exit
+0337                       ;------------------------------------------------------
+0338 7D06 C2F9  30         mov   *stack+,r11           ; Pop r11
+0339 7D08 045B  20         b     *r11                  ; Return to caller
+0340               
+0341               ***************************************************************
+0342               * Stub for "vdp.dump.patterns"
+0343               * bank6 vec.1
+0344               ********|*****|*********************|**************************
+0345               vdp.dump.patterns:
+0346 7D0A C820  54         mov   @vdp.dump.patterns.vector,@trmpvector
+     7D0C 7D12     
+     7D0E A034     
+0347 7D10 10F3  14         jmp   _trampoline.bank6.ret ; Longjump
+0348               vdp.dump.patterns.vector:
+0349 7D12 7F88             data  vec.1
+0350               
+0351               ***************************************************************
+0352               * Stub for "vdp.colors.line"
+0353               * bank6 vec.3
+0354               ********|*****|*********************|**************************
+0355               vdp.colors.line:
+0356 7D14 C820  54         mov   @vdp.colors.line.vector,@trmpvector
+     7D16 7D1C     
+     7D18 A034     
+0357 7D1A 10EE  14         jmp   _trampoline.bank6.ret ; Longjump
+0358               vdp.colors.line.vector:
+0359 7D1C 7F8C             data  vec.3
+0360               
+0361               ***************************************************************
+0362               * Stub for "vdp.cursor.tat.cmdb.hide"
+0363               * bank6 vec.6
+0364               ********|*****|*********************|**************************
+0365               vdp.cursor.tat.cmdb.hide:
+0366 7D1E 0649  14         dect  stack
+0367 7D20 C64B  30         mov   r11,*stack            ; Save return address
 0368                       ;------------------------------------------------------
-0369               tv.set.font.exit:
-0370 7D14 C2F9  30         mov   *stack+,r11           ; Pop r11
-0371 7D16 045B  20         b     *r11                  ; Return to caller
-0372               
-0373               ***************************************************************
-0374               * Stub for "cfg.fav.toggle"
-0375               * bank6 vec.12
-0376               ********|*****|*********************|**************************
-0377               cfg.fav.toggle:
-0378 7D18 C820  54         mov   @cfg.fav.toggle.vector,@trmpvector
-     7D1A 7D20     
-     7D1C A034     
-0379 7D1E 10D7  14         jmp   _trampoline.bank6.ret ; Flag or unflag a favorite
-0380               cfg.fav.toggle.vector:
-0381 7D20 7F9E             data  vec.12
-0382               
-0383               ***************************************************************
-0384               * Stub for "tv.reset"
-0385               * bank7 vec.7
-0386               ********|*****|*********************|**************************
-0387               tv.reset:
-0388 7D22 0649  14         dect  stack
-0389 7D24 C64B  30         mov   r11,*stack            ; Save return address
-0390                       ;------------------------------------------------------
-0391                       ; Call function in bank 7
-0392                       ;------------------------------------------------------
-0393 7D26 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D28 30EA     
-0394 7D2A 600E                   data bank7.rom        ; | i  p0 = bank address
-0395 7D2C 7F94                   data vec.7            ; | i  p1 = Vector with target address
-0396 7D2E 6004                   data bankid           ; / i  p2 = Source ROM bank for return
-0397                       ;------------------------------------------------------
-0398                       ; Exit
-0399                       ;------------------------------------------------------
-0400               tv.reset.exit:
-0401 7D30 C2F9  30         mov   *stack+,r11           ; Pop r11
-0402 7D32 045B  20         b     *r11                  ; Return to caller
-0403               
-0404               ***************************************************************
-0405               * Stub for "mem.run.ea5"
-0406               * bank7 vec.6
-0407               ********|*****|*********************|**************************
-0408               mem.run.ea5:
-0409 7D34 0649  14         dect  stack
-0410 7D36 C64B  30         mov   r11,*stack            ; Save return address
-0411                       ;------------------------------------------------------
-0412                       ; Call function in bank 7
-0413                       ;------------------------------------------------------
-0414 7D38 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D3A 30EA     
-0415 7D3C 600E                   data bank7.rom        ; | i  p0 = bank address
-0416 7D3E 7F92                   data vec.6            ; | i  p1 = Vector with target address
-0417 7D40 6004                   data bankid           ; / i  p2 = Source ROM bank for return
-0418                       ;------------------------------------------------------
-0419                       ; Exit
+0369                       ; Call function in bank 6
+0370                       ;------------------------------------------------------
+0371 7D22 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D24 30EA     
+0372 7D26 600C                   data bank6.rom        ; | i  p0 = bank address
+0373 7D28 7F92                   data vec.6            ; | i  p1 = Vector with target address
+0374 7D2A 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0375                       ;------------------------------------------------------
+0376                       ; Exit
+0377                       ;------------------------------------------------------
+0378               vdp.cursor.tat.cmdb.hide.exit:
+0379 7D2C C2F9  30         mov   *stack+,r11           ; Pop r11
+0380 7D2E 045B  20         b     *r11                  ; Return to caller
+0381               
+0382               ***************************************************************
+0383               * Stub for "tv.set.font"
+0384               * bank6 vec.7
+0385               ********|*****|*********************|**************************
+0386               tv.set.font:
+0387 7D30 0649  14         dect  stack
+0388 7D32 C64B  30         mov   r11,*stack            ; Save return address
+0389                       ;------------------------------------------------------
+0390                       ; Call function in bank 6
+0391                       ;------------------------------------------------------
+0392 7D34 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D36 30EA     
+0393 7D38 600C                   data bank6.rom        ; | i  p0 = bank address
+0394 7D3A 7F94                   data vec.7            ; | i  p1 = Vector with target address
+0395 7D3C 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0396                       ;------------------------------------------------------
+0397                       ; Exit
+0398                       ;------------------------------------------------------
+0399               tv.set.font.exit:
+0400 7D3E C2F9  30         mov   *stack+,r11           ; Pop r11
+0401 7D40 045B  20         b     *r11                  ; Return to caller
+0402               
+0403               ***************************************************************
+0404               * Stub for "cfg.fav.toggle"
+0405               * bank6 vec.12
+0406               ********|*****|*********************|**************************
+0407               cfg.fav.toggle:
+0408 7D42 C820  54         mov   @cfg.fav.toggle.vector,@trmpvector
+     7D44 7D4A     
+     7D46 A034     
+0409 7D48 10D7  14         jmp   _trampoline.bank6.ret ; Flag or unflag a favorite
+0410               cfg.fav.toggle.vector:
+0411 7D4A 7F9E             data  vec.12
+0412               
+0413               ***************************************************************
+0414               * Stub for "tv.reset"
+0415               * bank7 vec.7
+0416               ********|*****|*********************|**************************
+0417               tv.reset:
+0418 7D4C 0649  14         dect  stack
+0419 7D4E C64B  30         mov   r11,*stack            ; Save return address
 0420                       ;------------------------------------------------------
-0421               mem.run.ea5.exit:
-0422 7D42 C2F9  30         mov   *stack+,r11           ; Pop r11
-0423 7D44 045B  20         b     *r11                  ; Return to caller
+0421                       ; Call function in bank 7
+0422                       ;------------------------------------------------------
+0423 7D50 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D52 30EA     
+0424 7D54 600E                   data bank7.rom        ; | i  p0 = bank address
+0425 7D56 7F94                   data vec.7            ; | i  p1 = Vector with target address
+0426 7D58 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0427                       ;------------------------------------------------------
+0428                       ; Exit
+0429                       ;------------------------------------------------------
+0430               tv.reset.exit:
+0431 7D5A C2F9  30         mov   *stack+,r11           ; Pop r11
+0432 7D5C 045B  20         b     *r11                  ; Return to caller
+0433               
+0434               ***************************************************************
+0435               * Stub for "mem.run.ea5"
+0436               * bank7 vec.6
+0437               ********|*****|*********************|**************************
+0438               mem.run.ea5:
+0439 7D5E 0649  14         dect  stack
+0440 7D60 C64B  30         mov   r11,*stack            ; Save return address
+0441                       ;------------------------------------------------------
+0442                       ; Call function in bank 7
+0443                       ;------------------------------------------------------
+0444 7D62 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D64 30EA     
+0445 7D66 600E                   data bank7.rom        ; | i  p0 = bank address
+0446 7D68 7F92                   data vec.6            ; | i  p1 = Vector with target address
+0447 7D6A 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0448                       ;------------------------------------------------------
+0449                       ; Exit
+0450                       ;------------------------------------------------------
+0451               mem.run.ea5.exit:
+0452 7D6C C2F9  30         mov   *stack+,r11           ; Pop r11
+0453 7D6E 045B  20         b     *r11                  ; Return to caller
                    < stevie_b2.asm
 0104                       copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks
      **** ****     > rom.stubs.bankx.asm
@@ -17889,21 +17935,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * bank1 vec.1
 0010               ********|*****|*********************|**************************
 0011               mem.sams.setup.stevie:
-0012 7D46 0649  14         dect  stack
-0013 7D48 C64B  30         mov   r11,*stack            ; Save return address
+0012 7D70 0649  14         dect  stack
+0013 7D72 C64B  30         mov   r11,*stack            ; Save return address
 0014                       ;------------------------------------------------------
 0015                       ; Call function in bank 1
 0016                       ;------------------------------------------------------
-0017 7D4A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D4C 30EA     
-0018 7D4E 6002                   data bank1.rom        ; | i  p0 = bank address
-0019 7D50 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0020 7D52 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0017 7D74 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D76 30EA     
+0018 7D78 6002                   data bank1.rom        ; | i  p0 = bank address
+0019 7D7A 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0020 7D7C 6004                   data bankid           ; / i  p2 = Source ROM bank for return
 0021                       ;------------------------------------------------------
 0022                       ; Exit
 0023                       ;------------------------------------------------------
-0024 7D54 C2F9  30         mov   *stack+,r11           ; Pop r11
-0025 7D56 045B  20         b     *r11                  ; Return to caller
+0024 7D7E C2F9  30         mov   *stack+,r11           ; Pop r11
+0025 7D80 045B  20         b     *r11                  ; Return to caller
 0027               
 0028               
 0031               
@@ -17912,21 +17958,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034               * bank7 vec.1
 0035               ********|*****|*********************|**************************
 0036               mem.sams.set.legacy:
-0037 7D58 0649  14         dect  stack
-0038 7D5A C64B  30         mov   r11,*stack            ; Save return address
+0037 7D82 0649  14         dect  stack
+0038 7D84 C64B  30         mov   r11,*stack            ; Save return address
 0039                       ;------------------------------------------------------
 0040                       ; Dump VDP patterns
 0041                       ;------------------------------------------------------
-0042 7D5C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D5E 30EA     
-0043 7D60 600E                   data bank7.rom        ; | i  p0 = bank address
-0044 7D62 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0045 7D64 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0042 7D86 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D88 30EA     
+0043 7D8A 600E                   data bank7.rom        ; | i  p0 = bank address
+0044 7D8C 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0045 7D8E 6004                   data bankid           ; / i  p2 = Source ROM bank for return
 0046                       ;------------------------------------------------------
 0047                       ; Exit
 0048                       ;------------------------------------------------------
-0049 7D66 C2F9  30         mov   *stack+,r11           ; Pop r11
-0050 7D68 045B  20         b     *r11                  ; Return to caller
+0049 7D90 C2F9  30         mov   *stack+,r11           ; Pop r11
+0050 7D92 045B  20         b     *r11                  ; Return to caller
 0051               
 0052               
 0053               ***************************************************************
@@ -17935,21 +17981,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0056               * bank7 vec.2
 0057               ********|*****|*********************|**************************
 0058               mem.sams.set.boot:
-0059 7D6A 0649  14         dect  stack
-0060 7D6C C64B  30         mov   r11,*stack            ; Save return address
+0059 7D94 0649  14         dect  stack
+0060 7D96 C64B  30         mov   r11,*stack            ; Save return address
 0061                       ;------------------------------------------------------
 0062                       ; Dump VDP patterns
 0063                       ;------------------------------------------------------
-0064 7D6E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D70 30EA     
-0065 7D72 600E                   data bank7.rom        ; | i  p0 = bank address
-0066 7D74 7F8A                   data vec.2            ; | i  p1 = Vector with target address
-0067 7D76 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0064 7D98 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D9A 30EA     
+0065 7D9C 600E                   data bank7.rom        ; | i  p0 = bank address
+0066 7D9E 7F8A                   data vec.2            ; | i  p1 = Vector with target address
+0067 7DA0 6004                   data bankid           ; / i  p2 = Source ROM bank for return
 0068                       ;------------------------------------------------------
 0069                       ; Exit
 0070                       ;------------------------------------------------------
-0071 7D78 C2F9  30         mov   *stack+,r11           ; Pop r11
-0072 7D7A 045B  20         b     *r11                  ; Return to caller
+0071 7DA2 C2F9  30         mov   *stack+,r11           ; Pop r11
+0072 7DA4 045B  20         b     *r11                  ; Return to caller
 0073               
 0074               
 0075               ***************************************************************
@@ -17957,21 +18003,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0077               * bank7 vec.3
 0078               ********|*****|*********************|**************************
 0079               mem.sams.set.stevie:
-0080 7D7C 0649  14         dect  stack
-0081 7D7E C64B  30         mov   r11,*stack            ; Save return address
+0080 7DA6 0649  14         dect  stack
+0081 7DA8 C64B  30         mov   r11,*stack            ; Save return address
 0082                       ;------------------------------------------------------
 0083                       ; Dump VDP patterns
 0084                       ;------------------------------------------------------
-0085 7D80 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D82 30EA     
-0086 7D84 600E                   data bank7.rom        ; | i  p0 = bank address
-0087 7D86 7F8C                   data vec.3            ; | i  p1 = Vector with target address
-0088 7D88 6004                   data bankid           ; / i  p2 = Source ROM bank for return
+0085 7DAA 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7DAC 30EA     
+0086 7DAE 600E                   data bank7.rom        ; | i  p0 = bank address
+0087 7DB0 7F8C                   data vec.3            ; | i  p1 = Vector with target address
+0088 7DB2 6004                   data bankid           ; / i  p2 = Source ROM bank for return
 0089                       ;------------------------------------------------------
 0090                       ; Exit
 0091                       ;------------------------------------------------------
-0092 7D8A C2F9  30         mov   *stack+,r11           ; Pop r11
-0093 7D8C 045B  20         b     *r11                  ; Return to caller
+0092 7DB4 C2F9  30         mov   *stack+,r11           ; Pop r11
+0093 7DB6 045B  20         b     *r11                  ; Return to caller
 0094               
                    < stevie_b2.asm
 0105                       ;-----------------------------------------------------------------------
@@ -17988,13 +18034,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0007               ********|*****|*********************|**************************
 0008                       even                        ; Must always start on even address!!
 0009               fh.file.pab.header.cat:
-0010 7D8E 00               byte  io.op.open            ;  0    - OPEN
-0011 7D8F   0D             byte  io.rel.inp.int.fix    ;  1    - INPUT, RELATIVE, INTERNAL, FIXED
-0012 7D90 2620             data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
-0013 7D92 26               byte  38                    ;  4    - Record length (unset, DSR control)
-0014 7D93   00             byte  00                    ;  5    - Character count
-0015 7D94 0000             data  >0000                 ;  6-7  - Seek record (only for fixed recs)
-0016 7D96 00               byte  >00                   ;  8    - Screen offset (cassette DSR only)
+0010 7DB8 00               byte  io.op.open            ;  0    - OPEN
+0011 7DB9   0D             byte  io.rel.inp.int.fix    ;  1    - INPUT, RELATIVE, INTERNAL, FIXED
+0012 7DBA 2620             data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
+0013 7DBC 26               byte  38                    ;  4    - Record length (unset, DSR control)
+0014 7DBD   00             byte  00                    ;  5    - Character count
+0015 7DBE 0000             data  >0000                 ;  6-7  - Seek record (only for fixed recs)
+0016 7DC0 00               byte  >00                   ;  8    - Screen offset (cassette DSR only)
 0017                       ;------------------------------------------------------
 0018                       ; Filename descriptor part (variable length)
 0019                       ;------------------------------------------------------
@@ -18007,13 +18053,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0026               ********|*****|*********************|**************************
 0027                       even                        ; Must always start on even address!!
 0028               fh.file.pab.header:
-0029 7D98 00               byte  io.op.open            ;  0    - OPEN
-0030 7D99   14             byte  io.seq.inp.dis.var    ;  1    - INPUT, VARIABLE, DISPLAY
-0031 7D9A 2620             data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
-0032 7D9C 50               byte  fh.rec.length         ;  4    - Record length (80 chars max)
-0033 7D9D   00             byte  00                    ;  5    - Character count
-0034 7D9E 0000             data  >0000                 ;  6-7  - Seek record (only for fixed recs)
-0035 7DA0 00               byte  >00                   ;  8    - Screen offset (cassette DSR only)
+0029 7DC2 00               byte  io.op.open            ;  0    - OPEN
+0030 7DC3   14             byte  io.seq.inp.dis.var    ;  1    - INPUT, VARIABLE, DISPLAY
+0031 7DC4 2620             data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
+0032 7DC6 50               byte  fh.rec.length         ;  4    - Record length (80 chars max)
+0033 7DC7   00             byte  00                    ;  5    - Character count
+0034 7DC8 0000             data  >0000                 ;  6-7  - Seek record (only for fixed recs)
+0035 7DCA 00               byte  >00                   ;  8    - Screen offset (cassette DSR only)
 0036                       ;------------------------------------------------------
 0037                       ; File descriptor part (variable length)
 0038                       ;------------------------------------------------------
@@ -18026,13 +18072,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0045               ********|*****|*********************|**************************
 0046                       even                        ; Must always start on even address!!
 0047               fh.file.pab.clock:
-0048 7DA2 00               byte  io.op.open            ;  0    - OPEN
-0049 7DA3   14             byte  io.seq.inp.dis.var    ;  1    - INPUT, VARIABLE, DISPLAY
-0050 7DA4 2620             data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
-0051 7DA6 00               byte  0                     ;  4    - Record length (let it figure out)
-0052 7DA7   00             byte  00                    ;  5    - Character count
-0053 7DA8 0000             data  >0000                 ;  6-7  - Seek record (only for fixed recs)
-0054 7DAA 00               byte  >00                   ;  8    - Screen offset (cassette DSR only)
+0048 7DCC 00               byte  io.op.open            ;  0    - OPEN
+0049 7DCD   14             byte  io.seq.inp.dis.var    ;  1    - INPUT, VARIABLE, DISPLAY
+0050 7DCE 2620             data  fh.vrecbuf            ;  2-3  - Record buffer in VDP memory
+0051 7DD0 00               byte  0                     ;  4    - Record length (let it figure out)
+0052 7DD1   00             byte  00                    ;  5    - Character count
+0053 7DD2 0000             data  >0000                 ;  6-7  - Seek record (only for fixed recs)
+0054 7DD4 00               byte  >00                   ;  8    - Screen offset (cassette DSR only)
 0055                       ;------------------------------------------------------
 0056                       ; File descriptor part (variable length)
 0057                       ;------------------------------------------------------
@@ -18045,12 +18091,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0064               ********|*****|*********************|**************************
 0065                       even                        ; Must always start on even address!!
 0066               fh.file.pab.header.binimage:
-0067 7DAC 05               byte  io.op.load            ;  0    - LOAD BINARY
-0068 7DAD   00             byte  00                    ;  1    - Not used
-0069 7DAE 2000             data  fh.filebuf            ;  2-3  - Buffer location in VDP memory
-0070 7DB0 0000             data  >0000                 ;  4-5  - Not used in load operation
-0071 7DB2 2006             data  8198                  ;  6-7  - Maximum number of bytes to load
-0072 7DB4 00               byte  00                    ;  8    - Not used
+0067 7DD6 05               byte  io.op.load            ;  0    - LOAD BINARY
+0068 7DD7   00             byte  00                    ;  1    - Not used
+0069 7DD8 2000             data  fh.filebuf            ;  2-3  - Buffer location in VDP memory
+0070 7DDA 0000             data  >0000                 ;  4-5  - Not used in load operation
+0071 7DDC 2006             data  8198                  ;  6-7  - Maximum number of bytes to load
+0072 7DDE 00               byte  00                    ;  8    - Not used
 0073                       ;------------------------------------------------------
 0074                       ; File descriptor part (variable length)
 0075                       ;------------------------------------------------------
@@ -18063,12 +18109,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0082               ********|*****|*********************|**************************
 0083                       even                        ; Must always start on even address!!
 0084               fh.file.pab.header.delete:
-0085 7DB6 07               byte  io.op.delete          ;  0    - DELETE
-0086 7DB7   00             byte  00                    ;  1    - Not used
-0087 7DB8 2000             data  fh.filebuf            ;  2-3  - Buffer location in VDP memory
-0088 7DBA 0000             data  >0000                 ;  4-5  - Not used
-0089 7DBC 0000             data  0                     ;  6-7  - Not used
-0090 7DBE 00               byte  0                     ;  8    - Not used
+0085 7DE0 07               byte  io.op.delete          ;  0    - DELETE
+0086 7DE1   00             byte  00                    ;  1    - Not used
+0087 7DE2 2000             data  fh.filebuf            ;  2-3  - Buffer location in VDP memory
+0088 7DE4 0000             data  >0000                 ;  4-5  - Not used
+0089 7DE6 0000             data  0                     ;  6-7  - Not used
+0090 7DE8 00               byte  0                     ;  8    - Not used
 0091                       ;------------------------------------------------------
 0092                       ; File descriptor part (variable length)
 0093                       ;------------------------------------------------------
@@ -18085,59 +18131,59 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0005               *                     Device names
 0006               ********|*****|*********************|**************************
 0007                             even
-0008 7DC0 0544     def.dsk1      stri 'DSK1.'
-     7DC2 534B     
-     7DC4 312E     
-0009 7DC6 0544     def.dsk2      stri 'DSK2.'
-     7DC8 534B     
-     7DCA 322E     
-0010 7DCC 0544     def.dsk3      stri 'DSK3.'
-     7DCE 534B     
-     7DD0 332E     
-0011 7DD2 0544     def.dsk4      stri 'DSK4.'
-     7DD4 534B     
-     7DD6 342E     
-0012 7DD8 0544     def.dsk5      stri 'DSK5.'
-     7DDA 534B     
-     7DDC 352E     
-0013 7DDE 0544     def.dsk6      stri 'DSK6.'
-     7DE0 534B     
-     7DE2 362E     
-0014 7DE4 0544     def.dsk7      stri 'DSK7.'
-     7DE6 534B     
-     7DE8 372E     
-0015 7DEA 0544     def.dsk8      stri 'DSK8.'
+0008 7DEA 0544     def.dsk1      stri 'DSK1.'
      7DEC 534B     
-     7DEE 382E     
-0016 7DF0 0544     def.dsk9      stri 'DSK9.'
+     7DEE 312E     
+0009 7DF0 0544     def.dsk2      stri 'DSK2.'
      7DF2 534B     
-     7DF4 392E     
-0017 7DF6 0554     def.tipi      stri 'TIPI.'
-     7DF8 4950     
-     7DFA 492E     
-0018 7DFC 0553     def.scs1      stri 'SCS1.'
-     7DFE 4353     
-     7E00 312E     
-0019 7E02 0553     def.scs2      stri 'SCS2.'
-     7E04 4353     
-     7E06 322E     
-0020 7E08 0553     def.scs3      stri 'SCS3.'
-     7E0A 4353     
-     7E0C 332E     
-0021 7E0E 0549     def.ide1      stri 'IDE1.'
-     7E10 4445     
-     7E12 312E     
-0022 7E14 0549     def.ide2      stri 'IDE2.'
-     7E16 4445     
-     7E18 322E     
-0023 7E1A 0549     def.ide3      stri 'IDE3.'
-     7E1C 4445     
-     7E1E 332E     
-0024 7E20 0850     def.clock     stri 'PI.CLOCK'
-     7E22 492E     
-     7E24 434C     
-     7E26 4F43     
-     7E28 4B       
+     7DF4 322E     
+0010 7DF6 0544     def.dsk3      stri 'DSK3.'
+     7DF8 534B     
+     7DFA 332E     
+0011 7DFC 0544     def.dsk4      stri 'DSK4.'
+     7DFE 534B     
+     7E00 342E     
+0012 7E02 0544     def.dsk5      stri 'DSK5.'
+     7E04 534B     
+     7E06 352E     
+0013 7E08 0544     def.dsk6      stri 'DSK6.'
+     7E0A 534B     
+     7E0C 362E     
+0014 7E0E 0544     def.dsk7      stri 'DSK7.'
+     7E10 534B     
+     7E12 372E     
+0015 7E14 0544     def.dsk8      stri 'DSK8.'
+     7E16 534B     
+     7E18 382E     
+0016 7E1A 0544     def.dsk9      stri 'DSK9.'
+     7E1C 534B     
+     7E1E 392E     
+0017 7E20 0554     def.tipi      stri 'TIPI.'
+     7E22 4950     
+     7E24 492E     
+0018 7E26 0553     def.scs1      stri 'SCS1.'
+     7E28 4353     
+     7E2A 312E     
+0019 7E2C 0553     def.scs2      stri 'SCS2.'
+     7E2E 4353     
+     7E30 322E     
+0020 7E32 0553     def.scs3      stri 'SCS3.'
+     7E34 4353     
+     7E36 332E     
+0021 7E38 0549     def.ide1      stri 'IDE1.'
+     7E3A 4445     
+     7E3C 312E     
+0022 7E3E 0549     def.ide2      stri 'IDE2.'
+     7E40 4445     
+     7E42 322E     
+0023 7E44 0549     def.ide3      stri 'IDE3.'
+     7E46 4445     
+     7E48 332E     
+0024 7E4A 0850     def.clock     stri 'PI.CLOCK'
+     7E4C 492E     
+     7E4E 434C     
+     7E50 4F43     
+     7E52 4B       
 0025               *---------------------------------------------------------------
 0026               * List with device names
 0027               *-------------|---------------------|---------------------------
@@ -18146,26 +18192,26 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0030                       ;-------------------------------------------------------
 0031                       ; Pointers to device strings
 0032                       ;-------------------------------------------------------
-0033 7E2A 7DC0             data  def.dsk1, def.dsk2, def.dsk3, def.dsk4, def.dsk5
-     7E2C 7DC6     
-     7E2E 7DCC     
-     7E30 7DD2     
-     7E32 7DD8     
-0034 7E34 7DDE             data  def.dsk6, def.dsk7, def.dsk8, def.dsk9, def.tipi
-     7E36 7DE4     
-     7E38 7DEA     
-     7E3A 7DF0     
-     7E3C 7DF6     
-0035 7E3E 7DFC             data  def.scs1, def.scs2, def.scs3, def.ide1, def.ide2
-     7E40 7E02     
-     7E42 7E08     
-     7E44 7E0E     
-     7E46 7E14     
-0036 7E48 7E1A             data  def.ide3
+0033 7E54 7DEA             data  def.dsk1, def.dsk2, def.dsk3, def.dsk4, def.dsk5
+     7E56 7DF0     
+     7E58 7DF6     
+     7E5A 7DFC     
+     7E5C 7E02     
+0034 7E5E 7E08             data  def.dsk6, def.dsk7, def.dsk8, def.dsk9, def.tipi
+     7E60 7E0E     
+     7E62 7E14     
+     7E64 7E1A     
+     7E66 7E20     
+0035 7E68 7E26             data  def.scs1, def.scs2, def.scs3, def.ide1, def.ide2
+     7E6A 7E2C     
+     7E6C 7E32     
+     7E6E 7E38     
+     7E70 7E3E     
+0036 7E72 7E44             data  def.ide3
 0037                       ;-------------------------------------------------------
 0038                       ; End of list
 0039                       ;-------------------------------------------------------
-0040 7E4A FFFF             data  EOL             ; EOL
+0040 7E74 FFFF             data  EOL             ; EOL
                    < stevie_b2.asm
 0110                       ;-----------------------------------------------------------------------
 0111                       ; Bank full check
@@ -18334,7 +18380,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0022 7FA4 610E     vec.15  data  fh.file.read.rec      ; Read one record into RAM
 0023 7FA6 6186     vec.16  data  fh.file.write.rec     ; Write one record from RAM
 0024 7FA8 61E2     vec.17  data  fh.file.close         ; Close the file and clear up
-0025 7FAA 7B16     vec.18  data  edk.act.cmdb.fav.toggle ; Flag or unflag the picker selection in the favorites
+0025 7FAA 7B24     vec.18  data  edk.act.cmdb.fav.toggle ; Flag or unflag the picker selection in the favorites
 0026 7FAC 6B5C     vec.19  data  fm.resume             ; RESUME boot load of the most recent history file
 0027 7FAE 2026     vec.20  data  cpu.crash             ;
 0028 7FB0 2026     vec.21  data  cpu.crash             ;
@@ -18502,13 +18548,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.fav.src......... >ff1e :     
     cfg.fav.steps....... >ff1c :     
     cfg.fav.struct...... >fa00 :     
-    cfg.fav.toggle...... >7d18 :     
-    cfg.fav.toggle.vector >7d20 :     
+    cfg.fav.toggle...... >7d42 :     
+    cfg.fav.toggle.vector >7d4a :     
     cfg.fav.walk........ >ff1a :     
     cfg.fname.ptr....... >a970 :     
     cfg.free............ >a97c :     
-    cfg.hist.add........ >7cc4 :     
-    cfg.hist.add.vector. >7ccc :     
+    cfg.hist.add........ >7cee :     
+    cfg.hist.add.vector. >7cf6 :     
     cfg.hist.count...... >aa02 :     
     cfg.hist.enabled.... >aa00 :     
     cfg.hist.entry.size. >003e :     
@@ -18668,34 +18714,36 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cpymz............... >2592 :     
     cpyodd.............. >2594 :     
     cpyv2m.............. >2518 :     
-    data.printf.recsize. >7af3 :     
+    data.printf.recsize. >7b01 :     
     debug............... >0000 :     
     def.clip.fname.a.... >3e75 :     
     def.clip.fname.b.... >3e80 :     
-    def.clock........... >7e20 :     
+    def.clock........... >7e4a :     
     def.device.......... >3eba :     
     def.devices......... >3e8a :     
-    def.dsk1............ >7dc0 :     
-    def.dsk2............ >7dc6 :     
-    def.dsk3............ >7dcc :     
-    def.dsk4............ >7dd2 :     
-    def.dsk5............ >7dd8 :     
-    def.dsk6............ >7dde :     
-    def.dsk7............ >7de4 :     
-    def.dsk8............ >7dea :     
-    def.dsk9............ >7df0 :     
+    def.dsk1............ >7dea :     
+    def.dsk2............ >7df0 :     
+    def.dsk3............ >7df6 :     
+    def.dsk4............ >7dfc :     
+    def.dsk5............ >7e02 :     
+    def.dsk6............ >7e08 :     
+    def.dsk7............ >7e0e :     
+    def.dsk8............ >7e14 :     
+    def.dsk9............ >7e1a :     
     def.fg99.fname...... >3ec0 :     
-    def.ide1............ >7e0e :     
-    def.ide2............ >7e14 :     
-    def.ide3............ >7e1a :     
+    def.ide1............ >7e38 :     
+    def.ide2............ >7e3e :     
+    def.ide3............ >7e44 :     
     def.printer.fname... >3e6e :     
-    def.scs1............ >7dfc :     
-    def.scs2............ >7e02 :     
-    def.scs3............ >7e08 :     
-    def.tipi............ >7df6 :     
+    def.scs1............ >7e26 :     
+    def.scs2............ >7e2c :     
+    def.scs3............ >7e32 :     
+    def.tipi............ >7e20 :     
     device.f18a......... >0001 :     
     device.fg99.mode.adv >0000 :     
-    device.list......... >7e2a :     
+    device.list......... >7e54 :     
+    dialog.fav.to.open.. >7c20 :     
+    dialog.fav.to.open.vector >7c28 :     
     dofill.............. >2280 :     
     down................ >272c :     
     dsrlnk.............. >2c4a :     
@@ -18737,16 +18785,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.block.m1........ >a50e :     
     edb.block.m2........ >a510 :     
     edb.block.var....... >a512 :     
-    edb.clear.sams...... >7c92 :     
-    edb.clear.sams.vector >7c9a :     
+    edb.clear.sams...... >7cbc :     
+    edb.clear.sams.vector >7cc4 :     
     edb.dirty........... >a506 :     
     edb.filename........ >a526 :     
     edb.filename.ptr.... >a514 :     
     edb.filetype.ptr.... >a516 :     
-    edb.find.init....... >7ca6 :     
-    edb.find.init.vector >7cae :     
-    edb.find.search..... >7cb0 :     
-    edb.find.search.vector >7cb8 :     
+    edb.find.init....... >7cd0 :     
+    edb.find.init.vector >7cd8 :     
+    edb.find.search..... >7cda :     
+    edb.find.search.vector >7ce2 :     
     edb.free............ >a5de :     
     edb.hipage.alloc.... >3876 :     
     edb.hipage.alloc.check_setpage >3884 :     
@@ -18765,8 +18813,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.line.mappage.... >37bc :     
     edb.line.mappage.exit >3800 :     
     edb.line.mappage.lookup >37d8 :     
-    edb.line.unpack..... >7bce :     
-    edb.line.unpack.vector >7bd6 :     
+    edb.line.unpack..... >7bdc :     
+    edb.line.unpack.vector >7be4 :     
     edb.lines........... >a504 :     
     edb.lineterm........ >a524 :     
     edb.locked.......... >a5da :     
@@ -18807,11 +18855,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.struct.......... >a500 :     
     edb.top............. >c000 :     
     edb.top.ptr......... >a500 :     
-    edk.act.cmdb.fav.toggle >7b16 :     
-    edk.act.cmdb.fav.toggle.added >7b5e :     
-    edk.act.cmdb.fav.toggle.dropped >7b64 :     
-    edk.act.cmdb.fav.toggle.exit >7b7c :     
-    edk.act.cmdb.fav.toggle.show >7b68 :     
+    edk.act.cmdb.fav.toggle >7b24 :     
+    edk.act.cmdb.fav.toggle.added >7b6c :     
+    edk.act.cmdb.fav.toggle.dropped >7b72 :     
+    edk.act.cmdb.fav.toggle.exit >7b8a :     
+    edk.act.cmdb.fav.toggle.show >7b76 :     
     enknl............... >200e :     
     enusr............... >2012 :     
     eol................. >ffff :     
@@ -18840,18 +18888,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fb.column........... >a30c :     
     fb.current.......... >a302 :     
     fb.cursor.state..... >a3c4 :     
-    fb.cursor.top....... >7c30 :     
-    fb.cursor.top.vector >7c38 :     
+    fb.cursor.top....... >7c5a :     
+    fb.cursor.top.vector >7c62 :     
     fb.curtoggle........ >a314 :     
     fb.dirty............ >a31a :     
     fb.free............. >a3c5 :     
-    fb.goto.nextmatch... >7c3a :     
-    fb.goto.nextmatch.vector >7c42 :     
+    fb.goto.nextmatch... >7c64 :     
+    fb.goto.nextmatch.vector >7c6c :     
     fb.init............. >319a :     
     fb.init.exit........ >31ee :     
     fb.prevcursor....... >a316 :     
-    fb.refresh.......... >7c9c :     
-    fb.refresh.vector... >7ca4 :     
+    fb.refresh.......... >7cc6 :     
+    fb.refresh.vector... >7cce :     
     fb.row.............. >a306 :     
     fb.row.dirty........ >a30a :     
     fb.row.length....... >a308 :     
@@ -18869,8 +18917,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fb.top.ptr.......... >a300 :     
     fb.topline.......... >a304 :     
     fb.uncrunch.area.... >d960 :     
-    fb.vdpdump.......... >7bd8 :     
-    fb.vdpdump.vector... >7be0 :     
+    fb.vdpdump.......... >7be6 :     
+    fb.vdpdump.vector... >7bee :     
     fb.vwco............. >a310 :     
     fb.yxsave........... >a318 :     
     fg99................ >2eea :     
@@ -18930,13 +18978,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fh.file.open.done... >6100 :     
     fh.file.open.exit... >6104 :     
     fh.file.pab......... >6086 :     
-    fh.file.pab.clock... >7da2 :     
+    fh.file.pab.clock... >7dcc :     
     fh.file.pab.exit.... >60c2 :     
     fh.file.pab.go...... >60a8 :     
-    fh.file.pab.header.. >7d98 :     
-    fh.file.pab.header.binimage >7dac :     
-    fh.file.pab.header.cat >7d8e :     
-    fh.file.pab.header.delete >7db6 :     
+    fh.file.pab.header.. >7dc2 :     
+    fh.file.pab.header.binimage >7dd6 :     
+    fh.file.pab.header.cat >7db8 :     
+    fh.file.pab.header.delete >7de0 :     
     fh.file.read.crash.. >63ac :     
     fh.file.read.edb.... >6320 :     
     fh.file.read.edb.check.interrupt >648a :     
@@ -19073,8 +19121,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fm.browse.updir.exit >7876 :     
     fm.browse.updir.loop1 >7830 :     
     fm.browse.updir.loop1.cont >7840 :     
-    fm.clock.off........ >7cba :     
-    fm.clock.off.vector. >7cc2 :     
+    fm.clock.off........ >7ce4 :     
+    fm.clock.off.vector. >7cec :     
     fm.clock.read....... >6e08 :     
     fm.clock.read.cb.stopflag >7636 :     
     fm.clock.read.cb.stopflag.exit >763e :     
@@ -19119,8 +19167,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fm.dir.callback5.exit >74d2 :     
     fm.directory........ >7882 :     
     fm.directory.browser >7a90 :     
+    fm.directory.browser.fav >7aa8 :     
     fm.directory.checkdot >7900 :     
-    fm.directory.exit... >7aaa :     
+    fm.directory.exit... >7ab8 :     
     fm.directory.fsloop. >7990 :     
     fm.directory.ftlist. >79d0 :     
     fm.directory.ftloop. >79f8 :     
@@ -19540,12 +19589,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
-    mem.run.ea5......... >7d34 :     
-    mem.run.ea5.exit.... >7d42 :     
-    mem.sams.set.boot... >7d6a :     
-    mem.sams.set.legacy. >7d58 :     
-    mem.sams.set.stevie. >7d7c :     
-    mem.sams.setup.stevie >7d46 :     
+    mem.run.ea5......... >7d5e :     
+    mem.run.ea5.exit.... >7d6c :     
+    mem.sams.set.boot... >7d94 :     
+    mem.sams.set.legacy. >7d82 :     
+    mem.sams.set.stevie. >7da6 :     
+    mem.sams.setup.stevie >7d70 :     
     mkhex............... >29c8 :     
     mkhex1.............. >29e0 :     
     mkhex1.digit09...... >29f6 :     
@@ -19580,31 +19629,31 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm6............ >a022 :     
     outparm7............ >a024 :     
     palon............... >201c :     
-    pane.botline.busy.off >7c4e :     
-    pane.botline.busy.off.vector >7c56 :     
-    pane.botline.busy.on >7c44 :     
-    pane.botline.busy.on.vector >7c4c :     
+    pane.botline.busy.off >7c78 :     
+    pane.botline.busy.off.vector >7c80 :     
+    pane.botline.busy.on >7c6e :     
+    pane.botline.busy.on.vector >7c76 :     
     pane.botrow......... >003b :     
-    pane.cmdb.hide...... >7c58 :     
-    pane.cmdb.hide.vector >7c60 :     
-    pane.cmdb.show...... >7c26 :     
-    pane.cmdb.show.vector >7c2e :     
-    pane.colorscheme.botline >7c1c :     
-    pane.colorscheme.botline.vector >7c24 :     
-    pane.colorscheme.load >7c12 :     
-    pane.colorscheme.load.vector >7c1a :     
-    pane.cursor.blink... >7be2 :     
-    pane.cursor.blink.vector >7bea :     
-    pane.cursor.hide.... >7bec :     
-    pane.cursor.hide.vector >7bf4 :     
-    pane.errline.show... >7bf6 :     
-    pane.errline.show.vector >7bfe :     
-    pane.filebrowser.... >7c62 :     
-    pane.filebrowser.colbar >7c6c :     
-    pane.filebrowser.colbar.remove >7c76 :     
-    pane.filebrowser.colbar.remove.vector >7c7e :     
-    pane.filebrowser.colbar.vector >7c74 :     
-    pane.filebrowser.vector >7c6a :     
+    pane.cmdb.hide...... >7c82 :     
+    pane.cmdb.hide.vector >7c8a :     
+    pane.cmdb.show...... >7c50 :     
+    pane.cmdb.show.vector >7c58 :     
+    pane.colorscheme.botline >7c46 :     
+    pane.colorscheme.botline.vector >7c4e :     
+    pane.colorscheme.load >7c3c :     
+    pane.colorscheme.load.vector >7c44 :     
+    pane.cursor.blink... >7bf0 :     
+    pane.cursor.blink.vector >7bf8 :     
+    pane.cursor.hide.... >7bfa :     
+    pane.cursor.hide.vector >7c02 :     
+    pane.errline.show... >7c04 :     
+    pane.errline.show.vector >7c0c :     
+    pane.filebrowser.... >7c8c :     
+    pane.filebrowser.colbar >7c96 :     
+    pane.filebrowser.colbar.remove >7ca0 :     
+    pane.filebrowser.colbar.remove.vector >7ca8 :     
+    pane.filebrowser.colbar.vector >7c9e :     
+    pane.filebrowser.vector >7c94 :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >38be :     
@@ -19922,8 +19971,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.pane.focus....... >a22a :     
     tv.printer.fname.... >f7f0 :     
     tv.quit............. >34cc :     
-    tv.reset............ >7d22 :     
-    tv.reset.exit....... >7d30 :     
+    tv.reset............ >7d4c :     
+    tv.reset.exit....... >7d5a :     
     tv.ruler.visible.... >a210 :     
     tv.rulercolor....... >a222 :     
     tv.sams.2000........ >a200 :     
@@ -19935,8 +19984,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.sams.e000........ >a20c :     
     tv.sams.f000........ >a20e :     
     tv.sams.maxpage..... >0100 :     
-    tv.set.font......... >7d06 :     
-    tv.set.font.exit.... >7d14 :     
+    tv.set.font......... >7d30 :     
+    tv.set.font.exit.... >7d3e :     
     tv.show.linelen..... >a23e :     
     tv.skip.browser..... >a242 :     
     tv.sp2.conf......... >a234 :     
@@ -19978,19 +20027,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.done.load....... >3aaa :     
     txt.done.print...... >3afe :     
     txt.done.save....... >3ade :     
-    txt.fav.added....... >7b82 :     
-    txt.fav.full........ >7ba8 :     
-    txt.fav.removed..... >7b96 :     
+    txt.fav.added....... >7b90 :     
+    txt.fav.full........ >7bb6 :     
+    txt.fav.removed..... >7ba4 :     
     txt.filetype.dv80... >3bac :     
     txt.filetype.none... >3d36 :     
-    txt.filetypes....... >7ad4 :     
-    txt.ftype0.......... >7ad4 :     
-    txt.ftype1.......... >7ad8 :     
-    txt.ftype2.......... >7adc :     
-    txt.ftype3.......... >7ae0 :     
-    txt.ftype4.......... >7ae4 :     
-    txt.ftype5.......... >7ae8 :     
-    txt.ftype6.......... >7aec :     
+    txt.filetypes....... >7ae2 :     
+    txt.ftype0.......... >7ae2 :     
+    txt.ftype1.......... >7ae6 :     
+    txt.ftype2.......... >7aea :     
+    txt.ftype3.......... >7aee :     
+    txt.ftype4.......... >7af2 :     
+    txt.ftype5.......... >7af6 :     
+    txt.ftype6.......... >7afa :     
     txt.io.nofile....... >3dd0 :     
     txt.ioerr.break..... >3e22 :     
     txt.ioerr.clipboard. >3db2 :     
@@ -20041,12 +20090,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar3.............. >2886 :     
     vdp.botrow.sit...... >1270 :     
     vdp.botrow.tat...... >2530 :     
-    vdp.colors.line..... >7cea :     
-    vdp.colors.line.vector >7cf2 :     
-    vdp.cursor.tat.cmdb.hide >7cf4 :     
-    vdp.cursor.tat.cmdb.hide.exit >7d02 :     
-    vdp.dump.patterns... >7ce0 :     
-    vdp.dump.patterns.vector >7ce8 :     
+    vdp.colors.line..... >7d14 :     
+    vdp.colors.line.vector >7d1c :     
+    vdp.cursor.tat.cmdb.hide >7d1e :     
+    vdp.cursor.tat.cmdb.hide.exit >7d2c :     
+    vdp.dump.patterns... >7d0a :     
+    vdp.dump.patterns.vector >7d12 :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
@@ -20207,7 +20256,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     _idx.sams.mapcolumn.on.exit >32de :     
     _idx.samspage.get... >3322 :     
     _idx.samspage.get.exit >3368 :     
-    _trampoline.bank1.ret >7bbc :     
-    _trampoline.bank4.ret >7c00 :     
-    _trampoline.bank5.ret >7c80 :     
-    _trampoline.bank6.ret >7cce :     
+    _trampoline.bank1.ret >7bca :     
+    _trampoline.bank3.ret >7c0e :     
+    _trampoline.bank4.ret >7c2a :     
+    _trampoline.bank5.ret >7caa :     
+    _trampoline.bank6.ret >7cf8 :     

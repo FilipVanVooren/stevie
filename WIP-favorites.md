@@ -429,3 +429,47 @@ the settings test, and three docs; the rest were build artifacts).
 - **Verification**: all four VDP modes build clean, the vector and struct
   guards pass (0 dead slots, no stale `.free` markers), and the whole suite -
   now including master's nine RESUME cases - passes in all four modes.
+## Directory favorites and the FCTN-Y shortcut
+
+Two things came out of manual verification of the merged feature:
+
+- **A directory favorite stayed stuck in the picker.** ENTER on one reads the
+  catalog (`fm.directory`) and shows the browser - but the favorites dialog
+  kept `cmdb.dialog = id.dialog.fav`, so FCTN-E/X and FCTN/1 still moved the
+  favorites list (redrawing it over the catalog) and the picker chrome (header,
+  hint, key line) stayed on screen. `fm.directory.browser` now checks for
+  `id.dialog.fav` and calls `dialog.fav.to.open` (bank 3, vector slot 50 - the
+  next free island slot; a `lean` stub in bank 2 with a `_trampoline.bank3.ret`
+  helper, both from the registry), which switches the dialog ID and the pane
+  chrome to the file dialog before the browser is drawn - the end state is
+  exactly the one ENTER on a directory path in the Open dialog leaves behind.
+  The switch lives in bank 3 because the dialog strings (`txt.head.open` and
+  friends) sit on the SAMS dialog pages bank 2 cannot see; the first attempt
+  inlined them in `fm.directory.browser` and the assembler rejected the five
+  unknown symbols.
+- **FCTN-Y opens the picker from the editor.** The list was reachable only
+  through the menu chain (FCTN/9, F, F). A keymap entry
+  (`key.fctn.y, pane.focus.fb -> dialog.fav`, 4 bytes in bank 1, reusing the
+  existing bank-1 stub for `dialog.fav`) opens it directly; the editor scope
+  keeps it from firing inside a dialog. The on-screen help lists it next to
+  File history in all four VDP modes: 2480, 3080 and 4880 each give up one
+  blank entry to make room (their page tables are exactly full - the entry
+  counts in the page index match the column capacity to the byte), 6080 has
+  room and its page-1 count goes 71 to 72. The user manual and README follow.
+
+Tests: four new favorites cases - FCTN-Y opens the picker, FCTN-Y is ignored
+inside the Open dialog, the help lists FCTN-Y (runs in all four modes), and the
+directory handover end to end (ENTER on a `DSK1.` favorite -> catalog in the
+Open dialog -> FCTN-X moves the browser selection -> ENTER opens the file).
+js99er's TIFDC has no subdirectories, so the case uses the root catalog as the
+"directory" - the handover code does not care which directory path it is.
+
+**Bank 1 is down to 10 free bytes** - the keymap entry cost 4. Any further
+editor key needs space freed first (rebalancing playbook in
+`function-bank-overview.md`).
+
+**Known gap, not fixed here**: neither the picker nor the handover checks the
+editor's dirty flag - loading from the favorites list with a dirty buffer
+silently discards the changes (the Open dialog guards that when it opens; the
+favorites path bypasses the guard). Worth deciding where the guard belongs
+before the next favorites change.

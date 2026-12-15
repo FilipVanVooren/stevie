@@ -83,6 +83,7 @@
 | dialog.delete.keylist | — | — | — | — | — | — | — |
 | dialog.delete.setup | — | — | — | — | — | fb.scan.fname | — |
 | dialog.fav | 3 | tmp0 | — | — | .pushregs, .popregs | mem.sams.dialogs.on, dialog.hist.show, dialog.hist.mark, dialog.hist.command, pane.cursor.blink, mem.sams.dialogs.off | — |
+| dialog.fav.to.open | 3 | — | — | — | .pushregs, .popregs | — | — |
 | dialog.file | 3 | — | — | — | .pushregs, .popregs | — | — |
 | dialog.find | 3 | — | — | — | .pushregs, .popregs | — | cpym2m |
 | dialog.font | 3 | — | — | — | .pushregs, .popregs | — | — |
@@ -270,7 +271,7 @@
 | fm.dir.callback3 | — | tmp0,tmp1 | — | — | .pushregs, .popregs | pane.botline.busy.off, putat, rsslot | putat, rsslot |
 | fm.dir.callback4 | — | tmp0,tmp1 | — | — | .pushregs, .popregs | pane.botline.busy.off, putat, rsslot | putat, rsslot |
 | fm.dir.callback5 | — | — | — | — | .pushregs, .popregs | pane.botline.busy.off | — |
-| fm.directory | 2 | — | — | — | .pushregs, .pushparms, .popparms, .popregs | rom.farjump | film, filv, fm.directory.browser, fm.directory.exit, mknum, trimnum, xfilv, xpym2m |
+| fm.directory | 2 | — | — | — | .pushregs, .pushparms, .popparms, .popregs | rom.farjump, dialog.fav.to.open (vector slot 50) | film, filv, fm.directory.browser, fm.directory.exit, mknum, trimnum, xfilv, xpym2m |
 | fm.history | 2 | — | @edb.filename | — | — | cfg.hist.add (vector slot 20) | — |
 | fm.insertfile | 2 | — | — | — | .pushregs, .pushparms, .popparms, .popregs | rom.farjump | — |
 | fm.lineterm | 3 | — | — | — | .pushregs, .popregs | — | cpu.crash, mknum, trimnum |

@@ -141,6 +141,7 @@ slot 46 edk.act.cmdb.replace.skip Go to the next match without replacing
 slot 47 edk.act.cmdb.replace.all Replace the current match and all that follow
 slot 48 edk.act.cmdb.case.toggle Toggle case sensitivity in Find/Replace
 slot 49 dialog.fav  Dialog "Favorites"
+slot 50 dialog.fav.to.open Hand a directory catalog over to the file dialog
 
 @vectors bank4   # 45/52 slots used  [extension island]
 slot  1 fb.ruler.init  Setup ruler with tab positions in memory
@@ -709,6 +710,8 @@ stub fb.vdpdump bank1 vec.7 lean form=jmp
 stub pane.cursor.blink bank1 vec.9 lean form=jmp
 stub pane.cursor.hide bank1 vec.10 lean form=jmp
 stub pane.errline.show bank1 vec.11 lean form=jmp
+helper bank3
+stub dialog.fav.to.open bank3 vec.50 lean form=jmp comment="Hand a directory catalog over to the file dialog"
 helper bank4
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp

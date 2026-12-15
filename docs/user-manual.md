@@ -311,7 +311,8 @@ skip it and start with an empty editor.
 Files and directories you flag yourself are kept in a favorites list. In the
 Open dialog, **`^K`** flags or unflags the selected file or directory — the
 dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
-full* on the top line. Menu **File → Hist/Favs** (F) opens the picker:
+full* on the top line. **`FCTN-Y`** in the editor, or menu **File → Hist/Favs** (F),
+opens the picker:
 
 ![The Favorites picker](images/manual/15-favorites.png)
 
@@ -323,7 +324,9 @@ full* on the top line. Menu **File → Hist/Favs** (F) opens the picker:
 | F9 | Back |
 
 The highlighted path is copied into the input line, so you can edit it before
-opening; a path that ends with a period is a directory, and ENTER enters it.
+opening; a path that ends with a period is a directory, and ENTER enters it —
+the catalog is shown in the Open dialog, so its keys browse the directory from
+there.
 An empty list says *No favorites yet - flag one with ^K in the Open dialog*.
 
 The list holds up to 20 paths of up to 60 characters and is mirrored in
@@ -509,6 +512,7 @@ help, reached with **F9** → Help.)
 | `^P` | Print file |
 | `^R` | Run program image (EA5) |
 | `^Y` | File history |
+| FCTN Y | Favorites |
 | `^C` | Copy clipboard to line |
 
 ### Editor — editing

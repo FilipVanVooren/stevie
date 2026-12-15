@@ -28,6 +28,13 @@ const HEADER = 2;                       // Remark records on top of the file
 // count and the entries are peeked here, like harness HISTORY is for history.
 const FAV = {count: 0xfa00, list: 0xfa40, entrySize: 62, max: 20};
 
+// cmdb.dialog - the dialog ID word (cmdb.struct >a700 + 30). The directory
+// handover case peeks it directly: the bug it guards against is exactly a
+// dialog ID that was not switched.
+const CMDB_DIALOG = 0xa71e;
+const ID_DIALOG_OPEN = 10;   // id.dialog.open
+const ID_DIALOG_FAV = 36;    // id.dialog.fav
+
 /** The paths of the favorites list in RAM, in the order they were flagged. */
 function favorites(machine) {
     const count = machine.peek16(FAV.count);
@@ -352,6 +359,75 @@ test('ENTER in the Favorites picker opens the highlighted file', () => {
     machine.run(20);
     assert.match(machine.screen()[1], /^FIRST/,
                  assertions.describe(machine, 'ENTER should open the highlighted file.'));
+});
+
+test('FCTN-Y in the editor opens the Favorites picker', () => {
+    const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
+
+    machine.combo('fctn+y').run(60);
+
+    assert.equal(machine.peek16(CMDB_DIALOG), ID_DIALOG_FAV,
+                 assertions.describe(machine, 'FCTN-Y should open the favorites picker.'));
+    assert.deepEqual(listed(machine), ['DSK1.AAA'],
+                     'The picker should list the favorites.');
+});
+
+test('FCTN-Y stays out of the way inside another dialog', () => {
+    const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
+
+    machine.combo('ctrl+o').run(40);       // The Open dialog
+    machine.combo('fctn+y').run(40);       // editor-only scope: ignored
+
+    assert.equal(machine.peek16(CMDB_DIALOG), ID_DIALOG_OPEN,
+                 assertions.describe(machine, 'FCTN-Y should not re-enter the picker from the Open dialog.'));
+});
+
+test('the help lists FCTN-Y next to File history', () => {
+    const machine = boot({settings: null, files: {AAA: ['FIRST']}});
+
+    machine.combo('ctrl+h').run(60);       // The help dialog, first page
+
+    const text = machine.screen().join('\n');
+    assert.match(text, /ctrl y\s+\^y\s+File history/, 'The help should list the history shortcut.');
+    assert.match(text, /fctn y\s+Favorites/, 'The help should list the FCTN-Y favorites shortcut.');
+});
+
+test('ENTER on a directory favorite browses it in the Open dialog', () => {
+    // js99er's TIFDC has no subdirectories, so the case uses the root
+    // catalog "DSK1." as the directory favorite - the handover does not
+    // care which directory path it is. Before the fix the picker kept the
+    // dialog ID, so FE/X moved the favorites list instead of the catalog
+    // and the picker chrome stayed on screen over the catalog.
+    const machine = boot({settings: null,
+                          files: {STEVFAVS: ['DSK1.', 'DSK1.BBB'],
+                                  AAA: ['FIRST'], BBB: ['SECOND']}});
+
+    favPicker(machine);
+    assert.equal(commandLine(machine), 'DSK1.',
+                 'The directory path should be the first favorite.');
+
+    machine.press('enter');
+    machine.waitFor((m) => /Volume: DSK1/.test(m.screen()[0]),
+                    {timeout: 600, message: 'the directory catalog to load'});
+    machine.run(20);
+
+    assert.equal(machine.peek16(CMDB_DIALOG), ID_DIALOG_OPEN,
+                 assertions.describe(machine, 'The catalog should be handed over to the Open dialog.'));
+    assert.match(machine.screen().join('\n'), /Open file/,
+                 assertions.describe(machine, 'The picker chrome should give way to the file dialog.'));
+
+    // FE/X now moves the catalog selection, not the favorites list.
+    machine.press('down').run(60);
+    assert.equal(commandLine(machine), 'DSK1.BBB',
+                 'One row down should offer the second catalog entry.');
+
+    // And ENTER opens the file the browser highlights.
+    machine.press('enter');
+    machine.waitFor((m) => m.screen()[0].toUpperCase().startsWith('DSK1.BBB'),
+                    {timeout: 600, message: 'the browser to load DSK1.BBB'});
+    machine.run(20);
+    assert.match(machine.screen()[1], /^SECOND/,
+                 assertions.describe(machine, 'ENTER should open the highlighted catalog entry.'));
 });
 
 test('F1 in the Favorites picker drops the selected entry from list and file', () => {

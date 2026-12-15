@@ -323,9 +323,19 @@ fm.directory.browser:
         mov   @tv.skip.browser,tmp0 ; Get skip filebrowser flag
         ci    tmp0,>ffff            ; Skip filebrowser if >ffff 
         jeq   fm.directory.exit     ; Yes, exit early
-*--------------------------------------------------------------
-* Show filebrowser
-*--------------------------------------------------------------        
+        ;------------------------------------------------------
+        ; Coming from the favorites picker? Hand the catalog over
+        ; to the file dialog (bank 3 - the dialog strings live on
+        ; the SAMS pages, so the switch happens there), so the
+        ; directory is browsed with the file dialog's keys instead
+        ; of the picker's - which would otherwise keep FE/X and F1
+        ; for the favorites list and fight the browser.
+        ;------------------------------------------------------
+        mov   @cmdb.dialog,tmp1     ; Which dialog is active?
+        ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
+        jne   fm.directory.browser.fav
+        bl    @dialog.fav.to.open   ; Hand over (bank 3, returns)
+fm.directory.browser.fav:
         clr   @cat.shortcut.idx     ; 1st file/dir in list
         bl    @fm.browse.fname.set  ; Create string with device & filename
                                     ; \ i  @tv.devpath = Current device name

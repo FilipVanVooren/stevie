@@ -51,7 +51,6 @@ dialog.help.data.page1:
         stri 'ctrl g   ^g   Goto line'        
         stri 'ctrl ,   ^,   Goto previous match'
         stri 'ctrl .   ^.   Goto next match'
-        stri ' ' 
         byte 36
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
         text ' File '
@@ -64,6 +63,7 @@ dialog.help.data.page1:
         stri 'ctrl r   ^r   Run program image (EA5)'        
         stri 'ctrl s   ^s   Save file'        
         stri 'ctrl y   ^y   File history'
+        stri 'fctn y        Favorites'
 
 dialog.help.data.page2:
         ;------------------------------------------------------

@@ -62,7 +62,7 @@ dialog.help.data.page1:
         stri 'ctrl r   ^r   Run program image (EA5)'
         stri 'ctrl s   ^s   Save file'
         stri 'ctrl y   ^y   File history'
-        stri ' '
+        stri 'fctn y        Favorites'
         byte 36
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1
         text ' Modifiers '
