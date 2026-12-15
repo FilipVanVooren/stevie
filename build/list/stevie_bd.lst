@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261215-1314000
+0002               * BUILD: 261215-1906430
 0003               ***************************************************************
                    < stevie_bd.asm
 0025                       ;-----------------------------------------------------------------------
@@ -72,9 +72,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0036               * ROM layout (top of every 8K cartridge bank)
 0037               *
 0038               *   >6000 ...    program code, guarded by '.ifge $, >xxxx' in stevie_bN.asm
-0039               *   bankx.exttab vector extension slots 33-48; ONLY banks that need more than
+0039               *   bankx.exttab vector extension slots 33-52; ONLY banks that need more than
 0040               *                32 cross-bank entry points carry this island (today: bank 3
-0041               *                and bank 4). Those banks lower their guard to >7f68, every
+0041               *                and bank 4). Those banks lower their guard to >7f60, every
 0042               *                other bank may use the space up to the main vector table.
 0043               *   bankx.vectab main vector table, slots 1-32 (all banks)
 0044               *   bankx.vdptab VDP mode tables
@@ -84,7 +84,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0048               * gen_vectors.py validates these equates and the per-bank guards on every
 0049               * build ('gen_vectors.py check'); packing slots is 'gen_vectors.py compact'.
 0050               *--------------------------------------------------------------
-0051      7F68     bankx.exttab              equ  >7f68   ; Vector extension, slots 33-48 (optional)
+0051      7F60     bankx.exttab              equ  >7f60   ; Vector extension, slots 33-52 (optional)
 0052      7F88     bankx.vectab              equ  >7f88   ; Vector table, slots 1-32
 0053      7FC8     bankx.vdptab              equ  >7fc8   ; VDP mode tables
 0054      7FF0     bankx.crash.showbank      equ  >7ff0   ; Show ROM bank in CPU crash screen
@@ -142,33 +142,37 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0011                   copy 'equ.vdp.3080.asm' ; Character cursor
-     **** ****     > equ.vdp.3080.asm
-0001               * FILE......: equ.vdp.3080.asm
-0002               * Purpose...: F18a/PICO9918 30x80 mode
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
+0021                   copy 'equ.vdp.6080.asm' ; Character cursor
+     **** ****     > equ.vdp.6080.asm
+0001               * FILE......: equ.vdp.6080.asm
+0002               * Purpose...: PICO9918 60x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie)
+0007               * Video mode configuration (stevie) - Graphics mode 48x80
 0008               *--------------------------------------------------------------
-0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
-0010      001D     pane.botrow               equ  29      ; Bottom row on screen
-0011      0050     colrow                    equ  80      ; Columns per row
-0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
-0013               
-0014               *--------------------------------------------------------------
-0015               * Video mode configuration (stevie) - Graphics mode 30x80
-0016               *--------------------------------------------------------------
-0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
-0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
-0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
+0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
+0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0014               
+0015               *--------------------------------------------------------------
+0016               * Video mode configuration (stevie)
+0017               *--------------------------------------------------------------
+0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
+0019      003B     pane.botrow               equ  59      ; Bottom row on screen
+0020      0050     colrow                    equ  80      ; Columns per row
+0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -194,10 +198,6 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_bd.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -270,610 +270,643 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0067      000A     cfg.hist.max              equ  10       ; Files kept in the history
 0068      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
 0069      003E     cfg.hist.entry.size       equ  62       ; Bytes per entry (length byte + 60 + pad)
-0070               ;---------------------------------------------------------------
-0071               ; Characters compared in the settings file (byte in MSB)
-0072               ;---------------------------------------------------------------
-0073      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
-0074      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
-0075      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
-0076      3000     cfg.ch.zero               equ  >3000    ; '0'
-0077      3900     cfg.ch.nine               equ  >3900    ; '9'
-0078               ;-------------------------------------------------------------------------------
-0079               ; Stevie Dialog / Pane specific equates
-0080               ;-------------------------------------------------------------------------------
-0081      0000     pane.focus.fb             equ  0       ; Editor pane has focus
-0082      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
-0083      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
+0070               ;-------------------------------------------------------------------------------
+0071               ; Favorites - files and directories flagged by the user
+0072               ;-------------------------------------------------------------------------------
+0073      0014     cfg.fav.max               equ  20       ; Favorites kept in the list
+0074      003C     cfg.fav.path.max          equ  60       ; Longest device and filename stored
+0075      003E     cfg.fav.entry.size        equ  62       ; Bytes per entry (length byte + 60 + pad)
+0076               ;---------------------------------------------------------------
+0077               ; Characters compared in the settings file (byte in MSB)
+0078               ;---------------------------------------------------------------
+0079      2300     cfg.ch.hash               equ  >2300    ; '#'   Start of a remark
+0080      2000     cfg.ch.space              equ  >2000    ; ' '   Padding character
+0081      3D00     cfg.ch.equal              equ  >3d00    ; '='   Separator key/value
+0082      3000     cfg.ch.zero               equ  >3000    ; '0'
+0083      3900     cfg.ch.nine               equ  >3900    ; '9'
 0084               ;-------------------------------------------------------------------------------
-0085               ;   Dialog ID's
+0085               ; Stevie Dialog / Pane specific equates
 0086               ;-------------------------------------------------------------------------------
-0087      000A     id.dialog.open            equ  10      ; "Open file"
-0088      000B     id.dialog.insert          equ  11      ; "Insert file"
-0089      000C     id.dialog.append          equ  12      ; "Append file"
-0090      000D     id.dialog.save            equ  13      ; "Save file"
-0091      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
-0092      000F     id.dialog.delete          equ  15      ; "Delete file"
-0093      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-0094      0019     id.dialog.cat             equ  25      ; "Catalog"
-0095      001E     id.dialog.run             equ  30      ; "Run program file"
-0096      0023     id.dialog.hist            equ  35      ; "File history"
-0097               ;-------------------------------------------------------------------------------
-0098               ;   Dialog ID's > 30 means file catalog is unsupported
-0099               ;-------------------------------------------------------------------------------
-0100      0028     id.dialog.print           equ  40      ; "Print file"
-0101      0032     id.dialog.printblock      equ  50      ; "Print block"
-0102      003C     id.dialog.goto            equ  60      ; "Goto"
-0103      0046     id.dialog.find            equ  70      ; "Find"
-0104      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
-0105      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
-0106      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
-0107               ;-------------------------------------------------------------------------------
-0108               ;   Dialog ID's >= 100 indicate that command prompt should be
-0109               ;   hidden and no characters added to CMDB keyboard buffer.
-0110               ;-------------------------------------------------------------------------------
-0111      0064     id.dialog.main            equ  100     ; "Main Menu"
-0112      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
-0113      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
-0114      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
-0115      0068     id.dialog.help            equ  104     ; "About"
-0116      0069     id.dialog.file            equ  105     ; "File"
-0117      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
-0118      006B     id.dialog.basic           equ  107     ; "TI Basic"
-0119      006C     id.dialog.opt             equ  108     ; "Options"
-0120      006E     id.dialog.font            equ  110     ; "Configure font"
-0121      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
-0122      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
-0123               ;-------------------------------------------------------------------------------
-0124               ; Suffix characters for clipboards
-0125               ;-------------------------------------------------------------------------------
-0126      3100     clip1                     equ  >3100   ; '1'
-0127      3200     clip2                     equ  >3200   ; '2'
-0128      3300     clip3                     equ  >3300   ; '3'
-0129               ;-------------------------------------------------------------------------------
-0130               ; Keyboard flags in Stevie
-0131               ;-------------------------------------------------------------------------------
-0132      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
-0133               ;-------------------------------------------------------------------------------
-0134               ; File work mode
-0135               ;-------------------------------------------------------------------------------
-0136      0001     id.file.loadfile          equ  1       ; Load file
-0137      0002     id.file.insertfile        equ  2       ; Insert file
-0138      0003     id.file.appendfile        equ  3       ; Append file
-0139      0004     id.file.savefile          equ  4       ; Save file
-0140      0005     id.file.saveblock         equ  5       ; Save block to file
-0141      0006     id.file.clipblock         equ  6       ; Save block to clipboard
-0142      0007     id.file.printfile         equ  7       ; Print file
-0143      0008     id.file.printblock        equ  8       ; Print block
-0144      0009     id.file.deletefile        equ  9       ; Delete file
-0145      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
-0146               ;-------------------------------------------------------------------------------
-0147               ; Special file indicator
-0148               ;-------------------------------------------------------------------------------
-0149      0000     id.special.normal         equ  0       ; Normal file
-0150      0002     id.special.readonly       equ  2       ; Read-only file
-0151      0003     id.special.basic          equ  3       ; TI Basic program
-0152               ;-------------------------------------------------------------------------------
-0153               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
-0154               ;-------------------------------------------------------------------------------
-0155      A000     core1.top         equ  >a000           ; Structure begin
-0156      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
-0157      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
-0158      A004     free3             equ  core1.top + 4   ;
-0159      A006     parm9             equ  core1.top + 6   ; Function parameter 9
-0160      A008     parm8             equ  core1.top + 8   ; Function parameter 8
-0161      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
-0162      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
-0163      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
-0164      A010     parm4             equ  core1.top + 16  ; Function parameter 4
-0165      A012     parm3             equ  core1.top + 18  ; Function parameter 3
-0166      A014     parm2             equ  core1.top + 20  ; Function parameter 2
-0167      A016     parm1             equ  core1.top + 22  ; Function parameter 1
-0168      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
-0169      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
-0170      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
-0171      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
-0172      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
-0173      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
-0174      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
-0175      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
-0176      A028     keycode1          equ  core1.top + 40  ; Current key scanned
-0177      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
-0178      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
-0179      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
-0180      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
-0181               ;---------------------------------------------------------------
-0182               ; 2nd repeat speed classes. The dispatcher arms the class of the
-0183               ; action it runs; the repeat engine maps it to an interval.
-0184               ;---------------------------------------------------------------
-0185      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
-0186      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
-0187      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
-0188      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
-0189      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
-0190      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
-0191      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
-0192      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
-0193      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
-0194      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
-0195      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
-0196      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
-0197      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
-0198      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
-0199      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
-0200               ;------------------------------------------------------------------------------
-0201               ; TI Basic session management
-0202               ;------------------------------------------------------------------------------
-0203      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
-0204      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
-0205      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
-0206      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
-0207      A0BC     tib.free1         equ  core1.top + 188 ; **free**
-0208      A0BE     tib.free2         equ  core1.top + 190 ; **free**
-0209      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
-0210      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
-0211      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
-0212      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
-0213      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
-0214      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
-0215      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
-0216      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
-0217      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
-0218      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
-0219      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
-0220      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
-0221      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
-0222      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
-0223      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
-0224      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
-0225      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
-0226      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
-0227      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
-0228      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
-0229      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
-0230      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
-0231      A100     core1.free        equ  core1.top + 256 ; End of structure
-0232               ;-------------------------------------------------------------------------------
-0233               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
-0234               ;-------------------------------------------------------------------------------
-0235      A100     core2.top         equ  >a100           ; Structure begin
-0236      A100     rambuf            equ  core2.top       ; RAM workbuffer
-0237      A200     core2.free        equ  core2.top + 256 ; End of structure
-0238               ;-------------------------------------------------------------------------------
-0239               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
-0240               ;-------------------------------------------------------------------------------
-0241      A200     tv.struct         equ  >a200           ; Structure begin
-0242      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
-0243      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
-0244      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
-0245      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
-0246      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
-0247      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
-0248      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
-0249      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
-0250      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
-0251      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
-0252      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
-0253      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
-0254      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
-0255      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
-0256      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
-0257      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
-0258      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
-0259      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
-0260      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
-0261      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
-0262      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
-0263      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
-0264      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
-0265      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
-0266      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
-0267      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
-0268      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
-0269      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
-0270      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
-0271      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
-0272      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
-0273      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
-0274      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
-0275                                                      ; >0000 Off, >ffff On, >dead No clock
-0276      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
-0277      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
-0278      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
-0279      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
-0280      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
-0281               ;-------------------------------------------------------------------------------
-0282               ; Line number gutter
-0283               ;-------------------------------------------------------------------------------
-0284               ; The gutter reserves the leftmost columns of the editor pane for line
-0285               ; numbers, right aligned in five digits plus a separating blank. The text
-0286               ; of a row is dumped into the remaining columns; a cursor in the columns
-0287               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
-0288               ; END stops at the last visible column. Lines wider than the text window
-0289               ; are reached with the horizontal scroll keys, like the columns past
-0290               ; column 80 are today.
-0291      0006     linenum.width     equ  6               ; Gutter columns: 5 digits + blank
-0292               ;-------------------------------------------------------------------------------
-0293               ; Frame buffer structure               @>a300-a3ff                   (256 bytes)
-0294               ;-------------------------------------------------------------------------------
-0295      A300     fb.struct         equ  >a300           ; Structure begin
-0296      A300     fb.top.ptr        equ  fb.struct       ; Pointer to frame buffer
-0297      A302     fb.current        equ  fb.struct + 2   ; Pointer to current pos. in frame buffer
-0298      A304     fb.topline        equ  fb.struct + 4   ; Top line in frame buffer (matching
-0299                                                      ; line X in editor buffer).
-0300      A306     fb.row            equ  fb.struct + 6   ; Current row in frame buffer
-0301                                                      ; (offset 0 .. @fb.scrrows)
-0302      A308     fb.row.length     equ  fb.struct + 8   ; Length of current row in frame buffer
-0303      A30A     fb.row.dirty      equ  fb.struct + 10  ; Current row dirty flag in frame buffer
-0304      A30C     fb.column         equ  fb.struct + 12  ; Current column (0-79) in frame buffer
-0305      A30E     fb.colsline       equ  fb.struct + 14  ; Columns per line in frame buffer
-0306      A310     fb.vwco           equ  fb.struct + 16  ; View window column offset (0-xxx)
-0307      A312     fb.colorize       equ  fb.struct + 18  ; M1/M2 colorize refresh required
-0308      A314     fb.curtoggle      equ  fb.struct + 20  ; Cursor shape toggle (00=on <>00=off)
-0309      A316     fb.prevcursor     equ  fb.struct + 22  ; Previous cursor position
-0310      A318     fb.yxsave         equ  fb.struct + 24  ; Copy of cursor YX for toggling fb/cmdb
-0311      A31A     fb.dirty          equ  fb.struct + 26  ; Frame buffer dirty flag
-0312      A31C     fb.status.dirty   equ  fb.struct + 28  ; Status line(s) dirty flag
-0313      A31E     fb.scrrows        equ  fb.struct + 30  ; Rows on physical screen for framebuffer
-0314      A320     fb.scrrows.max    equ  fb.struct + 32  ; Max # of rows on physical screen for fb
-0315      A322     fb.ruler.sit      equ  fb.struct + 34  ; 80 char ruler  (no length-prefix!)
-0316      A372     fb.ruler.tat      equ  fb.struct + 114 ; 80 char colors (no length-prefix!)
-0317      A3C2     fb.scroll         equ  fb.struct + 194 ; Shift 1 row on the next refresh (>ffff)
-0318      A3C4     fb.cursor.state   equ  fb.struct + 196 ; Ruler/gutter state at the last cursor draw
-0319      A3C5     fb.free           equ  fb.struct + 197 ; **free** up to 256
-0320               ;-------------------------------------------------------------------------------
-0321               ; File handle structure                @>a400-a4ff                   (256 bytes)
-0322               ;-------------------------------------------------------------------------------
-0323      A400     fh.struct         equ  >a400           ; stevie file handling structures
-0324               ;*******************************************************************************
-0325               ; ATTENTION: dsrlnk vars must form a continuous memory block & keep their order!
-0326               ;*******************************************************************************
-0327      A400     dsrlnk.dsrlws     equ  fh.struct       ; dsrlnk workspace 32 bytes
-0328      A420     dsrlnk.namsto     equ  fh.struct + 32  ; 8-byte RAM buf for holding device name
-0329      A428     dsrlnk.sav8a      equ  fh.struct + 40  ; Save parm (8 or A) after "blwp @dsrlnk"
-0330      A42A     dsrlnk.savcru     equ  fh.struct + 42  ; CRU address of device in prev. DSR call
-0331      A42C     dsrlnk.savent     equ  fh.struct + 44  ; DSR entry addr of prev. DSR call
-0332      A42E     dsrlnk.savpab     equ  fh.struct + 46  ; Pointer to Device or Subprogram in PAB
-0333      A430     dsrlnk.savver     equ  fh.struct + 48  ; Version used in prev. DSR call
-0334      A432     dsrlnk.savlen     equ  fh.struct + 50  ; Length of DSR name of prev. DSR call
-0335      A434     dsrlnk.flgptr     equ  fh.struct + 52  ; Pointer to VDP PAB byte 1 (flag byte)
-0336      A436     fh.pab.ptr        equ  fh.struct + 54  ; Pointer to VDP PAB, for level 3 FIO
-0337      A438     fh.pabstat        equ  fh.struct + 56  ; Status code the DSR reported (io.err.*)
-0338      A43A     fh.ioresult       equ  fh.struct + 58  ; DSRLNK IO-status after file operation
-0339      A43C     fh.records        equ  fh.struct + 60  ; \ File records counter
-0340      A43C     fh.segments       equ  fh.struct + 60  ; / Program image segments counter
-0341      A43E     fh.reclen         equ  fh.struct + 62  ; Current record length
-0342      A440     fh.kilobytes      equ  fh.struct + 64  ; Kilobytes processed (read/written)
-0343      A442     fh.counter        equ  fh.struct + 66  ; Counter used in stevie file operations
-0344      A444     fh.fname.ptr      equ  fh.struct + 68  ; Pointer to device and filename
-0345      A446     fh.sams.page      equ  fh.struct + 70  ; Current SAMS page during file operation
-0346      A448     fh.sams.hipage    equ  fh.struct + 72  ; Highest SAMS page in file operation
-0347      A44A     fh.fopmode        equ  fh.struct + 74  ; FOP mode (File Operation Mode)
-0348      A44C     fh.filetype       equ  fh.struct + 76  ; Value for filetype/mode (PAB byte 1)
-0349      A44E     fh.offsetopcode   equ  fh.struct + 78  ; Set to >40 for skipping VDP buffer
-0350      A450     fh.callback1      equ  fh.struct + 80  ; Pointer to callback function 1
-0351      A452     fh.callback2      equ  fh.struct + 82  ; Pointer to callback function 2
-0352      A454     fh.callback3      equ  fh.struct + 84  ; Pointer to callback function 3
-0353      A456     fh.callback4      equ  fh.struct + 86  ; Pointer to callback function 4
-0354      A458     fh.callback5      equ  fh.struct + 88  ; Pointer to callback function 5
-0355      A45A     fh.workmode       equ  fh.struct + 90  ; Working mode (used in callbacks)
-0356      A45C     fh.kilobytes.prev equ  fh.struct + 92  ; Kilobytes processed (previous)
-0357      A45E     fh.line           equ  fh.struct + 94  ; Editor buffer line currently processing
-0358      A460     fh.temp1          equ  fh.struct + 96  ; Temporary variable 1
-0359      A462     fh.temp2          equ  fh.struct + 98  ; Temporary variable 2
-0360      A464     fh.temp3          equ  fh.struct + 100 ; Temporary variable 3
-0361      A466     fh.pabtpl.ptr     equ  fh.struct + 102 ; Pointer to PAB template in ROM/RAM
-0362      A468     fh.dir.rec.ptr    equ  fh.struct + 104 ; Pointer to directory record
-0363      A46A     fh.circbreaker    equ  fh.struct + 106 ; Circuit breaker. Halt file operation
-0364      A46C     fh.ea5.nextflag   equ  fh.struct + 108 ; Next EA5 image chunk needed
-0365      A46E     fh.ea5.vdpsrc     equ  fh.struct + 110 ; VDP source address of EA5 image chunk
-0366      A470     fh.ea5.ramtgt     equ  fh.struct + 112 ; RAM target address for EA5 image chunk
-0367      A472     fh.ea5.size       equ  fh.struct + 114 ; Size of EA5 image chunk
-0368      A474     fh.ea5.startaddr  equ  fh.struct + 116 ; EA5 program start address
-0369      A476     fh.membuffer      equ  fh.struct + 118 ; 80 bytes file memory buffer
-0370      A4C6     fh.clock.datetime equ  fh.struct + 198 ; Date/time structure (19 bytes)
-0371      A4DA     fh.wram.ptr       equ  fh.struct + 218 ; RAM source address (record to write)
-0372      A4DC     fh.reclen.pref    equ  fh.struct + 220 ; >ffff: store records length-prefixed
-0373      A4DE     fh.ram.ptr        equ  fh.struct + 222 ; RAM destination address - moved off
-0374                                                      ; +92, where it overloaded
-0375                                                      ; fh.kilobytes.prev: the editor flow
-0376                                                      ; sets it per record while its own
-0377                                                      ; callbacks read kilobytes.prev
-0378      A4E0     fh.name.buf       equ  fh.struct + 224 ; RAM copy of the settings file descriptor:
-0379                                                      ; cfg.fname lives in bank 5 ROM and cannot be
-0380                                                      ; read from bank 2 (fh.file.pab), so cfg.file.open
-0381                                                      ; copies it here before every default open
-0382      A4EC     fh.free           equ  fh.struct + 236 ; **free** up to 256
-0383               ;-------------------------------------------------------------------------------
-0384               ; File handle structure for generic    @>a400-a4ff                   (256 bytes)
-0385               ; Overloads file handle structure!
-0386               ;-------------------------------------------------------------------------------
-0387      A45A     fh.ftype.init     equ  fh.struct + 90  ; File type/mode (becomes fh.filetype)
-0388               ; fh.ram.ptr moved to fh.struct+222 - it overloaded fh.kilobytes.prev (+92),
-0389               ; which the editor flow's callbacks read (see fh.file.common.asm).
+0087      0000     pane.focus.fb             equ  0       ; Editor pane has focus
+0088      0001     pane.focus.cmdb           equ  1       ; Command buffer pane has focus
+0089      000C     tv.colorscheme.entries    equ 12       ; Entries in colorscheme table
+0090               ;-------------------------------------------------------------------------------
+0091               ;   Dialog ID's
+0092               ;-------------------------------------------------------------------------------
+0093      000A     id.dialog.open            equ  10      ; "Open file"
+0094      000B     id.dialog.insert          equ  11      ; "Insert file"
+0095      000C     id.dialog.append          equ  12      ; "Append file"
+0096      000D     id.dialog.save            equ  13      ; "Save file"
+0097      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
+0098      000F     id.dialog.delete          equ  15      ; "Delete file"
+0099      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
+0100      0019     id.dialog.cat             equ  25      ; "Catalog"
+0101      001E     id.dialog.run             equ  30      ; "Run program file"
+0102      0023     id.dialog.hist            equ  35      ; "File history"
+0103      0024     id.dialog.fav             equ  36      ; "Favorites"
+0104               ;-------------------------------------------------------------------------------
+0105               ;   Dialog ID's > 30 means file catalog is unsupported
+0106               ;-------------------------------------------------------------------------------
+0107      0028     id.dialog.print           equ  40      ; "Print file"
+0108      0032     id.dialog.printblock      equ  50      ; "Print block"
+0109      003C     id.dialog.goto            equ  60      ; "Goto"
+0110      0046     id.dialog.find            equ  70      ; "Find"
+0111      0047     id.dialog.replace         equ  71      ; "Replace" - text to replace
+0112      0048     id.dialog.replace.with    equ  72      ; "Replace" - replacement text
+0113      0050     id.dialog.cart.fg99       equ  80      ; "FinalGROM 99 Cartridge"
+0114               ;-------------------------------------------------------------------------------
+0115               ;   Dialog ID's >= 100 indicate that command prompt should be
+0116               ;   hidden and no characters added to CMDB keyboard buffer.
+0117               ;-------------------------------------------------------------------------------
+0118      0064     id.dialog.main            equ  100     ; "Main Menu"
+0119      0065     id.dialog.unsaved         equ  101     ; "Unsaved changes"
+0120      0066     id.dialog.block           equ  102     ; "Block move/copy/delete/print/..."
+0121      0067     id.dialog.clipboard       equ  103     ; "Copy clipboard to line ..."
+0122      0068     id.dialog.help            equ  104     ; "About"
+0123      0069     id.dialog.file            equ  105     ; "File"
+0124      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
+0125      006B     id.dialog.basic           equ  107     ; "TI Basic"
+0126      006C     id.dialog.opt             equ  108     ; "Options"
+0127      006E     id.dialog.font            equ  110     ; "Configure font"
+0128      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
+0129      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
+0130               ;-------------------------------------------------------------------------------
+0131               ; Suffix characters for clipboards
+0132               ;-------------------------------------------------------------------------------
+0133      3100     clip1                     equ  >3100   ; '1'
+0134      3200     clip2                     equ  >3200   ; '2'
+0135      3300     clip3                     equ  >3300   ; '3'
+0136               ;-------------------------------------------------------------------------------
+0137               ; Keyboard flags in Stevie
+0138               ;-------------------------------------------------------------------------------
+0139      0001     kbf.kbclear               equ  >0001   ;  Keyboard buffer cleared / @w$0001
+0140               ;-------------------------------------------------------------------------------
+0141               ; File work mode
+0142               ;-------------------------------------------------------------------------------
+0143      0001     id.file.loadfile          equ  1       ; Load file
+0144      0002     id.file.insertfile        equ  2       ; Insert file
+0145      0003     id.file.appendfile        equ  3       ; Append file
+0146      0004     id.file.savefile          equ  4       ; Save file
+0147      0005     id.file.saveblock         equ  5       ; Save block to file
+0148      0006     id.file.clipblock         equ  6       ; Save block to clipboard
+0149      0007     id.file.printfile         equ  7       ; Print file
+0150      0008     id.file.printblock        equ  8       ; Print block
+0151      0009     id.file.deletefile        equ  9       ; Delete file
+0152      FFFF     id.file.interrupt         equ  >ffff   ; File operation interrupted
+0153               ;-------------------------------------------------------------------------------
+0154               ; Special file indicator
+0155               ;-------------------------------------------------------------------------------
+0156      0000     id.special.normal         equ  0       ; Normal file
+0157      0002     id.special.readonly       equ  2       ; Read-only file
+0158      0003     id.special.basic          equ  3       ; TI Basic program
+0159               ;-------------------------------------------------------------------------------
+0160               ; Stevie core 1 RAM                    @>a000-a0ff                   (256 bytes)
+0161               ;-------------------------------------------------------------------------------
+0162      A000     core1.top         equ  >a000           ; Structure begin
+0163      A000     macvar1           equ  core1.top + 0   ; Macro temporary variable 1
+0164      A002     macvar2           equ  core1.top + 2   ; Macro temporary variable 2
+0165      A004     free3             equ  core1.top + 4   ;
+0166      A006     parm9             equ  core1.top + 6   ; Function parameter 9
+0167      A008     parm8             equ  core1.top + 8   ; Function parameter 8
+0168      A00A     parm7             equ  core1.top + 10  ; Function parameter 7
+0169      A00C     parm6             equ  core1.top + 12  ; Function parameter 6
+0170      A00E     parm5             equ  core1.top + 14  ; Function parameter 5
+0171      A010     parm4             equ  core1.top + 16  ; Function parameter 4
+0172      A012     parm3             equ  core1.top + 18  ; Function parameter 3
+0173      A014     parm2             equ  core1.top + 20  ; Function parameter 2
+0174      A016     parm1             equ  core1.top + 22  ; Function parameter 1
+0175      A018     outparm1          equ  core1.top + 24  ; Function output parameter 1
+0176      A01A     outparm2          equ  core1.top + 26  ; Function output parameter 2
+0177      A01C     outparm3          equ  core1.top + 28  ; Function output parameter 3
+0178      A01E     outparm4          equ  core1.top + 30  ; Function output parameter 4
+0179      A020     outparm5          equ  core1.top + 32  ; Function output parameter 5
+0180      A022     outparm6          equ  core1.top + 34  ; Function output parameter 6
+0181      A024     outparm7          equ  core1.top + 36  ; Function output parameter 7
+0182      A026     kbflags           equ  core1.top + 38  ; Keyboard control flags
+0183      A028     keycode1          equ  core1.top + 40  ; Current key scanned
+0184      A02A     keycode2          equ  core1.top + 42  ; Previous key scanned
+0185      A02C     uint16.unpacked   equ  core1.top + 44  ; Unpacked uint16 (len-prefixed string)
+0186      A032     uint16.packed     equ  core1.top + 50  ; Packed uint16 (2 bytes)
+0187      A034     trmpvector        equ  core1.top + 52  ; Vector trampoline (if p1|tmp1 = >ffff)
+0188               ;---------------------------------------------------------------
+0189               ; 2nd repeat speed classes. The dispatcher arms the class of the
+0190               ; action it runs; the repeat engine maps it to an interval.
+0191               ;---------------------------------------------------------------
+0192      0000     key.repeat.class.fast equ 0            ; Cursor and text: repeat every frame
+0193      0001     key.repeat.class.list equ 1            ; Catalog browsing: stoppable per entry
+0194      A036     kb.repeat.key     equ  core1.top + 54  ; Last held key (LSB)
+0195      A038     kb.repeat.count   equ  core1.top + 56  ; Frames until next repeat
+0196      A03A     kb.repeat.allow   equ  core1.top + 58  ; Current action may repeat (>ffff)
+0197      A03C     kb.repeat.emit    equ  core1.top + 60  ; Key event ready (>ffff)
+0198      A03E     kb.repeat.focus   equ  core1.top + 62  ; Pane at initial key press
+0199      A040     kb.repeat.dialog  equ  core1.top + 64  ; Dialog at initial key press
+0200      A042     kb.repeat.mods    equ  core1.top + 66  ; Physical FCTN/SHIFT/CTRL state
+0201      A044     kb.repeat.slow    equ  core1.top + 68  ; Slow repeats left, 0 = fast speed
+0202      A046     kb.repeat.class   equ  core1.top + 70  ; 2nd speed class, see key.repeat.class
+0203      A048     tv.fontidx        equ  core1.top + 72  ; Current font (base 1)
+0204      A04A     core1.free1       equ  core1.top + 74  ; 74-99 **free**
+0205      A064     timers            equ  core1.top + 100 ; Timers (80 bytes)
+0206      A028     rom0_kscan_out    equ  keycode1        ; Where to store value of key pressed
+0207               ;------------------------------------------------------------------------------
+0208               ; TI Basic session management
+0209               ;------------------------------------------------------------------------------
+0210      A0B4     tib.session       equ  core1.top + 180 ; Current TI-Basic session (1-5)
+0211      A0B6     tib.status1       equ  core1.top + 182 ; Status flags TI Basic session 1
+0212      A0B8     tib.status2       equ  core1.top + 184 ; Status flags TI Basic session 2
+0213      A0BA     tib.status3       equ  core1.top + 186 ; Status flags TI Basic session 3
+0214      A0BC     tib.free1         equ  core1.top + 188 ; **free**
+0215      A0BE     tib.free2         equ  core1.top + 190 ; **free**
+0216      A0C0     tib.autounpk      equ  core1.top + 192 ; TI-Basic AutoUnpack (uncrunch)
+0217      A0C2     tib.stab.ptr      equ  core1.top + 194 ; Pointer to TI-Basic SAMS page table
+0218      A0C4     tib.scrpad.ptr    equ  core1.top + 196 ; Pointer to TI-Basic scratchpad in SAMS
+0219      A0C6     tib.lnt.top.ptr   equ  core1.top + 198 ; Pointer to top of line number table
+0220      A0C8     tib.lnt.bot.ptr   equ  core1.top + 200 ; Pointer to bottom of line number table
+0221      A0CA     tib.symt.top.ptr  equ  core1.top + 202 ; Pointer to top of symbol table
+0222      A0CC     tib.symt.bot.ptr  equ  core1.top + 204 ; Pointer to bottom of symbol table
+0223      A0CE     tib.strs.top.ptr  equ  core1.top + 206 ; Pointer to top of string space
+0224      A0D0     tib.strs.bot.ptr  equ  core1.top + 208 ; Pointer to bottom of string space
+0225      A0D2     tib.lines         equ  core1.top + 210 ; Number of lines in TI Basic program
+0226      A0D4     tib.free3         equ  core1.top + 212 ; **free* up to 233
+0227      A0EA     tib.samstab.ptr   equ  core1.top + 234 ; Pointer to active SAMS mem layout table
+0228      A0EC     tib.var1          equ  core1.top + 236 ; Temp variable 1
+0229      A0EE     tib.var2          equ  core1.top + 238 ; Temp variable 2
+0230      A0F0     tib.var3          equ  core1.top + 240 ; Temp variable 3
+0231      A0F2     tib.var4          equ  core1.top + 242 ; Temp variable 4
+0232      A0F4     tib.var5          equ  core1.top + 244 ; Temp variable 5
+0233      A0F6     tib.var6          equ  core1.top + 246 ; Temp variable 6
+0234      A0F8     tib.var7          equ  core1.top + 248 ; Temp variable 7
+0235      A0FA     tib.var8          equ  core1.top + 250 ; Temp variable 8
+0236      A0FC     tib.var9          equ  core1.top + 252 ; Temp variable 9
+0237      A0FE     tib.var10         equ  core1.top + 254 ; Temp variable 10
+0238      A100     core1.free        equ  core1.top + 256 ; End of structure
+0239               ;-------------------------------------------------------------------------------
+0240               ; Stevie core 2 RAM                    @>a100-a1ff                   (256 bytes)
+0241               ;-------------------------------------------------------------------------------
+0242      A100     core2.top         equ  >a100           ; Structure begin
+0243      A100     rambuf            equ  core2.top       ; RAM workbuffer
+0244      A200     core2.free        equ  core2.top + 256 ; End of structure
+0245               ;-------------------------------------------------------------------------------
+0246               ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
+0247               ;-------------------------------------------------------------------------------
+0248      A200     tv.struct         equ  >a200           ; Structure begin
+0249      A202     tv.sams.3000      equ  tv.struct + 2   ; SAMS page in window >3000-3fff
+0250      A200     tv.sams.2000      equ  tv.struct + 0   ; SAMS page in window >2000-2fff
+0251      A204     tv.sams.a000      equ  tv.struct + 4   ; SAMS page in window >a000-afff
+0252      A206     tv.sams.b000      equ  tv.struct + 6   ; SAMS page in window >b000-bfff
+0253      A208     tv.sams.c000      equ  tv.struct + 8   ; SAMS page in window >c000-cfff
+0254      A20A     tv.sams.d000      equ  tv.struct + 10  ; SAMS page in window >d000-dfff
+0255      A20C     tv.sams.e000      equ  tv.struct + 12  ; SAMS page in window >e000-efff
+0256      A20E     tv.sams.f000      equ  tv.struct + 14  ; SAMS page in window >f000-ffff
+0257      A210     tv.ruler.visible  equ  tv.struct + 16  ; Show ruler with tab positions
+0258      A212     tv.colorscheme    equ  tv.struct + 18  ; Current color scheme (0-xx)
+0259      A214     tv.curshape       equ  tv.struct + 20  ; Cursor shape and color (sprite)
+0260      A216     tv.curcolor       equ  tv.struct + 22  ; Cursor color1 + color2 (color scheme)
+0261      A218     tv.color          equ  tv.struct + 24  ; FG/BG-color framebuffer
+0262      A21A     tv.topcolor       equ  tv.struct + 26  ; FG/BG-color top status line
+0263      A21C     tv.botcolor       equ  tv.struct + 28  ; FG/BG-color bottom status line
+0264      A21E     tv.markcolor      equ  tv.struct + 30  ; FG/BG-color marked lines in framebuffer
+0265      A220     tv.busycolor      equ  tv.struct + 32  ; FG/BG-color bottom line when busy
+0266      A222     tv.rulercolor     equ  tv.struct + 34  ; FG/BG-color ruler line
+0267      A224     tv.cmdb.color     equ  tv.struct + 36  ; FG/BG-color cmdb lines
+0268      A226     tv.cmdb.hcolor    equ  tv.struct + 38  ; FG/BG-color cmdb header line
+0269      A228     tv.font.ptr       equ  tv.struct + 40  ; Pointer to font (in ROM bank 6 or RAM)
+0270      A22A     tv.pane.focus     equ  tv.struct + 42  ; Identify pane that has focus
+0271      A22C     tv.task.oneshot   equ  tv.struct + 44  ; Pointer to one-shot routine
+0272      A22E     tv.fj.stackpnt    equ  tv.struct + 46  ; Pointer to farjump return stack
+0273      A230     tv.error.visible  equ  tv.struct + 48  ; Error pane visible
+0274      A232     tv.error.rows     equ  tv.struct + 50  ; Number of rows in error pane
+0275      A234     tv.sp2.conf       equ  tv.struct + 52  ; Backup of SP2 config register
+0276      A236     tv.sp2.stack      equ  tv.struct + 54  ; Backup of SP2 stack register
+0277      A238     tv.fg99.img.ptr   equ  tv.struct + 56  ; Pointer to Final GROM cartridge to load
+0278      A23A     tv.specmsg.ptr    equ  tv.struct + 58  ; Pointer to special message above botrow
+0279      A23C     tv.lineterm       equ  tv.struct + 60  ; Default line termination character(s)
+0280      A23E     tv.show.linelen   equ  tv.struct + 62  ; Show line length in status line
+0281      A240     tv.clock.state    equ  tv.struct + 64  ; Clock state
+0282                                                      ; >0000 Off, >ffff On, >dead No clock
+0283      A242     tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
+0284      A244     tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
+0285      A294     tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
+0286      A2E4     tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
+0287      A2E6     tv.free           equ  tv.struct + 230 ; End of structure
+0288               ;-------------------------------------------------------------------------------
+0289               ; Line number gutter
+0290               ;-------------------------------------------------------------------------------
+0291               ; The gutter reserves the leftmost columns of the editor pane for line
+0292               ; numbers, right aligned in five digits plus a separating blank. The text
+0293               ; of a row is dumped into the remaining columns; a cursor in the columns
+0294               ; that fall off the right edge gets no cell (see vdp.cursor.tat.fb), and
+0295               ; END stops at the last visible column. Lines wider than the text window
+0296               ; are reached with the horizontal scroll keys, like the columns past
+0297               ; column 80 are today.
+0298      0006     linenum.width     equ  6               ; Gutter columns: 5 digits + blank
+0299               ;-------------------------------------------------------------------------------
+0300               ; Frame buffer structure               @>a300-a3ff                   (256 bytes)
+0301               ;-------------------------------------------------------------------------------
+0302      A300     fb.struct         equ  >a300           ; Structure begin
+0303      A300     fb.top.ptr        equ  fb.struct       ; Pointer to frame buffer
+0304      A302     fb.current        equ  fb.struct + 2   ; Pointer to current pos. in frame buffer
+0305      A304     fb.topline        equ  fb.struct + 4   ; Top line in frame buffer (matching
+0306                                                      ; line X in editor buffer).
+0307      A306     fb.row            equ  fb.struct + 6   ; Current row in frame buffer
+0308                                                      ; (offset 0 .. @fb.scrrows)
+0309      A308     fb.row.length     equ  fb.struct + 8   ; Length of current row in frame buffer
+0310      A30A     fb.row.dirty      equ  fb.struct + 10  ; Current row dirty flag in frame buffer
+0311      A30C     fb.column         equ  fb.struct + 12  ; Current column (0-79) in frame buffer
+0312      A30E     fb.colsline       equ  fb.struct + 14  ; Columns per line in frame buffer
+0313      A310     fb.vwco           equ  fb.struct + 16  ; View window column offset (0-xxx)
+0314      A312     fb.colorize       equ  fb.struct + 18  ; M1/M2 colorize refresh required
+0315      A314     fb.curtoggle      equ  fb.struct + 20  ; Cursor shape toggle (00=on <>00=off)
+0316      A316     fb.prevcursor     equ  fb.struct + 22  ; Previous cursor position
+0317      A318     fb.yxsave         equ  fb.struct + 24  ; Copy of cursor YX for toggling fb/cmdb
+0318      A31A     fb.dirty          equ  fb.struct + 26  ; Frame buffer dirty flag
+0319      A31C     fb.status.dirty   equ  fb.struct + 28  ; Status line(s) dirty flag
+0320      A31E     fb.scrrows        equ  fb.struct + 30  ; Rows on physical screen for framebuffer
+0321      A320     fb.scrrows.max    equ  fb.struct + 32  ; Max # of rows on physical screen for fb
+0322      A322     fb.ruler.sit      equ  fb.struct + 34  ; 80 char ruler  (no length-prefix!)
+0323      A372     fb.ruler.tat      equ  fb.struct + 114 ; 80 char colors (no length-prefix!)
+0324      A3C2     fb.scroll         equ  fb.struct + 194 ; Shift 1 row on the next refresh (>ffff)
+0325      A3C4     fb.cursor.state   equ  fb.struct + 196 ; Ruler/gutter state at the last cursor draw
+0326      A3C5     fb.free           equ  fb.struct + 197 ; **free** up to 256
+0327               ;-------------------------------------------------------------------------------
+0328               ; File handle structure                @>a400-a4ff                   (256 bytes)
+0329               ;-------------------------------------------------------------------------------
+0330      A400     fh.struct         equ  >a400           ; stevie file handling structures
+0331               ;*******************************************************************************
+0332               ; ATTENTION: dsrlnk vars must form a continuous memory block & keep their order!
+0333               ;*******************************************************************************
+0334      A400     dsrlnk.dsrlws     equ  fh.struct       ; dsrlnk workspace 32 bytes
+0335      A420     dsrlnk.namsto     equ  fh.struct + 32  ; 8-byte RAM buf for holding device name
+0336      A428     dsrlnk.sav8a      equ  fh.struct + 40  ; Save parm (8 or A) after "blwp @dsrlnk"
+0337      A42A     dsrlnk.savcru     equ  fh.struct + 42  ; CRU address of device in prev. DSR call
+0338      A42C     dsrlnk.savent     equ  fh.struct + 44  ; DSR entry addr of prev. DSR call
+0339      A42E     dsrlnk.savpab     equ  fh.struct + 46  ; Pointer to Device or Subprogram in PAB
+0340      A430     dsrlnk.savver     equ  fh.struct + 48  ; Version used in prev. DSR call
+0341      A432     dsrlnk.savlen     equ  fh.struct + 50  ; Length of DSR name of prev. DSR call
+0342      A434     dsrlnk.flgptr     equ  fh.struct + 52  ; Pointer to VDP PAB byte 1 (flag byte)
+0343      A436     fh.pab.ptr        equ  fh.struct + 54  ; Pointer to VDP PAB, for level 3 FIO
+0344      A438     fh.pabstat        equ  fh.struct + 56  ; Status code the DSR reported (io.err.*)
+0345      A43A     fh.ioresult       equ  fh.struct + 58  ; DSRLNK IO-status after file operation
+0346      A43C     fh.records        equ  fh.struct + 60  ; \ File records counter
+0347      A43C     fh.segments       equ  fh.struct + 60  ; / Program image segments counter
+0348      A43E     fh.reclen         equ  fh.struct + 62  ; Current record length
+0349      A440     fh.kilobytes      equ  fh.struct + 64  ; Kilobytes processed (read/written)
+0350      A442     fh.counter        equ  fh.struct + 66  ; Counter used in stevie file operations
+0351      A444     fh.fname.ptr      equ  fh.struct + 68  ; Pointer to device and filename
+0352      A446     fh.sams.page      equ  fh.struct + 70  ; Current SAMS page during file operation
+0353      A448     fh.sams.hipage    equ  fh.struct + 72  ; Highest SAMS page in file operation
+0354      A44A     fh.fopmode        equ  fh.struct + 74  ; FOP mode (File Operation Mode)
+0355      A44C     fh.filetype       equ  fh.struct + 76  ; Value for filetype/mode (PAB byte 1)
+0356      A44E     fh.offsetopcode   equ  fh.struct + 78  ; Set to >40 for skipping VDP buffer
+0357      A450     fh.callback1      equ  fh.struct + 80  ; Pointer to callback function 1
+0358      A452     fh.callback2      equ  fh.struct + 82  ; Pointer to callback function 2
+0359      A454     fh.callback3      equ  fh.struct + 84  ; Pointer to callback function 3
+0360      A456     fh.callback4      equ  fh.struct + 86  ; Pointer to callback function 4
+0361      A458     fh.callback5      equ  fh.struct + 88  ; Pointer to callback function 5
+0362      A45A     fh.workmode       equ  fh.struct + 90  ; Working mode (used in callbacks)
+0363      A45C     fh.kilobytes.prev equ  fh.struct + 92  ; Kilobytes processed (previous)
+0364      A45E     fh.line           equ  fh.struct + 94  ; Editor buffer line currently processing
+0365      A460     fh.temp1          equ  fh.struct + 96  ; Temporary variable 1
+0366      A462     fh.temp2          equ  fh.struct + 98  ; Temporary variable 2
+0367      A464     fh.temp3          equ  fh.struct + 100 ; Temporary variable 3
+0368      A466     fh.pabtpl.ptr     equ  fh.struct + 102 ; Pointer to PAB template in ROM/RAM
+0369      A468     fh.dir.rec.ptr    equ  fh.struct + 104 ; Pointer to directory record
+0370      A46A     fh.circbreaker    equ  fh.struct + 106 ; Circuit breaker. Halt file operation
+0371      A46C     fh.ea5.nextflag   equ  fh.struct + 108 ; Next EA5 image chunk needed
+0372      A46E     fh.ea5.vdpsrc     equ  fh.struct + 110 ; VDP source address of EA5 image chunk
+0373      A470     fh.ea5.ramtgt     equ  fh.struct + 112 ; RAM target address for EA5 image chunk
+0374      A472     fh.ea5.size       equ  fh.struct + 114 ; Size of EA5 image chunk
+0375      A474     fh.ea5.startaddr  equ  fh.struct + 116 ; EA5 program start address
+0376      A476     fh.membuffer      equ  fh.struct + 118 ; 80 bytes file memory buffer
+0377      A4C6     fh.clock.datetime equ  fh.struct + 198 ; Date/time structure (19 bytes)
+0378      A4DA     fh.wram.ptr       equ  fh.struct + 218 ; RAM source address (record to write)
+0379      A4DC     fh.reclen.pref    equ  fh.struct + 220 ; >ffff: store records length-prefixed
+0380      A4DE     fh.ram.ptr        equ  fh.struct + 222 ; RAM destination address - moved off
+0381                                                      ; +92, where it overloaded
+0382                                                      ; fh.kilobytes.prev: the editor flow
+0383                                                      ; sets it per record while its own
+0384                                                      ; callbacks read kilobytes.prev
+0385      A4E0     fh.name.buf       equ  fh.struct + 224 ; RAM copy of the settings file descriptor:
+0386                                                      ; cfg.fname lives in bank 5 ROM and cannot be
+0387                                                      ; read from bank 2 (fh.file.pab), so cfg.file.open
+0388                                                      ; copies it here before every default open
+0389      A4EC     fh.free           equ  fh.struct + 236 ; **free** up to 256
 0390               ;-------------------------------------------------------------------------------
-0391               ; Editor buffer structure              @>a500-a5ff                   (256 bytes)
-0392               ;-------------------------------------------------------------------------------
-0393      A500     edb.struct        equ  >a500            ; Begin structure
-0394      A500     edb.top.ptr       equ  edb.struct       ; Pointer to editor buffer
-0395      A502     edb.index.ptr     equ  edb.struct + 2   ; Pointer to index
-0396      A504     edb.lines         equ  edb.struct + 4   ; Total lines in editor buffer - 1
-0397      A506     edb.dirty         equ  edb.struct + 6   ; Editor buffer dirty (Text changed!)
-0398      A508     edb.next_free.ptr equ  edb.struct + 8   ; Pointer to next free line
-0399      A50A     edb.insmode       equ  edb.struct + 10  ; Insert mode (>ffff=insert)
-0400      A50C     edb.autoinsert    equ  edb.struct + 12  ; Auto-insert on ENTER flag (>ffff=on)
-0401      A50E     edb.block.m1      equ  edb.struct + 14  ; Block start line marker (>ffff=unset)
-0402      A510     edb.block.m2      equ  edb.struct + 16  ; Block end line marker (>ffff=unset)
-0403      A512     edb.block.var     equ  edb.struct + 18  ; Local var used in block operation
-0404      A514     edb.filename.ptr  equ  edb.struct + 20  ; Pointer to length-prefixed string
-0405                                                       ; with current filename.
-0406      A516     edb.filetype.ptr  equ  edb.struct + 22  ; Pointer to length-prefixed string
-0407                                                       ; with current file type.
-0408      A518     edb.sams.page     equ  edb.struct + 24  ; Current SAMS page
-0409      A51A     edb.sams.lopage   equ  edb.struct + 26  ; Lowest SAMS page in use
-0410      A51C     edb.sams.hipage   equ  edb.struct + 28  ; Highest SAMS page in use
-0411      A51E     edb.bk.fb.topline equ  edb.struct + 30  ; Backup of @fb.topline before opening
-0412                                                       ; other file from special file.
-0413      A520     edb.bk.fb.row     equ  edb.struct + 32  ; Backup of @fb.row before opening
-0414                                                       ; other file from special file.
-0415      A522     edb.special.file  equ  edb.struct + 34  ; Special file in editor buffer
-0416      A524     edb.lineterm      equ  edb.struct + 36  ; Line termination character
-0417                                                       ; MSB: Mode on (>ff) or off (>00)
-0418                                                       ; LSB: Line termination character
-0419      A526     edb.filename      equ  edb.struct + 38  ; 80 characters inline buffer reserved
-0420                                                       ; for filename, but not always used.
-0421      A576     edb.srch.str      equ  edb.struct + 118 ; 80 characters search string buffer
-0422      A5C6     edb.srch.strlen   equ  edb.struct + 198 ; Length of search string
-0423      A5C8     edb.srch.startln  equ  edb.struct + 200 ; Start line in editor buffer for search
-0424      A5CA     edb.srch.endln    equ  edb.struct + 202 ; End line in editor buffer for search
-0425      A5CC     edb.srch.worklen  equ  edb.struct + 204 ; Length of unpacked line in work buffer
-0426      A5CE     edb.srch.matches  equ  edb.struct + 206 ; Number of search matches
-0427      A5D0     edb.srch.curmatch equ  edb.struct + 208 ; Current index entry in search matches
-0428      A5D2     edb.srch.row.ptr  equ  edb.struct + 210 ; Pointer entry in rows search index
-0429      A5D4     edb.srch.col.ptr  equ  edb.struct + 212 ; Pointer entry in cols search index
-0430      A5D6     edb.srch.offset   equ  edb.struct + 214 ; Offset into current row index entry
-0431      A5D8     edb.srch.matchcol equ  edb.struct + 216 ; Column of search match in current row
-0432      A5DA     edb.locked        equ  edb.struct + 218 ; Editor locked flag (>ffff=locked)
-0433      A5DC     edb.autolock      equ  edb.struct + 220 ; Lock the editor when a file is loaded
-0434                                                       ; flag (>ffff=lock, >0000=stay editable)
-0435      A5DE     edb.free          equ  edb.struct + 222 ; End of structure
-0436               ;-------------------------------------------------------------------------------
-0437               ; Index structure                      @>a600-a6ff                   (256 bytes)
-0438               ;-------------------------------------------------------------------------------
-0439      A600     idx.struct        equ  >a600           ; stevie index structure
-0440      A600     idx.sams.page     equ  idx.struct      ; Current SAMS page
-0441      A602     idx.sams.lopage   equ  idx.struct + 2  ; Lowest SAMS page
-0442      A604     idx.sams.hipage   equ  idx.struct + 4  ; Highest SAMS page
-0443      A606     idx.free          equ  idx.struct + 6  ; End of structure
-0444               ;-------------------------------------------------------------------------------
-0445               ; Command buffer structure             @>a700-a7ff                   (256 bytes)
-0446               ;-------------------------------------------------------------------------------
-0447      A700     cmdb.struct       equ  >a700             ; Command Buffer structure
-0448      A700     cmdb.top.ptr      equ  cmdb.struct       ; Pointer to command buffer (history)
-0449      A702     cmdb.visible      equ  cmdb.struct + 2   ; Command buffer visible? (>ffff=yes)
-0450      A704     cmdb.fb.yxsave    equ  cmdb.struct + 4   ; Copy of FB WYX if entering cmdb pane
-0451      A706     cmdb.scrrows      equ  cmdb.struct + 6   ; Current size of CMDB pane (in rows)
-0452      A708     cmdb.default      equ  cmdb.struct + 8   ; Default size of CMDB pane (in rows)
-0453      A70A     cmdb.cursor       equ  cmdb.struct + 10  ; Screen YX of cursor in CMDB pane
-0454      A70C     cmdb.yxsave       equ  cmdb.struct + 12  ; Copy of WYX
-0455      A70E     cmdb.free1        equ  cmdb.struct + 14  ; **free**
-0456      A70E     cmdb.prevcursor   equ  cmdb.struct + 14  ; Previous cursor position
-0457      A710     cmdb.vdptop       equ  cmdb.struct + 16  ; VDP addr CMDB pane header line (TAT)
-0458      A712     cmdb.yxtop        equ  cmdb.struct + 18  ; YX pos CMDB pane header line
-0459      A714     cmdb.yxprompt     equ  cmdb.struct + 20  ; YX pos of command buffer prompt
-0460      A716     cmdb.column       equ  cmdb.struct + 22  ; Current column in command buffer pane
-0461      A718     cmdb.length       equ  cmdb.struct + 24  ; Length of current row in CMDB
-0462      A71A     cmdb.lines        equ  cmdb.struct + 26  ; Total lines in CMDB
-0463      A71C     cmdb.dirty        equ  cmdb.struct + 28  ; Command buffer dirty (Text changed!)
-0464      A71E     cmdb.dialog       equ  cmdb.struct + 30  ; Dialog identifier
-0465      A720     cmdb.dialog.var   equ  cmdb.struct + 32  ; Dialog private variable or pointer
-0466      A722     cmdb.panhead      equ  cmdb.struct + 34  ; Pointer string pane header
-0467      A724     cmdb.paninfo      equ  cmdb.struct + 36  ; Pointer string pane info (1st line)
-0468      A726     cmdb.panhint      equ  cmdb.struct + 38  ; Pointer string pane hint (2nd line)
-0469      A728     cmdb.panhint2     equ  cmdb.struct + 40  ; Pointer string pane hint (extra)
-0470      A72A     cmdb.panmarkers   equ  cmdb.struct + 42  ; Pointer key marker list  (3rd line)
-0471      A72C     cmdb.pankeys      equ  cmdb.struct + 44  ; Pointer string pane keys (stat line)
-0472      A72E     cmdb.keycolors    equ  cmdb.struct + 46  ; Pointer pane key coloring (stat line)
-0473      A730     cmdb.action.ptr   equ  cmdb.struct + 48  ; Pointer function to execute
-0474      A732     cmdb.cmdall       equ  cmdb.struct + 50  ; Current command including length-byte
-0475      A732     cmdb.cmdlen       equ  cmdb.struct + 50  ; Length of current command (MSB byte!)
-0476      A733     cmdb.cmd          equ  cmdb.struct + 51  ; Current command (80 bytes max.)
-0477      A784     cmdb.panhead.buf  equ  cmdb.struct + 132 ; String buffer for pane header
-0478      A7B6     cmdb.dflt.fname   equ  cmdb.struct + 182 ; Default for filename
-0479      A800     cmdb.free         equ  cmdb.struct + 256 ; End of structure
-0480               ;-------------------------------------------------------------------------------
-0481               ; Stevie value stack                   @>a800-a8ff                   (256 bytes)
-0482               ;-------------------------------------------------------------------------------
-0483      A900     sp2.stktop        equ  >a900           ; \
-0484                                                      ; | The stack grows from high memory
-0485                                                      ; | towards low memory.
-0486                                                      ; |
-0487                                                      ; | Stack leaking is checked in SP2
-0488                                                      ; | user hook "edkey.keyscan.hook"
-0489                                                      ; /
-0490               ;-------------------------------------------------------------------------------
-0491               ; Settings file structures             @>a900-a9ff                  (256 bytes)
-0492               ;-------------------------------------------------------------------------------
-0493               * All fields are word-aligned: the TMS9900 requires even
-0494               * addresses for word operands. Only @cfg.line holds bytes.
-0495      A900     cfg.struct        equ  >a900           ; Structure begin
-0496      A900     cfg.line          equ  cfg.struct      ; Work line, read or written (80 bytes)
-0497      A950     cfg.linelen       equ  cfg.struct + 80 ; Number of characters in work line
-0498      A952     cfg.key.ptr       equ  cfg.struct + 82 ; Pointer to key in work line
-0499      A954     cfg.keylen        equ  cfg.struct + 84 ; Number of characters in key
-0500      A956     cfg.val.ptr       equ  cfg.struct + 86 ; Pointer to value in work line
-0501      A958     cfg.vallen        equ  cfg.struct + 88 ; Number of characters in value
-0502      A95A     cfg.sep.ptr       equ  cfg.struct + 90 ; Pointer to "=" separator in work line
-0503      A95C     cfg.entry         equ  cfg.struct + 92 ; Pointer to current table entry
-0504      A95E     cfg.list.ptr      equ  cfg.struct + 94 ; Pointer to current list entry
-0505      A960     cfg.var.ptr       equ  cfg.struct + 96 ; Address of option variable
-0506      A962     cfg.kind          equ  cfg.struct + 98 ; Kind of option value
-0507      A964     cfg.entry.max     equ  cfg.struct +100 ; Maximum value read from file
-0508      A966     cfg.number        equ  cfg.struct +102 ; Work variable for decimal numbers
-0509      A968     cfg.numbuf        equ  cfg.struct +104 ; Work buffer for number conversion (5)
-0510      A96E     cfg.rem.ptr       equ  cfg.struct +110 ; Pointer to trailing remark of entry
-0511      A970     cfg.fname.ptr     equ  cfg.struct +112 ; File descriptor to open, >0000 = cfg.fname
-0512      A972     cfg.keepcase      equ  cfg.struct +114 ; Keep the case of a record as written
-0513      A974     cfg.hist.index    equ  cfg.struct +116 ; Entry being read from/written to the list
-0514      A976     cfg.hist.walk     equ  cfg.struct +118 ; Pointer walking through the history list
-0515      A978     cfg.hist.steps    equ  cfg.struct +120 ; Entries left to shift in the list
-0516      A97A     cfg.hist.src      equ  cfg.struct +122 ; First character of a path read from file
-0517      A97C     cfg.free          equ  cfg.struct +124 ; End of structure
-0518               ;-------------------------------------------------------------------------------
-0519               ; File history structures            @>aa00-aced                  (750 bytes)
-0520               ;-------------------------------------------------------------------------------
-0521               * Owned by the cfg modules: only cfg.hist.* writes this structure, which is
-0522               * what makes its fields safe targets for an entry in the settings table.
-0523               * Fields are word-aligned; the length-prefixed strings hold bytes.
-0524      AA00     cfg.hist.struct     equ  >aa00         ; Structure begin
-0525      AA00     cfg.hist.enabled    equ  cfg.hist.struct
-0526                                                      ; Track file history (>ffff = on)
-0527      AA02     cfg.hist.count      equ  cfg.hist.struct + 2
-0528                                                      ; Entries in the list (0-10)
-0529      AA04     cfg.hist.fname      equ  cfg.hist.struct + 4
-0530                                                      ; Device and filename of the history (62)
-0531      AA42     cfg.hist.new        equ  cfg.hist.struct + 66
-0532                                                      ; Path being added to the list (62)
-0533      AA80     cfg.hist.list       equ  cfg.hist.struct +128
-0534                                                      ; Entries, most recent first (10 x 62)
-0535      ACEC     cfg.hist.resume     equ  cfg.hist.struct +748
-0536                                                      ; Load the most recent file at startup
-0537                                                      ; (>ffff = on, the RESUME option)
-0538      ACEE     cfg.hist.free       equ  cfg.hist.struct +750 ; End of structure
-0539               ;-------------------------------------------------------------------------------
-0540               ; FREE                                 @>acec-adff                  (276 bytes)
-0541               ;-------------------------------------------------------------------------------
-0542      ACEC     free.acec         equ  >acec           ; Begin of free memory
-0543               ;-------------------------------------------------------------------------------
-0544               ; Replace functionality              @>acec-ad9f                    (180 bytes)
-0545               ;
-0546               ; The replacement string is stored in the same layout as a command
-0547               ; buffer line (length byte + characters) so it can be swapped with
-0548               ; the command buffer as-is, just like the search string. edb.srch.stru
-0549               ; mirrors the search string folded to upper case for case-insensitive
-0550               ; scans; edb.srch.cmpptr selects the compare source for a scan.
-0551               ;-------------------------------------------------------------------------------
-0552      ACEC     edb.rpl.str       equ  free.acec       ; 80 characters replacement string buffer
-0553      AD3C     edb.rpl.strlen    equ  free.acec + 80  ; Length of replacement string
-0554      AD3E     edb.rpl.count     equ  free.acec + 82  ; Number of replacements performed
-0555      AD40     edb.rpl.line      equ  free.acec + 84  ; Line in editor buffer being replaced
-0556      AD42     edb.rpl.col       equ  free.acec + 86  ; Column of match in replaced line
-0557      AD44     edb.rpl.oldlen    equ  free.acec + 88  ; Length of line before replacement
-0558      AD46     edb.rpl.newlen    equ  free.acec + 90  ; Length of line after replacement
-0559      AD48     edb.rpl.delta     equ  free.acec + 92  ; Difference in line length new - old
-0560      AD4A     edb.rpl.entry     equ  free.acec + 94  ; Entry being inspected while shifting
-0561      AD4C     edb.srch.stru     equ  free.acec + 96  ; 80 characters folded search string
-0562      AD9C     edb.srch.case     equ  free.acec + 176 ; Ignore case flag (>ffff=insensitive)
-0563      AD9E     edb.srch.cmpptr   equ  free.acec + 178 ; Compare source: str+1 or stru+1
-0564      ADA0     edb.rpl.free      equ  free.acec + 180 ; **free** up to >adff (96 bytes)
-0565               ;-------------------------------------------------------------------------------
-0566               ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
-0567               ;-------------------------------------------------------------------------------
-0568      8300     cpu.scrpad1       equ  >8300           ; Stevie primary scratchpad
-0569               
-0570      AE00     cpu.scrpad2       equ  >ae00           ; Stevie secondary scratchpad, used when
-0571                                                      ; calling TI Basic/External programs
-0572               
-0573      7E00     cpu.scrpad.src    equ  >7e00           ; \ Dump of OS monitor scratchpad
-0574                                                      ; / stored in cartridge ROM bank7.asm
-0575               
-0576      F000     cpu.scrpad.tgt    equ  >f000           ; \ Fixed memory location used for
-0577                                                      ; | scratchpad backup/restore routines.
-0578                                                      ; /
-0579               ;-------------------------------------------------------------------------------
-0580               ; Farjump return stack                 @>af00-afff                   (256 bytes)
-0581               ;-------------------------------------------------------------------------------
-0582      B000     fj.bottom         equ  >b000           ; Return stack for trampoline function
-0583                                                      ; Grows downwards from high to low.
-0584               ;-------------------------------------------------------------------------------
-0585               ; Index                                @>b000-bfff                  (4096 bytes)
-0586               ;-------------------------------------------------------------------------------
-0587      B000     idx.top           equ  >b000           ; Top of index
-0588      1000     idx.size          equ  4096            ; Index size
+0391               ; File handle structure for generic    @>a400-a4ff                   (256 bytes)
+0392               ; Overloads file handle structure!
+0393               ;-------------------------------------------------------------------------------
+0394      A45A     fh.ftype.init     equ  fh.struct + 90  ; File type/mode (becomes fh.filetype)
+0395               ; fh.ram.ptr moved to fh.struct+222 - it overloaded fh.kilobytes.prev (+92),
+0396               ; which the editor flow's callbacks read (see fh.file.common.asm).
+0397               ;-------------------------------------------------------------------------------
+0398               ; Editor buffer structure              @>a500-a5ff                   (256 bytes)
+0399               ;-------------------------------------------------------------------------------
+0400      A500     edb.struct        equ  >a500            ; Begin structure
+0401      A500     edb.top.ptr       equ  edb.struct       ; Pointer to editor buffer
+0402      A502     edb.index.ptr     equ  edb.struct + 2   ; Pointer to index
+0403      A504     edb.lines         equ  edb.struct + 4   ; Total lines in editor buffer - 1
+0404      A506     edb.dirty         equ  edb.struct + 6   ; Editor buffer dirty (Text changed!)
+0405      A508     edb.next_free.ptr equ  edb.struct + 8   ; Pointer to next free line
+0406      A50A     edb.insmode       equ  edb.struct + 10  ; Insert mode (>ffff=insert)
+0407      A50C     edb.autoinsert    equ  edb.struct + 12  ; Auto-insert on ENTER flag (>ffff=on)
+0408      A50E     edb.block.m1      equ  edb.struct + 14  ; Block start line marker (>ffff=unset)
+0409      A510     edb.block.m2      equ  edb.struct + 16  ; Block end line marker (>ffff=unset)
+0410      A512     edb.block.var     equ  edb.struct + 18  ; Local var used in block operation
+0411      A514     edb.filename.ptr  equ  edb.struct + 20  ; Pointer to length-prefixed string
+0412                                                       ; with current filename.
+0413      A516     edb.filetype.ptr  equ  edb.struct + 22  ; Pointer to length-prefixed string
+0414                                                       ; with current file type.
+0415      A518     edb.sams.page     equ  edb.struct + 24  ; Current SAMS page
+0416      A51A     edb.sams.lopage   equ  edb.struct + 26  ; Lowest SAMS page in use
+0417      A51C     edb.sams.hipage   equ  edb.struct + 28  ; Highest SAMS page in use
+0418      A51E     edb.bk.fb.topline equ  edb.struct + 30  ; Backup of @fb.topline before opening
+0419                                                       ; other file from special file.
+0420      A520     edb.bk.fb.row     equ  edb.struct + 32  ; Backup of @fb.row before opening
+0421                                                       ; other file from special file.
+0422      A522     edb.special.file  equ  edb.struct + 34  ; Special file in editor buffer
+0423      A524     edb.lineterm      equ  edb.struct + 36  ; Line termination character
+0424                                                       ; MSB: Mode on (>ff) or off (>00)
+0425                                                       ; LSB: Line termination character
+0426      A526     edb.filename      equ  edb.struct + 38  ; 80 characters inline buffer reserved
+0427                                                       ; for filename, but not always used.
+0428      A576     edb.srch.str      equ  edb.struct + 118 ; 80 characters search string buffer
+0429      A5C6     edb.srch.strlen   equ  edb.struct + 198 ; Length of search string
+0430      A5C8     edb.srch.startln  equ  edb.struct + 200 ; Start line in editor buffer for search
+0431      A5CA     edb.srch.endln    equ  edb.struct + 202 ; End line in editor buffer for search
+0432      A5CC     edb.srch.worklen  equ  edb.struct + 204 ; Length of unpacked line in work buffer
+0433      A5CE     edb.srch.matches  equ  edb.struct + 206 ; Number of search matches
+0434      A5D0     edb.srch.curmatch equ  edb.struct + 208 ; Current index entry in search matches
+0435      A5D2     edb.srch.row.ptr  equ  edb.struct + 210 ; Pointer entry in rows search index
+0436      A5D4     edb.srch.col.ptr  equ  edb.struct + 212 ; Pointer entry in cols search index
+0437      A5D6     edb.srch.offset   equ  edb.struct + 214 ; Offset into current row index entry
+0438      A5D8     edb.srch.matchcol equ  edb.struct + 216 ; Column of search match in current row
+0439      A5DA     edb.locked        equ  edb.struct + 218 ; Editor locked flag (>ffff=locked)
+0440      A5DC     edb.autolock      equ  edb.struct + 220 ; Lock the editor when a file is loaded
+0441                                                       ; flag (>ffff=lock, >0000=stay editable)
+0442      A5DE     edb.free          equ  edb.struct + 222 ; End of structure
+0443               ;-------------------------------------------------------------------------------
+0444               ; Index structure                      @>a600-a6ff                   (256 bytes)
+0445               ;-------------------------------------------------------------------------------
+0446      A600     idx.struct        equ  >a600           ; stevie index structure
+0447      A600     idx.sams.page     equ  idx.struct      ; Current SAMS page
+0448      A602     idx.sams.lopage   equ  idx.struct + 2  ; Lowest SAMS page
+0449      A604     idx.sams.hipage   equ  idx.struct + 4  ; Highest SAMS page
+0450      A606     idx.free          equ  idx.struct + 6  ; End of structure
+0451               ;-------------------------------------------------------------------------------
+0452               ; Command buffer structure             @>a700-a7ff                   (256 bytes)
+0453               ;-------------------------------------------------------------------------------
+0454      A700     cmdb.struct       equ  >a700             ; Command Buffer structure
+0455      A700     cmdb.top.ptr      equ  cmdb.struct       ; Pointer to command buffer (history)
+0456      A702     cmdb.visible      equ  cmdb.struct + 2   ; Command buffer visible? (>ffff=yes)
+0457      A704     cmdb.fb.yxsave    equ  cmdb.struct + 4   ; Copy of FB WYX if entering cmdb pane
+0458      A706     cmdb.scrrows      equ  cmdb.struct + 6   ; Current size of CMDB pane (in rows)
+0459      A708     cmdb.default      equ  cmdb.struct + 8   ; Default size of CMDB pane (in rows)
+0460      A70A     cmdb.cursor       equ  cmdb.struct + 10  ; Screen YX of cursor in CMDB pane
+0461      A70C     cmdb.yxsave       equ  cmdb.struct + 12  ; Copy of WYX
+0462      A70E     cmdb.free1        equ  cmdb.struct + 14  ; **free**
+0463      A70E     cmdb.prevcursor   equ  cmdb.struct + 14  ; Previous cursor position
+0464      A710     cmdb.vdptop       equ  cmdb.struct + 16  ; VDP addr CMDB pane header line (TAT)
+0465      A712     cmdb.yxtop        equ  cmdb.struct + 18  ; YX pos CMDB pane header line
+0466      A714     cmdb.yxprompt     equ  cmdb.struct + 20  ; YX pos of command buffer prompt
+0467      A716     cmdb.column       equ  cmdb.struct + 22  ; Current column in command buffer pane
+0468      A718     cmdb.length       equ  cmdb.struct + 24  ; Length of current row in CMDB
+0469      A71A     cmdb.lines        equ  cmdb.struct + 26  ; Total lines in CMDB
+0470      A71C     cmdb.dirty        equ  cmdb.struct + 28  ; Command buffer dirty (Text changed!)
+0471      A71E     cmdb.dialog       equ  cmdb.struct + 30  ; Dialog identifier
+0472      A720     cmdb.dialog.var   equ  cmdb.struct + 32  ; Dialog private variable or pointer
+0473      A722     cmdb.panhead      equ  cmdb.struct + 34  ; Pointer string pane header
+0474      A724     cmdb.paninfo      equ  cmdb.struct + 36  ; Pointer string pane info (1st line)
+0475      A726     cmdb.panhint      equ  cmdb.struct + 38  ; Pointer string pane hint (2nd line)
+0476      A728     cmdb.panhint2     equ  cmdb.struct + 40  ; Pointer string pane hint (extra)
+0477      A72A     cmdb.panmarkers   equ  cmdb.struct + 42  ; Pointer key marker list  (3rd line)
+0478      A72C     cmdb.pankeys      equ  cmdb.struct + 44  ; Pointer string pane keys (stat line)
+0479      A72E     cmdb.keycolors    equ  cmdb.struct + 46  ; Pointer pane key coloring (stat line)
+0480      A730     cmdb.action.ptr   equ  cmdb.struct + 48  ; Pointer function to execute
+0481      A732     cmdb.cmdall       equ  cmdb.struct + 50  ; Current command including length-byte
+0482      A732     cmdb.cmdlen       equ  cmdb.struct + 50  ; Length of current command (MSB byte!)
+0483      A733     cmdb.cmd          equ  cmdb.struct + 51  ; Current command (80 bytes max.)
+0484      A784     cmdb.panhead.buf  equ  cmdb.struct + 132 ; String buffer for pane header
+0485      A7B6     cmdb.dflt.fname   equ  cmdb.struct + 182 ; Default for filename
+0486      A800     cmdb.free         equ  cmdb.struct + 256 ; End of structure
+0487               ;-------------------------------------------------------------------------------
+0488               ; Stevie value stack                   @>a800-a8ff                   (256 bytes)
+0489               ;-------------------------------------------------------------------------------
+0490      A900     sp2.stktop        equ  >a900           ; \
+0491                                                      ; | The stack grows from high memory
+0492                                                      ; | towards low memory.
+0493                                                      ; |
+0494                                                      ; | Stack leaking is checked in SP2
+0495                                                      ; | user hook "edkey.keyscan.hook"
+0496                                                      ; /
+0497               ;-------------------------------------------------------------------------------
+0498               ; Settings file structures             @>a900-a9ff                  (256 bytes)
+0499               ;-------------------------------------------------------------------------------
+0500               * All fields are word-aligned: the TMS9900 requires even
+0501               * addresses for word operands. Only @cfg.line holds bytes.
+0502      A900     cfg.struct        equ  >a900           ; Structure begin
+0503      A900     cfg.line          equ  cfg.struct      ; Work line, read or written (80 bytes)
+0504      A950     cfg.linelen       equ  cfg.struct + 80 ; Number of characters in work line
+0505      A952     cfg.key.ptr       equ  cfg.struct + 82 ; Pointer to key in work line
+0506      A954     cfg.keylen        equ  cfg.struct + 84 ; Number of characters in key
+0507      A956     cfg.val.ptr       equ  cfg.struct + 86 ; Pointer to value in work line
+0508      A958     cfg.vallen        equ  cfg.struct + 88 ; Number of characters in value
+0509      A95A     cfg.sep.ptr       equ  cfg.struct + 90 ; Pointer to "=" separator in work line
+0510      A95C     cfg.entry         equ  cfg.struct + 92 ; Pointer to current table entry
+0511      A95E     cfg.list.ptr      equ  cfg.struct + 94 ; Pointer to current list entry
+0512      A960     cfg.var.ptr       equ  cfg.struct + 96 ; Address of option variable
+0513      A962     cfg.kind          equ  cfg.struct + 98 ; Kind of option value
+0514      A964     cfg.entry.max     equ  cfg.struct +100 ; Maximum value read from file
+0515      A966     cfg.number        equ  cfg.struct +102 ; Work variable for decimal numbers
+0516      A968     cfg.numbuf        equ  cfg.struct +104 ; Work buffer for number conversion (5)
+0517      A96E     cfg.rem.ptr       equ  cfg.struct +110 ; Pointer to trailing remark of entry
+0518      A970     cfg.fname.ptr     equ  cfg.struct +112 ; File descriptor to open, >0000 = cfg.fname
+0519      A972     cfg.keepcase      equ  cfg.struct +114 ; Keep the case of a record as written
+0520      A974     cfg.hist.index    equ  cfg.struct +116 ; Entry being read from/written to the list
+0521      A976     cfg.hist.walk     equ  cfg.struct +118 ; Pointer walking through the history list
+0522      A978     cfg.hist.steps    equ  cfg.struct +120 ; Entries left to shift in the list
+0523      A97A     cfg.hist.src      equ  cfg.struct +122 ; First character of a path read from file
+0524      A97C     cfg.free          equ  cfg.struct +124 ; End of structure
+0525               ;-------------------------------------------------------------------------------
+0526               ; File history structures            @>aa00-aceb                  (748 bytes)
+0527               ;-------------------------------------------------------------------------------
+0528               * Owned by the cfg modules: only cfg.hist.* writes this structure, which is
+0529               * what makes its fields safe targets for an entry in the settings table.
+0530               * Fields are word-aligned; the length-prefixed strings hold bytes.
+0531               * The struct's tail abuts the replace/search buffers (>acec), so the two
+0532               * single-word cfg.hist flags that are not list state - cfg.hist.resume and
+0533               * cfg.hist.pending - live in the free pool at >ada0/>ada2 (see below).
+0534      AA00     cfg.hist.struct     equ  >aa00         ; Structure begin
+0535      AA00     cfg.hist.enabled    equ  cfg.hist.struct
+0536                                                      ; Track file history (>ffff = on)
+0537      AA02     cfg.hist.count      equ  cfg.hist.struct + 2
+0538                                                      ; Entries in the list (0-10)
+0539      AA04     cfg.hist.fname      equ  cfg.hist.struct + 4
+0540                                                      ; Device and filename of the history (62)
+0541      AA42     cfg.hist.new        equ  cfg.hist.struct + 66
+0542                                                      ; Path being added to the list (62)
+0543      AA80     cfg.hist.list       equ  cfg.hist.struct +128
+0544                                                      ; Entries, most recent first (10 x 62)
+0545      ACEC     cfg.hist.free       equ  cfg.hist.struct +748 ; End of structure
+0546               ;-------------------------------------------------------------------------------
+0547      ACEC     free.acec         equ  >acec           ; Begin of the replace/search buffers
+0548               ;-------------------------------------------------------------------------------
+0549               ; Replace functionality              @>acec-ad9f                    (180 bytes)
+0550               ;
+0551               ; The replacement string is stored in the same layout as a command
+0552               ; buffer line (length byte + characters) so it can be swapped with
+0553               ; the command buffer as-is, just like the search string. edb.srch.stru
+0554               ; mirrors the search string folded to upper case for case-insensitive
+0555               ; scans; edb.srch.cmpptr selects the compare source for a scan.
+0556               ;-------------------------------------------------------------------------------
+0557      ACEC     edb.rpl.str       equ  free.acec       ; 80 characters replacement string buffer
+0558      AD3C     edb.rpl.strlen    equ  free.acec + 80  ; Length of replacement string
+0559      AD3E     edb.rpl.count     equ  free.acec + 82  ; Number of replacements performed
+0560      AD40     edb.rpl.line      equ  free.acec + 84  ; Line in editor buffer being replaced
+0561      AD42     edb.rpl.col       equ  free.acec + 86  ; Column of match in replaced line
+0562      AD44     edb.rpl.oldlen    equ  free.acec + 88  ; Length of line before replacement
+0563      AD46     edb.rpl.newlen    equ  free.acec + 90  ; Length of line after replacement
+0564      AD48     edb.rpl.delta     equ  free.acec + 92  ; Difference in line length new - old
+0565      AD4A     edb.rpl.entry     equ  free.acec + 94  ; Entry being inspected while shifting
+0566      AD4C     edb.srch.stru     equ  free.acec + 96  ; 80 characters folded search string
+0567      AD9C     edb.srch.case     equ  free.acec + 176 ; Ignore case flag (>ffff=insensitive)
+0568      AD9E     edb.srch.cmpptr   equ  free.acec + 178 ; Compare source: str+1 or stru+1
+0569      ADA0     cfg.hist.resume   equ  free.acec + 180 ; Load the most recent file at startup
+0570                                                      ; (>ffff = on, the RESUME option)
+0571      ADA2     cfg.hist.pending  equ  free.acec + 182 ; History list changed; task.hist.save writes it
+0572      ADA4     edb.rpl.free      equ  free.acec + 184 ; **free** up to >adff (92 bytes)
+0573               ;-------------------------------------------------------------------------------
+0574               ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
+0575               ;-------------------------------------------------------------------------------
+0576      8300     cpu.scrpad1       equ  >8300           ; Stevie primary scratchpad
+0577               
+0578      AE00     cpu.scrpad2       equ  >ae00           ; Stevie secondary scratchpad, used when
+0579                                                      ; calling TI Basic/External programs
+0580               
+0581      7E00     cpu.scrpad.src    equ  >7e00           ; \ Dump of OS monitor scratchpad
+0582                                                      ; / stored in cartridge ROM bank7.asm
+0583               
+0584      F000     cpu.scrpad.tgt    equ  >f000           ; \ Fixed memory location used for
+0585                                                      ; | scratchpad backup/restore routines.
+0586                                                      ; /
+0587               ;-------------------------------------------------------------------------------
+0588               ; Farjump return stack                 @>af00-afff                   (256 bytes)
 0589               ;-------------------------------------------------------------------------------
-0590               ; Editor buffer                        @>c000-cfff                  (4096 bytes)
-0591               ;-------------------------------------------------------------------------------
-0592      C000     edb.top           equ  >c000           ; Editor buffer high memory
-0593      1000     edb.size          equ  4096            ; Editor buffer size
+0590      B000     fj.bottom         equ  >b000           ; Return stack for trampoline function
+0591                                                      ; Grows downwards from high to low.
+0592               ;-------------------------------------------------------------------------------
+0593               ; Index                                @>b000-bfff                  (4096 bytes)
 0594               ;-------------------------------------------------------------------------------
-0595               ; Frame buffer & uncrunch area         @>d000-e21f                  (4640 bytes)
-0596               ;-------------------------------------------------------------------------------
-0597      D000     fb.top            equ  >d000           ; Frame buffer (4640)
-0598      1220     fb.size           equ  80*58           ; Frame buffer size
-0599      D960     fb.uncrunch.area  equ  >d960           ; \ Uncrunched TI Basic statement
-0600                                                      ; / >d960->dcff
-0601               ;-------------------------------------------------------------------------------
-0602               ; Directory/File catalog               @>e220-f094                  (3700 bytes)
-0603               ;-------------------------------------------------------------------------------
-0604      E220     cat.top           equ  >e220           ; Top of file catalog
-0605      E220     cat.filecount     equ  cat.top         ; Total files in catalog
-0606      E222     cat.fpicker.idx   equ  cat.top + 2     ; Index in catalog (1st entry on page)
-0607      E224     cat.hilit.colrow  equ  cat.top + 4     ; File picker column, row offset
-0608      E226     cat.hilit.colrow2 equ  cat.top + 6     ; File picker previous column, row offset
-0609      E228     cat.nofilespage   equ  cat.top + 8     ; Number of files per page
-0610      E22A     cat.nofilescol    equ  cat.top + 10    ; Number of files per column
-0611      E22C     cat.currentpage   equ  cat.top + 12    ; Current page
-0612      E22E     cat.totalpages    equ  cat.top + 14    ; Total number of pages
-0613      E230     cat.previouspage  equ  cat.top + 16    ; Previous page
-0614      E232     cat.shortcut.idx  equ  cat.top + 18    ; Index in catalog(current entry on page)
-0615      E234     cat.norowscol     equ  cat.top + 20    ; Number of rows per column
-0616      E236     cat.fullfname     equ  cat.top + 22    ; Device & filename string (80)
-0617               ;-------------------------------------------------------------------------------
-0618               ; Directory/File catalog pointers and numbers
-0619               ;-------------------------------------------------------------------------------
-0620      E286     cat.var1          equ  cat.top + 102   ; Temp variable 1
-0621      E288     cat.var2          equ  cat.top + 104   ; Temp variable 2
-0622      E28A     cat.var3          equ  cat.top + 106   ; Temp variable 3
-0623      E28C     cat.var4          equ  cat.top + 108   ; Temp variable 4
-0624      E28E     cat.var5          equ  cat.top + 110   ; Temp variable 5
-0625      E290     cat.var6          equ  cat.top + 112   ; Temp variable 6
-0626      E292     cat.var7          equ  cat.top + 114   ; Temp variable 7
-0627      E294     cat.var8          equ  cat.top + 116   ; Temp variable 8
-0628      E296     cat.ptrlist       equ  cat.top + 118   ; Pointer list to filenames (254=127*2)
-0629      E394     cat.ftlist        equ  cat.top + 372   ; Filetype list (128)
-0630      E414     cat.fslist        equ  cat.top + 500   ; Filesize size (256)
-0631      E514     cat.rslist        equ  cat.top + 756   ; Record size list (128)
-0632      E594     cat.barpos        equ  cat.top + 884   ; Color bar YX position (backup)
-0633      E596     cat.barcol        equ  cat.top + 886   ; Color bar column 0-2
-0634      E598     cat.volsize       equ  cat.top + 888   ; Volume size
-0635      E59A     cat.volused       equ  cat.top + 890   ; Volume used
-0636      E59C     cat.volfree       equ  cat.top + 892   ; Volume free
-0637               ;-------------------------------------------------------------------------------
-0638               ; Directory/File catalog strings (always length byte included)
-0639               ;-------------------------------------------------------------------------------
-0640      E59E     cat.volname       equ  cat.top + 894   ; Volume name (12)
-0641      E5AA     cat.typelist      equ  cat.top + 906   ; Filetype string list (762=127*6)
-0642      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (508=127*4)
-0643      EAA0     cat.fnlist        equ  cat.top + 2176  ; Filename string list (1524=127*12)
-0644      0E74     cat.size          equ  3700            ; Catalog total size
+0595      B000     idx.top           equ  >b000           ; Top of index
+0596      1000     idx.size          equ  4096            ; Index size
+0597               ;-------------------------------------------------------------------------------
+0598               ; Editor buffer                        @>c000-cfff                  (4096 bytes)
+0599               ;-------------------------------------------------------------------------------
+0600      C000     edb.top           equ  >c000           ; Editor buffer high memory
+0601      1000     edb.size          equ  4096            ; Editor buffer size
+0602               ;-------------------------------------------------------------------------------
+0603               ; Frame buffer & uncrunch area         @>d000-e21f                  (4640 bytes)
+0604               ;-------------------------------------------------------------------------------
+0605      D000     fb.top            equ  >d000           ; Frame buffer (4640)
+0606      1220     fb.size           equ  80*58           ; Frame buffer size
+0607      D960     fb.uncrunch.area  equ  >d960           ; \ Uncrunched TI Basic statement
+0608                                                      ; / >d960->dcff
+0609               ;-------------------------------------------------------------------------------
+0610               ; Directory/File catalog               @>e220-f094                  (3700 bytes)
+0611               ;-------------------------------------------------------------------------------
+0612      E220     cat.top           equ  >e220           ; Top of file catalog
+0613      E220     cat.filecount     equ  cat.top         ; Total files in catalog
+0614      E222     cat.fpicker.idx   equ  cat.top + 2     ; Index in catalog (1st entry on page)
+0615      E224     cat.hilit.colrow  equ  cat.top + 4     ; File picker column, row offset
+0616      E226     cat.hilit.colrow2 equ  cat.top + 6     ; File picker previous column, row offset
+0617      E228     cat.nofilespage   equ  cat.top + 8     ; Number of files per page
+0618      E22A     cat.nofilescol    equ  cat.top + 10    ; Number of files per column
+0619      E22C     cat.currentpage   equ  cat.top + 12    ; Current page
+0620      E22E     cat.totalpages    equ  cat.top + 14    ; Total number of pages
+0621      E230     cat.previouspage  equ  cat.top + 16    ; Previous page
+0622      E232     cat.shortcut.idx  equ  cat.top + 18    ; Index in catalog(current entry on page)
+0623      E234     cat.norowscol     equ  cat.top + 20    ; Number of rows per column
+0624      E236     cat.fullfname     equ  cat.top + 22    ; Device & filename string (80)
+0625               ;-------------------------------------------------------------------------------
+0626               ; Directory/File catalog pointers and numbers
+0627               ;-------------------------------------------------------------------------------
+0628      E286     cat.var1          equ  cat.top + 102   ; Temp variable 1
+0629      E288     cat.var2          equ  cat.top + 104   ; Temp variable 2
+0630      E28A     cat.var3          equ  cat.top + 106   ; Temp variable 3
+0631      E28C     cat.var4          equ  cat.top + 108   ; Temp variable 4
+0632      E28E     cat.var5          equ  cat.top + 110   ; Temp variable 5
+0633      E290     cat.var6          equ  cat.top + 112   ; Temp variable 6
+0634      E292     cat.var7          equ  cat.top + 114   ; Temp variable 7
+0635      E294     cat.var8          equ  cat.top + 116   ; Temp variable 8
+0636      E296     cat.ptrlist       equ  cat.top + 118   ; Pointer list to filenames (254=127*2)
+0637      E394     cat.ftlist        equ  cat.top + 372   ; Filetype list (128)
+0638      E414     cat.fslist        equ  cat.top + 500   ; Filesize size (256)
+0639      E514     cat.rslist        equ  cat.top + 756   ; Record size list (128)
+0640      E594     cat.barpos        equ  cat.top + 884   ; Color bar YX position (backup)
+0641      E596     cat.barcol        equ  cat.top + 886   ; Color bar column 0-2
+0642      E598     cat.volsize       equ  cat.top + 888   ; Volume size
+0643      E59A     cat.volused       equ  cat.top + 890   ; Volume used
+0644      E59C     cat.volfree       equ  cat.top + 892   ; Volume free
 0645               ;-------------------------------------------------------------------------------
-0646               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
+0646               ; Directory/File catalog strings (always length byte included)
 0647               ;-------------------------------------------------------------------------------
-0648      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
-0649      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
-0650               ;-------------------------------------------------------------------------------
-0651               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
-0652               ;-------------------------------------------------------------------------------
-0653      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
-0654      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
+0648      E59E     cat.volname       equ  cat.top + 894   ; Volume name (12)
+0649      E5AA     cat.typelist      equ  cat.top + 906   ; Filetype string list (762=127*6)
+0650      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (508=127*4)
+0651      EAA0     cat.fnlist        equ  cat.top + 2176  ; Filename string list (1524=127*12)
+0652      0E74     cat.size          equ  3700            ; Catalog total size
+0653               ;-------------------------------------------------------------------------------
+0654               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
 0655               ;-------------------------------------------------------------------------------
-0656               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
-0657               ;-------------------------------------------------------------------------------
-0658      F700     heap.top          equ  >f700           ; Current filename        (80)
-0659      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
-0660      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
-0661      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
-0662      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
-0663      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
-0664      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
+0656      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
+0657      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
+0658               ;-------------------------------------------------------------------------------
+0659               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
+0660               ;-------------------------------------------------------------------------------
+0661      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
+0662      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
+0663               ;-------------------------------------------------------------------------------
+0664               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
 0665               ;-------------------------------------------------------------------------------
-0666               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
-0667               ;-------------------------------------------------------------------------------
-0668      F900     cmdb.top          equ  >f900           ; Top of command history buffer
-0669      0100     cmdb.size         equ  256             ; Command buffer size
-0670               ;-------------------------------------------------------------------------------
-0671               ; FREE                                 ; @>fa00-ffff                (1536 bytes)
-0672               ;-------------------------------------------------------------------------------
-0673      0600     free.size         equ  1536            ; Free space size
+0666      F700     heap.top          equ  >f700           ; Current filename        (80)
+0667      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
+0668      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
+0669      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
+0670      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
+0671      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
+0672      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
+0673               ;-------------------------------------------------------------------------------
+0674               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
+0675               ;-------------------------------------------------------------------------------
+0676      F900     cmdb.top          equ  >f900           ; Top of command history buffer
+0677      0100     cmdb.size         equ  256             ; Command buffer size
+0678               ;-------------------------------------------------------------------------------
+0679               ; Favorites structures                @>fa00-ff1f                 (1312 bytes)
+0680               ;-------------------------------------------------------------------------------
+0681               * Owned by the cfg modules: only cfg.fav.* writes this structure, which is
+0682               * what makes its fields safe targets for an entry in the settings table.
+0683               * Fields are word-aligned; the length-prefixed strings hold bytes.
+0684      FA00     cfg.fav.struct      equ  >fa00         ; Structure begin
+0685      FA00     cfg.fav.count       equ  cfg.fav.struct
+0686                                                      ; Entries in the list (0-20)
+0687      FA02     cfg.fav.fname       equ  cfg.fav.struct + 2
+0688                                                      ; Device and filename of the favorites (62)
+0689      FA40     cfg.fav.list        equ  cfg.fav.struct + 64
+0690                                                      ; Entries in the order flagged (20 x 62)
+0691      FF18     cfg.fav.index       equ  cfg.fav.struct +1304
+0692                                                      ; Entry being read from/written to the list
+0693      FF1A     cfg.fav.walk        equ  cfg.fav.struct +1306
+0694                                                      ; Pointer walking through the favorites list
+0695      FF1C     cfg.fav.steps       equ  cfg.fav.struct +1308
+0696                                                      ; Entries left to shift in the list
+0697      FF1E     cfg.fav.src         equ  cfg.fav.struct +1310
+0698                                                      ; First character of a path read from file
+0699      FF20     cfg.fav.pending     equ  cfg.fav.struct +1312
+0700                                                      ; List changed; task.fav.save writes the file
+0701      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
+0702                                                      ; End of structure
+0703               ;-------------------------------------------------------------------------------
+0704               ; FREE                                 ; @>ff22-ffff                 (222 bytes)
+0705               ;-------------------------------------------------------------------------------
+0706      00DE     free.size         equ  222             ; Free space size
                    < stevie_bd.asm
 0032                       copy  "equ.c99.asm"         ; Classic99 emulator configuration
      **** ****     > equ.c99.asm
@@ -6858,7 +6891,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      31C6 A310     
 0033               
 0034 31C8 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     31CA 001C     
+     31CA 003A     
 0035 31CC C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      31CE A320     
 0036               
@@ -7468,7 +7501,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0042                                                   ; Set line termination char from default
 0043               
 0044 33A8 0204  20         li    tmp0,txt.newfile      ; "New file"
-     33AA 3B0A     
+     33AA 3B76     
 0045 33AC C804  38         mov   tmp0,@edb.filename.ptr
      33AE A514     
 0046               
@@ -7478,7 +7511,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      33B6 A45C     
 0049               
 0050 33B8 0204  20         li    tmp0,txt.filetype.none
-     33BA 3CCA     
+     33BA 3D36     
 0051 33BC C804  38         mov   tmp0,@edb.filetype.ptr
      33BE A516     
 0052                       ;------------------------------------------------------
@@ -7536,7 +7569,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 33DC 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      33DE A702     
 0030 33E0 0204  20         li    tmp0,cmdb.rows
-     33E2 0007     
+     33E2 000C     
 0031 33E4 C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      33E6 A706     
 0032 33E8 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7554,7 +7587,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 33FC 0204  20         li    tmp0,pane.botrow      ; \
-     33FE 001D     
+     33FE 003B     
 0042 3400 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      3402 A706     
 0043 3404 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -7706,19 +7739,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038                       ;------------------------------------------------------
 0039 3480 06A0  32         bl    @cpym2m
      3482 253A     
-0040 3484 3E02                   data def.printer.fname,tv.printer.fname,7
+0040 3484 3E6E                   data def.printer.fname,tv.printer.fname,7
      3486 F7F0     
      3488 0007     
 0041               
 0042 348A 06A0  32         bl    @cpym2m
      348C 253A     
-0043 348E 3E09                   data def.clip.fname.a,tv.clip.fname,10
+0043 348E 3E75                   data def.clip.fname.a,tv.clip.fname,10
      3490 F840     
      3492 000A     
 0044               
 0045 3494 06A0  32         bl    @cpym2m
      3496 253A     
-0046 3498 3E4E                   data def.device,tv.devpath,6
+0046 3498 3EBA                   data def.device,tv.devpath,6
      349A A294     
      349C 0006     
 0047               
@@ -7742,7 +7775,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0059                                                   ; can switch it off again.
 0060               
 0061 34B6 04E0  34         clr   @cfg.hist.resume      ; Resume the most recent file off by
-     34B8 ACEC     
+     34B8 ADA0     
 0062                                                   ; default: it changes what the editor
 0063                                                   ; shows at startup. The RESUME option of
 0064                                                   ; the settings file can turn it on.
@@ -9223,11 +9256,172 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0019 3920 0460  28         b     @slotok                ; Exit task
      3922 2FAA     
                    < ram.resident.asm
+0049                       copy  "task.fav.save.asm"           ; Write the favorites file (deferred)
+     **** ****     > task.fav.save.asm
+0001               * FILE......: task.fav.save.asm
+0002               * Purpose...: Write the favorites list to its file, deferred
+0003               
+0004               ***************************************************************
+0005               * Task - Write the favorites file (deferred)
+0006               ***************************************************************
+0007               * Runs as slot 4 task; cfg.fav.defer re-arms it after a change
+0008               *--------------------------------------------------------------
+0009               * INPUT
+0010               * none
+0011               *--------------------------------------------------------------
+0012               * OUTPUT
+0013               * none; @cfg.fav.pending is cleared, the list is in its file
+0014               *--------------------------------------------------------------
+0015               * Register usage
+0016               * tmp0
+0017               *--------------------------------------------------------------
+0018               * Remarks
+0019               * The flag/unflag/drop actions used to write the file
+0020               * synchronously, inside the keyboard hook - which runs inside
+0021               * TMGR. The write blocks TMGR for its duration (~30 frames),
+0022               * and a key still held when the block ends is re-delivered as a
+0023               * fresh press: the list toggled again, so one press of F1 in the
+0024               * Open dialog showed "Added to favorites" and then immediately
+0025               * "Favorite removed" (the double-fire found in manual
+0026               * verification). The actions now defer to this task instead.
+0027               *
+0028               * The write is postponed while any key is held (>8375), so it
+0029               * lands after the press that caused it is released - a re-fired
+0030               * key can no longer extend the cycle. Multiple changes within
+0031               * the slot period coalesce into one write of the latest list.
+0032               ********|*****|*********************|**************************
+0033               task.fav.save:
+0034 3924 0649  14         dect  stack
+0035 3926 C64B  30         mov   r11,*stack            ; Save return address
+0036                       ;------------------------------------------------------
+0037                       ; Nothing to do unless a change asked for a write
+0038                       ;------------------------------------------------------
+0039 3928 C120  34         mov   @cfg.fav.pending,tmp0
+     392A FF20     
+0040 392C 0284  22         ci    tmp0,0
+     392E 0000     
+0041 3930 1311  14         jeq   task.fav.save.exit    ; No change since the last write
+0042                       ;------------------------------------------------------
+0043                       ; Defer while a key is held
+0044                       ;------------------------------------------------------
+0045 3932 D120  30         movb  @>8375,tmp0           ; Read actual held key
+     3934 8375     
+0046 3936 0984  32         srl   tmp0,8
+0047 3938 0284  22         ci    tmp0,>00ff            ; No key held?
+     393A 00FF     
+0048 393C 1608  14         jne   task.fav.save.defer   ; A key is held, postpone
 0049                       ;------------------------------------------------------
-0050                       ; Program data
+0050                       ; Write the list (bank 6)
 0051                       ;------------------------------------------------------
-0052                       even
-0053                       copy  "data.constants.asm"          ; Constants
+0052 393E 04E0  34         clr   @cfg.fav.pending      ; One write per change; a new
+     3940 FF20     
+0053                                                   ; change re-arms the slot
+0054 3942 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     3944 30EA     
+0055 3946 600C                   data bank6.rom        ; | i  p0 = bank address
+0056 3948 7FA6                   data vec.16           ; | i  p1 = Vector with target address
+0057 394A 601A                   data bankid           ; / i  p2 = Source ROM bank for return
+0058 394C 1003  14         jmp   task.fav.save.exit
+0059                       ;------------------------------------------------------
+0060                       ; A key is held - re-arm the countdown and try later
+0061                       ;------------------------------------------------------
+0062               task.fav.save.defer:
+0063 394E 06A0  32         bl    @rsslot               ; \ Reset loop counter slot 4
+     3950 301E     
+0064 3952 0004                   data 4                ; /
+0065                       ;------------------------------------------------------
+0066                       ; Exit
+0067                       ;------------------------------------------------------
+0068               task.fav.save.exit:
+0069 3954 C2F9  30         mov   *stack+,r11           ; Pop r11
+0070 3956 0460  28         b     @slotok               ; Exit task
+     3958 2FAA     
+                   < ram.resident.asm
+0050                       copy  "task.hist.save.asm"          ; Write the history file (deferred)
+     **** ****     > task.hist.save.asm
+0001               * FILE......: task.hist.save.asm
+0002               * Purpose...: Write the history list to its file, deferred
+0003               
+0004               ***************************************************************
+0005               * Task - Write the history file (deferred)
+0006               ***************************************************************
+0007               * Runs as slot 5 task; cfg.hist.defer re-arms it after a change
+0008               *--------------------------------------------------------------
+0009               * INPUT
+0010               * none
+0011               *--------------------------------------------------------------
+0012               * OUTPUT
+0013               * none; @cfg.hist.pending is cleared, the list is in its file
+0014               *--------------------------------------------------------------
+0015               * Register usage
+0016               * tmp0
+0017               *--------------------------------------------------------------
+0018               * Remarks
+0019               * The picker's drop (FCTN/1 in "File history") used to write the
+0020               * file synchronously, inside the keyboard hook - which runs
+0021               * inside TMGR. The write blocks TMGR for its duration (~30
+0022               * frames), and a key still held when the block ends is
+0023               * re-delivered as a fresh press: one press of FCTN/1 dropped two
+0024               * entries (the same re-fire the favorites flag had, see
+0025               * WIP-favorites.md). The drop now defers to this task instead.
+0026               *
+0027               * The write is postponed while any key is held (>8375), so it
+0028               * lands after the press that caused it is released - a re-fired
+0029               * key can no longer extend the cycle. Multiple drops within the
+0030               * slot period coalesce into one write of the latest list.
+0031               ********|*****|*********************|**************************
+0032               task.hist.save:
+0033 395A 0649  14         dect  stack
+0034 395C C64B  30         mov   r11,*stack            ; Save return address
+0035                       ;------------------------------------------------------
+0036                       ; Nothing to do unless a drop asked for a write
+0037                       ;------------------------------------------------------
+0038 395E C120  34         mov   @cfg.hist.pending,tmp0
+     3960 ADA2     
+0039 3962 0284  22         ci    tmp0,0
+     3964 0000     
+0040 3966 1311  14         jeq   task.hist.save.exit   ; No change since the last write
+0041                       ;------------------------------------------------------
+0042                       ; Defer while a key is held
+0043                       ;------------------------------------------------------
+0044 3968 D120  30         movb  @>8375,tmp0           ; Read actual held key
+     396A 8375     
+0045 396C 0984  32         srl   tmp0,8
+0046 396E 0284  22         ci    tmp0,>00ff            ; No key held?
+     3970 00FF     
+0047 3972 1608  14         jne   task.hist.save.defer  ; A key is held, postpone
+0048                       ;------------------------------------------------------
+0049                       ; Write the list (bank 5)
+0050                       ;------------------------------------------------------
+0051 3974 04E0  34         clr   @cfg.hist.pending     ; One write per change; a new
+     3976 ADA2     
+0052                                                   ; change re-arms the slot
+0053 3978 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     397A 30EA     
+0054 397C 600A                   data bank5.rom        ; | i  p0 = bank address
+0055 397E 7FC0                   data vec.29           ; | i  p1 = Vector with target address
+0056 3980 601A                   data bankid           ; / i  p2 = Source ROM bank for return
+0057 3982 1003  14         jmp   task.hist.save.exit
+0058                       ;------------------------------------------------------
+0059                       ; A key is held - re-arm the countdown and try later
+0060                       ;------------------------------------------------------
+0061               task.hist.save.defer:
+0062 3984 06A0  32         bl    @rsslot               ; \ Reset loop counter slot 5
+     3986 301E     
+0063 3988 0005                   data 5                ; /
+0064                       ;------------------------------------------------------
+0065                       ; Exit
+0066                       ;------------------------------------------------------
+0067               task.hist.save.exit:
+0068 398A C2F9  30         mov   *stack+,r11           ; Pop r11
+0069 398C 0460  28         b     @slotok               ; Exit task
+     398E 2FAA     
+                   < ram.resident.asm
+0051                       ;------------------------------------------------------
+0052                       ; Program data
+0053                       ;------------------------------------------------------
+0054                       even
+0055                       copy  "data.constants.asm"          ; Constants
      **** ****     > data.constants.asm
 0001               * FILE......: data.constants.asm
 0002               * Purpose...: Stevie Editor - data segment (constants)
@@ -9240,21 +9434,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * Tab positions
 0010               ********|*****|*********************|**************************
 0011               tv.tabs.table.lr:
-0012 3924 0007             byte  0,7,12,25             ; \   Default tab positions as used
-     3926 0C19     
-0013 3928 1E2D             byte  30,45,59,79           ; |   in Editor/Assembler module.
-     392A 3B4F     
-0014 392C FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
-     392E 0000     
+0012 3990 0007             byte  0,7,12,25             ; \   Default tab positions as used
+     3992 0C19     
+0013 3994 1E2D             byte  30,45,59,79           ; |   in Editor/Assembler module.
+     3996 3B4F     
+0014 3998 FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
+     399A 0000     
 0015                                                   ; /   >ff means end-of-list.
 0016               
 0017               tv.tabs.table.rl:
-0018 3930 4F3B             byte  79,59,45,30           ; \   Default tab positions as used
-     3932 2D1E     
-0019 3934 190C             byte  25,12,7,0             ; |   in Editor/Assembler module.
-     3936 0700     
-0020 3938 FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
-     393A 0000     
+0018 399C 4F3B             byte  79,59,45,30           ; \   Default tab positions as used
+     399E 2D1E     
+0019 39A0 190C             byte  25,12,7,0             ; |   in Editor/Assembler module.
+     39A2 0700     
+0020 39A4 FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
+     39A6 0000     
 0021                                                   ; /   >ff means end-of-list.
 0022               
 0023               ***************************************************************
@@ -9263,24 +9457,24 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0026      2000     const.0       equ   w$0000          ; 0
 0027      2002     const.1       equ   w$0001          ; 1
 0028      2004     const.2       equ   w$0002          ; 2
-0029 393C 0003     const.3       data  3               ; 3
+0029 39A8 0003     const.3       data  3               ; 3
 0030      2006     const.4       equ   w$0004          ; 4
-0031 393E 0005     const.5       data  5               ; 5
-0032 3940 0006     const.6       data  6               ; 6
-0033 3942 0007     const.7       data  7               ; 7
+0031 39AA 0005     const.5       data  5               ; 5
+0032 39AC 0006     const.6       data  6               ; 6
+0033 39AE 0007     const.7       data  7               ; 7
 0034      2008     const.8       equ   w$0008          ; 8
-0035 3944 0009     const.9       data  9               ; 9
-0036 3946 000A     const.10      data  10              ; 10 ; A
-0037 3948 000B     const.11      data  11              ; 11 ; B
-0038 394A 000C     const.12      data  12              ; 12 ; C
-0039 394C 000D     const.13      data  13              ; 13 ; D
-0040 394E 000E     const.14      data  14              ; 14 ; E
-0041 3950 000F     const.15      data  15              ; 15 ; F
-0042 3952 0010     const.16      data  16              ; 16
-0043 3954 0020     const.32      data  32              ; 32
-0044 3956 0050     const.80      data  80              ; 80
+0035 39B0 0009     const.9       data  9               ; 9
+0036 39B2 000A     const.10      data  10              ; 10 ; A
+0037 39B4 000B     const.11      data  11              ; 11 ; B
+0038 39B6 000C     const.12      data  12              ; 12 ; C
+0039 39B8 000D     const.13      data  13              ; 13 ; D
+0040 39BA 000E     const.14      data  14              ; 14 ; E
+0041 39BC 000F     const.15      data  15              ; 15 ; F
+0042 39BE 0010     const.16      data  16              ; 16
+0043 39C0 0020     const.32      data  32              ; 32
+0044 39C2 0050     const.80      data  80              ; 80
                    < ram.resident.asm
-0054                       copy  "data.strings.asm"            ; Strings
+0056                       copy  "data.strings.asm"            ; Strings
      **** ****     > data.strings.asm
 0001               * FILE......: data.strings.asm
 0002               * Purpose...: RAM shared strings
@@ -9288,691 +9482,691 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                       Strings
 0006               ***************************************************************
-0007 3958 012F     txt.slash          stri '/'
+0007 39C4 012F     txt.slash          stri '/'
 0008                                  even
-0009 395A 0A4C     txt.loading        stri 'Loading...'
-     395C 6F61     
-     395E 6469     
-     3960 6E67     
-     3962 2E2E     
-     3964 2E       
+0009 39C6 0A4C     txt.loading        stri 'Loading...'
+     39C8 6F61     
+     39CA 6469     
+     39CC 6E67     
+     39CE 2E2E     
+     39D0 2E       
 0010                                  even
-0011 3966 0A53     txt.saving         stri 'Saving....'
-     3968 6176     
-     396A 696E     
-     396C 672E     
-     396E 2E2E     
-     3970 2E       
+0011 39D2 0A53     txt.saving         stri 'Saving....'
+     39D4 6176     
+     39D6 696E     
+     39D8 672E     
+     39DA 2E2E     
+     39DC 2E       
 0012                                  even
-0013 3972 0C50     txt.printing       stri 'Printing....'
-     3974 7269     
-     3976 6E74     
-     3978 696E     
-     397A 672E     
-     397C 2E2E     
-     397E 2E       
+0013 39DE 0C50     txt.printing       stri 'Printing....'
+     39E0 7269     
+     39E2 6E74     
+     39E4 696E     
+     39E6 672E     
+     39E8 2E2E     
+     39EA 2E       
 0014                                  even
-0015 3980 0C53     txt.searching      stri 'Searching...'
-     3982 6561     
-     3984 7263     
-     3986 6869     
-     3988 6E67     
-     398A 2E2E     
-     398C 2E       
+0015 39EC 0C53     txt.searching      stri 'Searching...'
+     39EE 6561     
+     39F0 7263     
+     39F2 6869     
+     39F4 6E67     
+     39F6 2E2E     
+     39F8 2E       
 0016                                  even
-0017 398E 1044     txt.deleting       stri 'Deleting file...'
-     3990 656C     
-     3992 6574     
-     3994 696E     
-     3996 6720     
-     3998 6669     
-     399A 6C65     
-     399C 2E2E     
-     399E 2E       
+0017 39FA 1044     txt.deleting       stri 'Deleting file...'
+     39FC 656C     
+     39FE 6574     
+     3A00 696E     
+     3A02 6720     
+     3A04 6669     
+     3A06 6C65     
+     3A08 2E2E     
+     3A0A 2E       
 0018                                  even
-0019 39A0 1244     txt.block.del      stri 'Deleting block....'
-     39A2 656C     
-     39A4 6574     
-     39A6 696E     
-     39A8 6720     
-     39AA 626C     
-     39AC 6F63     
-     39AE 6B2E     
-     39B0 2E2E     
-     39B2 2E       
+0019 3A0C 1244     txt.block.del      stri 'Deleting block....'
+     3A0E 656C     
+     3A10 6574     
+     3A12 696E     
+     3A14 6720     
+     3A16 626C     
+     3A18 6F63     
+     3A1A 6B2E     
+     3A1C 2E2E     
+     3A1E 2E       
 0020                                  even
-0021 39B4 1143     txt.block.copy     stri 'Copying block....'
-     39B6 6F70     
-     39B8 7969     
-     39BA 6E67     
-     39BC 2062     
-     39BE 6C6F     
-     39C0 636B     
-     39C2 2E2E     
-     39C4 2E2E     
+0021 3A20 1143     txt.block.copy     stri 'Copying block....'
+     3A22 6F70     
+     3A24 7969     
+     3A26 6E67     
+     3A28 2062     
+     3A2A 6C6F     
+     3A2C 636B     
+     3A2E 2E2E     
+     3A30 2E2E     
 0022                                  even
-0023 39C6 104D     txt.block.move     stri 'Moving block....'
-     39C8 6F76     
-     39CA 696E     
-     39CC 6720     
-     39CE 626C     
-     39D0 6F63     
-     39D2 6B2E     
-     39D4 2E2E     
-     39D6 2E       
+0023 3A32 104D     txt.block.move     stri 'Moving block....'
+     3A34 6F76     
+     3A36 696E     
+     3A38 6720     
+     3A3A 626C     
+     3A3C 6F63     
+     3A3E 6B2E     
+     3A40 2E2E     
+     3A42 2E       
 0024                                  even
-0025 39D8 1053     txt.block.save     stri 'Saving block....'
-     39DA 6176     
-     39DC 696E     
-     39DE 6720     
-     39E0 626C     
-     39E2 6F63     
-     39E4 6B2E     
-     39E6 2E2E     
-     39E8 2E       
+0025 3A44 1053     txt.block.save     stri 'Saving block....'
+     3A46 6176     
+     3A48 696E     
+     3A4A 6720     
+     3A4C 626C     
+     3A4E 6F63     
+     3A50 6B2E     
+     3A52 2E2E     
+     3A54 2E       
 0026                                  even
-0027 39EA 1843     txt.block.clip     stri 'Copying to clipboard....'
-     39EC 6F70     
-     39EE 7969     
-     39F0 6E67     
-     39F2 2074     
-     39F4 6F20     
-     39F6 636C     
-     39F8 6970     
-     39FA 626F     
-     39FC 6172     
-     39FE 642E     
-     3A00 2E2E     
-     3A02 2E       
+0027 3A56 1843     txt.block.clip     stri 'Copying to clipboard....'
+     3A58 6F70     
+     3A5A 7969     
+     3A5C 6E67     
+     3A5E 2074     
+     3A60 6F20     
+     3A62 636C     
+     3A64 6970     
+     3A66 626F     
+     3A68 6172     
+     3A6A 642E     
+     3A6C 2E2E     
+     3A6E 2E       
 0028                                  even
-0029 3A04 1150     txt.block.print    stri 'Printing block...'
-     3A06 7269     
-     3A08 6E74     
-     3A0A 696E     
-     3A0C 6720     
-     3A0E 626C     
-     3A10 6F63     
-     3A12 6B2E     
-     3A14 2E2E     
+0029 3A70 1150     txt.block.print    stri 'Printing block...'
+     3A72 7269     
+     3A74 6E74     
+     3A76 696E     
+     3A78 6720     
+     3A7A 626C     
+     3A7C 6F63     
+     3A7E 6B2E     
+     3A80 2E2E     
 0030                                  even
-0031 3A16 1243     txt.clearmem       stri 'Clearing memory...'
-     3A18 6C65     
-     3A1A 6172     
-     3A1C 696E     
-     3A1E 6720     
-     3A20 6D65     
-     3A22 6D6F     
-     3A24 7279     
-     3A26 2E2E     
-     3A28 2E       
+0031 3A82 1243     txt.clearmem       stri 'Clearing memory...'
+     3A84 6C65     
+     3A86 6172     
+     3A88 696E     
+     3A8A 6720     
+     3A8C 6D65     
+     3A8E 6D6F     
+     3A90 7279     
+     3A92 2E2E     
+     3A94 2E       
 0032                                  even
-0033 3A2A 1252     txt.readdir        stri 'Reading catalog...'
-     3A2C 6561     
-     3A2E 6469     
-     3A30 6E67     
-     3A32 2063     
-     3A34 6174     
-     3A36 616C     
-     3A38 6F67     
-     3A3A 2E2E     
-     3A3C 2E       
+0033 3A96 1252     txt.readdir        stri 'Reading catalog...'
+     3A98 6561     
+     3A9A 6469     
+     3A9C 6E67     
+     3A9E 2063     
+     3AA0 6174     
+     3AA2 616C     
+     3AA4 6F67     
+     3AA6 2E2E     
+     3AA8 2E       
 0034                                  even
-0035 3A3E 0E4C     txt.done.load      stri 'Load completed'
-     3A40 6F61     
-     3A42 6420     
-     3A44 636F     
-     3A46 6D70     
-     3A48 6C65     
-     3A4A 7465     
-     3A4C 64       
+0035 3AAA 0E4C     txt.done.load      stri 'Load completed'
+     3AAC 6F61     
+     3AAE 6420     
+     3AB0 636F     
+     3AB2 6D70     
+     3AB4 6C65     
+     3AB6 7465     
+     3AB8 64       
 0036                                  even
-0037 3A4E 1049     txt.done.insert    stri 'Insert completed'
-     3A50 6E73     
-     3A52 6572     
-     3A54 7420     
-     3A56 636F     
-     3A58 6D70     
-     3A5A 6C65     
-     3A5C 7465     
-     3A5E 64       
+0037 3ABA 1049     txt.done.insert    stri 'Insert completed'
+     3ABC 6E73     
+     3ABE 6572     
+     3AC0 7420     
+     3AC2 636F     
+     3AC4 6D70     
+     3AC6 6C65     
+     3AC8 7465     
+     3ACA 64       
 0038                                  even
-0039 3A60 1041     txt.done.append    stri 'Append completed'
-     3A62 7070     
-     3A64 656E     
-     3A66 6420     
-     3A68 636F     
-     3A6A 6D70     
-     3A6C 6C65     
-     3A6E 7465     
-     3A70 64       
+0039 3ACC 1041     txt.done.append    stri 'Append completed'
+     3ACE 7070     
+     3AD0 656E     
+     3AD2 6420     
+     3AD4 636F     
+     3AD6 6D70     
+     3AD8 6C65     
+     3ADA 7465     
+     3ADC 64       
 0040                                  even
-0041 3A72 0E53     txt.done.save      stri 'Save completed'
-     3A74 6176     
-     3A76 6520     
-     3A78 636F     
-     3A7A 6D70     
-     3A7C 6C65     
-     3A7E 7465     
-     3A80 64       
+0041 3ADE 0E53     txt.done.save      stri 'Save completed'
+     3AE0 6176     
+     3AE2 6520     
+     3AE4 636F     
+     3AE6 6D70     
+     3AE8 6C65     
+     3AEA 7465     
+     3AEC 64       
 0042                                  even
-0043 3A82 0E43     txt.done.copy      stri 'Copy completed'
-     3A84 6F70     
-     3A86 7920     
-     3A88 636F     
-     3A8A 6D70     
-     3A8C 6C65     
-     3A8E 7465     
-     3A90 64       
+0043 3AEE 0E43     txt.done.copy      stri 'Copy completed'
+     3AF0 6F70     
+     3AF2 7920     
+     3AF4 636F     
+     3AF6 6D70     
+     3AF8 6C65     
+     3AFA 7465     
+     3AFC 64       
 0044                                  even
-0045 3A92 0F50     txt.done.print     stri 'Print completed'
-     3A94 7269     
-     3A96 6E74     
-     3A98 2063     
-     3A9A 6F6D     
-     3A9C 706C     
-     3A9E 6574     
-     3AA0 6564     
+0045 3AFE 0F50     txt.done.print     stri 'Print completed'
+     3B00 7269     
+     3B02 6E74     
+     3B04 2063     
+     3B06 6F6D     
+     3B08 706C     
+     3B0A 6574     
+     3B0C 6564     
 0046                                  even
-0047 3AA2 0C46     txt.done.delete    stri 'File deleted'
-     3AA4 696C     
-     3AA6 6520     
-     3AA8 6465     
-     3AAA 6C65     
-     3AAC 7465     
-     3AAE 64       
+0047 3B0E 0C46     txt.done.delete    stri 'File deleted'
+     3B10 696C     
+     3B12 6520     
+     3B14 6465     
+     3B16 6C65     
+     3B18 7465     
+     3B1A 64       
 0048                                  even
-0049 3AB0 0F43     txt.done.clipboard stri 'Clipboard saved'
-     3AB2 6C69     
-     3AB4 7062     
-     3AB6 6F61     
-     3AB8 7264     
-     3ABA 2073     
-     3ABC 6176     
-     3ABE 6564     
+0049 3B1C 0F43     txt.done.clipboard stri 'Clipboard saved'
+     3B1E 6C69     
+     3B20 7062     
+     3B22 6F61     
+     3B24 7264     
+     3B26 2073     
+     3B28 6176     
+     3B2A 6564     
 0050                                  even
-0051 3AC0 0D43     txt.done.clipdev   stri 'Clipboard set'
-     3AC2 6C69     
-     3AC4 7062     
-     3AC6 6F61     
-     3AC8 7264     
-     3ACA 2073     
-     3ACC 6574     
+0051 3B2C 0D43     txt.done.clipdev   stri 'Clipboard set'
+     3B2E 6C69     
+     3B30 7062     
+     3B32 6F61     
+     3B34 7264     
+     3B36 2073     
+     3B38 6574     
 0052                                  even
-0053 3ACE 134E     txt.nodisk         stri 'No Device/Disk/Path'
-     3AD0 6F20     
-     3AD2 4465     
-     3AD4 7669     
-     3AD6 6365     
-     3AD8 2F44     
-     3ADA 6973     
-     3ADC 6B2F     
-     3ADE 5061     
-     3AE0 7468     
+0053 3B3A 134E     txt.nodisk         stri 'No Device/Disk/Path'
+     3B3C 6F20     
+     3B3E 4465     
+     3B40 7669     
+     3B42 6365     
+     3B44 2F44     
+     3B46 6973     
+     3B48 6B2F     
+     3B4A 5061     
+     3B4C 7468     
 0054                                  even
-0055 3AE2 1D55     txt.uncrunching    stri 'Uncrunching TI Basic line....'
-     3AE4 6E63     
-     3AE6 7275     
-     3AE8 6E63     
-     3AEA 6869     
-     3AEC 6E67     
-     3AEE 2054     
-     3AF0 4920     
-     3AF2 4261     
-     3AF4 7369     
-     3AF6 6320     
-     3AF8 6C69     
-     3AFA 6E65     
-     3AFC 2E2E     
-     3AFE 2E2E     
+0055 3B4E 1D55     txt.uncrunching    stri 'Uncrunching TI Basic line....'
+     3B50 6E63     
+     3B52 7275     
+     3B54 6E63     
+     3B56 6869     
+     3B58 6E67     
+     3B5A 2054     
+     3B5C 4920     
+     3B5E 4261     
+     3B60 7369     
+     3B62 6320     
+     3B64 6C69     
+     3B66 6E65     
+     3B68 2E2E     
+     3B6A 2E2E     
 0056                                  even
-0057 3B00 026B     txt.kb             stri 'kb'
-     3B02 62       
+0057 3B6C 026B     txt.kb             stri 'kb'
+     3B6E 62       
 0058                                  even
-0059 3B04 054C     txt.lines          stri 'Lines'
-     3B06 696E     
-     3B08 6573     
+0059 3B70 054C     txt.lines          stri 'Lines'
+     3B72 696E     
+     3B74 6573     
 0060                                  even
-0061 3B0A 0A5B     txt.newfile        stri '[New file]'
-     3B0C 4E65     
-     3B0E 7720     
-     3B10 6669     
-     3B12 6C65     
-     3B14 5D       
+0061 3B76 0A5B     txt.newfile        stri '[New file]'
+     3B78 4E65     
+     3B7A 7720     
+     3B7C 6669     
+     3B7E 6C65     
+     3B80 5D       
 0062                                  even
-0063 3B16 0D5B     txt.tib1           stri '[TI Basic #1]'
-     3B18 5449     
-     3B1A 2042     
-     3B1C 6173     
-     3B1E 6963     
-     3B20 2023     
-     3B22 315D     
+0063 3B82 0D5B     txt.tib1           stri '[TI Basic #1]'
+     3B84 5449     
+     3B86 2042     
+     3B88 6173     
+     3B8A 6963     
+     3B8C 2023     
+     3B8E 315D     
 0064                                  even
-0065 3B24 0D5B     txt.tib2           stri '[TI Basic #2]'
-     3B26 5449     
-     3B28 2042     
-     3B2A 6173     
-     3B2C 6963     
-     3B2E 2023     
-     3B30 325D     
+0065 3B90 0D5B     txt.tib2           stri '[TI Basic #2]'
+     3B92 5449     
+     3B94 2042     
+     3B96 6173     
+     3B98 6963     
+     3B9A 2023     
+     3B9C 325D     
 0066                                  even
-0067 3B32 0D5B     txt.tib3           stri '[TI Basic #3]'
-     3B34 5449     
-     3B36 2042     
-     3B38 6173     
-     3B3A 6963     
-     3B3C 2023     
-     3B3E 335D     
+0067 3B9E 0D5B     txt.tib3           stri '[TI Basic #3]'
+     3BA0 5449     
+     3BA2 2042     
+     3BA4 6173     
+     3BA6 6963     
+     3BA8 2023     
+     3BAA 335D     
 0068                                  even
-0069 3B40 0444     txt.filetype.dv80  stri 'DV80'
-     3B42 5638     
-     3B44 30       
+0069 3BAC 0444     txt.filetype.dv80  stri 'DV80'
+     3BAE 5638     
+     3BB0 30       
 0070                                  even
-0071 3B46 034D     txt.m1             stri 'M1='
-     3B48 313D     
+0071 3BB2 034D     txt.m1             stri 'M1='
+     3BB4 313D     
 0072                                  even
-0073 3B4A 034D     txt.m2             stri 'M2='
-     3B4C 323D     
+0073 3BB6 034D     txt.m2             stri 'M2='
+     3BB8 323D     
 0074                                  even
-0075 3B4E 1046     txt.keys.default   stri 'F9-Menu  ^H-Help'
-     3B50 392D     
-     3B52 4D65     
-     3B54 6E75     
-     3B56 2020     
-     3B58 5E48     
-     3B5A 2D48     
-     3B5C 656C     
-     3B5E 70       
+0075 3BBA 1046     txt.keys.default   stri 'F9-Menu  ^H-Help'
+     3BBC 392D     
+     3BBE 4D65     
+     3BC0 6E75     
+     3BC2 2020     
+     3BC4 5E48     
+     3BC6 2D48     
+     3BC8 656C     
+     3BCA 70       
 0076               ; Editor shortcut bars inherit the normal bar color in every scheme.
 0077               ; A non-null, empty marker list still lets the shared painter fill the bar.
-0078 3B5F   FF     col.keys.default   byte >ff
+0078 3BCB   FF     col.keys.default   byte >ff
 0079                                  even
-0080 3B60 1C46     txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic# '
-     3B62 392D     
-     3B64 4D65     
-     3B66 6E75     
-     3B68 2020     
-     3B6A 5E48     
-     3B6C 2D48     
-     3B6E 656C     
-     3B70 7020     
-     3B72 2046     
-     3B74 302D     
-     3B76 4261     
-     3B78 7369     
-     3B7A 6323     
-     3B7C 20       
-0081      3B5F     col.keys.defaultb  equ col.keys.default
+0080 3BCC 1C46     txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic# '
+     3BCE 392D     
+     3BD0 4D65     
+     3BD2 6E75     
+     3BD4 2020     
+     3BD6 5E48     
+     3BD8 2D48     
+     3BDA 656C     
+     3BDC 7020     
+     3BDE 2046     
+     3BE0 302D     
+     3BE2 4261     
+     3BE4 7369     
+     3BE6 6323     
+     3BE8 20       
+0081      3BCB     col.keys.defaultb  equ col.keys.default
 0082                                  even
-0083 3B7E 2B46     txt.keys.defaultc  stri 'F9-Menu  ^H-Help  ^,-Prev  ^.-Next  ^4-Done'
-     3B80 392D     
-     3B82 4D65     
-     3B84 6E75     
-     3B86 2020     
-     3B88 5E48     
-     3B8A 2D48     
-     3B8C 656C     
-     3B8E 7020     
-     3B90 205E     
-     3B92 2C2D     
-     3B94 5072     
-     3B96 6576     
-     3B98 2020     
-     3B9A 5E2E     
-     3B9C 2D4E     
-     3B9E 6578     
-     3BA0 7420     
-     3BA2 205E     
-     3BA4 342D     
-     3BA6 446F     
-     3BA8 6E65     
-0084      3B5F     col.keys.defaultc  equ col.keys.default
+0083 3BEA 2B46     txt.keys.defaultc  stri 'F9-Menu  ^H-Help  ^,-Prev  ^.-Next  ^4-Done'
+     3BEC 392D     
+     3BEE 4D65     
+     3BF0 6E75     
+     3BF2 2020     
+     3BF4 5E48     
+     3BF6 2D48     
+     3BF8 656C     
+     3BFA 7020     
+     3BFC 205E     
+     3BFE 2C2D     
+     3C00 5072     
+     3C02 6576     
+     3C04 2020     
+     3C06 5E2E     
+     3C08 2D4E     
+     3C0A 6578     
+     3C0C 7420     
+     3C0E 205E     
+     3C10 342D     
+     3C12 446F     
+     3C14 6E65     
+0084      3BCB     col.keys.defaultc  equ col.keys.default
 0085                                  even
-0086 3BAA 3746     txt.keys.defaultd  stri 'F9-Menu  ^H-Help  F0-Basic#   ^,-Prev  ^.-Next  ^4-Done'
-     3BAC 392D     
-     3BAE 4D65     
-     3BB0 6E75     
-     3BB2 2020     
-     3BB4 5E48     
-     3BB6 2D48     
-     3BB8 656C     
-     3BBA 7020     
-     3BBC 2046     
-     3BBE 302D     
-     3BC0 4261     
-     3BC2 7369     
-     3BC4 6323     
-     3BC6 2020     
-     3BC8 205E     
-     3BCA 2C2D     
-     3BCC 5072     
-     3BCE 6576     
-     3BD0 2020     
-     3BD2 5E2E     
-     3BD4 2D4E     
-     3BD6 6578     
-     3BD8 7420     
-     3BDA 205E     
-     3BDC 342D     
-     3BDE 446F     
-     3BE0 6E65     
-0087      3B5F     col.keys.defaultd  equ col.keys.default
+0086 3C16 3746     txt.keys.defaultd  stri 'F9-Menu  ^H-Help  F0-Basic#   ^,-Prev  ^.-Next  ^4-Done'
+     3C18 392D     
+     3C1A 4D65     
+     3C1C 6E75     
+     3C1E 2020     
+     3C20 5E48     
+     3C22 2D48     
+     3C24 656C     
+     3C26 7020     
+     3C28 2046     
+     3C2A 302D     
+     3C2C 4261     
+     3C2E 7369     
+     3C30 6323     
+     3C32 2020     
+     3C34 205E     
+     3C36 2C2D     
+     3C38 5072     
+     3C3A 6576     
+     3C3C 2020     
+     3C3E 5E2E     
+     3C40 2D4E     
+     3C42 6578     
+     3C44 7420     
+     3C46 205E     
+     3C48 342D     
+     3C4A 446F     
+     3C4C 6E65     
+0087      3BCB     col.keys.defaultd  equ col.keys.default
 0088                                  even
 0089               ; Walking the matches to replace them has no panel of its own, so its
 0090               ; keys borrow the bottom shortcut bar (see edk.act.cmdb.replace.enter).
-0091 3BE2 2546     txt.keys.replace.prompt stri 'F9 Done  SPACE Replace  N Skip  A All'
-     3BE4 3920     
-     3BE6 446F     
-     3BE8 6E65     
-     3BEA 2020     
-     3BEC 5350     
-     3BEE 4143     
-     3BF0 4520     
-     3BF2 5265     
-     3BF4 706C     
-     3BF6 6163     
-     3BF8 6520     
-     3BFA 204E     
-     3BFC 2053     
-     3BFE 6B69     
-     3C00 7020     
-     3C02 2041     
-     3C04 2041     
-     3C06 6C6C     
-0092 3C08 0002     col.keys.replace.prompt byte 0,2,9,5,24,1,32,1,>ff
-     3C0A 0905     
-     3C0C 1801     
-     3C0E 2001     
-     3C10 FF       
+0091 3C4E 2546     txt.keys.replace.prompt stri 'F9 Done  SPACE Replace  N Skip  A All'
+     3C50 3920     
+     3C52 446F     
+     3C54 6E65     
+     3C56 2020     
+     3C58 5350     
+     3C5A 4143     
+     3C5C 4520     
+     3C5E 5265     
+     3C60 706C     
+     3C62 6163     
+     3C64 6520     
+     3C66 204E     
+     3C68 2053     
+     3C6A 6B69     
+     3C6C 7020     
+     3C6E 2041     
+     3C70 2041     
+     3C72 6C6C     
+0092 3C74 0002     col.keys.replace.prompt byte 0,2,9,5,24,1,32,1,>ff
+     3C76 0905     
+     3C78 1801     
+     3C7A 2001     
+     3C7C FF       
 0093                                  even
 0094               
-0095 3C12 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
-     3C14 3920     
-     3C16 4578     
-     3C18 6974     
-     3C1A 2020     
-     3C1C 5E43     
-     3C1E 6F70     
-     3C20 7920     
-     3C22 205E     
-     3C24 4D6F     
-     3C26 7665     
-     3C28 2020     
-     3C2A 5E44     
-     3C2C 656C     
-     3C2E 2020     
-     3C30 5E53     
-     3C32 6176     
-     3C34 6520     
-     3C36 205E     
-     3C38 5072     
-     3C3A 696E     
-     3C3C 7420     
-     3C3E 205E     
-     3C40 312D     
-     3C42 3320     
-     3C44 436C     
-     3C46 6970     
-     3C48 62       
-0096 3C49   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
-     3C4A 0209     
-     3C4C 0210     
-     3C4E 0217     
-     3C50 021D     
-     3C52 0224     
-     3C54 022C     
-     3C56 04FF     
+0095 3C7E 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
+     3C80 3920     
+     3C82 4578     
+     3C84 6974     
+     3C86 2020     
+     3C88 5E43     
+     3C8A 6F70     
+     3C8C 7920     
+     3C8E 205E     
+     3C90 4D6F     
+     3C92 7665     
+     3C94 2020     
+     3C96 5E44     
+     3C98 656C     
+     3C9A 2020     
+     3C9C 5E53     
+     3C9E 6176     
+     3CA0 6520     
+     3CA2 205E     
+     3CA4 5072     
+     3CA6 696E     
+     3CA8 7420     
+     3CAA 205E     
+     3CAC 312D     
+     3CAE 3320     
+     3CB0 436C     
+     3CB2 6970     
+     3CB4 62       
+0096 3CB5   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
+     3CB6 0209     
+     3CB8 0210     
+     3CBA 0217     
+     3CBC 021D     
+     3CBE 0224     
+     3CC0 022C     
+     3CC2 04FF     
 0097                                  even
-0098 3C58 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
-     3C5A 3920     
-     3C5C 4578     
-     3C5E 6974     
-     3C60 2020     
-     3C62 5E53     
-     3C64 6176     
-     3C66 6520     
-     3C68 205E     
-     3C6A 5072     
-     3C6C 696E     
-     3C6E 7420     
-     3C70 205E     
-     3C72 312D     
-     3C74 3320     
-     3C76 436C     
-     3C78 6970     
-     3C7A 626F     
-     3C7C 6172     
-     3C7E 64       
-0099 3C7F   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
-     3C80 0209     
-     3C82 0210     
-     3C84 0218     
-     3C86 04FF     
+0098 3CC4 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
+     3CC6 3920     
+     3CC8 4578     
+     3CCA 6974     
+     3CCC 2020     
+     3CCE 5E53     
+     3CD0 6176     
+     3CD2 6520     
+     3CD4 205E     
+     3CD6 5072     
+     3CD8 696E     
+     3CDA 7420     
+     3CDC 205E     
+     3CDE 312D     
+     3CE0 3320     
+     3CE2 436C     
+     3CE4 6970     
+     3CE6 626F     
+     3CE8 6172     
+     3CEA 64       
+0099 3CEB   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
+     3CEC 0209     
+     3CEE 0210     
+     3CF0 0218     
+     3CF2 04FF     
 0100                                  even
 0101               
-0102 3C88 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
-     3C8A 3920     
-     3C8C 4261     
-     3C8E 636B     
-     3C90 2020     
-     3C92 4635     
-     3C94 2041     
-     3C96 7574     
-     3C98 6F55     
-     3C9A 6E70     
-     3C9C 6163     
-     3C9E 6B20     
-     3CA0 2053     
-     3CA2 5041     
-     3CA4 4345     
-     3CA6 2055     
-     3CA8 6E70     
-     3CAA 6163     
-     3CAC 6B20     
-     3CAE 7072     
-     3CB0 6F67     
-     3CB2 7261     
-     3CB4 6D       
-0103 3CB5   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
-     3CB6 0209     
-     3CB8 0218     
-     3CBA 05FF     
+0102 3CF4 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+     3CF6 3920     
+     3CF8 4261     
+     3CFA 636B     
+     3CFC 2020     
+     3CFE 4635     
+     3D00 2041     
+     3D02 7574     
+     3D04 6F55     
+     3D06 6E70     
+     3D08 6163     
+     3D0A 6B20     
+     3D0C 2053     
+     3D0E 5041     
+     3D10 4345     
+     3D12 2055     
+     3D14 6E70     
+     3D16 6163     
+     3D18 6B20     
+     3D1A 7072     
+     3D1C 6F67     
+     3D1E 7261     
+     3D20 6D       
+0103 3D21   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
+     3D22 0209     
+     3D24 0218     
+     3D26 05FF     
 0104                                  even
-0105 3CBC 020E     txt.alpha.down     data >020e,>0f00
-     3CBE 0F00     
-0106 3CC0 0110     txt.vertline       data >0110
-0107 3CC2 011C     txt.keymarker      byte 1,28
+0105 3D28 020E     txt.alpha.down     data >020e,>0f00
+     3D2A 0F00     
+0106 3D2C 0110     txt.vertline       data >0110
+0107 3D2E 011C     txt.keymarker      byte 1,28
 0108                                  even
-0109 3CC4 0120     txt.ws1            stri ' '
+0109 3D30 0120     txt.ws1            stri ' '
 0110                                  even
-0111 3CC6 0220     txt.ws2            stri '  '
-     3CC8 20       
+0111 3D32 0220     txt.ws2            stri '  '
+     3D34 20       
 0112                                  even
-0113 3CCA 0420     txt.ws4            stri '    '
-     3CCC 2020     
-     3CCE 20       
+0113 3D36 0420     txt.ws4            stri '    '
+     3D38 2020     
+     3D3A 20       
 0114                                  even
-0115      3CCA     txt.filetype.none  equ txt.ws4
+0115      3D36     txt.filetype.none  equ txt.ws4
 0116               
-0117 3CD0 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
-     3CD2 4920     
-     3CD4 4261     
-     3CD6 7369     
-     3CD8 6320     
-     3CDA 6D6F     
-     3CDC 6465     
-     3CDE 2061     
-     3CE0 6374     
-     3CE2 6976     
-     3CE4 652E     
+0117 3D3C 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
+     3D3E 4920     
+     3D40 4261     
+     3D42 7369     
+     3D44 6320     
+     3D46 6D6F     
+     3D48 6465     
+     3D4A 2061     
+     3D4C 6374     
+     3D4E 6976     
+     3D50 652E     
 0118                                  even
 0119               ;--------------------------------------------------------------
 0120               ; Strings for error line pane
 0121               ;--------------------------------------------------------------
-0122 3CE6 1546     txt.ioerr.load     stri 'Failed loading file: '
-     3CE8 6169     
-     3CEA 6C65     
-     3CEC 6420     
-     3CEE 6C6F     
-     3CF0 6164     
-     3CF2 696E     
-     3CF4 6720     
-     3CF6 6669     
-     3CF8 6C65     
-     3CFA 3A20     
+0122 3D52 1546     txt.ioerr.load     stri 'Failed loading file: '
+     3D54 6169     
+     3D56 6C65     
+     3D58 6420     
+     3D5A 6C6F     
+     3D5C 6164     
+     3D5E 696E     
+     3D60 6720     
+     3D62 6669     
+     3D64 6C65     
+     3D66 3A20     
 0123                                  even
-0124 3CFC 1446     txt.ioerr.save     stri 'Failed saving file: '
-     3CFE 6169     
-     3D00 6C65     
-     3D02 6420     
-     3D04 7361     
-     3D06 7669     
-     3D08 6E67     
-     3D0A 2066     
-     3D0C 696C     
-     3D0E 653A     
-     3D10 20       
+0124 3D68 1446     txt.ioerr.save     stri 'Failed saving file: '
+     3D6A 6169     
+     3D6C 6C65     
+     3D6E 6420     
+     3D70 7361     
+     3D72 7669     
+     3D74 6E67     
+     3D76 2066     
+     3D78 696C     
+     3D7A 653A     
+     3D7C 20       
 0125                                  even
-0126 3D12 1B46     txt.ioerr.print    stri 'Failed printing to device: '
-     3D14 6169     
-     3D16 6C65     
-     3D18 6420     
-     3D1A 7072     
-     3D1C 696E     
-     3D1E 7469     
-     3D20 6E67     
-     3D22 2074     
-     3D24 6F20     
-     3D26 6465     
-     3D28 7669     
-     3D2A 6365     
-     3D2C 3A20     
+0126 3D7E 1B46     txt.ioerr.print    stri 'Failed printing to device: '
+     3D80 6169     
+     3D82 6C65     
+     3D84 6420     
+     3D86 7072     
+     3D88 696E     
+     3D8A 7469     
+     3D8C 6E67     
+     3D8E 2074     
+     3D90 6F20     
+     3D92 6465     
+     3D94 7669     
+     3D96 6365     
+     3D98 3A20     
 0127                                  even
-0128 3D2E 1646     txt.ioerr.delete   stri 'Failed deleting file: '
-     3D30 6169     
-     3D32 6C65     
-     3D34 6420     
-     3D36 6465     
-     3D38 6C65     
-     3D3A 7469     
-     3D3C 6E67     
-     3D3E 2066     
-     3D40 696C     
-     3D42 653A     
-     3D44 20       
+0128 3D9A 1646     txt.ioerr.delete   stri 'Failed deleting file: '
+     3D9C 6169     
+     3D9E 6C65     
+     3DA0 6420     
+     3DA2 6465     
+     3DA4 6C65     
+     3DA6 7469     
+     3DA8 6E67     
+     3DAA 2066     
+     3DAC 696C     
+     3DAE 653A     
+     3DB0 20       
 0129                                  even
-0130 3D46 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
-     3D48 6169     
-     3D4A 6C65     
-     3D4C 6420     
-     3D4E 636F     
-     3D50 7079     
-     3D52 696E     
-     3D54 6720     
-     3D56 746F     
-     3D58 2063     
-     3D5A 6C69     
-     3D5C 7062     
-     3D5E 6F61     
-     3D60 7264     
-     3D62 3A20     
-0131 3D64 164E     txt.io.nofile      stri 'No filename specified.'
-     3D66 6F20     
-     3D68 6669     
-     3D6A 6C65     
-     3D6C 6E61     
-     3D6E 6D65     
-     3D70 2073     
-     3D72 7065     
-     3D74 6369     
-     3D76 6669     
-     3D78 6564     
-     3D7A 2E       
+0130 3DB2 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
+     3DB4 6169     
+     3DB6 6C65     
+     3DB8 6420     
+     3DBA 636F     
+     3DBC 7079     
+     3DBE 696E     
+     3DC0 6720     
+     3DC2 746F     
+     3DC4 2063     
+     3DC6 6C69     
+     3DC8 7062     
+     3DCA 6F61     
+     3DCC 7264     
+     3DCE 3A20     
+0131 3DD0 164E     txt.io.nofile      stri 'No filename specified.'
+     3DD2 6F20     
+     3DD4 6669     
+     3DD6 6C65     
+     3DD8 6E61     
+     3DDA 6D65     
+     3DDC 2073     
+     3DDE 7065     
+     3DE0 6369     
+     3DE2 6669     
+     3DE4 6564     
+     3DE6 2E       
 0132                                  even
-0133 3D7C 0B49     txt.memfull.load   stri 'Index full.'
-     3D7E 6E64     
-     3D80 6578     
-     3D82 2066     
-     3D84 756C     
-     3D86 6C2E     
+0133 3DE8 0B49     txt.memfull.load   stri 'Index full.'
+     3DEA 6E64     
+     3DEC 6578     
+     3DEE 2066     
+     3DF0 756C     
+     3DF2 6C2E     
 0134                                  even
-0135 3D88 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
-     3D8A 6F70     
-     3D8C 792F     
-     3D8E 4D6F     
-     3D90 7665     
-     3D92 2074     
-     3D94 6172     
-     3D96 6765     
-     3D98 7420     
-     3D9A 6D75     
-     3D9C 7374     
-     3D9E 2062     
-     3DA0 6520     
-     3DA2 6F75     
-     3DA4 7473     
-     3DA6 6964     
-     3DA8 6520     
-     3DAA 4D31     
-     3DAC 2D4D     
-     3DAE 3220     
-     3DB0 7261     
-     3DB2 6E67     
-     3DB4 65       
+0135 3DF4 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
+     3DF6 6F70     
+     3DF8 792F     
+     3DFA 4D6F     
+     3DFC 7665     
+     3DFE 2074     
+     3E00 6172     
+     3E02 6765     
+     3E04 7420     
+     3E06 6D75     
+     3E08 7374     
+     3E0A 2062     
+     3E0C 6520     
+     3E0E 6F75     
+     3E10 7473     
+     3E12 6964     
+     3E14 6520     
+     3E16 4D31     
+     3E18 2D4D     
+     3E1A 3220     
+     3E1C 7261     
+     3E1E 6E67     
+     3E20 65       
 0136                                  even
-0137 3DB6 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
-     3DB8 696C     
-     3DBA 6520     
-     3DBC 6F70     
-     3DBE 6572     
-     3DC0 6174     
-     3DC2 696F     
-     3DC4 6E20     
-     3DC6 6162     
-     3DC8 6F72     
-     3DCA 7465     
-     3DCC 6420     
-     3DCE 6279     
-     3DD0 2075     
-     3DD2 7365     
-     3DD4 7220     
-     3DD6 2862     
-     3DD8 7265     
-     3DDA 616B     
-     3DDC 292E     
+0137 3E22 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
+     3E24 696C     
+     3E26 6520     
+     3E28 6F70     
+     3E2A 6572     
+     3E2C 6174     
+     3E2E 696F     
+     3E30 6E20     
+     3E32 6162     
+     3E34 6F72     
+     3E36 7465     
+     3E38 6420     
+     3E3A 6279     
+     3E3C 2075     
+     3E3E 7365     
+     3E40 7220     
+     3E42 2862     
+     3E44 7265     
+     3E46 616B     
+     3E48 292E     
 0138                                  even
-0139 3DDE 0F49     txt.ioerr.code     stri 'I/O error code:'
-     3DE0 2F4F     
-     3DE2 2065     
-     3DE4 7272     
-     3DE6 6F72     
-     3DE8 2063     
-     3DEA 6F64     
-     3DEC 653A     
+0139 3E4A 0F49     txt.ioerr.code     stri 'I/O error code:'
+     3E4C 2F4F     
+     3E4E 2065     
+     3E50 7272     
+     3E52 6F72     
+     3E54 2063     
+     3E56 6F64     
+     3E58 653A     
 0140                                  even
 0141               ;--------------------------------------------------------------
 0142               ; Strings for command buffer
 0143               ;--------------------------------------------------------------
-0144 3DEE 013E     txt.cmdb.prompt    stri '>'
+0144 3E5A 013E     txt.cmdb.prompt    stri '>'
 0145                                  even
-0146 3DF0 0D43     txt.colorscheme    stri 'Color scheme:'
-     3DF2 6F6C     
-     3DF4 6F72     
-     3DF6 2073     
-     3DF8 6368     
-     3DFA 656D     
-     3DFC 653A     
+0146 3E5C 0D43     txt.colorscheme    stri 'Color scheme:'
+     3E5E 6F6C     
+     3E60 6F72     
+     3E62 2073     
+     3E64 6368     
+     3E66 656D     
+     3E68 653A     
 0147                                  even
 0148               ;--------------------------------------------------------------
 0149               ; Strings for command buffer
 0150               ;--------------------------------------------------------------
-0151 3DFE 0102     txt.picker.icon1   byte 1,2
+0151 3E6A 0102     txt.picker.icon1   byte 1,2
 0152                                  even
-0153 3E00 0103     txt.picker.icon2   byte 1,3
+0153 3E6C 0103     txt.picker.icon2   byte 1,3
 0154                                  even
 0155               
 0156               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
                    < ram.resident.asm
-0055                       copy  "data.defaults.asm"           ; Default values (devices, ...)
+0057                       copy  "data.defaults.asm"           ; Default values (devices, ...)
      **** ****     > data.defaults.asm
 0001               * FILE......: data.defaults.asm
 0002               * Purpose...: Default values for Stevie
@@ -9980,67 +10174,67 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                     Default values
 0006               ********|*****|*********************|**************************
-0007 3E02 0650     def.printer.fname   stri 'PI.PIO'
-     3E04 492E     
-     3E06 5049     
-     3E08 4F       
-0008 3E09   09     def.clip.fname.a    stri 'DSK1.CLIP'
-     3E0A 4453     
-     3E0C 4B31     
-     3E0E 2E43     
-     3E10 4C49     
-     3E12 50       
+0007 3E6E 0650     def.printer.fname   stri 'PI.PIO'
+     3E70 492E     
+     3E72 5049     
+     3E74 4F       
+0008 3E75   09     def.clip.fname.a    stri 'DSK1.CLIP'
+     3E76 4453     
+     3E78 4B31     
+     3E7A 2E43     
+     3E7C 4C49     
+     3E7E 50       
 0009                                   even
-0010 3E14 0954     def.clip.fname.b    stri 'TIPI.CLIP'
-     3E16 4950     
-     3E18 492E     
-     3E1A 434C     
-     3E1C 4950     
+0010 3E80 0954     def.clip.fname.b    stri 'TIPI.CLIP'
+     3E82 4950     
+     3E84 492E     
+     3E86 434C     
+     3E88 4950     
 0011                                   even
-0012 3E1E 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
-     3E20 4453     
-     3E22 4B2C     
-     3E24 4844     
-     3E26 582C     
-     3E28 4944     
-     3E2A 452C     
-     3E2C 5049     
-     3E2E 2E2C     
-     3E30 5049     
-     3E32 4F2C     
-     3E34 5449     
-     3E36 5049     
-     3E38 2E2C     
-     3E3A 5244     
-     3E3C 2C53     
-     3E3E 4353     
-     3E40 2C53     
-     3E42 4444     
-     3E44 2C57     
-     3E46 4453     
-     3E48 2C52     
-     3E4A 5332     
-     3E4C 3332     
+0012 3E8A 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
+     3E8C 4453     
+     3E8E 4B2C     
+     3E90 4844     
+     3E92 582C     
+     3E94 4944     
+     3E96 452C     
+     3E98 5049     
+     3E9A 2E2C     
+     3E9C 5049     
+     3E9E 4F2C     
+     3EA0 5449     
+     3EA2 5049     
+     3EA4 2E2C     
+     3EA6 5244     
+     3EA8 2C53     
+     3EAA 4353     
+     3EAC 2C53     
+     3EAE 4444     
+     3EB0 2C57     
+     3EB2 4453     
+     3EB4 2C52     
+     3EB6 5332     
+     3EB8 3332     
 0013                                   even
-0014 3E4E 0554     def.device          stri 'TIPI.'
-     3E50 4950     
-     3E52 492E     
+0014 3EBA 0554     def.device          stri 'TIPI.'
+     3EBC 4950     
+     3EBE 492E     
 0015                                   even
-0016 3E54 0546     def.fg99.fname      stri 'FCMDC'
-     3E56 434D     
-     3E58 4443     
+0016 3EC0 0546     def.fg99.fname      stri 'FCMDC'
+     3EC2 434D     
+     3EC4 4443     
 0017                                   even
                    < ram.resident.asm
                    < stevie_bd.asm
 0052                       ;------------------------------------------------------
 0053                       ; Activate bank 1
 0054                       ;------------------------------------------------------
-0055 3E5A 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
-     3E5C 6002     
+0055 3EC6 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
+     3EC8 6002     
 0056               
 0060               
-0061 3E5E 0460  28         b     @kickstart.code2      ; Jump to entry routine
-     3E60 6000     
+0061 3ECA 0460  28         b     @kickstart.code2      ; Jump to entry routine
+     3ECC 6000     
 0062               ***************************************************************
 0063               * Step 2: Include main editor modules
 0064               ********|*****|*********************|**************************
@@ -10234,7 +10428,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0045 7FC8 04              byte   >04
+0051 7FC8 0C              byte   >0c
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -10393,7 +10587,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     bankf.rom........... >601e :     
     bankid.............. >601a :     
     bankx.crash.showbank >7ff0 :     
-    bankx.exttab........ >7f68 :     
+    bankx.exttab........ >7f60 :     
     bankx.vdptab........ >7fc8 :     
     bankx.vectab........ >7f88 :     
     btihi............... >8314 :     
@@ -10487,19 +10681,33 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.entry........... >a95c :     
     cfg.entry.max....... >a964 :     
     cfg.entry.size...... >000a :     
+    cfg.fav.count....... >fa00 :     
+    cfg.fav.entry.size.. >003e :     
+    cfg.fav.fname....... >fa02 :     
+    cfg.fav.free........ >ff22 :     
+    cfg.fav.index....... >ff18 :     
+    cfg.fav.list........ >fa40 :     
+    cfg.fav.max......... >0014 :     
+    cfg.fav.path.max.... >003c :     
+    cfg.fav.pending..... >ff20 :     
+    cfg.fav.src......... >ff1e :     
+    cfg.fav.steps....... >ff1c :     
+    cfg.fav.struct...... >fa00 :     
+    cfg.fav.walk........ >ff1a :     
     cfg.fname.ptr....... >a970 :     
     cfg.free............ >a97c :     
     cfg.hist.count...... >aa02 :     
     cfg.hist.enabled.... >aa00 :     
     cfg.hist.entry.size. >003e :     
     cfg.hist.fname...... >aa04 :     
-    cfg.hist.free....... >acee :     
+    cfg.hist.free....... >acec :     
     cfg.hist.index...... >a974 :     
     cfg.hist.list....... >aa80 :     
     cfg.hist.max........ >000a :     
     cfg.hist.new........ >aa42 :     
     cfg.hist.path.max... >003c :     
-    cfg.hist.resume..... >acec :     
+    cfg.hist.pending.... >ada2 :     
+    cfg.hist.resume..... >ada0 :     
     cfg.hist.src........ >a97a :     
     cfg.hist.steps...... >a978 :     
     cfg.hist.struct..... >aa00 :     
@@ -10560,7 +10768,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >0007 :     
+    cmdb.rows........... >000c :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -10571,35 +10779,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.yxprompt....... >a714 :     
     cmdb.yxsave......... >a70c :     
     cmdb.yxtop.......... >a712 :     
-    col.keys.basic1..... >3cb5 :     
-    col.keys.block...... >3c49 :     
-    col.keys.blocklock.. >3c7f :     
-    col.keys.default.... >3b5f :     
-    col.keys.defaultb... >3b5f :     
-    col.keys.defaultc... >3b5f :     
-    col.keys.defaultd... >3b5f :     
-    col.keys.replace.prompt >3c08 :     
+    col.keys.basic1..... >3d21 :     
+    col.keys.block...... >3cb5 :     
+    col.keys.blocklock.. >3ceb :     
+    col.keys.default.... >3bcb :     
+    col.keys.defaultb... >3bcb :     
+    col.keys.defaultc... >3bcb :     
+    col.keys.defaultd... >3bcb :     
+    col.keys.replace.prompt >3c74 :     
     colrow.............. >0050 :     
     config.............. >0002 :     
     const.0............. >2000 :     
     const.1............. >2002 :     
-    const.10............ >3946 :     
-    const.11............ >3948 :     
-    const.12............ >394a :     
-    const.13............ >394c :     
-    const.14............ >394e :     
-    const.15............ >3950 :     
-    const.16............ >3952 :     
+    const.10............ >39b2 :     
+    const.11............ >39b4 :     
+    const.12............ >39b6 :     
+    const.13............ >39b8 :     
+    const.14............ >39ba :     
+    const.15............ >39bc :     
+    const.16............ >39be :     
     const.2............. >2004 :     
-    const.3............. >393c :     
-    const.32............ >3954 :     
+    const.3............. >39a8 :     
+    const.32............ >39c0 :     
     const.4............. >2006 :     
-    const.5............. >393e :     
-    const.6............. >3940 :     
-    const.7............. >3942 :     
+    const.5............. >39aa :     
+    const.6............. >39ac :     
+    const.7............. >39ae :     
     const.8............. >2008 :     
-    const.80............ >3956 :     
-    const.9............. >3944 :     
+    const.80............ >39c2 :     
+    const.9............. >39b0 :     
     core1.free.......... >a100 :     
     core1.free1......... >a04a :     
     core1.top........... >a000 :     
@@ -10648,12 +10856,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cpyodd.............. >2594 :     
     cpyv2m.............. >2518 :     
     debug............... >0000 :     
-    def.clip.fname.a.... >3e09 :     
-    def.clip.fname.b.... >3e14 :     
-    def.device.......... >3e4e :     
-    def.devices......... >3e1e :     
-    def.fg99.fname...... >3e54 :     
-    def.printer.fname... >3e02 :     
+    def.clip.fname.a.... >3e75 :     
+    def.clip.fname.b.... >3e80 :     
+    def.device.......... >3eba :     
+    def.devices......... >3e8a :     
+    def.fg99.fname...... >3ec0 :     
+    def.printer.fname... >3e6e :     
     device.f18a......... >0001 :     
     device.fg99.mode.adv >0000 :     
     dofill.............. >2280 :     
@@ -10727,7 +10935,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.rpl.count....... >ad3e :     
     edb.rpl.delta....... >ad48 :     
     edb.rpl.entry....... >ad4a :     
-    edb.rpl.free........ >ada0 :     
+    edb.rpl.free........ >ada4 :     
     edb.rpl.line........ >ad40 :     
     edb.rpl.newlen...... >ad46 :     
     edb.rpl.oldlen...... >ad44 :     
@@ -10897,7 +11105,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fnopt8.............. >8012 :     
     fntadr.............. >2900 :     
     free.acec........... >acec :     
-    free.size........... >0600 :     
+    free.size........... >00de :     
     free3............... >a004 :     
     graph1.............. >21f2 :     
     grmra............... >9802 :     
@@ -10929,6 +11137,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     id.dialog.cat....... >0019 :     
     id.dialog.clipboard. >0067 :     
     id.dialog.delete.... >000f :     
+    id.dialog.fav....... >0024 :     
     id.dialog.file...... >0069 :     
     id.dialog.find...... >0046 :     
     id.dialog.font...... >006e :     
@@ -11269,7 +11478,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm6............ >a022 :     
     outparm7............ >a024 :     
     palon............... >201c :     
-    pane.botrow......... >001d :     
+    pane.botrow......... >003b :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >38be :     
@@ -11470,6 +11679,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     string.ltrim.scan... >2b18 :     
     talkof.............. >00ff :     
     talkon.............. >0060 :     
+    task.fav.save....... >3924 :     
+    task.fav.save.defer. >394e :     
+    task.fav.save.exit.. >3954 :     
+    task.hist.save...... >395a :     
+    task.hist.save.defer >3984 :     
+    task.hist.save.exit. >398a :     
     task.oneshot........ >3912 :     
     task.oneshot.exit... >391e :     
     task.vdp.cursor..... >38fe :     
@@ -11598,8 +11813,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.sp2.stack........ >a236 :     
     tv.specmsg.ptr...... >a23a :     
     tv.struct........... >a200 :     
-    tv.tabs.table.lr.... >3924 :     
-    tv.tabs.table.rl.... >3930 :     
+    tv.tabs.table.lr.... >3990 :     
+    tv.tabs.table.rl.... >399c :     
     tv.task.oneshot..... >a22c :     
     tv.topcolor......... >a21a :     
     tv.uint16.mpy....... >3566 :     
@@ -11612,70 +11827,70 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.uint16.unpack.exit >359a :     
     tx4024.............. >21fc :     
     tx8024.............. >2206 :     
-    txt.alpha.down...... >3cbc :     
-    txt.block.clip...... >39ea :     
-    txt.block.copy...... >39b4 :     
-    txt.block.del....... >39a0 :     
-    txt.block.inside.... >3d88 :     
-    txt.block.move...... >39c6 :     
-    txt.block.print..... >3a04 :     
-    txt.block.save...... >39d8 :     
-    txt.clearmem........ >3a16 :     
-    txt.cmdb.prompt..... >3dee :     
-    txt.colorscheme..... >3df0 :     
-    txt.deleting........ >398e :     
-    txt.done.append..... >3a60 :     
-    txt.done.clipboard.. >3ab0 :     
-    txt.done.clipdev.... >3ac0 :     
-    txt.done.copy....... >3a82 :     
-    txt.done.delete..... >3aa2 :     
-    txt.done.insert..... >3a4e :     
-    txt.done.load....... >3a3e :     
-    txt.done.print...... >3a92 :     
-    txt.done.save....... >3a72 :     
-    txt.filetype.dv80... >3b40 :     
-    txt.filetype.none... >3cca :     
-    txt.io.nofile....... >3d64 :     
-    txt.ioerr.break..... >3db6 :     
-    txt.ioerr.clipboard. >3d46 :     
-    txt.ioerr.code...... >3dde :     
-    txt.ioerr.delete.... >3d2e :     
-    txt.ioerr.load...... >3ce6 :     
-    txt.ioerr.print..... >3d12 :     
-    txt.ioerr.save...... >3cfc :     
-    txt.kb.............. >3b00 :     
-    txt.keymarker....... >3cc2 :     
-    txt.keys.basic1..... >3c88 :     
-    txt.keys.block...... >3c12 :     
-    txt.keys.blocklock.. >3c58 :     
-    txt.keys.default.... >3b4e :     
-    txt.keys.defaultb... >3b60 :     
-    txt.keys.defaultc... >3b7e :     
-    txt.keys.defaultd... >3baa :     
-    txt.keys.replace.prompt >3be2 :     
-    txt.lines........... >3b04 :     
-    txt.loading......... >395a :     
-    txt.m1.............. >3b46 :     
-    txt.m2.............. >3b4a :     
-    txt.memfull.load.... >3d7c :     
-    txt.msg.tibasic..... >3cd0 :     
-    txt.newfile......... >3b0a :     
-    txt.nodisk.......... >3ace :     
-    txt.picker.icon1.... >3dfe :     
-    txt.picker.icon2.... >3e00 :     
-    txt.printing........ >3972 :     
-    txt.readdir......... >3a2a :     
-    txt.saving.......... >3966 :     
-    txt.searching....... >3980 :     
-    txt.slash........... >3958 :     
-    txt.tib1............ >3b16 :     
-    txt.tib2............ >3b24 :     
-    txt.tib3............ >3b32 :     
-    txt.uncrunching..... >3ae2 :     
-    txt.vertline........ >3cc0 :     
-    txt.ws1............. >3cc4 :     
-    txt.ws2............. >3cc6 :     
-    txt.ws4............. >3cca :     
+    txt.alpha.down...... >3d28 :     
+    txt.block.clip...... >3a56 :     
+    txt.block.copy...... >3a20 :     
+    txt.block.del....... >3a0c :     
+    txt.block.inside.... >3df4 :     
+    txt.block.move...... >3a32 :     
+    txt.block.print..... >3a70 :     
+    txt.block.save...... >3a44 :     
+    txt.clearmem........ >3a82 :     
+    txt.cmdb.prompt..... >3e5a :     
+    txt.colorscheme..... >3e5c :     
+    txt.deleting........ >39fa :     
+    txt.done.append..... >3acc :     
+    txt.done.clipboard.. >3b1c :     
+    txt.done.clipdev.... >3b2c :     
+    txt.done.copy....... >3aee :     
+    txt.done.delete..... >3b0e :     
+    txt.done.insert..... >3aba :     
+    txt.done.load....... >3aaa :     
+    txt.done.print...... >3afe :     
+    txt.done.save....... >3ade :     
+    txt.filetype.dv80... >3bac :     
+    txt.filetype.none... >3d36 :     
+    txt.io.nofile....... >3dd0 :     
+    txt.ioerr.break..... >3e22 :     
+    txt.ioerr.clipboard. >3db2 :     
+    txt.ioerr.code...... >3e4a :     
+    txt.ioerr.delete.... >3d9a :     
+    txt.ioerr.load...... >3d52 :     
+    txt.ioerr.print..... >3d7e :     
+    txt.ioerr.save...... >3d68 :     
+    txt.kb.............. >3b6c :     
+    txt.keymarker....... >3d2e :     
+    txt.keys.basic1..... >3cf4 :     
+    txt.keys.block...... >3c7e :     
+    txt.keys.blocklock.. >3cc4 :     
+    txt.keys.default.... >3bba :     
+    txt.keys.defaultb... >3bcc :     
+    txt.keys.defaultc... >3bea :     
+    txt.keys.defaultd... >3c16 :     
+    txt.keys.replace.prompt >3c4e :     
+    txt.lines........... >3b70 :     
+    txt.loading......... >39c6 :     
+    txt.m1.............. >3bb2 :     
+    txt.m2.............. >3bb6 :     
+    txt.memfull.load.... >3de8 :     
+    txt.msg.tibasic..... >3d3c :     
+    txt.newfile......... >3b76 :     
+    txt.nodisk.......... >3b3a :     
+    txt.picker.icon1.... >3e6a :     
+    txt.picker.icon2.... >3e6c :     
+    txt.printing........ >39de :     
+    txt.readdir......... >3a96 :     
+    txt.saving.......... >39d2 :     
+    txt.searching....... >39ec :     
+    txt.slash........... >39c4 :     
+    txt.tib1............ >3b82 :     
+    txt.tib2............ >3b90 :     
+    txt.tib3............ >3b9e :     
+    txt.uncrunching..... >3b4e :     
+    txt.vertline........ >3d2c :     
+    txt.ws1............. >3d30 :     
+    txt.ws2............. >3d32 :     
+    txt.ws4............. >3d36 :     
     uint16.packed....... >a032 :     
     uint16.unpacked..... >a02c :     
     up.................. >2734 :     
@@ -11683,21 +11898,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >0910 :     
-    vdp.botrow.tat...... >1bd0 :     
+    vdp.botrow.sit...... >1270 :     
+    vdp.botrow.tat...... >2530 :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >0960 :     
+    vdp.sit.size........ >12c0 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >0960 :     
+    vdp.tat.size........ >12c0 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >0c08 :     
+    vdpmode............. >17c0 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     

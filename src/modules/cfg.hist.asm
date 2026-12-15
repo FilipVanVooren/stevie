@@ -40,6 +40,7 @@ cfg.hist.init:
         ; Empty list, records uppercased again
         ;------------------------------------------------------
         clr   @cfg.hist.count       ; No entries yet
+        clr   @cfg.hist.pending     ; No deferred write pending
         clr   @cfg.keepcase         ; Settings file keys are uppercased
 cfg.hist.init.exit:
         .popregs 2                  ; Pop registers and return to caller
@@ -385,9 +386,38 @@ cfg.hist.drop:
         mov   @cfg.hist.enabled,tmp0 ; Get the option
         ci    tmp0,0                ; Tracking switched off?
         jeq   cfg.hist.drop.exit    ; Yes, the RAM list is all there is
-        bl    @cfg.hist.save        ; Write the history file
+        bl    @cfg.hist.defer       ; Ask task.hist.save to write the file
 cfg.hist.drop.exit:
         .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
+* cfg.hist.defer - Ask task.hist.save to write the list
+***************************************************************
+* bl  @cfg.hist.defer      (same bank)
+*--------------------------------------------------------------
+* OUTPUT
+* @cfg.hist.pending = 1; slot 5 re-armed for the deferred write
+*--------------------------------------------------------------
+* Register usage
+* none (tmp0-tmp2 preserved)
+*--------------------------------------------------------------
+* Remarks
+* Replaces the synchronous cfg.hist.save the picker's drop used
+* to do. A file write blocks TMGR for its duration (~30 frames),
+* and the keyboard hook runs inside TMGR: a key still held when
+* the block ends is re-delivered as a fresh press, dropping
+* another entry (the same re-fire the favorites flag had). The
+* record path (cfg.hist.add) still writes inline - it runs
+* inside a file operation that blocks anyway, and holding its
+* key reloads the same file, which is harmless.
+********|*****|*********************|**************************
+cfg.hist.defer:
+        .pushregs 1                 ; Push return address and registers on stack
+        li    tmp0,1                ; A change is pending
+        mov   tmp0,@cfg.hist.pending
+        bl    @rsslot               ; \ Re-arm the deferred-write slot
+              data 5                ; / (writes ~0.1 s after the last change)
+        .popregs 1                  ; Pop registers and return to caller
 
 ***************************************************************
 * cfg.hist.insert - Make the new path the most recent entry

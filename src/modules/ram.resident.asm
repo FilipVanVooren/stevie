@@ -46,6 +46,8 @@
         ;-----------------------------------------------------------------------
         copy  "task.vdp.cursor.asm"         ; Set cursor shape in VDP (blink)    
         copy  "task.oneshot.asm"            ; Run "one shot" task                                       
+        copy  "task.fav.save.asm"           ; Write the favorites file (deferred)
+        copy  "task.hist.save.asm"          ; Write the history file (deferred)
         ;------------------------------------------------------
         ; Program data
         ;------------------------------------------------------

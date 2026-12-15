@@ -36,9 +36,9 @@ debug                     equ  0       ; Turn on debugging mode
 * ROM layout (top of every 8K cartridge bank)
 *
 *   >6000 ...    program code, guarded by '.ifge $, >xxxx' in stevie_bN.asm
-*   bankx.exttab vector extension slots 33-48; ONLY banks that need more than
+*   bankx.exttab vector extension slots 33-52; ONLY banks that need more than
 *                32 cross-bank entry points carry this island (today: bank 3
-*                and bank 4). Those banks lower their guard to >7f68, every
+*                and bank 4). Those banks lower their guard to >7f60, every
 *                other bank may use the space up to the main vector table.
 *   bankx.vectab main vector table, slots 1-32 (all banks)
 *   bankx.vdptab VDP mode tables
@@ -48,7 +48,7 @@ debug                     equ  0       ; Turn on debugging mode
 * gen_vectors.py validates these equates and the per-bank guards on every
 * build ('gen_vectors.py check'); packing slots is 'gen_vectors.py compact'.
 *--------------------------------------------------------------
-bankx.exttab              equ  >7f68   ; Vector extension, slots 33-48 (optional)
+bankx.exttab              equ  >7f60   ; Vector extension, slots 33-52 (optional)
 bankx.vectab              equ  >7f88   ; Vector table, slots 1-32
 bankx.vdptab              equ  >7fc8   ; VDP mode tables
 bankx.crash.showbank      equ  >7ff0   ; Show ROM bank in CPU crash screen

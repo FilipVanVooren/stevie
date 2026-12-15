@@ -9,7 +9,7 @@ Two settings-file options that work together:
 
 | Option | Kind | Variable | Default |
 | --- | --- | --- | --- |
-| `RESUME` | flag | `cfg.hist.resume` (`>aa00` struct, `+748`) | `OFF` |
+| `RESUME` | flag | `cfg.hist.resume` (`>ada0`, free pool) | `OFF` |
 
 `RESUME = ON` opens the most recent file of the file history automatically at
 startup. It is **off by default** — it changes what the editor shows when it
@@ -25,18 +25,23 @@ resume** and starts with an empty editor.
 
 `RESUME` is an ordinary row of the `cfg.settings` table, so `cfg.line.parse`
 applies it and menu **Options → Save settings** writes it back like every
-other option. The flag is `cfg.hist.resume`, the last field of
-`cfg.hist.struct` (the structure grows from 748 to 750 bytes, `>aa00-aced`;
-`tv.init` clears it — RAM is cleared at boot anyway, the clear documents the
-default).
+other option. The flag is `cfg.hist.resume`, in the free pool at `>ada0` —
+not inside `cfg.hist.struct`: the struct's tail (`>acec`) abuts the
+replace/search buffers (`edb.rpl.str`), which the RESUME work initially did
+not account for — the favorites merge found the overlap and moved the flag
+(see WIP-favorites.md). `tv.init` clears it — RAM is cleared at boot anyway,
+the clear documents the default.
 
-The load runs at the **end of the boot path** in `main.asm`, after the task
-slots are registered and the keyboard hook is installed:
+The load runs at the **end of the boot path**: `main.asm` calls `fm.resume`
+(bank 2, vector slot 19, lean stub in bank 1) after the task slots are
+registered and the keyboard hook is installed. The block itself lives in
+`fm.resume.asm` (bank 2, with the file manager) — the favorites merge
+overflowed bank 1, which had only 22 free bytes. It does:
 
 1. `RESUME` on? history tracked? list non-empty? — otherwise exit;
 2. one `rkscan` + space check (below);
-3. `@parm1` = first entry of `cfg.hist.list`, `bl @fm.loadfile` (bank 1 stub,
-   bank 2 slot 1), `bl @fb.cursor.top` (bank 4 slot 15, bank 1 stub).
+3. `@parm1` = first entry of `cfg.hist.list`, `bl @fm.loadfile` (bank 2
+   slot 1, local), `bl @fb.cursor.top` (RAM-resident).
 
 That is the state a manual load runs in, so the progress indicator, the
 "Load completed" message, the history re-recording and the AUTOLOCK behaviour
@@ -116,18 +121,19 @@ never reaches the buffer, however long it is held.
 
 | File | Change |
 | --- | --- |
-| `src/modules/equ.asm` | `cfg.hist.resume` at `cfg.hist.struct+748`, `.free` to +750, struct size comment |
+| `src/modules/equ.asm` | `cfg.hist.resume` — moved to the free pool at `>ada0` by the favorites merge (the struct tail at `>acec` is `edb.rpl.str`); the struct stays 748 bytes |
 | `src/modules/tv.asm` | default off, next to the HISTORY default |
 | `src/modules/data.cfg.asm` | `RESUME` table row after `HISTORY`, key and remark strings |
-| `src/modules/main.asm` | the boot-path resume: three checks, `rkscan` + ANYKEY consume + space check, `fm.loadfile` + `fb.cursor.top` |
+| `src/modules/main.asm` | the boot-path call: `bl @fm.resume` at the end of the boot path |
+| `src/modules/fm.resume.asm` | **new** (favorites merge): the resume block moved out of main.asm when bank 1 overflowed — three checks, `rkscan` + ANYKEY consume + space check, `fm.loadfile` + `fb.cursor.top` (bank 2, vector slot 19) |
 | `tests/harness/input.cjs` | `holdKey` / `releaseKeys` |
 | `tests/harness/stevie.cjs` | `holdKey` boot option; `machine.stevie` geometry before the ready wait; `resume` in OPTIONS |
 | `tests/cases/resume.test.cjs` | **new**: 9 cases (see verification) |
 | `tests/cases/settings.test.cjs` | `RESUME` in the defaults, the written-back option list and the save/reload round trip |
 | `README.md`, `docs/user-manual.md` | the option and the space-bar gesture |
-| `docs/devs/memory-map.md` | `cfg.hist.struct` 750 bytes, `>aa00-accd`, FREE at `>acee` |
-| `docs/devs/function-bank-overview.md` | the boot-path resume and the `rkscan` in the `main.stevie` entry; `RESUME` in the `cfg.hist` entry |
-| `docs/devs/function-table.md` | `main.continue` calls `rkscan`, `fm.loadfile`, `fb.cursor.top` |
+| `docs/devs/memory-map.md` | `cfg.hist.struct` stays 748 bytes (`>aa00-aceb`); `cfg.hist.resume` and `cfg.hist.pending` in the free pool from `>ada0` |
+| `docs/devs/function-bank-overview.md` | the boot-path resume in the `main.stevie` entry and the `fm.resume` bullet in bank 2; `RESUME` in the `cfg.hist` entry |
+| `docs/devs/function-table.md` | `main.continue` calls `fm.resume`; `fm.resume` row |
 | `docs/devs/code-map.md` | the boot path mentions the resume |
 
 ## Definition of done — all run, all passing

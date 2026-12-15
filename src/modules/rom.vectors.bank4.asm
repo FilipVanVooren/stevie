@@ -38,7 +38,7 @@ vec.30  data  pane.colorscheme.cycle ; Cycle through color schemes
 vec.31  data  pane.colorscheme.load ; Load color scheme
 vec.32  data  pane.colorscheme.botline
 *--------------------------------------------------------------
-* ROM 4: Vectors 33-48 (extension island, bankx.exttab)
+* ROM 4: Vectors 33-52 (extension island, bankx.exttab)
 *           Referenced from other banks as bankx.exttab+offset
 *--------------------------------------------------------------
         aorg  bankx.exttab
@@ -58,6 +58,10 @@ extvec.45 data  edb.find.replace.skip ; Go to the next match without replacing
 extvec.46 data  edb.find.replace.all ; Replace the current match and all that follow
 extvec.47 data  cpu.crash           ;
 extvec.48 data  cpu.crash           ;
+extvec.49 data  cpu.crash           ;
+extvec.50 data  cpu.crash           ;
+extvec.51 data  cpu.crash           ;
+extvec.52 data  cpu.crash           ;
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

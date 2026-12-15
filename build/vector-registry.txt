@@ -56,7 +56,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank2   # 13/48 slots used
+@vectors bank2   # 15/48 slots used
 slot  1 fm.loadfile
 slot  2 fm.insertfile
 slot  3 fm.run.ea5
@@ -74,8 +74,9 @@ slot 14 fh.file.open     Open the file the descriptor points at
 slot 15 fh.file.read.rec Read one record into RAM
 slot 16 fh.file.write.rec Write one record from RAM
 slot 17 fh.file.close    Close the file and clear up
-slot 18 TRAP
-slot 19 TRAP
+slot 18 edk.act.cmdb.fav.toggle Flag or unflag the picker selection in the favorites
+slot 19 fm.resume  RESUME boot load of the most recent history file
+slot 20 TRAP
 slot 20 TRAP
 slot 21 TRAP
 slot 22 TRAP
@@ -90,7 +91,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank3   # 44/48 slots used  [extension island]
+@vectors bank3   # 49/52 slots used  [extension island]
 slot  1 dialog.help  Dialog "Help"
 slot  2 dialog.open  Dialog "Open file"
 slot  3 dialog.save  Dialog "Save file"
@@ -139,8 +140,9 @@ slot 45 edk.act.cmdb.replace.one Replace the current match, go to the next
 slot 46 edk.act.cmdb.replace.skip Go to the next match without replacing
 slot 47 edk.act.cmdb.replace.all Replace the current match and all that follow
 slot 48 edk.act.cmdb.case.toggle Toggle case sensitivity in Find/Replace
+slot 49 dialog.fav  Dialog "Favorites"
 
-@vectors bank4   # 45/48 slots used  [extension island]
+@vectors bank4   # 45/52 slots used  [extension island]
 slot  1 fb.ruler.init  Setup ruler with tab positions in memory
 slot  2 fb.colorlines  Colorize frame buffer content
 slot  3 fb.vdpdump  Dump frame buffer to VDP SIT
@@ -189,7 +191,7 @@ slot 46 edb.find.replace.all Replace the current match and all that follow
 slot 47 TRAP
 slot 48 TRAP
 
-@vectors bank5   # 21/48 slots used
+@vectors bank5   # 32/48 slots used
 slot  1 edb.clear.sams
 slot  2 edb.block.mark
 slot  3 edb.block.mark.m1
@@ -212,18 +214,20 @@ slot 19 edk.act.cmdb.cfg.save  Save options to settings file
 slot 20 cfg.hist.add  Record a loaded or saved file in the history
 slot 21 cfg.hist.drop  Drop the entry selected in the history picker
 slot 22 edb.find.scan Scan the editor buffer for the search string
-slot 23 TRAP
-slot 24 TRAP
+slot 23 cfg.line.read  Read a line of the settings or favorites file
+slot 24 cfg.line.clear Reset the work line of the settings file
 slot 25 TRAP
-slot 26 TRAP
-slot 27 TRAP
-slot 28 TRAP
-slot 29 TRAP
+slot 26 cfg.file.open  Open the settings or favorites file
+slot 27 cfg.file.close Close the settings or favorites file
+slot 28 cfg.save.record Write the work line as a record
+slot 29 cfg.hist.save Write the history list to its file
 slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
+slot 33 TRAP
+slot 34 TRAP
 
-@vectors bank6   # 11/48 slots used
+@vectors bank6   # 16/48 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -235,11 +239,11 @@ slot  8 edk.act.filebrowser.prevcol  Previous column in the catalog
 slot  9 edk.act.filebrowser.nextcol  Next column in the catalog
 slot 10 edk.act.filebrowser.prevpage  Previous page in the catalog
 slot 11 edk.act.filebrowser.nextpage  Next page in the catalog
-slot 12 TRAP
-slot 13 TRAP
-slot 14 TRAP
-slot 15 TRAP
-slot 16 TRAP
+slot 12 cfg.fav.toggle Flag or unflag a file or directory in the favorites
+slot 13 cfg.fav.drop  Drop the entry selected in the favorites picker
+slot 14 cfg.fav.init  Install the default favorites filename
+slot 15 cfg.fav.load  Read the favorites file into RAM
+slot 16 cfg.fav.save  Write the favorites list to its file
 slot 17 TRAP
 slot 18 TRAP
 slot 19 TRAP
@@ -604,6 +608,9 @@ stub dialog.hist bank3 vec.40 trmp helper=_trampoline.bank3 form=jmp comment="Sh
 stub dialog.hist.prev bank3 vec.41 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
 stub dialog.hist.next bank3 vec.42 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
 stub dialog.hist.delete bank3 vec.43 trmp helper=_trampoline.bank3 form=jmp comment="Drop history entry"
+stub dialog.fav bank3 vec.49 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
+stub edk.act.cmdb.fav.toggle bank2 vec.18 lean form=bindirect comment="Flag or unflag a favorite"
+stub fm.resume bank2 vec.19 lean form=bindirect comment="RESUME boot load"
 stub pane.show_hintx bank3 vec.19 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=bindirect
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp
@@ -726,6 +733,7 @@ stub vdp.dump.patterns bank6 vec.1 lean form=jmp
 stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.cmdb.hide bank6 vec.6 inline variant=exitlabel
 stub tv.set.font bank6 vec.7 inline variant=exitlabel
+stub cfg.fav.toggle bank6 vec.12 lean form=jmp comment="Flag or unflag a favorite"
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub mem.run.ea5 bank7 vec.6 inline variant=exitlabel
 
@@ -762,6 +770,7 @@ stub edb.find.replace.all bank4 vec.46 lean form=jmp
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
 stub cfg.hist.drop bank5 vec.21 lean form=jmp comment="Drop history entry"
+stub cfg.fav.drop bank6 vec.13 lean form=jmp comment="Drop favorite entry"
 helper bank6
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 helper banke
@@ -816,6 +825,9 @@ stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
 stub pane.cmdb.hide bank4 vec.36 lean form=jmp
 stub tv.set.font bank6 vec.7 inline variant=plain
+helper bank6
+stub cfg.fav.init bank6 vec.14 lean form=jmp
+stub cfg.fav.load bank6 vec.15 lean form=jmp
 
 @stubs bank6
 stub pane.colorscheme.index bank4 vec.33 inline variant=plain
@@ -823,6 +835,7 @@ helper bank1
 stub edkey.keyscan.hook.debounce bank1 vec.12 lean form=jmp
 helper bank2
 stub fm.browse.fname.set bank2 vec.9 lean form=jmp
+stub file.vmem bank2 vec.13 lean form=jmp
 helper bank3
 stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
 stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
@@ -830,6 +843,12 @@ helper bank4
 stub pane.filebrowser bank4 vec.37 lean form=jmp
 stub pane.filebrowser.hilight bank4 vec.38 lean form=jmp
 stub edb.block.match bank5 vec.10 inline variant=plain
+helper bank5
+stub cfg.line.read bank5 vec.23 lean form=jmp
+stub cfg.line.clear bank5 vec.24 lean form=jmp
+stub cfg.file.open bank5 vec.26 lean form=jmp
+stub cfg.file.close bank5 vec.27 lean form=jmp
+stub cfg.save.record bank5 vec.28 lean form=jmp
 
 @stubs bank7
 helper bank1

@@ -17,7 +17,38 @@ Workflow: edit the registry (or re-run `extract` after moving code), then run
 from the registry. Exceptions that stay hand-written: `rom.vectors.bank0.asm`
 (equ-based boot vectors) and `rom.stubs.bankx.asm` (conditional SAMS stubs).
 
-### Table geometry: 32 main slots + an optional 16-slot island
+### The farjump tmp-register contract (read before writing a cross-bank caller)
+
+A cross-bank call runs through `rom.farjump`. The trampoline saves the
+caller's tmp0-tmp3, then **overwrites tmp0-tmp2 with its own parameters** (the
+bank address, the vector, the bank id) before it branches `bl *target`; the
+caller's values come back only on the way out. Two consequences, both learned
+the hard way by the favorites feature (WIP commit `d5960cb7`, fixed in
+`04d74e4d`):
+
+1. **Cross-bank entry points must take their parameters in the `@parm` block
+   (RAM), never in tmp registers.** The WIP's `cfg.fav` (bank 6) called the
+   history string helpers (`cfg.hist.copy/store/equal/move` and
+   `cfg.line.puts`, bank 5) with parameters in tmp0-tmp2; the helpers received
+   the trampoline's own values and stored characters at the address farjump
+   had left in tmp0 - memory corruption, and the boot crash every test hit.
+2. **A cross-bank routine cannot read the caller's ROM.** After the bank
+   switch, a caller-bank ROM address reads as the *target* bank's bytes. The
+   WIP's helpers could not read the bank-6 strings they were asked to store:
+   the default favorites file name and the remarks on top of the favorites
+   file.
+
+That is why `cfg.fav.asm` keeps bank-local copies of the five string helpers
+it needs (`cfg.fav.copy/store/equal/move/puts` - local copies of
+`cfg.hist.copy/store/equal/move` and `cfg.line.puts/put`) instead of calling
+the bank-5 originals, and calls bank 5 only for the routines that take their
+input in the parm block: `cfg.line.read` (slot 23), `cfg.line.clear` (slot
+24), `cfg.file.open` (slot 26), `cfg.file.close` (slot 27) and
+`cfg.save.record` (slot 28). The slots the WIP had allocated for the string
+helpers (`cfg.line.puts`, slot 25; `cfg.hist.copy/equal/move/store`, slots
+29-32) returned to TRAP.
+
+### Table geometry: 32 main slots + an optional 20-slot island
 
 Every bank exposes its vector table at a fixed address, so a call site only
 needs *(bank, slot)*. The addresses are equated once, in
@@ -26,19 +57,19 @@ generate if they overlap or collide with the ROM-id signature:
 
 | island | address | size | contents |
 |---|---|---|---|
-| `bankx.exttab`  | >7F68 | 32 B | extension slots **33-48**, only in banks that need them |
+| `bankx.exttab`  | >7F60 | 40 B | extension slots **33-52**, only in banks that need them |
 | `bankx.vectab`  | >7F88 | 64 B | main slots **1-32**, in every bank |
 | `bankx.vdptab`  | >7FC8 | 32 B | per-bank VDP mode table |
 | (ROM id)        | >7FEA |  8 B | `'ROM#N'` signature |
 | `bankx.crash.showbank` | >7FF0 | 16 B | crash banner |
 
-Slots 1-32 are addressed as `vec.N`; slots 33-48 as `bankx.exttab+<2*(N-33)>`
+Slots 1-32 are addressed as `vec.N`; slots 33-52 as `bankx.exttab+<2*(N-33)>`
 (`gen_vectors.py` emits and rewrites both spellings). A bank without an island
-may therefore use code space up to >7F88; a bank with one must stop at >7F68.
+may therefore use code space up to >7F88; a bank with one must stop at >7F60.
 Each bank asserts its own ceiling:
 
 ```asm
-        .ifge   $, >7f88          ; >7f68 in banks 3 and 4 (they carry the island)
+        .ifge   $, >7f88          ; >7f60 in banks 3 and 4 (they carry the island)
         .error  'Aborted. Bank N cartridge program too large!'
         .endif
 ```
@@ -56,6 +87,12 @@ nothing calls), rewrites *every* reference — registry, generated files, raw
 It refuses to reap when a call site cannot be attributed to a bank. Read-only
 census: `python3 build/tools/vector_report.py` (dead slots, island users,
 duplicate targets, dangling references).
+
+The island was widened from 16 to 20 slots (33-52) on 2026-12-15 for the
+favorites feature: bank 3 needed a 17th island slot (slot 49, `dialog.fav`),
+so `bankx.exttab` moved from >7F68 to >7F60 and the banks-3/4 `.ifge` ceilings
+moved with it. `gen_vectors.py` owns all three together, so the island size,
+the equate and the guards cannot disagree.
 
 Legend:
 - Stevie function: editor logic, file management, dialogs, buffer operations, screen logic, etc.
@@ -126,7 +163,7 @@ checking.
 
 `python3 build/tools/bank_report.py` parses the xas99 listings in `build/list/` and
 reports per bank: program segment end, bytes used, free bytes up to that bank's
-ceiling (the extension island at >7F68 when it carries one, otherwise the main
+ceiling (the extension island at >7F60 when it carries one, otherwise the main
 vector table at >7F88 - i.e. exactly where its `.ifge` guard trips), whether the
 bank has an island, and the largest contributing modules. Fixed AORG islands
 (extension + main vector tables, the per-bank VDP mode tables at >7FC8, the
@@ -168,12 +205,19 @@ that installs the runtime copy:
   reader), so the first catalog operation overwrote whatever `cfg.load` stored — the
   `SKIPBROWSER` option was removed for that reason. Before adding an option, check who
   *writes* the target; a white-box assertion right after boot is not proof, assert the
-  behaviour or run the flow that could overwrite it first.
+  behaviour or run the flow that could overwrite it first. The favorites feature added
+  `FAVORITES` (the favorites file name, `cfg.fav.fname`, `>fa02`): the option row sits in the
+  table as usual, but the default file name and the remarks written on top of the favorites file
+  live in `cfg.fav.asm` (bank 6), the module that owns the file, not in `data.cfg.asm`.
 - Settings variables live in low RAM (SAMS page 0), which every bank can read: a routine in
   another bank may set and test them without a vector. The editor buffer is *not* reachable
   that way, hence the `edb.*` vectors. Page 0 ends where `tv.clip.fname` starts (`>f7f0`), so
   the settings struct (`cfg.struct`, `>a900`) and the file history (`cfg.hist.struct`, `>aa00`)
-  have to stay below that - see [memory-map.md](memory-map.md) for the current layout.
+  have to stay below that - see [memory-map.md](memory-map.md) for the current layout. The
+  favorites list (`cfg.fav.struct`, `>fa00-ff21`) sits in the same always-mapped RAM and
+  follows the same ownership rule: the cfg family owns it - the settings table may point at
+  `cfg.fav.fname`, and the "Favorites" picker (bank 3) reads `cfg.fav.count` and `cfg.fav.list`
+  through direct addresses - so no vector is needed to read it from any bank.
 
 ## Rebalancing tight banks (playbook)
 
@@ -233,13 +277,14 @@ This is the largest Stevie bank; most of the actual editor behavior is here.
 ### Main entry / setup
 
 - `main.stevie`, `main.continue` — Stevie function: main editor loop/boot path. The last boot
-  step is the `RESUME` option: with `RESUME = ON` and a tracked history, `main.asm` hands the
-  most recent entry of `cfg.hist.list` to `fm.loadfile` (bank 1 stub, bank 2 slot 1) and parks
-  the cursor with `fb.cursor.top`. It runs after the task slots are registered, so the load
-  shows the same progress and "Load completed" message as a manual one. Before the load, one
-  `rkscan` (spectra2, in every bank's runlib) reads the keyboard matrix: the kernel scans it
-  only once `tmgr` runs, so this is the scan that sees a key held during the boot, and a held
-  space bar skips the resume.
+  step is the `RESUME` option: `main.asm` calls `fm.resume` (bank 2, vector slot 19, lean stub
+  in bank 1 - the editor core had no room for the block after the favorites work), and with
+  `RESUME = ON` and a tracked history it hands the most recent entry of `cfg.hist.list` to
+  `fm.loadfile` (bank 2 slot 1, local there) and parks the cursor with `fb.cursor.top`. It runs
+  after the task slots are registered, so the load shows the same progress and "Load completed"
+  message as a manual one. Before the load, one `rkscan` (spectra2, in every bank's runlib)
+  reads the keyboard matrix: the kernel scans it only once `tmgr` runs, so this is the scan that
+  sees a key held during the boot, and a held space bar skips the resume.
 - `mem.sams.setup.stevie`, `mem.sams.setup.stevie.exit` — Stevie bridge: SAMS startup helpers.
 
 ### Keyboard processing
@@ -282,6 +327,10 @@ This bank is all about reading and writing files, EA5 loads, directory browsing,
 - `fh.file.read.mem`, `fh.file.read.edb`, `fh.file.write.edb` — Stevie function: file reading/writing into memory or editor buffer.
 - `fh.file.load.bin`, `fh.file.load.ea5`, `fh.file.delete` — Stevie function: binary/EA5 load and file delete paths.
 - `fm.loadfile`, `fm.insertfile`, `fm.savefile`, `fm.newfile`, `fm.delfile`, `fm.run.ea5` — Stevie function: file-management actions. After a load, insert or save that ended without an error, `fm.history` hands the name of the file to `cfg.hist.add` (vector slot 20, bank 5) when the history is switched on.
+- `fm.resume` — Stevie function: the RESUME boot load (vector slot 19; stub in bank 1) - the
+  checks, the space-bar skip and the `fm.loadfile` call, moved here from `main.asm` when the
+  favorites merge overflowed bank 1 (see the `main.stevie` entry in bank 1).
+- `edk.act.cmdb.fav.toggle` — Stevie function: F1 in the dialog "Open file"; flags or unflags the selected file or directory in the favorites list (`cfg.fav.toggle`, vector slot 12, bank 6) and shows the result as a one-shot overlay message on the top line. Vector slot 18; the keymap in bank 1 reaches it through a lean stub that saves a return address, so the action returns instead of branching to the keyboard hook exit.
 - `fm.clock.read` — Stevie function: clock-related file-manager note/indicator.
 - `fm.browse.fname.set`, `fm.browse.fname.prev`, `fm.browse.fname.next`, `fm.browse.updir`, `fm.directory` — Stevie function: file-browser navigation.
 - `fm.loadsave.cb.indicator1`, `fm.dir.callback1`, `fm.load.ea5.cb.indicator1`, `fm.clock.read.cb.stopflag`, `fm.delfile.callback1` — Stevie function: callback handlers.
@@ -299,10 +348,21 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
   subdirectories runs far past the twelve characters a catalog column holds - and copies the
   selected path into the command line, so ENTER stays the ordinary `edk.act.cmdb.load` action and
   typing still replaces the selection. `^E`/`^X` choose, ENTER opens and **FCTN/1** drops the
-  selected file from the list and from the history file (`cfg.hist.drop`, vector slot 21, bank 5);
+  selected file from the list and from its file (`cfg.hist.drop`, vector slot 21, bank 5) - the
+  file write is deferred to `task.hist.save` (TMGR slot 5), the same mechanism the favorites
+  flag uses (see Bank 6), so a held key cannot drop twice;
   dropping the last row moves the selection up and emptying the list clears the command line, so
   ENTER can not open a path that was just dropped. The list itself belongs to `cfg.hist`
-  (bank 5); this dialog only reads it.
+  (bank 5); this dialog only reads it. The same routines serve the dialog "Favorites": they
+  dispatch on `@cmdb.dialog` and work on the favorites list (`cfg.fav`, bank 6) when that dialog
+  is active, through `dialog.list.count` and `dialog.list.base`; F1 drops from `cfg.hist` (slot
+  21, bank 5) or from `cfg.fav` (slot 13, bank 6) depending on the active dialog.
+- `dialog.fav` — Stevie function: the "Favorites" picker (vector slot 49, extension island;
+  menu **File → Favorites**, then F). It has no drawing code of its own: it sets `@cmdb.dialog` to
+  `id.dialog.fav` (36) and reuses `dialog.hist.show/mark/command`. ENTER copies the selected
+  path into the command line, so ENTER stays the ordinary load action (and a directory path,
+  which ends with a period, is entered as a directory); FCTN/E and FCTN/X move the selection and
+  FCTN/1 drops it. The list itself belongs to `cfg.fav` (bank 6); this dialog only reads it.
 - `pane.show_hintx`, `pane.cmdb.draw`, `pane.cmdb.statlines` — Stevie function: pane and status display helpers.
 - `cmdb.refresh_prompt`, `cmdb.cmd.clear`, `cmdb.cmd.set`, `cmdb.cmd.preset`, `cmdb.cfg.fname` — Stevie function: command-buffer management.
 - `fm.lineterm`, `tv.clock.toggle`, `tv.autoinsert.toggle`, `tv.linelen.toggle` — Stevie function: editor toggles.
@@ -336,7 +396,12 @@ This bank is mostly the text engine and pane redraw logic.
 - `tv.flash.screen` — Stevie function: transient screen flash action.
 - `tv.clock.start` — Spectra2 low-level bridge: clock start helper.
 - `cfg.load`, `cfg.line.read` — Stevie function: read `DSK1.STEVCFG` at startup and apply it
-  (vector slots 18; stubbed into bank 1 for `main.asm`).
+  (vector slots 18; stubbed into bank 1 for `main.asm`). It installs the default file names with
+  `cfg.hist.init` (bank 5, a local call) and `cfg.fav.init` (slot 14, bank 6) before opening the
+  settings file, and
+  reads both lists afterwards - on **both** paths, settings file present or not
+  (`cfg.load.nolist`): a list that is not read is a list the first recorded file or flagged path
+  rewrites from an empty RAM list. The font dump stays on the parsed path only.
 - `edk.act.cmdb.cfg.save` — Stevie function: "Save settings" action of the Options dialog
   (vector slot 19; writes the file through `cfg.save`).
 - `cfg.save`, `cfg.save.line`, `cfg.save.remark`, `cfg.save.record` — Stevie function: write
@@ -349,22 +414,37 @@ This bank is mostly the text engine and pane redraw logic.
 - `cfg.file.open`, `cfg.file.close` — Stevie function: thin adapters onto the shared protocol
   (`fh.file.open` / `fh.file.close`, bank 2, via vector slots 14/17); the settings file's own copy
   of the PAB template is gone. The name comes from `@cfg.fname.ptr`, so one routine opens
-  `DSK1.STEVCFG` and the history file alike. One bank trap is worth remembering: `cfg.fname` is a
+  `DSK1.STEVCFG`, the history file and the favorites file alike. One bank trap is worth remembering: `cfg.fname` is a
   bank-5 ROM address, but `fh.file.pab` reads the descriptor while bank 2 is mapped - so
   `cfg.file.open` copies the default name into the RAM buffer `fh.name.buf` (`fh.struct+224`)
   before every default open, the same pattern `cfg.hist.init` uses for the history default.
   Reading a bank-5 address from bank-2 code yields garbage (the DSR then fails with
   `io.err.bad_device_name`, `@fh.pabstat = 0`).
 - `cfg.hist.load`, `cfg.hist.save`, `cfg.hist.init`, `cfg.hist.add`, `cfg.hist.drop`,
-  `cfg.hist.entry`, `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` — Stevie function: the
-  file history (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where the file callbacks
-  live; vector slot 21 for `cfg.hist.drop`, stubbed into bank 3 where the picker lives - it drops
-  the entry the picker selected and rewrites the history file).
+  `cfg.hist.defer`, `cfg.hist.entry`, `cfg.hist.find`, `cfg.hist.insert`, `cfg.hist.remove` —
+  Stevie function: the file history (vector slot 20 for `cfg.hist.add`, stubbed into bank 2 where
+  the file callbacks live; vector slot 21 for `cfg.hist.drop`, stubbed into bank 3 where the
+  picker lives - it drops the entry the picker selected; vector slot 29 for `cfg.hist.save`, the
+  farjump target of the RAM-resident `task.hist.save`). A drop defers the file write to TMGR
+  slot 5: `cfg.hist.defer` sets `cfg.hist.pending`, and `task.hist.save` writes the list -
+  postponed while any key is held, so a held FCTN/1 drops one entry, not two (the re-fire the
+  favorites flag had - see the bank 6 bullet). The record path (`cfg.hist.add`) still writes
+  inline: it runs inside a file operation that blocks anyway, and a re-delivered key reloads the
+  same file, which is harmless.
   `HISTORY` (on by default, `HISTORY = OFF` switches it off) records every file that was loaded or
   saved, most recent first, capped at ten entries; `HISTFILE` names the file (`DSK1.STEVHIST`). Re-opening a file moves it to the front
   instead of listing it twice, and the file is read back by `cfg.load` at startup.
-  `RESUME` (off by default) makes the boot path load the most recent entry itself — see the
-  `main.stevie` entry in bank 1; the flag is `cfg.hist.resume`, the last field of the structure.
+  `RESUME` (off by default) makes the boot path load the most recent entry itself — the boot
+  block is `fm.resume` (bank 2, slot 19; `main.stevie` calls it through a bank 1 stub); the
+  flag is `cfg.hist.resume`, in the free pool at >ada0 (the struct's tail abuts the
+  replace/search buffers at >acec).
+- `cfg.line.read`, `cfg.line.clear`, `cfg.file.open`, `cfg.file.close`, `cfg.save.record` are
+  also entry points for `cfg.fav` (bank 6): vector slots 23, 24, 26, 27 and 28. These are the
+  bank-5 routines `cfg.fav` may call cross-bank - they take their input in the parm block, which
+  the farjump contract allows (see *The farjump tmp-register contract*). The string helpers the
+  WIP had exported for the same purpose (`cfg.line.puts`, slot 25; `cfg.hist.copy/equal/move/store`,
+  slots 29-32) returned to TRAP when `cfg.fav` switched to bank-local copies (slot 29 has since
+  been reused for `cfg.hist.save`).
 - `cfg.line.parse`, `cfg.apply.flag`/`.number`/`.string`/`.lineterm`/`.store`,
   `cfg.value.match`, `cfg.parse.number` — Stevie function: parse one line and store the value
   in the option variable; unknown keys and out-of-range values are ignored.
@@ -378,6 +458,21 @@ This bank is more display- and hardware-oriented than the main editor banks.
 - `vdp.dump.patterns`, `vdp.dump.font`, `vdp.colors.line` — Stevie function: display/debug routines.
 - `vdp.cursor.tat`, `vdp.cursor.tat.fb`, `vdp.cursor.tat.cmdb`, `vdp.cursor.tat.cmdb.hide` — Stevie function: cursor tracking / VDP state helpers.
 - `tv.set.font` — Stevie function: set current font.
+- `cfg.fav.toggle`, `cfg.fav.drop`, `cfg.fav.init`, `cfg.fav.load` — Stevie function: the
+  favorites list and its file (vector slots 12-15; `cfg.fav.save` is slot 16). The list is
+  `cfg.fav.struct` (`>fa00-ff21`: entry count, file name, 20 length-prefixed paths, list walk
+  state, deferred-write flag), mirrored in a DIS/VAR 80 file - `DSK1.STEVFAVS` by default, one
+  path per record, hash lines are remarks. `toggle` flags or unflags a path (^K in the Open
+  dialog), `drop` removes the picker selection (F1 in the "Favorites" dialog), `init` installs
+  the default file name and `load` reads the file at startup (called by `cfg.load`). A change
+  does **not** rewrite the file inline: `cfg.fav.defer` sets `cfg.fav.pending` and re-arms
+  TMGR slot 4, and the RAM-resident `task.fav.save` writes the list through `cfg.fav.save`
+  (slot 16) - postponed while any key is held, so the write lands after the press that caused
+  it is released. A synchronous write inside the key action used to block TMGR for ~30 frames
+  and a held key was re-delivered as a fresh press when TMGR resumed, toggling the list again
+  (the F1 double-fire). The list manipulations keep **bank-local copies** of the five string
+  helpers they need (`cfg.fav.copy/store/equal/move/puts`) instead of calling the bank-5
+  originals - see *The farjump tmp-register contract* above.
 - `pane.colorscheme.index` — Stevie function: colorscheme index helper.
 - `cursors` — Spectra2 low-level / data: VDP cursor pattern data.
 

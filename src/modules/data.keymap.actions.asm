@@ -335,6 +335,9 @@ keymap_actions.cmdb:
 
         byte  key.uc.h, id.dialog.file
         data  dialog.hist
+
+        byte  key.uc.f, id.dialog.file
+        data  dialog.fav
         ;-------------------------------------------------------
         ; Dialog: Open file
         ;-------------------------------------------------------
@@ -349,6 +352,12 @@ keymap_actions.cmdb:
 
         byte  key.space, id.dialog.open
         data  edk.act.cmdb.updir
+
+        ; ^K flags or unflags the selection. Not F1: FCTN/1 is the
+        ; delete-character key of the filename field (pane.focus.cmdb
+        ; below), and the dialog scope would shadow it here.
+        byte  key.ctrl.k, id.dialog.open
+        data  edk.act.cmdb.fav.toggle
 
         byte  key.ctrl.r, id.dialog.open
         data  dialog.run                    
@@ -441,6 +450,22 @@ keymap_actions.cmdb:
         data  dialog.hist.next
 
         byte  key.fctn.1, id.dialog.hist
+        data  dialog.hist.delete
+        ;-------------------------------------------------------
+        ; Dialog: Favorites - the list picker is shared with the
+        ; file history: the actions below dispatch on the dialog
+        ; ID and work on the favorites list when it is active
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.fav
+        data  edk.act.cmdb.load
+
+        byte  key.fctn.e, id.dialog.fav
+        data  dialog.hist.prev
+
+        byte  key.fctn.x, id.dialog.fav
+        data  dialog.hist.next
+
+        byte  key.fctn.1, id.dialog.fav
         data  dialog.hist.delete
         ;-------------------------------------------------------
         ; Dialog: Options

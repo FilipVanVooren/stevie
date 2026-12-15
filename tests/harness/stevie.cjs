@@ -58,7 +58,8 @@ const OPTIONS = {
     printer:     {symbol: 'tv.printer.fname', address: 0xf7f0, kind: 'text'},
     history:     {symbol: 'cfg.hist.enabled', address: 0xaa00, kind: 'flag'},
     histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'},
-    resume:      {symbol: 'cfg.hist.resume',  address: 0xacec, kind: 'flag'}
+    favorites:   {symbol: 'cfg.fav.fname',    address: 0xfa02, kind: 'text'},
+    resume:      {symbol: 'cfg.hist.resume',  address: 0xada0, kind: 'flag'}
 };
 
 /**

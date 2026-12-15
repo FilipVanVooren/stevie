@@ -24,8 +24,11 @@ and the M1/M2 range: replace one match, skip it, or replace all that follow.
 **Files** — Load, save, insert and append DV80 text, with a configurable line-termination
 character. Print a file or block to any device. Catalog browser with columns and pages, device
 shortcuts on the command line (`^0` TIPI, `^1`–`^9` DSK, `^a`–`^c` SCS, `^i`/`^f`/`^g` IDE),
-three file-backed clipboards, load and run EA5 images. Break aborts a long operation; failures
-report the DSR status code.
+three file-backed clipboards, load and run EA5 images. Flag files and directories as favorites:
+**`^K`** in the Open dialog flags or unflags the selected path, and menu **File → Hist/Favs** (F) opens
+the list (FCTN E/X to choose, ENTER to open, FCTN/1 to drop an entry) — up to 20 paths of up to 60
+characters, mirrored in `DSK1.STEVFAVS` and read back at startup, with `FAVORITES` storing it
+elsewhere. Break aborts a long operation; failures report the DSR status code.
 
 **Options** — Auto-Insert, ruler, colour scheme, font, line termination and default devices are
 menu choices that survive a reboot: menu **Options → Save settings** writes `DSK1.STEVCFG`
@@ -43,7 +46,7 @@ menu **Unlock** (`^u`) restores editing.
 rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) after each of
 those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a file moves it to
 the front instead of listing it twice; the file is read back at startup, so the list grows
-across sessions. `^Y` in the editor, or menu **File → History**, picks from that list: one path
+across sessions. `^Y` in the editor, or menu **File → Hist/Favs** (H), picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
 the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
 most recent file of the list automatically at startup (off by default, and only while history is

@@ -41,6 +41,17 @@ edk.act.del_char.sanity2:
         c     @fb.column,tmp3
         jlt   edk.act.del_char.sanity3
         ;------------------------------------------------------
+        ; Append position - the cursor is one past the last
+        ; character (where typing leaves it): step back onto the
+        ; last character so the delete below removes it instead of
+        ; writing past the end of the line, which changed nothing.
+        ;------------------------------------------------------
+        c     @fb.column,tmp2       ; At the append position?
+        jne   edk.act.del_char.eol  ; No - on the last character
+        dec   tmp0                  ; Yes - pointer to the last char
+        dec   @fb.column            ; and the cursor with it
+edk.act.del_char.eol:
+        ;------------------------------------------------------
         ; At EOL - clear current character
         ;------------------------------------------------------        
         clr   tmp1                  ; \ Overwrite with character >00

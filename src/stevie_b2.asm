@@ -79,6 +79,7 @@ main:
         copy  "fh.file.load.ea5.asm"     ; Load EA5 program image into memory
         copy  "fh.file.delete.asm"       ; Delete file
         copy  "fm.loadfile.asm"          ; Load DV80 file into editor buffer
+        copy  "fm.resume.asm"            ; RESUME: load the most recent history file at boot
         copy  "fm.insertfile.asm"        ; Insert DV80 file into editor buffer
         copy  "fm.savefile.asm"          ; Save DV80 file from editor buffer
         copy  "fm.newfile.asm"           ; New DV80 file in editor buffer
@@ -95,6 +96,7 @@ main:
         copy  "fm.browse.fname.next.asm" ; Pick next filename in filename list
         copy  "fm.browse.updir.asm"      ; Directory up
         copy  "fm.directory.asm"         ; File manager drive/directory listing
+        copy  "edk.cmdb.fav.toggle.asm"  ; Flag file or directory as favorite
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

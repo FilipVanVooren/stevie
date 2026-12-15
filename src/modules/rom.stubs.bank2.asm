@@ -371,6 +371,16 @@ tv.set.font.exit:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* Stub for "cfg.fav.toggle"
+* bank6 vec.12
+********|*****|*********************|**************************
+cfg.fav.toggle:
+        mov   @cfg.fav.toggle.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Flag or unflag a favorite
+cfg.fav.toggle.vector:
+        data  vec.12
+
+***************************************************************
 * Stub for "tv.reset"
 * bank7 vec.7
 ********|*****|*********************|**************************

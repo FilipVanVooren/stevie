@@ -38,7 +38,7 @@ vec.30  data  fm.lineterm           ; Toggle line term on/off in Save/Print
 vec.31  data  tv.autoinsert.toggle  ; Toggle auto insert mode for editor buffer
 vec.32  data  tv.clock.toggle       ; Toggle clock display on/off
 *--------------------------------------------------------------
-* ROM 3: Vectors 33-48 (extension island, bankx.exttab)
+* ROM 3: Vectors 33-52 (extension island, bankx.exttab)
 *           Referenced from other banks as bankx.exttab+offset
 *--------------------------------------------------------------
         aorg  bankx.exttab
@@ -58,6 +58,10 @@ extvec.45 data  edk.act.cmdb.replace.one ; Replace the current match, go to the 
 extvec.46 data  edk.act.cmdb.replace.skip ; Go to the next match without replacing
 extvec.47 data  edk.act.cmdb.replace.all ; Replace the current match and all that follow
 extvec.48 data  edk.act.cmdb.case.toggle ; Toggle case sensitivity in Find/Replace
+extvec.49 data  dialog.fav          ; Dialog "Favorites"
+extvec.50 data  cpu.crash           ;
+extvec.51 data  cpu.crash           ;
+extvec.52 data  cpu.crash           ;
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

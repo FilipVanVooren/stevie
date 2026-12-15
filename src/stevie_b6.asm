@@ -84,6 +84,10 @@ main:
         copy  "edk.cmdb.filebrowser.prevpage.asm"
         copy  "edk.cmdb.filebrowser.nextpage.asm"
         ;-----------------------------------------------------------------------
+        ; Favorites - files and directories flagged by the user
+        ;-----------------------------------------------------------------------
+        copy  "cfg.fav.asm"         ; The favorites list and its file
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank6.asm" ; Bank specific stubs

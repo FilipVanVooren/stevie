@@ -20,11 +20,26 @@
 | cfg.apply.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.var.ptr, @cfg.entry.max | — | .popregs (via cfg.apply.store) | cfg.parse.number, cfg.apply.store | — |
 | cfg.apply.store | 5 | — | tmp2 | — | .popregs | — | — |
 | cfg.apply.string | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.var.ptr | — | .popregs (via cfg.apply.store) | cfg.apply.store | — |
+| cfg.fav.copy | 6 | tmp0,tmp1,tmp2,tmp3 | tmp0 (destination entry), tmp1 (pointer to the length-prefixed string, this bank's ROM or RAM) | — | tail-jump into cfg.fav.store | cfg.fav.store | — |
+| cfg.fav.defer | 6 | tmp0 | — | @cfg.fav.pending = 1; slot 4 re-armed | .pushregs, .popregs | — | rsslot |
+| cfg.fav.drop | 6 | tmp0 | @parm1 (entry to drop, base 0) | @cfg.fav.count | .pushregs, .popregs | cfg.fav.remove, cfg.fav.defer | — |
+| cfg.fav.entry | 6 | tmp1 | @cfg.fav.index | tmp0 (pointer to that entry) | — | — | — |
+| cfg.fav.equal | 6 | tmp0,tmp1,tmp2,tmp3,tmp4 | tmp0 (first path), tmp1 (second path) | tmp2 (>ffff same, >0000 different) | — | — | — |
+| cfg.fav.find | 6 | tmp0,tmp1,tmp2 (cfg.fav.equal destroys tmp0-tmp4) | @parm1 (path being searched for) | @cfg.fav.index (entry holding the path, cfg.fav.max if not listed) | .pushregs, .popregs | cfg.fav.equal | — |
+| cfg.fav.init | 6 | tmp0,tmp1 | — | @cfg.fav.fname | .pushregs, .popregs | cfg.fav.copy | — |
+| cfg.fav.load | 6 | tmp0,tmp1,tmp2,tmp3 | — | @cfg.fav.count | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, cfg.fav.entry, cfg.fav.store | file.vmem, film |
+| cfg.fav.move | 6 | tmp0,tmp1,tmp2 | tmp0 (source), tmp1 (destination), tmp2 (number of bytes) | — | — | — | — |
+| cfg.fav.puts | 6 | tmp0,tmp1,tmp2,tmp3 | tmp1 (pointer to the length-prefixed string, this bank's ROM or RAM) | @cfg.linelen | — | — | — |
+| cfg.fav.remove | 6 | tmp0,tmp1,tmp2 (state lives in cfg.fav.walk and cfg.fav.steps) | @cfg.fav.index (entry to drop) | @cfg.fav.count | .pushregs, .popregs | cfg.fav.entry, cfg.fav.move | — |
+| cfg.fav.save | 6 | tmp0,tmp1,tmp2 | — | @outparm1 (result of the last file operation) | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.fav.puts, cfg.fav.entry, cfg.save.record | file.vmem, film |
+| cfg.fav.store | 6 | tmp0,tmp1,tmp2,tmp3 | tmp0 (destination entry), tmp1 (pointer to the characters), tmp2 (number of characters) | — | — | — | — |
+| cfg.fav.toggle | 6 | tmp0,tmp1 | @parm1 (pointer to the length-prefixed path; a directory ends with a period) | @outparm1 (>0000 added, >0001 dropped, >0002 list full) | .pushregs, .popregs | cfg.fav.find, cfg.fav.remove, cfg.fav.entry, cfg.fav.copy, cfg.fav.defer | — |
 | cfg.file.close | 5 | tmp0,tmp1,tmp2 | — | — | .pushregs, .popregs | fh.file.close | — |
-| cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1, @cfg.fname.ptr (name to open, defaults to the settings file) | @outparm1, @fh.pabstat, @fh.ioresult | .pushregs, .popregs | cfg.hist.copy, fh.file.open | — |
+| cfg.file.open | 5 | tmp0,tmp1,tmp2 | @parm1, @cfg.fname.ptr (name to open; selects the settings, history or favorites file) | @outparm1, @fh.pabstat, @fh.ioresult | .pushregs, .popregs | cfg.hist.copy, fh.file.open | — |
 | cfg.hist.add | 5 | tmp0,tmp1,tmp2 | @cfg.hist.enabled, @fh.fname.ptr | @outparm1 | .pushregs, .popregs | cfg.hist.find, cfg.hist.remove, cfg.hist.insert, cfg.hist.save | — |
 | cfg.hist.copy | 5 | tmp0,tmp1,tmp2 | @cfg.hist.new | @cfg.hist.list | .popregs | cfg.hist.store | — |
-| cfg.hist.drop | 5 | tmp0,tmp1,tmp2 | @parm1 (index), @cfg.hist.count, @cfg.hist.enabled | @cfg.hist.count | .pushregs, .popregs | cfg.hist.remove, cfg.hist.save | — |
+| cfg.hist.defer | 5 | tmp0 | — | @cfg.hist.pending = 1; slot 5 re-armed | .pushregs, .popregs | — | rsslot |
+| cfg.hist.drop | 5 | tmp0,tmp1,tmp2 | @parm1 (index), @cfg.hist.count, @cfg.hist.enabled | @cfg.hist.count | .pushregs, .popregs | cfg.hist.remove, cfg.hist.defer | — |
 | cfg.hist.entry | 5 | tmp1 | @cfg.hist.index | tmp0 | .popregs | — | — |
 | cfg.hist.equal | 5 | tmp0,tmp1,tmp2,tmp3 | tmp0, tmp1 | tmp0 | .pushregs, .popregs | — | — |
 | cfg.hist.find | 5 | tmp0,tmp1,tmp2,tmp3 | @cfg.hist.list, @cfg.hist.count, @cfg.hist.new | @cfg.hist.index | .pushregs, .popregs | cfg.hist.entry, cfg.hist.equal | — |
@@ -43,7 +58,7 @@
 | cfg.line.puts | 5 | R11 (stack) | tmp1 | @cfg.linelen | .pushregs, .popregs | cfg.line.put | — |
 | cfg.line.read | 5 | tmp0,tmp1,tmp2 | @cfg.keepcase | @cfg.line, @cfg.linelen, @outparm1 | .pushregs, .popregs | fh.file.read.rec | — |
 | cfg.line.setlen | 5 | tmp3 | tmp1 | @cfg.linelen, tmp1 | — | — | — |
-| cfg.load | 5 | tmp0,tmp1 | — | @outparm1 | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, tv.set.font, cfg.hist.init, cfg.hist.load | file.vmem, film |
+| cfg.load | 5 | tmp0,tmp1 | — | @outparm1 | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.read, tv.set.font, cfg.hist.init, cfg.hist.load, cfg.fav.init (vector slot 14), cfg.fav.load (vector slot 15) | file.vmem, film |
 | cfg.parse.number | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.val.ptr, @cfg.vallen | tmp1, tmp2 | — | — | — |
 | cfg.save | 5 | tmp0,tmp1 | — | @outparm1, @fh.pabstat, @cfg.var.ptr, @cfg.kind, @cfg.entry.max, @cfg.rem.ptr | .pushregs, .popregs | cfg.file.open, cfg.file.close, cfg.line.clear, cfg.line.puts, cfg.save.line, cfg.save.remark, cfg.save.record | film |
 | cfg.save.line | 5 | tmp0,tmp1,tmp2 | @cfg.entry, @cfg.var.ptr, @cfg.kind, @cfg.rem.ptr | @cfg.linelen | .pushregs, .popregs | cfg.line.clear, cfg.line.put, cfg.line.pad, cfg.line.puts, cfg.line.putnum | — |
@@ -67,19 +82,20 @@
 | dialog.delete | 3 | — | — | — | .pushregs, .popregs | — | film |
 | dialog.delete.keylist | — | — | — | — | — | — | — |
 | dialog.delete.setup | — | — | — | — | — | fb.scan.fname | — |
+| dialog.fav | 3 | tmp0 | — | — | .pushregs, .popregs | mem.sams.dialogs.on, dialog.hist.show, dialog.hist.mark, dialog.hist.command, pane.cursor.blink, mem.sams.dialogs.off | — |
 | dialog.file | 3 | — | — | — | .pushregs, .popregs | — | — |
 | dialog.find | 3 | — | — | — | .pushregs, .popregs | — | cpym2m |
 | dialog.font | 3 | — | — | — | .pushregs, .popregs | — | — |
 | dialog.hist | 3 | tmp0 | — | — | .pushregs, .popregs | mem.sams.dialogs.on, pane.cursor.blink, mem.sams.dialogs.off, dialog.hist.show, dialog.hist.mark, dialog.hist.command | filv, putat, hchar, xutst0, yx2pnt, xfilv |
-| dialog.hist.command | 3 | tmp0,tmp1,tmp2 | @cmdb.dialog.var | — | .pushregs, .popregs | cmdb.cmd.set, cmdb.cmd.cursor_eol | — |
-| dialog.hist.delete | 3 | tmp0,tmp1 | @cmdb.dialog.var, @cfg.hist.count | @cmdb.dialog.var | .pushregs, .popregs | cfg.hist.drop (vector slot 21), dialog.hist.show, dialog.hist.mark, dialog.hist.command, cmdb.cmd.set, cmdb.cmd.cursor_eol, mem.sams.dialogs.off | — |
+| dialog.hist.command | 3 | tmp0,tmp1,tmp2 | @cmdb.dialog.var | — | .pushregs, .popregs | dialog.list.base, cmdb.cmd.set, cmdb.cmd.cursor_eol | — |
+| dialog.hist.delete | 3 | tmp0,tmp1 | @cmdb.dialog.var, @cmdb.dialog | @cmdb.dialog.var | .pushregs, .popregs | dialog.list.count, cfg.hist.drop (vector slot 21), cfg.fav.drop (vector slot 13), dialog.hist.show, dialog.hist.mark, dialog.hist.command, cmdb.cmd.set, cmdb.cmd.cursor_eol, mem.sams.dialogs.off | — |
 | dialog.hist.mark | 3 | tmp0,tmp1,tmp2,tmp3 | @cmdb.dialog.var | — | .pushregs, .popregs (via dialog.hist.paint) | dialog.hist.rowxy | yx2pnt, xfilv |
 | dialog.hist.next | 3 | tmp0,tmp1,tmp2,tmp3 | @parm1 (set by the entry point) | — | .popregs (via dialog.hist.pick) | dialog.hist.pick | — |
 | dialog.hist.paint | 3 | tmp0,tmp1,tmp2,tmp3 | @wyx, tmp3 | — | .popregs, entered from mark/unmark | — | yx2pnt, xfilv |
 | dialog.hist.pick | 3 | tmp0,tmp1,tmp2,tmp3 | @parm1 = direction, @cmdb.dialog.var | @cmdb.dialog.var | .pushregs, .popregs | dialog.hist.unmark, dialog.hist.mark, dialog.hist.command | — |
 | dialog.hist.prev | 3 | tmp0,tmp1,tmp2,tmp3 | @parm1 (set by the entry point) | — | .popregs (via dialog.hist.pick) | dialog.hist.pick | — |
 | dialog.hist.rowxy | 3 | tmp0 | @cmdb.dialog.var | @wyx | — | — | — |
-| dialog.hist.show | 3 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.hist.list, @cfg.hist.count | — | .pushregs, .popregs | pane.colorscheme.load, mem.sams.dialogs.on | filv, putat, hchar, xutst0 |
+| dialog.hist.show | 3 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cmdb.dialog (which list: history or favorites) | — | .pushregs, .popregs | pane.colorscheme.load, mem.sams.dialogs.on, dialog.list.count, dialog.list.base | filv, putat, hchar, xutst0 |
 | dialog.hist.unmark | 3 | tmp0,tmp1,tmp2,tmp3 | @cmdb.dialog.var | — | .pushregs, .popregs (via dialog.hist.paint) | dialog.hist.rowxy | yx2pnt, xfilv |
 | dialog.font.keylist | — | — | — | — | — | pane.cursor.hide, mem.sams.dialogs.off | — |
 | dialog.font.setup | — | — | — | — | — | — | — |
@@ -89,6 +105,8 @@
 | dialog.help.content.clear | — | — | @cmdb.dialog.var | — | — | filv, hchar, putnum, putat, xfilv, at, putlst | at, filv, hchar, putat, putlst, putnum, xfilv |
 | dialog.insert | 3 | — | — | @outparm1 | .pushregs, .popregs | — | cpym2m, film, mknum |
 | dialog.insert.setup | — | — | — | @outparm1 | — | fb.scan.fname, film, cpym2m, fb.row2line, mknum | cpym2m, film, mknum |
+| dialog.list.base | 3 | tmp0,tmp1 | @cmdb.dialog | tmp0 (pointer to the first entry of the active list) | — | — | — |
+| dialog.list.count | 3 | tmp0,tmp1 | @cmdb.dialog | tmp0 (entries in the active list) | — | — | — |
 | dialog.main | 3 | — | — | — | .pushregs, .popregs | — | edk.act.block.reset |
 | dialog.open | 3 | — | — | — | .pushregs, .popregs | — | film |
 | dialog.open.setup | — | — | — | — | — | fb.scan.fname | — |
@@ -135,6 +153,7 @@
 | edk.act.cmdb.close.about | — | — | — | — | — | hchar, cmdb.dialog.close | edkey.keyscan.hook.debounce, hchar |
 | edk.act.cmdb.close.dialog | — | — | — | — | — | cmdb.dialog.close | edkey.keyscan.hook.debounce |
 | edk.act.cmdb.del_char | — | tmp0 | — | — | — | cmdb.cmd.delete, cmdb.refresh_prompt | edkey.keyscan.hook.debounce |
+| edk.act.cmdb.fav.toggle | 2 | tmp0,tmp1 | — | — | .pushregs, .popregs | fm.browse.fname.set, cfg.fav.toggle (vector slot 12) | at, hchar, rsslot, xutst0 |
 | edk.act.cmdb.lineterm.toggle | — | — | — | — | — | fm.lineterm | edkey.keyscan.hook.debounce |
 | edk.act.cmdb.pick.next | — | — | — | — | — | fm.browse.fname.next, pane.filebrowser.hilight | cpym2m, edkey.keyscan.hook.debounce |
 | edk.act.cmdb.pick.next.setfile | — | — | — | — | — | cpym2m, cmdb.refresh_prompt, cmdb.cmd.cursor_eol, vdp.cursor.tat | cpym2m |
@@ -274,6 +293,7 @@
 | fm.loadsave.cb.indicator2.topline | — | — | — | — | — | — | — |
 | fm.loadsave.cb.indicator3 | — | — | — | — | .pushregs | pane.botline.busy.off, putnum, putat | putat, putnum |
 | fm.newfile | 2 | — | — | — | .pushregs, .popregs | rom.farjump | hchar, putat |
+| fm.resume | 2 | — | — | — | .pushregs, .popregs | fm.loadfile, fb.cursor.top | rkscan |
 | fm.run.ea5 | 2 | — | — | @outparm1 | .pushregs, .pushparms, .popparms, .popregs | — | scroff, xfilv |
 | fm.savefile | 2 | — | — | — | .pushregs, .popregs | rom.farjump | xpym2m |
 | get_cursorcolor | — | — | tmp1 | @outparm1 | .pushregs, .popregs | edb.block.match, pane.colorscheme.index | — |
@@ -293,7 +313,7 @@
 | isr.scan.end | — | — | — | — | — | — | — |
 | isr.scan.old | — | — | — | — | — | — | — |
 | isr.showid | — | — | — | — | — | — | — |
-| main.continue | — | — | — | — | .ifeq, .endif | mute, scroff, filv, film, f18unl, putvr, vdp.dump.patterns, tv.set.font, mem.sams.setup.stevie, tv.init, tv.reset, cfg.load, dialog, rom.dialogs2ram, pane.colorscheme.load, at, mkslot, clslot, mkhook, rkscan, fm.loadfile, fb.cursor.top | at, clslot, f18unl, film, filv, mkhook, mkslot, mute, putvr, rkscan, scroff, tmgr |
+| main.continue | — | — | — | — | .ifeq, .endif | mute, scroff, filv, film, f18unl, putvr, vdp.dump.patterns, tv.set.font, mem.sams.setup.stevie, tv.init, tv.reset, cfg.load, dialog, rom.dialogs2ram, pane.colorscheme.load, at, mkslot, clslot, mkhook, fm.resume | at, clslot, f18unl, film, filv, mkhook, mkslot, mute, putvr, rkscan, scroff, tmgr |
 | main.stevie | — | — | — | — | — | putstr | putstr |
 | mem.run.ea5 | 7 | — | — | — | — | rom.farjump | 6040, cpym2v, f18rst, filv, ldfnt, scroff, scron, vidtab |
 | mem.sams.dialogs.off | e | — | @tv.sams.b000, @tv.sams.c000 | — | .pushregs | rom.farjump | xsams.page.set |

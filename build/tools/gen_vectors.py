@@ -17,7 +17,7 @@ Hand-written, never generated:
 
 Table geometry (see bankx.* in src/modules/equ.rom.build.asm):
   slots 1-32    main table at bankx.vectab, present in every bank
-  slots 33-48   extension island at bankx.exttab, emitted only for banks that
+  slots 33-52   extension island at bankx.exttab, emitted only for banks that
                 need more than 32 entry points; other banks get those bytes as
                 program space instead. Call sites address them as
                 bankx.exttab+2*(slot-33), which is bank independent just like
@@ -67,7 +67,7 @@ COL = 36   # source column where inline comments start
 # src/modules/equ.rom.build.asm):
 #
 #     code ......  up to the lowest island below               (.ifge guard)
-#     exttab       vector extension, slots 33-48 - only banks that need more
+#     exttab       vector extension, slots 33-52 - only banks that need more
 #                  than 32 entry points carry it (today: bank3 and bank4)
 #     vectab       main vector table, slots 1-32 (every bank has one)
 #     vdptab       VDP mode tables
@@ -76,11 +76,11 @@ COL = 36   # source column where inline comments start
 #
 # A call site only needs the *address* of the target slot, and rom.farjump
 # dereferences it after switching banks. Slots 1-32 therefore use the local
-# vec.N label (all banks put their table at the same address) and slots 33-48
+# vec.N label (all banks put their table at the same address) and slots 33-52
 # use bankx.exttab+offset, which is bank independent as well.
 # ---------------------------------------------------------------------------
 SLOTS_MAIN = 32
-SLOTS_EXT = 16
+SLOTS_EXT = 20
 SLOT_MAX = SLOTS_MAIN + SLOTS_EXT
 ROM_ID_STRING = 0x7FEA        # 'ROM#n' aorg emitted below the tables
 MAIN_FILE_CEILING = re.compile(r"(?P<pre>\.ifge\s+\$,\s+>)"
@@ -164,11 +164,11 @@ REGISTRY_HEADER = [
     "# address of every stub and trampoline helper in the ROM image.",
     "#",
     "# Slot numbers are addresses, not identities: slots 1-32 live in every",
-    "# bank's main table, slots 33-48 in that bank's extension island.",
+    "# bank's main table, slots 33-52 in that bank's extension island.",
     "# Run 'compact [--reap]' to pack a bank's entry points without gaps.",
     "#",
     "# Record types (inside sections):",
-    "#   slot N <label|TRAP> [purpose]   vector slot 1-32, or 33-48 when the",
+    "#   slot N <label|TRAP> [purpose]   vector slot 1-32, or 33-52 when the",
     "#                                   bank carries the extension island",
     '#   stub <label> bank<D> vec.<N> trmp helper=<h> form=<jmp|bindirect> comment=".."',
     "#   stub <label> bank<D> vec.<N> lean  form=<jmp|bindirect>",
@@ -182,7 +182,7 @@ def normalize_slots(slots):
     """Complete the main table and keep the extension island all-or-nothing.
 
     Slots are addressed as vectab+2*(N-1) and exttab+2*(N-33), so a bank that
-    uses any extension slot emits the whole 32-byte island; unused entries are
+    uses any extension slot emits the whole island; unused entries are
     TRAP-filled to keep those addresses stable."""
     for s in slots:
         if not 1 <= s <= SLOT_MAX:
@@ -370,7 +370,7 @@ def parse_vectors(path):
     if over:
         sys.exit(f"error: {path}: slots beyond the extension island: {over}")
     if uses_ext_slots(slots):
-        # The island is a fixed 32-byte block; fill the gaps so slot numbers
+        # The island is a fixed 2*SLOTS_EXT-byte block; fill the gaps so slot numbers
         # keep meaning bankx.exttab + 2*(slot-33).
         for s in range(SLOTS_MAIN + 1, SLOT_MAX + 1):
             slots.setdefault(s, ("TRAP", ""))

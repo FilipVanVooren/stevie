@@ -135,7 +135,7 @@ The Main Menu offers:
 
 | Choice | Opens |
 |---|---|
-| **F**ile | File operations: New, Open, Save, Insert/Append, Delete, Print, Run, Catalog, History |
+| **F**ile | File operations: New, Open, Save, Insert/Append, Delete, Print, Run, Cat, Hist/Favs |
 | **B**asic | TI BASIC session controls |
 | **C**art | Cartridge type / FinalGROM options |
 | **S**hortcuts | The toggle panel (see below) |
@@ -176,7 +176,8 @@ Main Menu → **F** opens the File menu:
 ![The File menu](images/manual/12-file-menu.png)
 
 It gathers the file operations that are also available as control keys: New,
-Open, Save, Insert/Append, Delete, Print, Run, Catalog and History.
+Open, Save, Insert/Append, Delete, Print, Run, Cat and Hist/Favs — H opens the
+file history, F the favorites list.
 
 ## Searching and replacing
 
@@ -243,6 +244,9 @@ must be a period.
 
 ![The Open file dialog](images/manual/09-open.png)
 
+Press **`^K`** to flag or unflag the selected file or directory as a favorite
+(see [Favorites](#favorites)).
+
 ### Save
 
 Press **`^S`** (or File menu → Save) to write the buffer to a file.
@@ -261,7 +265,7 @@ first.
 
 ### The catalog browser
 
-The catalog (File menu → Catalog, or **`^O`** → catalog navigation) browses
+The catalog (File menu → Cat, or **`^O`** → catalog navigation) browses
 devices and directories:
 
 ![The Catalog browser listing DSK1](images/manual/11-catalog.png)
@@ -272,6 +276,7 @@ devices and directories:
 | `^E` / `^X` | Previous / next page |
 | `^S` / `^D` | Previous / next column |
 | SPACE | Parent directory |
+| `^K` | Flag or unflag the selected file or directory (in the Open dialog) |
 | `^0` | TIPI |
 | `^1`-`^9` | DSK1 - DSK9 |
 | `^A`-`^C` | SCS1 - SCS3 |
@@ -300,6 +305,35 @@ With `RESUME = ON` in the settings file, Stevie opens the most recent file of
 the list automatically at startup — the option is off by default, and does
 nothing while `HISTORY` is off. Hold the space bar down while Stevie boots to
 skip it and start with an empty editor.
+
+### Favorites
+
+Files and directories you flag yourself are kept in a favorites list. In the
+Open dialog, **`^K`** flags or unflags the selected file or directory — the
+dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
+full* on the top line. Menu **File → Hist/Favs** (F) opens the picker:
+
+![The Favorites picker](images/manual/15-favorites.png)
+
+| Key | Action |
+|---|---|
+| FCTN E / X | Select previous / next |
+| ENTER | Open the highlighted path |
+| FCTN 1 | Remove the selected entry |
+| F9 | Back |
+
+The highlighted path is copied into the input line, so you can edit it before
+opening; a path that ends with a period is a directory, and ENTER enters it.
+An empty list says *No favorites yet - flag one with ^K in the Open dialog*.
+
+The list holds up to 20 paths of up to 60 characters and is mirrored in
+`DSK1.STEVFAVS`, read back at startup. Blank lines and remarks (a line that
+starts with a hash sign) are skipped and blanks around a path are trimmed, so
+the file survives hand editing; the case of a path is kept as written. Unlike
+the history, nothing is recorded automatically — only **`^K`** or the
+picker's **F1** changes the list, and the list is read even when no settings
+file exists. The `FAVORITES` setting stores the file elsewhere; menu
+**Options → Save settings** writes it back.
 
 ### Print and run
 
@@ -420,6 +454,7 @@ gets a blank line, with its remark above the key instead.
 | `HISTORY` | Remember the last 10 files loaded or saved | ON / OFF |
 | `HISTFILE` | File that holds the history | default DSK1.STEVHIST |
 | `RESUME` | Open the most recent file at startup (needs HISTORY) | ON / OFF |
+| `FAVORITES` | File that holds the favorites | default DSK1.STEVFAVS |
 
 For example, to always show the ruler and the clock, and to lock files when
 they load:
@@ -507,6 +542,7 @@ help, reached with **F9** → Help.)
 | `^E` / `^X` | Previous / next page |
 | `^S` / `^D` | Previous / next column |
 | SPACE | Parent directory |
+| `^K` | Flag or unflag the selected file or directory |
 | `^0` - `^9` | Catalog TIPI / DSK1 - DSK9 |
 | `^A` - `^C` | Catalog SCS1 - SCS3 |
 | `^I` - `^G` | Catalog IDE1 - IDE3 |

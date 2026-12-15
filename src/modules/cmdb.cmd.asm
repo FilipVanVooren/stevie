@@ -193,6 +193,16 @@ cmdb.cmd.delete:
         bl    @cmdb.cmd.getlength   ; Get line length
         mov   @outparm1,tmp3        ; tmp3 = current length
         jeq   cmdb.cmd.delete.exit  ; Empty line, nothing to delete
+        ;------------------------------------------------------
+        ; Append position - the cursor is one past the last
+        ; character (where typing leaves it): step back onto the
+        ; last character so the delete below removes it instead
+        ; of doing nothing.
+        ;------------------------------------------------------
+        c     @cmdb.column,tmp3     ; At the append position?
+        jne   cmdb.cmd.delete.check ; No - keep the guard below
+        dec   @cmdb.column          ; Yes - cursor onto the last char
+cmdb.cmd.delete.check:
         c     @cmdb.column,tmp3     ; At EOL or beyond?
         jhe   cmdb.cmd.delete.exit  ; Yes, nothing to delete
         ;-------------------------------------------------------

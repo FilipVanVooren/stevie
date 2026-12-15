@@ -50,6 +50,10 @@ cfg.load:
                                     ; \ i  none
                                     ; / o  @cfg.hist.fname = Default name
 
+        bl    @cfg.fav.init         ; Install DSK1.STEVFAVS as the target
+                                    ; \ i  none
+                                    ; / o  @cfg.fav.fname = Default name
+
         bl    @cfg.file.open        ; Open DSK1.STEVCFG for input
                                     ; \ i  @parm1 = File type/mode
                                     ; / o  @outparm1 = Result of open operation
@@ -57,7 +61,8 @@ cfg.load:
         mov   @outparm1,tmp0        ; Get result of the open operation
         ci    tmp0,0                ; Could the file be opened?
         jeq   cfg.load.read         ; Yes, read the settings
-        jmp   cfg.load.exit         ; No, keep the default options
+        jmp   cfg.load.nolist       ; No, keep the default options and
+                                    ; still read the two lists below
         ;------------------------------------------------------
         ; Read the file line by line
         ;------------------------------------------------------
@@ -85,14 +90,38 @@ cfg.load.close:
                                     ; \ i  @parm1 = Font index (0-5)
                                     ; / o  @tv.font.ptr = Pointer to font
         ;------------------------------------------------------
+        ; No settings file: the defaults the inits installed stand
+        ;------------------------------------------------------
+* The font dump above belongs to the parsed settings; without a
+* settings file the default font of tv.init stays. The two lists are
+* read on both paths below - the open failed and jumped here, the
+* settings were parsed and fall through.
+cfg.load.nolist:
+        ;------------------------------------------------------
         ; Read the file history into RAM
         ;------------------------------------------------------
-* Only now: HISTORY and HISTFILE are options like any other, so the
+* Only now: HISTORY and HISTFILE are options like any other, so a
 * settings file has to be parsed before we know whether history is
-* tracked and which file holds it.
+* tracked and which file holds it. Without one the defaults stand:
+* history is tracked (tv.init switched it on) and DSK1.STEVHIST is
+* the file - the same list that was there at the last shutdown has
+* to come back, and a list that is not read is a list the first
+* recorded file would overwrite.
         bl    @cfg.hist.load        ; Read the history file into RAM
                                     ; \ i  none
                                     ; / o  @cfg.hist.count = Entries read
+        ;------------------------------------------------------
+        ; Read the favorites into RAM
+        ;------------------------------------------------------
+* Favorites are user-curated, so there is no flag that switches them on
+* or off: the file is read whenever it exists, and the list starts
+* empty when it does not. Reading it only when a settings file exists
+* would contradict that - a FAVORITES option is a convenience, not a
+* prerequisite - and it would lose the list the first time a path
+* was flagged.
+        bl    @cfg.fav.load         ; Read the favorites file into RAM
+                                    ; \ i  none
+                                    ; / o  @cfg.fav.count = Entries read
 cfg.load.exit:
         clr   @fh.fopmode           ; Set FOP mode to idle operation
         ;------------------------------------------------------
