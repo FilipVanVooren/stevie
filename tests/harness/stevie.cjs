@@ -222,7 +222,9 @@ function saveFile(machine, name, options = {}) {
 /**
  * Boot into the Stevie editor with an empty buffer.
  *
- * @param {object} [options] passed through to createMachine (mode, vdp, image…)
+ * @param {object} [options] passed through to createMachine (mode, vdp, image…);
+ *   `holdKey` names a key held down through the editor's initialisation
+ *   ('space', 'down', …) - Stevie scans the keyboard once while it boots
  * @returns {object} the machine, ready for input
  */
 function bootStevie(options = {}) {
@@ -259,6 +261,13 @@ function bootStevie(options = {}) {
         configWord: LAYOUT.configWord
     };
 
+    // A key the test holds through the editor's initialisation: it goes down
+    // before Stevie's first frames run and is released once the UI is up.
+    // Stevie scans the keyboard once while it boots (the RESUME option), so a
+    // held key reaches it - press() would release long before that scan.
+    const input = require('./input.cjs');
+    const held = options.holdKey ? input.holdKey(machine, options.holdKey) : null;
+
     // The editor turns the screen off while it initialises, then draws its UI.
     try {
         machine.waitFor((m) => isReady(m) || NO_VDP.test(m.text()), {timeout,
@@ -271,6 +280,7 @@ function bootStevie(options = {}) {
         throw new Error(why ? `${error.message}\n${why}` : error.message);
     }
 
+    if (held) input.releaseKeys(machine, held);
     machine.run(SETTLE);
 
     /** Open a file through the dialog, waiting for "Load completed". */

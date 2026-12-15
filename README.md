@@ -47,7 +47,7 @@ across sessions. `^Y` in the editor, or menu **File → History**, picks from th
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
 the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
 most recent file of the list automatically at startup (off by default, and only while history is
-tracked).
+tracked); hold the space bar down while Stevie boots to skip it.
 
 **TI-Basic** — Three sessions reachable with `fctn 0`. Uncrunch a session's program into the
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go

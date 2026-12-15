@@ -104,6 +104,31 @@ function press(machine, name, options) {
 }
 
 /**
+ * Hold a named key down without releasing it, and return the cells held.
+ *
+ * The key stays down across however many frames the caller runs - useful for
+ * a key a program must see while it initialises, which a press() would miss
+ * by releasing before the scan. Release with releaseKeys().
+ */
+function holdKey(machine, name) {
+    const {TIKey} = machine;
+    const names = KEY_NAMES[name];
+    if (!names) {
+        throw new Error(`Unknown key '${name}' (known: ${Object.keys(KEY_NAMES).join(', ')})`);
+    }
+    const keys = names.map((n) => TIKey[n]);
+    for (const key of keys) setCell(machine, key.col, key.row, true);
+    return keys;
+}
+
+/** Release the keys holdKey() returned, and let the machine settle. */
+function releaseKeys(machine, keys) {
+    for (const key of keys) setCell(machine, key.col, key.row, false);
+    machine.run(2);
+    return machine;
+}
+
+/**
  * The bare key for a name or character, without the shift a shifted character
  * would need: control chords such as ^g are Ctrl plus the unshifted key.
  */
@@ -172,4 +197,4 @@ function type(machine, text, options) {
 }
 
 module.exports = {pressTiKeys, press, combo, bareKey, type, releaseAll, setAlphaLock,
-                  isAlphaLockOn, KEY_NAMES, DEFAULTS};
+                  isAlphaLockOn, holdKey, releaseKeys, KEY_NAMES, DEFAULTS};

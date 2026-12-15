@@ -298,7 +298,8 @@ grows across sessions. The `HISTFILE` setting stores it elsewhere.
 
 With `RESUME = ON` in the settings file, Stevie opens the most recent file of
 the list automatically at startup — the option is off by default, and does
-nothing while `HISTORY` is off.
+nothing while `HISTORY` is off. Hold the space bar down while Stevie boots to
+skip it and start with an empty editor.
 
 ### Print and run
 

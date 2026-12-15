@@ -236,7 +236,10 @@ This is the largest Stevie bank; most of the actual editor behavior is here.
   step is the `RESUME` option: with `RESUME = ON` and a tracked history, `main.asm` hands the
   most recent entry of `cfg.hist.list` to `fm.loadfile` (bank 1 stub, bank 2 slot 1) and parks
   the cursor with `fb.cursor.top`. It runs after the task slots are registered, so the load
-  shows the same progress and "Load completed" message as a manual one.
+  shows the same progress and "Load completed" message as a manual one. Before the load, one
+  `rkscan` (spectra2, in every bank's runlib) reads the keyboard matrix: the kernel scans it
+  only once `tmgr` runs, so this is the scan that sees a key held during the boot, and a held
+  space bar skips the resume.
 - `mem.sams.setup.stevie`, `mem.sams.setup.stevie.exit` — Stevie bridge: SAMS startup helpers.
 
 ### Keyboard processing

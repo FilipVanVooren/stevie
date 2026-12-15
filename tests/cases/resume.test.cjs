@@ -47,6 +47,42 @@ test('RESUME = ON loads the most recent file at startup', () => {
                  assertions.describe(machine, 'The buffer should hold the resumed file.'));
 });
 
+test('a space bar held while Stevie boots skips the resume', () => {
+    const machine = boot({settings: ['resume = on', 'history = on'],
+                          files: {STEVHIST: [...HISTORY_FILE, 'DSK1.BBB', 'DSK1.AAA'],
+                                  AAA: ['FIRST'], BBB: ['SECOND']},
+                          holdKey: 'space'});
+
+    // The held key is what Stevie's boot scan sees: it starts empty instead.
+    assertions.screenContains(machine, '[New file]');
+    assert.deepEqual(machine.history(), ['DSK1.BBB', 'DSK1.AAA'],
+                     'Skipping the resume leaves the history as it was.');
+    // The held space must not leak into the editor as a keypress: the cursor
+    // stays at the top of the empty buffer.
+    assert.deepEqual(machine.cursor(), {line: 1, col: 1},
+                     assertions.describe(machine, 'A space held to skip the resume must not be typed.'));
+
+    // The editor is fully usable after the skipped resume.
+    machine.openFile('DSK1.BBB');
+    assert.match(machine.screen()[1], /^SECOND/,
+                 assertions.describe(machine, 'Files must still open after a skipped resume.'));
+});
+
+test('holding another key while Stevie boots does not skip the resume', () => {
+    const machine = boot({settings: ['resume = on', 'history = on'],
+                          files: {STEVHIST: [...HISTORY_FILE, 'DSK1.BBB', 'DSK1.AAA'],
+                                  AAA: ['FIRST'], BBB: ['SECOND']},
+                          holdKey: 'down'});
+
+    // Only the space bar skips the resume; a held cursor-down key changes
+    // nothing about the boot. (The key itself is an ordinary press as far as
+    // the editor is concerned once it runs - it is the skip that is special.)
+    assert.equal(machine.screen()[0].split(' ')[0], 'DSK1.BBB',
+                 assertions.describe(machine, 'A key other than the space bar must not skip RESUME.'));
+    assert.match(machine.screen()[1], /^SECOND/,
+                 assertions.describe(machine, 'The buffer should hold the resumed file.'));
+});
+
 test('without RESUME the editor starts with an empty buffer', () => {
     const machine = boot({settings: ['history = on'],
                           files: {STEVHIST: [...HISTORY_FILE, 'DSK1.BBB', 'DSK1.AAA'],

@@ -172,6 +172,22 @@ main.continue:
         jeq   main.resume.exit      ; No, the list was never read
         mov   @cfg.hist.count,tmp0  ; Is a file recorded?
         jeq   main.resume.exit      ; No, nothing to resume
+        ;------------------------------------------------------
+        ; A space bar held while Stevie boots skips the resume
+        ;------------------------------------------------------
+* The kernel scans the keyboard only once tmgr runs, so this
+* one scan is what sees a key held during the boot: it reads
+* the matrix right now, and >8375 holds the code of the key
+* held, >ff when no key is.
+        bl    @rkscan               ; Scan the keyboard for a held key
+        szc   @wbit11,config        ; Consume the ANYKEY flag: RKSCAN sets it
+                                    ; for a key it finds, and the first frame
+                                    ; after tmgr would then treat a key held
+                                    ; through the boot as a fresh press
+        movb  @>8375,tmp0           ; Get the code of the key held
+        srl   tmp0,8                ; Right align it
+        ci    tmp0,key.space        ; Space bar held down?
+        jeq   main.resume.exit      ; Yes, start with an empty editor
         li    tmp0,cfg.hist.list    ; The most recent file
         mov   tmp0,@parm1           ; Pass it to the file manager
         bl    @fm.loadfile          ; Load it into the editor buffer
