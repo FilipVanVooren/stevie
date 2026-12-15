@@ -25,6 +25,16 @@ dialog.main:
         ;-------------------------------------------------------        
         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000) 
         ;-------------------------------------------------------
+        ; F9 in a dialog opens the menu over it - the menu replaces
+        ; the dialog instead of closing it first (the keymap maps
+        ; F9 to dialog.main while the command pane has focus), so a
+        ; dialog that covers the editor - a picker, the catalog -
+        ; would leave its rows behind. The frame buffer dump that
+        ; fb.dirty triggers restores the editor rows above the menu
+        ; pane; the menu itself lives below them and is untouched.
+        ;-------------------------------------------------------
+        seto  @fb.dirty             ; Trigger frame buffer refresh
+        ;-------------------------------------------------------
         ; Setup dialog
         ;-------------------------------------------------------
         li    tmp0,id.dialog.main

@@ -22,6 +22,10 @@ cmdb.dialog.close:
         clr   @cmdb.dialog          ; Reset dialog ID
         bl    @pane.cmdb.hide       ; Hide command buffer pane
         seto  @fb.status.dirty      ; Trigger status lines update
+        seto  @fb.dirty             ; Trigger frame buffer refresh: a dialog
+                                    ; that covers the editor (the pickers,
+                                    ; the catalog) leaves its rows behind
+                                    ; until the editor is dumped again
         ;-------------------------------------------------------
         ; Exit
         ;-------------------------------------------------------

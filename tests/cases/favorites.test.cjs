@@ -251,10 +251,15 @@ test('the Favorites picker explains an empty list and F9 closes it', () => {
     machine.press('f9');
     machine.waitFor((m) => /Main Menu/.test(m.text()),
                     {timeout: 300, message: 'F9 to close the picker back to the main menu'});
-    // The empty-state line stays visible above the menu until the editor
-    // redraws - pre-existing behaviour of the shared dialog.hist picker code
-    // (the history picker leaves "Nothing recorded yet" the same way), so
-    // "closed" means the dialog is gone, not that every pixel is.
+    // The frame buffer dump that restores the editor is suspended while a
+    // dialog pane is visible - a full-screen dialog owns the editor rows
+    // while it is open - so the picker's rows stay visible above the menu.
+    // Closing the menu hides the pane, and cmdb.dialog.close marks the
+    // frame buffer dirty (as does opening the menu), so the editor is
+    // dumped over whatever the picker drew.
+    machine.press('f9');
+    machine.waitFor((m) => !/No favorites yet/.test(m.text()) && /\[New file\]/.test(m.text()),
+                    {timeout: 300, message: 'the editor to be dumped over the picker'});
 });
 
 test('the Favorites picker lists a seeded list and FE/X moves the selection', () => {
