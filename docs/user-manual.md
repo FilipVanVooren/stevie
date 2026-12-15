@@ -298,6 +298,10 @@ Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
 | ENTER | Open the selected file |
 | FCTN 1 | Drop the selected file from the list |
 
+If the editor buffer has unsaved changes, Stevie asks before the picker opens
+(the *Unsaved changes* guard — see
+[Tips and troubleshooting](#tips-and-troubleshooting)).
+
 The history is kept in `DSK1.STEVHIST` and read back at startup, so the list
 grows across sessions. The `HISTFILE` setting stores it elsewhere.
 
@@ -328,6 +332,9 @@ opening; a path that ends with a period is a directory, and ENTER enters it —
 the catalog is shown in the Open dialog, so its keys browse the directory from
 there.
 An empty list says *No favorites yet - flag one with ^K in the Open dialog*.
+
+The picker raises the same *Unsaved changes* guard before it opens as the Open
+dialog does, so ENTER can not silently discard a dirty buffer.
 
 The list holds up to 20 paths of up to 60 characters and is mirrored in
 `DSK1.STEVFAVS`, read back at startup. Blank lines and remarks (a line that
@@ -579,8 +586,9 @@ because you locked it, or because `AUTOLOCK` is on. The lock icon in the status
 line and a message on the top line say why. Menu **Unlock** (or **`^U`**)
 restores editing.
 
-**I have unsaved changes.** When you try to leave or load another file, Stevie
-warns you. Press ENTER to save first, or F6 / SPACE to discard and proceed.
+**I have unsaved changes.** When you try to leave, load another file, or open
+the history or favorites picker, Stevie warns you. Press ENTER to save first,
+or F6 / SPACE to discard and proceed.
 
 **A file operation failed.** Stevie reports the DSR status code in the message
 pane. The code tells you whether the problem was the device, the file, or the
