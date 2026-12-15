@@ -235,9 +235,6 @@ keymap_actions.editor:
         byte  key.ctrl.p, pane.focus.fb
         data  dialog.print
 
-        byte  key.ctrl.r, pane.focus.fb
-        data  dialog.run
-
         byte  key.ctrl.y, pane.focus.fb
         data  dialog.hist
 
@@ -247,11 +244,17 @@ keymap_actions.editor:
         byte  key.fctn.y, pane.focus.fb
         data  dialog.fav
 
-        ; ^J opens the Replace dialog. It was ^T before: Ctrl+T
+        ; ^R opens the Replace dialog. It was ^T before: Ctrl+T
         ; opens a new tab in a browser and a page cannot prevent
-        ; that, so the chord never reached Stevie there.
-        byte  key.ctrl.j, pane.focus.fb
+        ; that, so the chord never reached Stevie there. Run moved
+        ; to ^J to make room.
+        byte  key.ctrl.r, pane.focus.fb
         data  edk.act.cmdb.replace.enter
+
+        ; ^J runs the program image; it sat on ^R until the
+        ; Replace dialog took that chord.
+        byte  key.ctrl.j, pane.focus.fb
+        data  dialog.run
 
         ;
         ; FCTN-9 has multiple purposes, if block mode is on

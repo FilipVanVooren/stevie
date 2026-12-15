@@ -194,7 +194,7 @@ ENTER; Stevie scans the whole buffer and builds a match index.
 
 ### Replace
 
-Press **`^J`** to open the Replace dialog. It reuses the same match index, so
+Press **`^R`** to open the Replace dialog. It reuses the same match index, so
 you can replace matches one at a time or all at once:
 
 ![The Replace dialog](images/manual/07-replace.png)
@@ -350,7 +350,7 @@ file exists. The `FAVORITES` setting stores the file elsewhere; menu
 ### Print and run
 
 - **`^P`** — print the file (or the marked block) to any device
-- **`^R`** — load and run a program image (EA5)
+- **`^J`** — load and run a program image (EA5)
 
 During any long operation, press **FCTN-4** to abort it — this is the
 console's BREAK key, and Stevie reports *File operation aborted by user
@@ -519,7 +519,7 @@ help, reached with **F9** → Help.)
 | `^I` | Insert file at line |
 | `^A` | Append file |
 | `^P` | Print file |
-| `^R` | Run program image (EA5) |
+| `^J` | Run program image (EA5) |
 | `^Y` | File history |
 | FCTN Y | Favorites |
 | `^C` | Copy clipboard to line |

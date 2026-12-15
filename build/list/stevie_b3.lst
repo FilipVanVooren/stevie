@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261215-2122060
+0002               * BUILD: 261215-2140140
 0003               ***************************************************************
                    < stevie_b3.asm
 0025                       ;-----------------------------------------------------------------------
@@ -9858,11 +9858,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      3C6E 4120     
      3C70 416C     
      3C72 6C       
-0092 3C73   00     col.keys.replace.prompt byte 0,2,9,5,21,1,30,1,>ff
+0092 3C73   00     col.keys.replace.prompt byte 0,2,9,2,21,2,30,2,>ff
      3C74 0209     
-     3C76 0515     
-     3C78 011E     
-     3C7A 01FF     
+     3C76 0215     
+     3C78 021E     
+     3C7A 02FF     
 0093                                  even
 0094               
 0095 3C7C 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
@@ -11063,13 +11063,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B57C 3A20     
 0197                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 B57E 3236                        text '261215-2122060'
+0001 B57E 3236                        text '261215-2140140'
      B580 3132     
      B582 3135     
      B584 2D32     
-     B586 3132     
-     B588 3230     
-     B58A 3630     
+     B586 3134     
+     B588 3031     
+     B58A 3430     
                    < data.dialogs.asm
 0198 B58C 202D                        text ' - Stevie 2.2.11 - (c)2018-2026 Filip Van Vooren '
      B58E 2053     
@@ -16574,7 +16574,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6FE6 FFFE     
                    < edk.cmdb.replace.asm
 0025                       ;-------------------------------------------------------
-0026                       ; Which step is the dialog in? ^J enters here with no
+0026                       ; Which step is the dialog in? ^R enters here with no
 0027                       ; replace dialog open and shows step 1 first.
 0028                       ;-------------------------------------------------------
 0029 6FE8 C120  34         mov   @cmdb.dialog,tmp0

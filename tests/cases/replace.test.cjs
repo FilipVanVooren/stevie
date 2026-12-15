@@ -30,7 +30,7 @@ const ARMED = /F9 Done\s+\^R Replace\s+\^N Skip\s+\^A All/;
 
 /** Open the replace dialog for `search`, then ask for `replacement`. */
 function replaceWith(machine, search, replacement) {
-    machine.combo('ctrl+j').run(10);
+    machine.combo('ctrl+r').run(10);
     machine.waitForText(/Enter text to replace/, {timeout: 200});
 
     machine.type(search).press('enter').run(10);
@@ -109,7 +109,7 @@ test('an empty replacement deletes every match', () => {
 test('a search string that matches nothing leaves the text alone', () => {
     const machine = prepare('cat dog cat\nbird cat');
 
-    machine.combo('ctrl+j').run(10);
+    machine.combo('ctrl+r').run(10);
     machine.waitForText(/Enter text to replace/, {timeout: 200});
     machine.type('zzz').press('enter').run(10);
     machine.waitForText(/Enter replacement text/, {timeout: 200});
@@ -173,13 +173,13 @@ test('the help lists the Find and Replace dialogs', () => {
     for (let page = 0; page < 3; page++) {
         const text = machine.screen().join('\n');
         if (/ctrl f\s+\^f\s+Find dialog/.test(text) &&
-            /ctrl j\s+\^j\s+Replace dialog/.test(text)) break;
+            /ctrl r\s+\^r\s+Replace dialog/.test(text)) break;
         machine.press('space').run(40);
     }
     const text = machine.screen().join('\n');
     assert.match(text, /ctrl f\s+\^f\s+Find dialog/,
                  'The help should list the key that opens the Find dialog.');
-    assert.match(text, /ctrl j\s+\^j\s+Replace dialog/,
+    assert.match(text, /ctrl r\s+\^r\s+Replace dialog/,
                  'The help should list the key that opens the Replace dialog.');
 });
 
@@ -188,7 +188,7 @@ test('^C toggles case sensitivity and the replace scan honors it', () => {
     machine.alphaLock(false).type('cat dog Cat');          // mixed case in the buffer
     machine.run(4);
 
-    machine.combo('ctrl+j').run(10);
+    machine.combo('ctrl+r').run(10);
     machine.waitForText(/Enter text to replace/, {timeout: 200});
 
     machine.combo('ctrl+c').run(10);                       // toggle case sensitivity
