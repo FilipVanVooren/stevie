@@ -753,3 +753,165 @@ replicated ≤1 MB, full word >1 MB). Hyper-AMS and other real-card quirks
 for now — the js99er model is the contract. The Hyper-AMS findings above stay as
 informative reference only. Real 4/8 MB hardware verification (D2) comes later,
 against this same word-masked protocol.
+
+------------------------------------------------------------------------
+
+## 11. CRITICAL REVIEW (self-review before implementation)
+
+Per the user's request, the plan (§9) was challenged against the actual code
+before any implementation. Findings are grounded in the files cited. Verdict:
+**the plan's direction is sound, but three load-bearing assumptions are wrong or
+underspecified, and the sequencing creates avoidable rework.**
+
+### 11.1 CRITICAL — the index slot cannot address pages > 255
+
+**Plan assumes** (§9.0 D4): "16-bit page numbers from day one so Phase 2 needs
+no rework" — implying >1 MB line storage falls out of the allocator.
+
+**Code shows** (`idx.pointer.asm`): each index slot is **one word =
+[MSB: 8-bit SAMS page | LSB: 8-bit offset ×16]**. The page field is 8 bits —
+`idx.pointer.get` does `srl tmp2,8` for the page and `andi tmp1,>00ff; sla
+tmp1,4` for the offset. **The index physically cannot store a page number > 255.**
+
+**Implication:** the allocator using 16-bit pages does **not** by itself deliver
+the headline "larger files via 4/8 MB" goal. A page > 255 handed out by the
+allocator is **unaddressable by the index**. An **index format change** is a
+prerequisite, and the plan never specifies it. Options (each has a cost):
+- (a) widen the slot to 2 words → doubles index RAM (fewer lines per page);
+- (b) shrink the offset (32-byte line alignment → 7-bit offset, 9-bit page =
+  2 MB cap; 64-byte → 10-bit page = 4 MB) → coarser line placement;
+- (c) page-table indirection → an extra memory hop per line access.
+
+**This must be designed, not assumed.** It also decides whether C1 (chunked
+index) or a dedicated step carries the format change.
+
+### 11.2 CRITICAL — `sams.size` is not safe to call casually
+
+**Plan assumes** (§9.1 A1): enabling `sams.size` + runtime `maxpage` is
+"independent, low-risk."
+
+**Code shows** (`cpu_sams_size.asm`):
+- It **writes a check value `>994a` into the page currently mapped at `>e000`**
+  (corrupting it), then restores the *contents* — but after it has remapped
+  `>e000`, so the restore lands on the **wrong page**.
+- It **assumes `>e000` is mapped to the default page `>0e`** and at the end
+  **remaps `>e000` to `>0e`** unconditionally.
+- Stevie's boot layout (`data.sams.layout.asm`) maps **`>e000` → page `>06`**,
+  not `>0e`. **Calling `sams.size` under Stevie's layout corrupts pages.**
+- `runlib.asm` only `copy`s the module (`.ifndef skip_sams_size`); **it never
+  calls `sams.size`.** Stevie must add the call itself.
+
+**Implication:** A1 is not a one-liner. It must call `sams.size` at a safe
+point (early boot, `>e000`→`>0e`, before Stevie's layout is applied) and then
+re-apply the layout — or Stevie should implement its own side-effect-free size
+detection. Either way A1 carries real risk and needs its own test.
+
+### 11.3 HIGH — the layout hardcodes the 1 MB range; A2's surface is larger
+
+**Code shows** (`data.sams.layout.asm`): the boot table hardcodes pages
+`>00,>01,>04,>20,>40,>05,>06,>07`; index grows `>20->3f`, editor `>40->ff` —
+**all ≤ 255**. `edb.hipage.alloc.asm` confirms the editor "allocator" is a
+**bump pointer** (`inc @edb.sams.hipage`), no free/reuse.
+
+**Implication:** making `maxpage` runtime (A1) changes nothing here. A2 must
+rewrite the layout **and** every site that assumes these fixed ranges
+(`edb.hipage.alloc`, `edb.clear.sams`, `mapwindow`, `_idx.sams.mapcolumn`).
+A2 = allocator + layout rewire + (per §9.1) the multi-pass reorg — **three
+substantial pieces bundled**. It should be split and staged, not done as one
+step.
+
+### 11.4 HIGH — the ~10201-line cap is a 5-window hardware fact
+
+**Code shows** (`idx.insert.asm`): `_idx.entry.insert.reorg` asserts
+`ci tmp2,2048*5` (10240 slots). 2048 slots/page × **5 pages** = the cap. The 5
+is the contiguous reorg window `>b000->f000` (5 of the 8 SAMS windows; the rest
+are locked). Folding the multi-pass reorg into A2 (§9.1) is therefore a
+**window-management** problem, somewhat orthogonal to the page allocator — the
+plan bundles index logic into the allocator step, which may be a category error.
+
+### 11.5 MEDIUM — the run-list may be over-engineered
+
+The contiguous-run justification (reorg window = 5, TI-Basic dumps = 3–4, index
+= one run) **depends on features later phases change**: if C1 (chunked index)
+lands, "index = one run" evaporates, and the reorg window may change too. A
+**free-page list** (simpler on the 9900) might suffice until C1's design is
+stable. Recommend: build the allocator core with the simplest structure that
+meets *today's* needs; add run-coalescing only when a concrete consumer demands
+contiguity.
+
+### 11.6 MEDIUM — the undo design has a gap
+
+**Plan assumes** (§9.2 B2): a pointer log of COW edits gives undo.
+
+**Reality:** COW only orphans the old version when a line **grows**. An in-place
+edit that **shrinks** or keeps the same size overwrites the line — there is no
+orphaned old version for a pointer log to restore. **Undo of shrink/same-size
+edits is impossible with a pointer log alone.** Either every edit must be forced
+to COW, or a byte log is needed for in-place edits. Underspecified.
+
+### 11.7 MEDIUM — C1's core mechanism is unspecified
+
+"Stable line IDs" (§9.3 C1) is the crux of the chunked index but is hand-waved.
+Positional IDs break on a top insert; persistent unique IDs need storage +
+allocation. Until this is designed, C1's cost (and whether it really removes the
+O(n) shift) is unknown — yet B1/B2 are sequenced **before** it and will be built
+on the old shifting index, risking rework when C1 lands.
+
+### 11.8 MEDIUM — bank headroom is a recurring hidden constraint
+
+Banks 0 (2 B free), 1 (10 B), 4 (28 B) are nearly full. A1 (size call + maxpage
+variable), A2 (allocator), and the index-format change all add code. The plan
+has **no rebalancing step**, but will likely need one repeatedly. (Lesson from
+the preview feature: a bank move caused 69 regressions.)
+
+### 11.9 LOW — js99er may not match the user's real cards
+
+Accepted (user: "focus on what js99er models"), but flagged: if the real 4/8 MB
+cards use a different protocol (e.g. Hyper-AMS write-only upper bits, §10), the
+js99er-targeted D1 needs rework at D2. The js99er model is the contract **for
+now**, not a guarantee for hardware.
+
+### 11.10 LOW — E1 (promote allocator to spectra2) is underspecified
+
+Cross-repo, generic API design, spectra2's own release cycle. Treat as
+optional/deferred, not a committed phase.
+
+### 11.11 Testing gaps
+
+- The 137 existing tests run on **SAMS1M**; every step risks regressing them.
+  Re-run the full suite (all four VDP modes) after **every** step.
+- **No SAMS4M/16M test cases exist** — D1 needs new ones.
+- D1's size-dependent read-back (byte-replicated ≤1 MB vs word >1 MB) means the
+  same `sams.page.get` code paths differ per card; fixing >1 MB must not break
+  1 MB. Test both.
+
+### 11.12 What holds up
+
+- The audit findings (§1) are grounded in real code (re-verified above).
+- "Index copy loops are at the 9900 floor" correctly redirects effort to C1.
+- js99er-as-target makes the work testable now.
+- The phased structure with acceptance criteria is sound.
+- Run-list-vs-bitmap is a reasonable instinct for the 9900 (weak bit ops) —
+  though see 11.5 on whether runs are needed yet.
+
+### 11.13 Recommended plan changes
+
+1. **Design the index-format change first (11.1).** It is the true prerequisite
+   for "larger sizes," and it decides C1's shape. Pick an option (a/b/c above)
+   and cost it before committing to D1/D4.
+2. **Re-sequence to avoid rework.** Consider pulling the index-format change +
+   C1 earlier (they are foundational for size, speed, *and* cheap undo), or at
+   least design C1's line-ID mechanism before B1/B2 so they aren't rebuilt.
+3. **Split A2** into: (i) allocator core (standalone, tested), (ii) layout
+   rewire, (iii) reorg generalization. Don't bundle.
+4. **Re-scope A1** (11.2): either call `sams.size` at a safe early-boot point +
+   re-apply layout, or write Stevie's own detection. Add a dedicated test.
+5. **Simplify the allocator initially** (11.5): free-page list first; add
+   run-coalescing only when a consumer demands contiguity.
+6. **Close the undo gap** (11.6): decide forced-COW-everywhere vs byte-log.
+7. **Add bank rebalancing** as an explicit consideration in each code-adding step.
+8. **De-scope E1** (11.10) to optional.
+
+**Bottom line:** do not start with A1/A2 as written. Resolve 11.1 (index format)
+and 11.2 (sams.size safety) first; they change the shape of everything after
+them.
