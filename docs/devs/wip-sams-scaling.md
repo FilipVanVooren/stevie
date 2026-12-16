@@ -427,3 +427,96 @@ display and bitmap-free design scale unchanged.
 Phase 1 (multi-pass reorg, section 2) remains a cheap, correct stopgap that
 can land first or fold into step 1 (the allocator's contiguous index run +
 `mapwindow` subsumes the reorg-window fix).
+
+------------------------------------------------------------------------
+
+## 7. spectra2 SAMS handling — current state & enhancement options
+
+spectra2 is the **kernel/library layer** (sibling repo
+`FilipVanVooren/spectra2`, included into Stevie's build via
+`build/build.sh` include paths `../../spectra2/src/{equates,modules}`).
+Stevie = policy; spectra2 = mechanism. The SAMS hardware interface already
+lives in spectra2:
+
+| spectra2 module | provides | state |
+|---|---|---|
+| `cpu_sams.asm` | `sams.page.get/set`, `sams.mapping.on/off`, `sams.layout(.copy)` | active |
+| `cpu_sams_layout.asm` | `sams.layout.standard` table | active |
+| `cpu_sams_size.asm` | **`sams.size` — card-size detection** | **dormant** |
+
+### 7.1 The key discovery: spectra2 is already ahead of Stevie
+
+`sams.size` (Lee Steward) **detects the card size with 16-bit page arithmetic,
+testing up to 32 MiB** (it even names Classic99's 32 MiB). Yet:
+
+- Stevie **excludes it** — `equ.rom.build.asm: skip_sams_size equ 1` guards the
+  `copy "cpu_sams_size.asm"` in `runlib.asm`.
+- **Nothing calls `sams.size` anywhere** (neither repo) — it is dead code today.
+- Stevie **hardcodes `tv.sams.maxpage equ 256`** (a constant, not runtime).
+
+So the detection capability for >1 MB cards **already exists and is proven** —
+Stevie simply throws it away. This is the cheapest, highest-value spectra2 win.
+
+### 7.2 Register-width inconsistency (the Phase 2 gate)
+
+- `sams.page.set` writes the mapping register with a **byte** operation and
+  **asserts page <= 255** (crashes above) — the 1 MB gate.
+- `sams.size` writes a register with a **word** `MOV` and uses **16-bit** bank
+  numbers — i.e. the detection path already assumes wider than 8-bit pages.
+
+These two disagree about the register width. Phase 2 (4/8 MB) must reconcile
+them **against the actual card's mapper interface** — the still-open hardware
+question (which 4/8 MB card, and does it take 16-bit page writes or an
+extension/bank-select register?). `sams.size` working up to 32 MiB is strong
+evidence the *detection* side is ready; the *mapping* side (`sams.page.set`)
+is the part to widen and verify.
+
+### 7.3 Proposed spectra2 enhancements
+
+**A. Enable and use `sams.size` (low risk, immediate, prerequisite for all).**
+- Drop `skip_sams_size` in Stevie so `runlib` includes `cpu_sams_size.asm`.
+- Make `tv.sams.maxpage` a **runtime value** seeded from `sams.size` (waux1 =
+  highest page) instead of the constant 256.
+- Stevie then boots knowing the real card size. On 1 MB it behaves as today;
+  on 4/8 MB it detects the headroom (the layout still uses 1 MB until the
+  allocator + Phase 2 land, but detection is the foundation and costs little).
+- Verify `sams.size` on the user's actual card (proven to 32 MiB in Classic99).
+
+**B. Put the run-list allocator in spectra2 (the right layer).**
+- New spectra2 module (e.g. `cpu_sams_alloc.asm`): generic, reusable
+  `sams.pool.init / sams.alloc / sams.free / sams.freecnt` — a kernel SAMS
+  memory manager, paired with `sams.size` (detect -> init pool -> alloc/free).
+- **spectra2 keeps mechanism** (hardware + generic allocation); **Stevie keeps
+  policy** (pool bounds, system reservation, per-file ownership, compaction
+  triggers). This matches the existing split.
+- Cross-repo cost: spectra2 changes are separate commits/PRs (user owns both
+  repos). Integration: a new module behind a `skip_*` guard in `runlib.asm`,
+  or copied by Stevie's bank files.
+
+**C. Widen `sams.page.set/get` for Phase 2 (hardware-gated).**
+- Drop the `<=255` assert; use word/extension register writes per the card's
+  mapper interface (reconcile with 7.2). spectra2's job (hardware layer).
+
+**D. Unify the register-write width** across `sams.page.set` and `sams.size`
+into one documented interface, so the 8-bit vs 16-bit question is answered once.
+
+### 7.4 Where should the allocator live? (decision for the user)
+
+- **Option 1 — develop in spectra2 directly.** Cleanest layering; reusable by
+  any spectra2 program; but spans two repos from the start (commit/PR churn,
+  two test surfaces).
+- **Option 2 — prototype in Stevie, promote to spectra2 once proven.** Faster
+  iteration in one repo; the allocator is self-contained (run list + alloc/free)
+  so promoting later is cheap; but it briefly lives in the "wrong" layer.
+
+Recommendation: **Option 2** — build and test the allocator in Stevie first
+(it is self-contained and Stevie is the only current consumer), then lift it
+into spectra2 as `cpu_sams_alloc.asm` once it is stable and the Phase 2 card
+interface is known. Meanwhile **do enhancement A now** (enable `sams.size`) —
+it is low-risk, independent of the allocator, and removes the hardcoded 256.
+
+### 7.5 Status
+
+Design only — **no approval to implement yet.** Awaiting the user's call on
+7.4 (allocator location) and the Phase 2 card interface, plus approval of the
+overall sequencing in 6.9.
