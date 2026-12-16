@@ -520,3 +520,89 @@ it is low-risk, independent of the allocator, and removes the hardcoded 256.
 Design only — **no approval to implement yet.** Awaiting the user's call on
 7.4 (allocator location) and the Phase 2 card interface, plus approval of the
 overall sequencing in 6.9.
+
+------------------------------------------------------------------------
+
+## 8. js99er SAMS core — the Phase 2 answer + the test path
+
+The user pointed at **js99er** (and **ti99er-lab**) for testing and asked me to
+read the emulator core's SAMS support. Findings:
+
+### 8.1 js99er emulates 1 MB, 4 MB and 16 MB SAMS
+
+`src/app/emulator/devices/memory.ts` picks the card from a setting:
+
+```ts
+case 'SAMS1M':  this.sams = new SAMS(1024,  settings);  // 256 pages
+case 'SAMS4M':  this.sams = new SAMS(4096,  settings);  // 1024 pages
+case 'SAMS16M': this.sams = new SAMS(16384, settings);  // 4096 pages
+```
+
+`pages = size_KB >> 2` (4 KB pages). So **4 MB = 1024 pages, 16 MB = 4096
+pages** — both far beyond the 256-page / 1 MB ceiling Stevie is hardcoded to.
+
+### 8.2 The page register is WORD-addressed, masked to the page count
+
+`src/app/emulator/devices/sams.ts`:
+
+```ts
+writeRegister(regNo, page) {
+    if (this.registerAccess)
+        this.registerMap[regNo & 0xF] = page & ((this.size >> 2) - 1);  // <-- mask
+}
+readRegister(regNo) {
+    const v = this.registerMap[regNo & 0xF];
+    return this.registerAccess
+        ? (this.size > 1024 ? v : ((v << 8) | v))   // <=1MB: byte-replicate; >1MB: full word
+        : 0;
+}
+```
+
+**This answers the Phase 2 hardware question:**
+
+- The mapping register takes a **word** write, **masked to `(pages-1)`**.
+  - 1 MB → mask `>00FF` (8 bits) · 4 MB → `>03FF` (10 bits) · 16 MB → `>0FFF` (12 bits).
+- It is **not** an 8-bit-register-plus-extension scheme — one (wider) value per
+  register. **This validates the 16-bit page-number design in section 6.**
+- **Read format is size-dependent:** ≤1 MB returns the page byte replicated in
+  both halves (classic SAMS); >1 MB returns the full word. `sams.page.get` must
+  cope with both — a real compatibility landmine.
+
+### 8.3 The 1 MB gate is spectra2's byte ops, not the hardware
+
+spectra2 `sams.page.set` (cpu_sams.asm) writes the register with a **byte**
+(`movb r0,@>4000(tmp1)`) after `swpb`, and **asserts page ≤ 255** (crashes
+above). js99er accepts a **word**. So for 4/16 MB the concrete change is in
+**spectra2** (enhancement C): widen `sams.page.set/get` to word ops, drop the
+≤255 assert, mask to `(pages-1)`, and honour the size-dependent read format.
+
+Register interface (spectra2 and js99er agree):
+- **access enable** = CRU `>1E00` bit 0 (SBZ/SBO)
+- **mode** = CRU `>1E00` bit 1 (mapping vs transparent; js99er boots transparent)
+- **page registers** = memory-mapped at `>4000 + regNo*2`, regNo = window>>12
+  (window >2000→reg 2, >3000→3, >A000→10 … >F000→15) — matches Stevie's 8 windows.
+
+### 8.4 The test path is already wired
+
+Stevie's test harness runs the **js99er core headless** (`tests/harness/
+machine.cjs`) and already does `settings.setRAM(options.ram || 'SAMS1M')`.
+js99er handles `'SAMS4M'`/`'SAMS16M'`, so **passing `ram:'SAMS4M'` tests Stevie
+on a big card with zero harness changes.** ti99er-lab is a second js99er-based
+harness for bigger/browser runs.
+
+- **4 MB** (a real card the user has): test directly as js99er `SAMS4M`. ✓
+- **8 MB** (a real card): js99er has no `SAMS8M`, but `SAMS16M` exercises the
+  identical word-masked protocol (12-bit vs 11-bit mask) — proving the approach;
+  8 MB on real hardware is the final check. (Adding `SAMS8M` to js99er is a
+  one-line case if desired.)
+
+### 8.5 Net effect on the plan
+
+- The Phase 2 hardware unknown is **substantially resolved**: the mapper is
+  word-addressed and masked to the page count; 16-bit page numbers are right.
+- Phase 2 is **testable now** against js99er `SAMS4M`/`SAMS16M` via the existing
+  harness; real-card verification remains the last step.
+- Enhancement **A** (`sams.size`) and **C** (widen `sams.page.set/get`) are the
+  two spectra2 changes Phase 2 needs; both are now concrete.
+
+**Status: still design-only — no code written. Awaiting the go-ahead.**
