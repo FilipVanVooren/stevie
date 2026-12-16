@@ -745,13 +745,11 @@ expansion.
   registers.** This pattern may apply to other >1 MB cards as well.
 - CRU bit 1 = mapping/transparent mode (as on SAMS); bit 0 = DSR-area access.
 
-**Open question (blocks the Phase 2 design):** Hyper-AMS is a niche DIY card. Is
-the user's 4/8 MB card a Hyper-AMS, or a commercial SAMS expansion (or clone)?
-The mapper protocol differs:
-- **Hyper-AMS** → wide pages, **write-only upper bits + RAM register mirror**,
-  SAMS-compatible fallback (CRU bit 3), registers at >4000-401F or >5FE0-5FFF.
-- **Commercial / clone (js99er model, §8)** → word-masked page register,
-  size-dependent read-back.
-
-The Phase 2 widening of `sams.page.set/get` must target the **actual** card, so
-this needs the user's answer before D1 is designed in detail.
+**Resolution (user decision): target the js99er model.** The Phase 2 design and
+all testing target what js99er emulates — the **word-masked page register**
+(§8): `page = word & (pages-1)`, with the size-dependent read-back (byte-
+replicated ≤1 MB, full word >1 MB). Hyper-AMS and other real-card quirks
+(write-only upper bits, layer selection, >5FE0 registers) are **out of scope**
+for now — the js99er model is the contract. The Hyper-AMS findings above stay as
+informative reference only. Real 4/8 MB hardware verification (D2) comes later,
+against this same word-masked protocol.
