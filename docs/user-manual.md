@@ -8,7 +8,7 @@ live in SAMS expansion memory rather than CPU RAM, so Stevie handles very large
 files — on the order of 65 000 indexable lines — without you having to think
 about memory management.
 
-This manual describes version **2.2.11**.
+This manual describes version **2.2.12**.
 
 - [Requirements](#requirements)
 - [Starting up](#starting-up)
@@ -621,4 +621,4 @@ Make sure you saved, and that DSK1 is the drive you expect at power-up.
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.2.11.*
+describes version 2.2.12.*
