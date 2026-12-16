@@ -710,3 +710,48 @@ spectra2, policy in Stevie.
 the hardcoded 256 — then **A2** (allocator core) with a js99er-backed test.
 
 **Status: plan approved in shape; awaiting the explicit go-ahead to write code.**
+
+------------------------------------------------------------------------
+
+## 10. External reference: the Nouspikel "TI-99/4A Tech Pages"
+
+The user pointed at `unige.ch/medecine/nouspikel/ti99/titechpages.htm` as a
+TI-99/4A architecture reference "including SAMS."
+
+**Access:** the live site sits behind an F5 "TSPD" JavaScript anti-bot challenge
+curl cannot pass (403), and no headless browser is available here. The **Wayback
+Machine** has the site archived and individual pages fetch fine
+(`web.archive.org/web/<ts>/https://www.unige.ch/...`).
+
+**What's there:** "The TI-99/4A Tech Pages" — a broad technical reference
+(TMS9900, TMS9901, CRU, VDP, GROM, keyboard, disk controller, and many memory
+expansion cards). **There is no dedicated SAMS page.** The only page with
+substantive SAMS content is the **Hyper-AMS card** (`hams.htm`) — a DIY memory
+expansion.
+
+**Hyper-AMS findings (the only concrete >1 MB mapper reference on the site):**
+- A DIY card built around a **74LS612** mapper + layered SRAM/EEPROM (up to
+  4 layers; the board is documented for up to 16 MB).
+- **SAMS-compatible mode** (CRU bit 3 = 1): ignores the most significant page
+  digit, restricts to layer 1 (SRAM) and the lower 64K of each chip → **1 MB**,
+  matching a standard SAMS. Mapper registers are reachable at `>4000-401F`
+  (CRU bit 4) for SAMS-program compatibility; otherwise they live at
+  `>5FE0-5FFF`.
+- **Native (HAMS) mode:** wider page numbers — documented up to **pages >000
+  through >7FF (≈8 MB)** — with layer selection (MO2/MO3); with 3 layers fitted,
+  pages >800->BFF map nowhere.
+- **Key constraint:** the most significant page bits are **write-only — they
+  cannot be read back.** Software must keep a **RAM copy of the mapper's 16
+  registers.** This pattern may apply to other >1 MB cards as well.
+- CRU bit 1 = mapping/transparent mode (as on SAMS); bit 0 = DSR-area access.
+
+**Open question (blocks the Phase 2 design):** Hyper-AMS is a niche DIY card. Is
+the user's 4/8 MB card a Hyper-AMS, or a commercial SAMS expansion (or clone)?
+The mapper protocol differs:
+- **Hyper-AMS** → wide pages, **write-only upper bits + RAM register mirror**,
+  SAMS-compatible fallback (CRU bit 3), registers at >4000-401F or >5FE0-5FFF.
+- **Commercial / clone (js99er model, §8)** → word-masked page register,
+  size-dependent read-back.
+
+The Phase 2 widening of `sams.page.set/get` must target the **actual** card, so
+this needs the user's answer before D1 is designed in detail.
