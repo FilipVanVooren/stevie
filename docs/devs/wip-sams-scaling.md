@@ -606,3 +606,107 @@ harness for bigger/browser runs.
   two spectra2 changes Phase 2 needs; both are now concrete.
 
 **Status: still design-only — no code written. Awaiting the go-ahead.**
+
+------------------------------------------------------------------------
+
+## 9. IMPLEMENTATION PLAN (consolidated — the execution roadmap)
+
+This section is the single source of truth for the work. Earlier sections are
+the audit + design rationale; this is the ordered, actionable plan. Every
+decision below is **confirmed by the user** unless marked otherwise.
+
+### 9.0 Goals & confirmed decisions
+
+**Goals:** lift the ~10201-line buffer limit · speed up index handling on large
+files · support 4 MB / 8 MB SAMS · add undo · support multiple in-memory files.
+
+**Confirmed decisions:**
+
+| # | Decision | Choice |
+|---|----------|--------|
+| D1 | Free-pool structure | **Run list** (not a bitmap) — 9900 is poor at bit ops; contiguous runs are first-class (reorg window = 5 pages, TI-Basic dumps = 3–4, index = one run) |
+| D2 | Index insert/delete cost | **O(n) shift accepted** until Phase 3's stable line IDs land |
+| D3 | Allocator placement | **Option 2** — build + test in Stevie first; promote to spectra2 (`cpu_sams_alloc.asm`) once proven |
+| D4 | Phase 2 page addressing | **16-bit page numbers** from day one; js99er's word-masked mapper is the target model (§8) |
+| D5 | Testing | js99er core via the existing harness (`ram:'SAMS4M'/'SAMS16M'`); real 4/8 MB card is the final check |
+
+**Hard-won facts that shape the plan** (do not re-litigate):
+- The index copy loops are already at the TMS9900 floor (delete = 3 instr/word,
+  insert = 5/word). **Phase 1 buys headroom, not speed.** The real speed cure is
+  the chunked index (C1) that avoids the shift.
+- Doubly-linked lists are **rejected** — they destroy O(1) random access by line
+  number, which the editor depends on.
+- The ~10201-line cap is the **reorg assert** (`ci tmp2,2048*5`), not memory.
+- There is **no page free / compaction / GC** anywhere today; pages only grow.
+- COW orphans (an edited line that outgrows its space is appended, old version
+  orphaned) are the basis for **cheap undo** (pointer log) and a **copying GC**.
+
+### 9.1 Phase A — Foundations (low risk, independent)
+
+**A1. Enable `sams.size` + runtime `maxpage`** *(spectra2 enhancement A)*
+- Stevie: drop `skip_sams_size equ 1` (`src/modules/equ.rom.build.asm`) so
+  `runlib.asm` includes `cpu_sams_size.asm`.
+- Replace `tv.sams.maxpage equ 256` (constant) with a **runtime value** seeded
+  from `sams.size` (waux1 = highest page) at boot.
+- *Accept:* Stevie boots, detects the real card size, `maxpage` correct; no
+  regression on 1 MB (js99er `SAMS1M`). Verify `sams.size` on js99er + card.
+
+**A2. Allocator core** *(Option 2: new Stevie module, e.g. `sams.alloc.asm`)*
+- Run-list free pool: `pool.init / alloc(n) / free(run) / freecnt`.
+- **16-bit page numbers**; system reservation (locked pages 0,1,4–7 + TI-Basic
+  dumps stay pool-relative); **contiguous-run** allocation.
+- Replace the static `data.sams.layout.asm` partition for **index + editor**
+  with the dynamic pool.
+- **Fold in the multi-pass reorg** (Phase 1, §2): contiguous index run +
+  generalized `mapwindow` subsume the reorg-window fix and lift the ~10201 cap.
+- *Accept:* index + editor allocate from the pool; contiguous runs work; large
+  insert no longer trips the reorg assert; js99er tests pass; no regression.
+
+### 9.2 Phase B — Editor scaling
+
+**B1. Multiple in-memory files** *(the largest single refactor)*
+- Table of `edb` structs + a current-file pointer; re-point all `edb.*` /
+  `idx.*` accesses through the current entry.
+- *Accept:* two+ files open simultaneously; switching preserves edits; tests.
+
+**B2. Undo** *(COW pointer log + generation counter)*
+- Log (line, old index pointer) before each COW edit; a generation counter
+  groups a batch. Undo = replay the pointer log (O(n) accepted per D2 until C1).
+- *Accept:* undo/redo round-trips; memory bounded; tests.
+
+**B3. Compaction / GC** *(copying collector)*
+- Reclaim COW orphans by copying live lines into a fresh run; rewrite the index.
+- *Accept:* fragmentation resolved; orphan space reclaimed; large edit storms
+  survive without manual reload.
+
+### 9.3 Phase C — Large files
+
+**C1. Chunked index (Phase 3)** — the real speed fix
+- Split the index into chunks/blocks with **stable line IDs** so an insert/delete
+  touches one chunk instead of shifting the whole tail. This is what removes the
+  O(n) shift (and makes undo cheap).
+- *Accept:* 50k+ lines; mid-file insert/delete no longer O(n); undo O(1)-ish.
+
+### 9.4 Phase D — Large cards (Phase 2)
+
+**D1. Word addressing** *(spectra2 enhancement C + allocator)*
+- spectra2: widen `sams.page.set/get` to **word** ops, drop the `≤255` assert,
+  mask to `(pages-1)`, honour the **size-dependent read format** (§8.2).
+- Allocator: allow pages > 256 (use the detected `maxpage`).
+- *Accept:* js99er `SAMS4M`/`SAMS16M` allocate + map beyond 1 MB; Stevie uses
+  >256 pages; all four VDP modes pass.
+
+**D2. Real-hardware verification** — user's 4 MB / 8 MB cards.
+
+### 9.5 Phase E — Consolidation
+
+**E1. Promote the allocator to spectra2** as `cpu_sams_alloc.asm` (D3), once
+proven in Stevie and the Phase 2 card interface is confirmed. Keep mechanism in
+spectra2, policy in Stevie.
+
+### 9.6 Suggested first step
+
+**A1** (enable `sams.size` + runtime `maxpage`) — independent, low-risk, kills
+the hardcoded 256 — then **A2** (allocator core) with a js99er-backed test.
+
+**Status: plan approved in shape; awaiting the explicit go-ahead to write code.**
