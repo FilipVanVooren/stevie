@@ -1190,3 +1190,38 @@ index is built with `idx.entry.insert` per line.
 
 Investigation complete; allocator design revised for RAM feasibility; tree green;
 **no production code changed yet.** Implementation resumes at §13.4 step 1.
+
+------------------------------------------------------------------------
+
+## 14. First implementation increment — large-card boot tests
+
+### 14.1 What was added
+
+`tests/cases/sams.test.cjs`: boots Stevie on js99er `SAMS4M` and `SAMS16M` and
+verifies the editor comes up (screen UI + one-line buffer). **Passes in all four
+VDP modes; full suite 139/139.**
+
+### 14.2 Key finding: Stevie already runs on >1 MB cards
+
+Stevie boots and runs unchanged on js99er's 4 MB and 16 MB SAMS. Implications:
+
+- The >1 MB **environment works today** — Stevie uses pages 0-255, which exist
+  on the larger cards.
+- The size-dependent register read-back format (§8.2) does **not** break boot:
+  Stevie programs the mapping registers at boot (writes); it does not depend on
+  reading them back in a way the >1 MB word format would break.
+- **The user's real 4/8 MB cards are already basic-level compatible.** The
+  remaining SAMS work (allocator A2, index format Q1, word addressing D1) is
+  about *using* >1 MB for larger files — not about making Stevie boot.
+
+### 14.3 Why it matters
+
+- De-risks D1: the >1 MB target environment is proven working.
+- Establishes the SAMS4M/16M test pattern the word-addressing work will extend.
+- Gives concrete reassurance for the user's actual hardware.
+
+### 14.4 Status
+
+139/139 green (all four modes). Test + this doc committed; generated build
+artifacts reverted. **No production code changed.** Implementation of the
+allocator resumes at §13.4.
