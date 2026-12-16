@@ -243,3 +243,187 @@ Corrected understanding after the deep dive:
 Open sequencing question for the user: fix the cap first (Phase 1), go
 straight for the speed fix (Phase 3), or combine. Nothing is implemented;
 awaiting approval and a sequencing decision.
+
+> **Update (decision):** the user chose **the dynamic allocator first**
+> (section 6), designed with **undo** and **multiple in-memory files** in
+> mind. Overall goals: more speed on large files, larger sizes, undo, and
+> multi-file support. The allocator design below is the artifact to review
+> and approve before any code is written.
+
+------------------------------------------------------------------------
+
+## 6. SAMS page allocator — detailed design (FOR APPROVAL)
+
+The keystone refactor. Replaces the static index/editor partition with a
+shared dynamic pool, and is structured so undo and multiple in-memory files
+can be built on top without rework.
+
+### 6.1 Goals & constraints
+
+1. Replace the static index/editor partition with one shared free pool.
+2. Serve **undo** (near-term goal): history storage, generations, compaction.
+3. Serve **multiple in-memory files**: per-file page ranges, reclaim on close.
+4. Scale to **4/8 MB cards** (Phase 2): 16-bit page numbers from day one.
+5. **Fast** allocation — page alloc happens during editing (buffer growth).
+6. **Contiguous runs** — index reorg needs 5 pages; TI-Basic dumps 3-4.
+7. **Compaction/GC** — reclaim orphaned copy-on-write versions.
+
+Constraint: the TMS9900 has no bit-count, no leading-zero count, and **no
+auto-decrement or RAM block-move**. Prefer word-oriented structures.
+
+### 6.2 Status quo (the "mess")
+
+- Static partition (`data.sams.layout.asm`): index `>20->3f` (32 pages),
+  editor `>40->ff` (192 pages); system pages locked (`>00->07`).
+- **No free-page tracking** — pages "allocated" by a monotonic `hipage`
+  counter; **never freed** (only `edb.clear.sams` resets). **No compaction.**
+- TI-Basic dumps hardcoded at the **top** (`>ec->ff`), eating the editor range.
+- edb (`>a500`) / idx (`>a600`) are **singletons**, but already use pointer
+  indirection (`edb.top.ptr`, `edb.index.ptr`) — useful for multi-file.
+- `edb.init` pins `edb.top.ptr = >c000`; `idx.size = edb.size = 4096`.
+
+### 6.3 Core decision: run-based free list (not a bitmap)
+
+**Chosen: a sorted run list** — an array of free runs `(start_page, length)`,
+plus `run_count` and a maintained `freecount`.
+
+Why not a bitmap: the 9900 is poor at bit work (finding the first free bit,
+scanning for N consecutive zeros, counting free bits all need bit-serial
+loops). The run list is word-oriented and makes **contiguous-run allocation**
+(a first-class need: reorg=5, dumps=3-4, index runs) a direct scan.
+
+Why the run list is acceptable despite fragmentation: pool allocations are in
+**large contiguous chunks** (a file's buffer grows contiguously, its index is
+one run), not scattered single pages, so free space stays coalesced. Coalescing
+on free merges adjacent runs; compaction (6.6.4) recreates large free runs.
+
+**16-bit page numbers in run entries from day one** — Phase 2 then only raises
+`maxpages` and drops the `<=255` asserts; no structural change.
+
+### 6.4 Data structures & API
+
+```
+sams.pool.base    ; first pool page (= >20 on a 1 MB card)
+sams.pool.max     ; total pages in the pool (card-size dependent)
+sams.pool.runs    ; array of (start:word, length:word), sorted by start
+sams.pool.runcnt  ; active runs
+sams.pool.freecnt ; total free pages (maintained; O(1) for the display)
+```
+
+Fixed system region stays **outside** the pool: pages `>00->1f` (locked core,
+dialogs, working RAM, catalog/favorites/preview, external-program VDP copies).
+Pool = `>20 -> max-1` (224 pages on 1 MB). TI-Basic dumps move **into** the
+pool (allocated top-down) instead of hardcoded `>ec->ff`.
+
+```
+sams.alloc   ; i tmp0 = page count (run length)
+             ; o outparm1 = start page, or 0 if the pool cannot satisfy it
+             ; find first run >= tmp0; split off the remainder; freecnt -= tmp0
+sams.free    ; i tmp0 = start page, tmp1 = page count
+             ; insert the run; coalesce with adjacent free runs; freecnt += tmp1
+sams.freecnt ; -> word (for the "SAMS: N free" line)
+```
+
+The allocator is **ownership-agnostic** (a pure page provider). Clients record
+their own page ranges (each file's buffer/index/undo runs) so they can return
+them on close — ownership lives with the client that knows the layout.
+
+### 6.5 Algorithms
+
+- **alloc(N):** scan `runs` for the first with `length >= N`. If `length > N`,
+  split: keep a `(start+N, length-N)` run, return `start`. Else consume it.
+  `freecnt -= N`. On no fit, return 0 (caller triggers compaction or reports
+  "SAMS full").
+- **free(start, N):** insert `(start, N)` keeping `runs` sorted; coalesce with
+  the predecessor (`pred.start + pred.len == start`) and successor
+  (`start + N == succ.start`), merging lengths. `freecnt += N`.
+- Both are O(run_count); run_count stays small (tens) in practice.
+
+### 6.6 How it serves the four goals
+
+#### 6.6.1 Dynamic index + editor (no static partition)
+Index and editor draw from the same pool. A big file gets as many index pages
+as it needs (today's 32-page cap is already too small once slots widen to 2
+words); a small file wastes nothing. The index run is allocated **contiguously**
+so the reorg window (5 pages) maps it directly. `mapcolumn.on` generalizes to
+`mapwindow(run_start)` over the run.
+
+#### 6.6.2 Multiple in-memory files
+- Each open file = its own **edb struct + idx struct + page ranges + undo
+generation + dirty flag**.
+- The singleton edb (`>a500`) becomes a **table of structs** with a
+  **current-file pointer**; every `edb.*`/`idx.*` access goes through the
+current base. *This is the largest single refactor in the effort* — every
+edb/idx reference needs base indirection.
+- Each file records its allocated runs (buffer + index + undo). **File close
+=> `sams.free` all of them.** Switching files saves/restores the current
+pointer and remaps windows to the new file's pages.
+- The allocator stays simple (no ownership); files manage their own ranges.
+
+#### 6.6.3 Undo (near-term) — COW log + index versioning + generations
+- **Copy-on-write already preserves old line versions** (a grown line is
+  appended; the index pointer moves; the old copy is orphaned). Extend this to
+  **COW-before-edit**: every edit first appends the old line version, then
+  writes the new one. The **undo record = the old (page,offset) pointer** —
+  pointers, not bytes, so the log stays tiny.
+- **Undo log** = a stack of `{line, old_slot, op, generation}`, in RAM
+  (shallow) or a pool-allocated run (deep).
+- **Generation counter** per buffer, bumped on every compaction. An undo
+  record is honored only if `record.generation == current.generation` — so
+  **compaction automatically invalidates stale history** (no explicit truncate).
+- **Undo op:** pop a record; if the generation matches, restore the old slot
+  into the index. O(1) for edits. **For insert/delete on today's flat-array
+  index it is O(n)** (replay the inverse shift) — it becomes O(1) only with
+  stable line IDs from Phase 3. *Decision point: accept O(n) insert/delete
+  undo until Phase 3, or do Phase 3 first.*
+
+#### 6.6.4 Compaction / GC
+- **Trigger:** `freecnt` below a threshold (e.g. < 16) **and** the buffer has
+  orphaned pages (allocated but unreferenced by the index).
+- **Collector (per file, copying):** mark live `(page,offset)` by walking the
+  index's current slots; copy live line data to freshly `sams.alloc`'d pages;
+  rewrite index slots; `sams.free` the old pages; **bump the generation**
+  (invalidating undo history, per 6.6.3).
+- Cost O(live data); runs rarely (only near full). It also **de-fragments** the
+  pool, recreating large contiguous free runs.
+- Correctness subtleties: the line under edit, the cursor line, and
+  multi-file (compact per file, shared pool).
+
+### 6.7 Phase 2 scaling
+Run entries are 16-bit pages already, so a 4/8 MB card only raises
+`sams.pool.max` and removes the `<=255` asserts in spectra2 `sams.page.set`
+(per that card's mapper interface — still to be pinned down). The freecnt
+display and bitmap-free design scale unchanged.
+
+### 6.8 Risks & open questions
+
+1. **Refactor size** — the allocator touches every SAMS page access (edb,
+   idx, layout, dumps). Mitigate by staging: pool for index+editor first,
+   dumps pool-relative second.
+2. **Multi-file edb table** — the biggest single change (all edb/idx refs).
+   Own phase, after the allocator is proven.
+3. **Compaction correctness** — subtle; needs dedicated tests (mid-edit,
+   cursor line, multi-file).
+4. **Undo x insert/delete** — O(n) until Phase 3 stable IDs.
+5. **Phase 2 hardware** — card mapper interface TBD (cards confirmed to exist).
+6. **Persistence** — TI-Basic dump pages are semi-persistent (sessions resume);
+   making them pool-relative must not break resume. The SAMS layout itself is
+   runtime-only, and STEVCFG/history/RESUME are files (unaffected).
+
+### 6.9 Proposed sequencing (for discussion)
+
+1. **Allocator core** — run list + alloc/free/coalesce + freecnt + 16-bit
+   pages; replace the static index/editor partition. Stage: index+editor pool
+   first, then TI-Basic dumps pool-relative.
+2. **Multi-file edb table** — per-file structs, current-file pointer,
+   per-file page ranges, reclaim-on-close.
+3. **Undo** — COW-before-edit + pointer undo log + generation counter.
+4. **Compaction/GC** — make undo sustainable; de-fragment.
+5. **Phase 3 chunked index / stable IDs** — the O(n) speed fix and O(1)
+   insert/delete undo.
+6. **Phase 2 word addressing** — when the card interface is known; the
+   allocator is already 16-bit.
+
+Phase 1 (multi-pass reorg, section 2) remains a cheap, correct stopgap that
+can land first or fold into step 1 (the allocator's contiguous index run +
+`mapwindow` subsumes the reorg-window fix).
