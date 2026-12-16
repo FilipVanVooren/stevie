@@ -754,7 +754,7 @@ a committed phase.
 - **Testing (§11.11):** re-run the full 137-test suite (all four VDP modes) after
   **every** step. New SAMS4M/16M cases are needed for D1 (none exist today).
 
-### 9.8 Open sequencing decision (for the user)
+### 9.8 Sequencing decision — ORDER X CHOSEN (user)
 
 The review flagged a rework risk: B1/B2 built on the **old** shifting index must
 be rebuilt when I1 lands. Two orders:
@@ -765,8 +765,9 @@ be rebuilt when I1 lands. Two orders:
 - **Order Y: B before I1.** Phase 0 → A → B → **I1** → D. Earlier features, but
   B1/B2 likely get rebuilt at I1 unless deliberately kept redesign-compatible.
 
-**Recommendation: Order X** — the review's point was that building on the old
-index creates rework, and I1 underpins size, speed *and* undo.
+**Decision (user): Order X.** I1 (index redesign) lands before the Phase B
+features; the review's rework concern is thereby avoided. Build order:
+**Phase 0 → A → I1 → B → D.**
 
 ### 9.9 Suggested first step
 
@@ -979,3 +980,120 @@ optional/deferred, not a committed phase.
 **Bottom line:** do not start with A1/A2 as written. Resolve 11.1 (index format)
 and 11.2 (sams.size safety) first; they change the shape of everything after
 them.
+
+------------------------------------------------------------------------
+
+## 12. Phase 0 design spike — Q1–Q4 analysis
+
+Per §9.1, the four gating questions resolved with options, costs, and a
+recommended choice. **Analysis only — no code.** Grounded in the §11 code
+findings; assumptions to verify during implementation are flagged.
+
+### 12.0 Recommendations at a glance
+
+| Q | Question | Recommendation | Main cost |
+|---|----------|----------------|-----------|
+| Q1 | Index slot format (>256 pages) | **(a) 2-word slot** | index RAM ×2 (4 B/line) |
+| Q2 | Chunking + line IDs | **Chunked-array index, ~128–256 lines/chunk, top-level line→chunk map; defer "stable IDs"** | the most complex piece; needs deep design |
+| Q3 | Undo mechanism | **(a) force COW on every edit** + pointer log + GC | wasteful for same-size edits |
+| Q4 | Size detection | **Stevie's own register-probe detection** (non-destructive) | new code to write + test |
+
+### 12.1 Q1 — index slot format for pages > 255
+
+**Constraint (verified, §11.1):** the slot is 1 word = [8-bit page | 8-bit
+offset×16]. A 4 KB page with 16-byte alignment needs 8 offset bits; 8 MB needs
+11 page bits → **19 bits, which do not fit in 16.** A 1-word slot cannot cleanly
+address an 8 MB card.
+
+**Options:**
+- **(a) 2-word slot** — e.g. [16-bit page | 16-bit offset] (19 of 32 bits used).
+  Clean, any card size, no alignment constraint. *Cost:* index RAM doubles
+  (2→4 B/line; ~200 KB for a 50k-line file) and slots/page halve (2048→1024), so
+  the index spans more pages — **absorbed by I1's chunking** (chunks need not be
+  contiguous).
+- **(b) shrink the offset (keep 1 word)** — 32-byte alignment → 9-bit page =
+  **2 MB cap**; 64-byte → 10-bit = **4 MB cap** with ~56% alignment waste;
+  128-byte → 11-bit = 8 MB but ~50–70% waste (a 40-char line burns 128 B).
+  **Below the 8 MB goal or impractically wasteful — effectively out.**
+- **(c) page-table indirection** — keep the 1-word slot, map logical→physical
+  via a table. *Cost:* an extra memory hop per line access (the editor is
+  access-heavy) + page-table management; and an 8-bit logical-page field still
+  caps at 256 without virtual-memory-style swapping. Complex and slower.
+
+**Recommendation: (a).** It is the only option that cleanly reaches 8 MB without
+per-access indirection. The RAM cost is acceptable on 4/8 MB SAMS, and the
+halved slots/page is exactly what I1's chunking neutralises. *Verify during
+implementation:* index-page count vs the reorg window after I1.
+
+### 12.2 Q2 — chunked index + "stable line IDs"
+
+**Goal:** insert/delete O(chunk) instead of O(N); keep line-number access fast.
+
+**Sketch:** split the index into **chunks of ~128–256 lines**, each a contiguous
+array of slots. A **top-level map** (line-number → chunk) gives access in
+O(log chunks) (binary search) or O(1) (direct map, more RAM). Insert/delete
+shifts only within its chunk; an overflowing/underflowing chunk **splits/merges**
+(amortised O(1), B-tree/skiplist-style).
+
+**On "stable line IDs" (§11.7):** this may be **unnecessary**. The editor
+addresses lines by *number* (cursor, search), which the top-level map resolves
+fresh after each operation. Persistent per-line IDs would only be needed if the
+editor held **persistent line references** that must survive inserts/deletes.
+*Verify during implementation:* that no code holds a line pointer/reference
+across an edit; if it does, revisit.
+
+**Recommendation:** chunked-array index + top-level map; **defer stable-ID
+complexity** unless the reference check fails. *This is the most complex piece of
+the whole plan — budget deep design + careful testing here (I1).*
+
+### 12.3 Q3 — undo mechanism
+
+**Gap (verified, §11.6):** a pointer log restores only *growth*-COW edits; an
+in-place shrink/same-size edit overwrites the line with no orphan to restore.
+
+**Options:**
+- **(a) force COW on every edit** — even same-size/shrink appends a new line
+  version; the pointer log records (line, old pointer); undo = restore the
+  pointer; the GC (B3) reclaims orphans. Uniform + simple. *Cost:* same-size
+  edits allocate (more GC pressure) — acceptable on SAMS with headroom.
+- **(b) byte-log for in-place edits** — log the old bytes before overwriting.
+  *Cost:* variable log size + a second mechanism; more complex.
+
+**Recommendation: (a)** — uniform undo via the pointer log, with B3's GC
+absorbing the extra allocation. *Trade-off to confirm:* allocation pressure
+during heavy same-size editing (e.g. a macro replacing characters).
+
+### 12.4 Q4 — card-size detection
+
+**Constraint (verified, §11.2):** spectra2's `sams.size` writes `>994a` into the
+page mapped at `>e000`, assumes `>e000`→`>0e`, and remaps `>e000`→`>0e` — it
+corrupts Stevie's layout (`>e000`→`>06`) and depends on boot-order state.
+
+**Options:**
+- **(a) reuse `sams.size` in a safe window** — call it early (before Stevie's
+  layout) when `>e000` happens to be `>0e`, then apply the layout. *Cost:*
+  fragile (depends on the mapping state at call time); reuses proven code.
+- **(b) Stevie's own register-probe detection** — a self-contained routine:
+  enable register access, **save the 16 mapping registers**, probe the page width
+  (write a high page, read it back — js99er masks writes to `pages-1` and reads
+  back byte-replicated ≤1 MB / full word >1 MB, §8.2), **restore the registers**,
+  return the page count. Non-destructive to memory; no boot-order assumptions.
+
+**Recommendation: (b)** — self-contained and side-effect-free, avoiding
+`sams.size`'s corruption + fragility. It exploits js99er's documented
+write-mask/read-format behaviour. *Verify during implementation:* the probe
+against js99er `SAMS1M`/`SAMS4M`/`SAMS16M`; note real hardware may differ (D2).
+
+### 12.5 What this means for the build order
+
+With Order X (§9.8) and these recommendations:
+
+**Phase 0 (this) → A1 (Q4-b detection) → A2a/b/c (free-page-list allocator) →
+I1 (Q2 chunked index + Q1 2-word slot) → B1 / B2 (Q3 forced-COW undo) / B3 →
+D1 (Q1 format live on >1 MB cards) → D2.**
+
+Q1 and Q4 are settled enough to start A1 and A2a; **Q2 (I1) still needs deep
+design** before implementation — it is the riskiest piece.
+
+**Status: Phase 0 analysis complete; awaiting the user's Q1–Q4 decisions +
+approval to implement.**
