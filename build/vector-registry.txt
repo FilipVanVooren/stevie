@@ -22,17 +22,17 @@
 #   helper bank<D>                       shared tail-jump trampoline
 #   raw  <name.blk> [bank<D> vec.<N>]   verbatim block
 
-@vectors bank1   # 12/48 slots used
+@vectors bank1   # 9/48 slots used
 slot  1 mem.sams.setup.stevie
 slot  2 tv.clock.start  Start clock task
 slot  3 edb.line.pack.fb
 slot  4 edb.line.unpack.fb
 slot  5 edk.act.cmdb.show
-slot  6 cmdb.dialog.close
+slot  6 TRAP
 slot  7 fb.vdpdump
 slot  8 pane.errline.hide
-slot  9 pane.cursor.blink
-slot 10 pane.cursor.hide
+slot  9 TRAP
+slot 10 TRAP
 slot 11 pane.errline.show
 slot 12 edkey.keyscan.hook.debounce  Keyboard scanning hook
 slot 13 TRAP
@@ -228,7 +228,7 @@ slot 32 TRAP
 slot 33 TRAP
 slot 34 TRAP
 
-@vectors bank6   # 16/48 slots used
+@vectors bank6   # 22/48 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -245,12 +245,12 @@ slot 13 cfg.fav.drop  Drop the entry selected in the favorites picker
 slot 14 cfg.fav.init  Install the default favorites filename
 slot 15 cfg.fav.load  Read the favorites file into RAM
 slot 16 cfg.fav.save  Write the favorites list to its file
-slot 17 TRAP
-slot 18 TRAP
-slot 19 TRAP
-slot 20 TRAP
-slot 21 TRAP
-slot 22 TRAP
+slot 17 pane.cursor.blink  Blink cursor (moved from bank 1 for headroom)
+slot 18 pane.cursor.hide  Hide cursor (moved from bank 1 for headroom)
+slot 19 cmdb.dialog.close  Close dialog (moved from bank 1 for headroom)
+slot 20 fm.browse.preview  Preview the selected catalog file
+slot 21 edk.act.filebrowser.preview  Toggle file preview mode
+slot 22 pane.filebrowser.preview  Preview pane chrome
 slot 23 TRAP
 slot 24 TRAP
 slot 25 TRAP
@@ -696,6 +696,10 @@ stub edk.act.filebrowser.prevcol bank6 vec.8 lean form=jmp
 stub edk.act.filebrowser.nextcol bank6 vec.9 lean form=jmp
 stub edk.act.filebrowser.prevpage bank6 vec.10 lean form=jmp
 stub edk.act.filebrowser.nextpage bank6 vec.11 lean form=jmp
+stub pane.cursor.blink bank6 vec.17 lean form=jmp
+stub pane.cursor.hide bank6 vec.18 inline variant=plain comment="_trampoline.bank3 calls this before its far jump - the stub must not clobber @trmpvector"
+stub cmdb.dialog.close bank6 vec.19 lean form=jmp
+stub edk.act.filebrowser.preview bank6 vec.21 lean form=jmp
 helper bank6
 raw  bank1-06-tibasic1.blk bank7 vec.4
 raw  bank1-07-tibasic.uncrunch.blk bank7 vec.5
@@ -707,8 +711,8 @@ stub rom.dialogs2ram banke vec.1 inline variant=exitlabel
 helper bank1
 stub edb.line.unpack bank1 vec.4 lean form=jmp
 stub fb.vdpdump bank1 vec.7 lean form=jmp
-stub pane.cursor.blink bank1 vec.9 lean form=jmp
-stub pane.cursor.hide bank1 vec.10 lean form=jmp
+stub pane.cursor.blink bank6 vec.17 lean form=bindirect
+stub pane.cursor.hide bank6 vec.18 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank3
 stub dialog.fav.to.open bank3 vec.50 lean form=jmp comment="Hand a directory catalog over to the file dialog"
@@ -745,13 +749,13 @@ helper bank1
 stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.pack bank1 vec.3 lean form=jmp
 stub edk.act.cmdb.show bank1 vec.5 lean form=jmp
-stub cmdb.dialog.close bank1 vec.6 lean form=jmp
+stub cmdb.dialog.close bank6 vec.19 lean form=bindirect
 helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=jmp
 stub pane.errline.hide bank1 vec.8 lean form=jmp
-stub pane.cursor.blink bank1 vec.9 lean form=jmp
-stub pane.cursor.hide bank1 vec.10 lean form=jmp
+stub pane.cursor.blink bank6 vec.17 lean form=bindirect
+stub pane.cursor.hide bank6 vec.18 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank2
 stub fm.directory bank2 vec.6 lean form=jmp
@@ -769,7 +773,7 @@ stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=jmp
 stub edb.find.replace.start bank4 vec.43 lean form=jmp
 stub edb.find.replace.one bank4 vec.44 lean form=jmp
 stub edb.find.replace.skip bank4 vec.45 lean form=jmp
-stub edb.find.replace.all bank4 vec.46 lean form=jmp
+stub edb.find.replace.all bank4 vec.46 lean form=bindirect
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
 stub cfg.hist.drop bank5 vec.21 lean form=jmp comment="Drop history entry"
@@ -786,9 +790,9 @@ stub dialog.help.content bankf vec.1 lean form=jmp
 helper bank1
 stub edb.line.pack.fb bank1 vec.3 lean form=jmp
 stub edb.line.unpack.fb bank1 vec.4 lean form=jmp
-stub pane.cursor.blink bank1 vec.9 lean form=jmp
+stub pane.cursor.blink bank6 vec.17 lean form=bindirect
 stub edb.line.unpack bank1 vec.4 lean form=jmp
-stub pane.cursor.hide bank1 vec.10 lean form=jmp
+stub pane.cursor.hide bank6 vec.18 lean form=bindirect
 helper bank3
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp
 stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
@@ -797,6 +801,7 @@ helper bank6
 stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp
+stub pane.filebrowser.preview bank6 vec.22 lean form=jmp
 helper banke
 stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp
@@ -811,7 +816,7 @@ stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.unpack bank1 vec.4 lean form=jmp
 stub fb.vdpdump bank1 vec.7 lean form=jmp
 stub pane.errline.show bank1 vec.11 lean form=jmp
-stub cmdb.dialog.close bank1 vec.6 lean form=jmp
+stub cmdb.dialog.close bank6 vec.19 lean form=bindirect
 helper bank2
 stub fm.savefile bank2 vec.4 lean form=jmp
 stub file.vmem bank2 vec.13 lean form=jmp
@@ -839,12 +844,16 @@ stub edkey.keyscan.hook.debounce bank1 vec.12 lean form=jmp
 helper bank2
 stub fm.browse.fname.set bank2 vec.9 lean form=jmp
 stub file.vmem bank2 vec.13 lean form=jmp
+stub fh.file.open bank2 vec.14 lean form=jmp
+stub fh.file.read.rec bank2 vec.15 lean form=jmp
+stub fh.file.close bank2 vec.17 lean form=jmp
 helper bank3
 stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
 stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
 helper bank4
 stub pane.filebrowser bank4 vec.37 lean form=jmp
 stub pane.filebrowser.hilight bank4 vec.38 lean form=jmp
+stub pane.cmdb.hide bank4 vec.36 lean form=bindirect
 stub edb.block.match bank5 vec.10 inline variant=plain
 helper bank5
 stub cfg.line.read bank5 vec.23 lean form=jmp
@@ -855,7 +864,7 @@ stub cfg.save.record bank5 vec.28 lean form=jmp
 
 @stubs bank7
 helper bank1
-stub cmdb.dialog.close bank1 vec.6 lean form=jmp
+stub cmdb.dialog.close bank6 vec.19 lean form=bindirect
 helper bank2
 stub fm.newfile bank2 vec.5 lean form=jmp
 stub file.vmem bank2 vec.13 lean form=jmp
@@ -867,3 +876,4 @@ helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
+helper bank6

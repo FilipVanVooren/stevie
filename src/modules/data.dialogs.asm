@@ -46,7 +46,7 @@ txt.hint.lineterm  stri 'Line termination character (ASCII) = ....'
                    even
 
 txt.hint.filepicker:
-                   stri 'FE/X up/down  ^E/X prev/next page  ^S/D prev/next column  SPACE UpDir'
+                   stri 'FE/X up/down  ^E/X prev/next page  ^S/D column  ^V preview  SPACE UpDir'
                    even
 
 ;--------------------------------------------------------------

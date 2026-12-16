@@ -30,13 +30,13 @@ _trampoline.bank1.ret:
 
 ***************************************************************
 * Stub for "cmdb.dialog.close"
-* bank1 vec.6
+* bank6 vec.19
 ********|*****|*********************|**************************
 cmdb.dialog.close:
         mov   @cmdb.dialog.close.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; Longjump
+        b     @_trampoline.bank6.ret ; Longjump
 cmdb.dialog.close.vector:
-        data  vec.6
+        data  vec.19
 
 ***************************************************************
 * Trampoline bank 2 with return
@@ -187,3 +187,23 @@ pane.colorscheme.botline:
         jmp   _trampoline.bank4.ret ; Longjump
 pane.colorscheme.botline.vector:
         data  vec.32
+
+***************************************************************
+* Trampoline bank 6 with return
+********|*****|*********************|**************************
+_trampoline.bank6.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller

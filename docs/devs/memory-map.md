@@ -88,7 +88,12 @@ for exact offsets and field names.
 |            |        |      |              list walk state (>ff18-ff1f),      |
 |            |        |      |              write-pending flag (>ff20-ff21),   |
 |            |        |      |              1314 bytes total                   |
-|            |        |      | >ff22-ffff : free (222 bytes)                   |
+|            |        |      | >ff22-ff7b : file preview (`pv.*`)              |
+|            |        |      |              mode flag (>ff22), pending flag    |
+|            |        |      |              (>ff24), snapshot index (>ff26),   |
+|            |        |      |              render row (>ff28), record buffer  |
+|            |        |      |              (>ff2a, 82 bytes), 90 bytes total  |
+|            |        |      | >ff7c-ffff : free (132 bytes)                   |
 |------------|--------|------|-------------------------------------------------|
 
 ### rambuf scratch space (>a100)
@@ -162,7 +167,8 @@ Note: Other memory ranges are the same as the regular memory map.
 |            |      |      | >f960-f97f    32  TI Basic scratchpad memory   |
 |            |      |      | >f980-f9ff   128  FREE                         |
 |            |      |      | >fa00-ff21  1314  Favorites list (cfg.fav.struct) |
-|            |      |      | >ff22-ffff   222  FREE                         |
+|            |      |      | >ff22-ff7b    90  File preview (pv.*)           |
+|            |      |      | >ff7c-ffff   132  FREE                         |
 |------------|------|------|------------------------------------------------|
 
 ## VDP VRAM map

@@ -701,6 +701,20 @@ cfg.fav.pending     equ  cfg.fav.struct +1312
 cfg.fav.free        equ  cfg.fav.struct +1314
                                        ; End of structure
 ;-------------------------------------------------------------------------------
-; FREE                                 ; @>ff22-ffff                 (222 bytes)
+; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
 ;-------------------------------------------------------------------------------
-free.size         equ  222             ; Free space size
+* Owned by the preview routines: fm.browse.fname.set arms a request on every
+* selection change, the TMGR slot 6 task (task.file.preview) hands it to
+* fm.browse.preview (bank 6), which renders the selected file into the preview
+* pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
+* write it too - nothing else does.
+pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
+pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
+pv.idx            equ  >ff26         ; Catalog index the request was armed for
+pv.row            equ  >ff28         ; Preview pane row being rendered
+pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
+pv.free           equ  >ff7c         ; End of structure
+;-------------------------------------------------------------------------------
+; FREE                                 ; @>ff7c-ffff                 (132 bytes)
+;-------------------------------------------------------------------------------
+free.size         equ  132             ; Free space size

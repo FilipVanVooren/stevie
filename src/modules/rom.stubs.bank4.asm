@@ -50,13 +50,13 @@ edb.line.unpack.fb.vector:
 
 ***************************************************************
 * Stub for "pane.cursor.blink"
-* bank1 vec.9
+* bank6 vec.17
 ********|*****|*********************|**************************
 pane.cursor.blink:
         mov   @pane.cursor.blink.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; Longjump
+        b     @_trampoline.bank6.ret ; Longjump
 pane.cursor.blink.vector:
-        data  vec.9
+        data  vec.17
 
 ***************************************************************
 * Stub for "edb.line.unpack"
@@ -70,13 +70,13 @@ edb.line.unpack.vector:
 
 ***************************************************************
 * Stub for "pane.cursor.hide"
-* bank1 vec.10
+* bank6 vec.18
 ********|*****|*********************|**************************
 pane.cursor.hide:
         mov   @pane.cursor.hide.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; Longjump
+        b     @_trampoline.bank6.ret ; Longjump
 pane.cursor.hide.vector:
-        data  vec.10
+        data  vec.18
 
 ***************************************************************
 * Trampoline bank 3 with return
@@ -177,6 +177,16 @@ vdp.cursor.tat:
         jmp   _trampoline.bank6.ret ; Longjump
 vdp.cursor.tat.vector:
         data  vec.5
+
+***************************************************************
+* Stub for "pane.filebrowser.preview"
+* bank6 vec.22
+********|*****|*********************|**************************
+pane.filebrowser.preview:
+        mov   @pane.filebrowser.preview.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+pane.filebrowser.preview.vector:
+        data  vec.22
 
 ***************************************************************
 * Trampoline bank E with return

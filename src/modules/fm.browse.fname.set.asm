@@ -96,4 +96,19 @@ fm.browse.fname.set:
         ; Exit
         ;------------------------------------------------------
 fm.browse.fname.set.exit:
+        ;------------------------------------------------------
+        ; Arm the async file preview (TMGR slot 6): snapshot the
+        ; selection and let the task render it - the key path
+        ; never touches the disk itself
+        ;------------------------------------------------------
+        mov   @pv.on,tmp0           ; Preview mode on?
+        jeq   fm.browse.fname.set.done
+        mov   @cat.filecount,tmp0   ; Catalog read?
+        jeq   fm.browse.fname.set.done
+        mov   @cat.shortcut.idx,tmp0
+        mov   tmp0,@pv.idx          ; Snapshot the selection
+        seto  @pv.pending           ; Request a preview
+        bl    @rsslot               ; \ Reset loop counter slot 6
+              data 6                ; / so the task fires soon
+fm.browse.fname.set.done:
         .popregs 2                  ; Pop registers and return to caller                

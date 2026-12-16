@@ -278,6 +278,7 @@ devices and directories:
 | `^E` / `^X` | Previous / next page |
 | `^S` / `^D` | Previous / next column |
 | SPACE | Parent directory |
+| `^V` | File preview on / off |
 | `^K` | Flag or unflag the selected file or directory (in the Open dialog) |
 | `^0` | TIPI |
 | `^1`-`^9` | DSK1 - DSK9 |
@@ -286,6 +287,14 @@ devices and directories:
 
 The header shows the volume name, file count and free/used space. Selecting a
 file copies its path into the input line, so you can edit it before opening.
+
+**`^V`** swaps the browser for a single-column list with a preview pane on
+the right: the selected DIS/VAR or DIS/FIX 80 file's first lines appear there
+and follow the cursor as you move up and down. Any other file type gets a
+*No preview available* hint. The preview is read in the background, so moving
+through the catalog stays quick, and `^S`/`^D` column jumps stand still while
+the preview is on. **Options → Save settings** stores the mode as the
+`PREVIEW` setting, so the browser can open with the preview already on.
 
 ### File history
 
@@ -466,6 +475,7 @@ gets a blank line, with its remark above the key instead.
 | `HISTORY` | Remember the last 10 files loaded or saved | ON / OFF |
 | `HISTFILE` | File that holds the history | default DSK1.STEVHIST |
 | `RESUME` | Open the most recent file at startup (needs HISTORY) | ON / OFF |
+| `PREVIEW` | Show a file preview in the catalog browser | ON / OFF |
 | `FAVORITES` | File that holds the favorites | default DSK1.STEVFAVS |
 
 For example, to always show the ruler and the clock, and to lock files when

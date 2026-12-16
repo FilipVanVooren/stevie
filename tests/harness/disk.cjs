@@ -23,8 +23,10 @@ const RECORD_MAX = 80;
  *
  * @param {string[]} lines one record per entry ('' keeps an empty record)
  * @param {string} name TI file name (max 8 characters, no dot)
+ * @param {number} [flags] TIFILES type flags (default 0x80: DIS/VAR 80 data).
+ *                         Bit 7: variable record, bit 1: display, bit 0: program.
  */
-function tifiles(lines, name = 'FILE') {
+function tifiles(lines, name = 'FILE', flags = 0x80) {
     const bytes = (text) => Array.from(Buffer.from(text, 'ascii'));
 
     const sectors = [];
@@ -34,10 +36,17 @@ function tifiles(lines, name = 'FILE') {
         sectors.push(sector);
         sector = [];
     };
+    const variable = (flags & 0x80) !== 0;
     for (const line of lines) {
         const record = bytes(line).slice(0, RECORD_MAX);
-        if (sector.length + 1 + record.length > SECTOR) closeSector();
-        sector.push(record.length, ...record);
+        if (variable) {
+            if (sector.length + 1 + record.length > SECTOR) closeSector();
+            sector.push(record.length, ...record);
+        } else {
+            // Fixed records: raw RECORD_MAX-byte slots, no length prefix.
+            if (sector.length + RECORD_MAX > SECTOR) closeSector();
+            sector.push(...record, ...new Array(RECORD_MAX - record.length).fill(0xff));
+        }
     }
     closeSector();
 
@@ -47,7 +56,7 @@ function tifiles(lines, name = 'FILE') {
     place(1, bytes('TIFILES'));
     header[8] = (sectors.length >> 8) & 0xff;
     header[9] = sectors.length & 0xff;
-    header[0x0a] = 0x80;                                  // variable, display, data
+    header[0x0a] = flags;                                 // type flags
     header[0x0b] = Math.floor(SECTOR / (RECORD_MAX + 1)); // records per sector
     header[0x0c] = 0;                                     // last sector exactly filled
     header[0x0d] = RECORD_MAX;                            // record length
@@ -57,9 +66,12 @@ function tifiles(lines, name = 'FILE') {
 }
 
 /**
- * A DSK1 image holding the given DIS/VAR 80 files.
+ * A DSK1 image holding the given files.
  *
- * @param {Object<string, string[]>} files file name to records (max 8 characters)
+ * @param {Object<string, string[]|{lines: string[], flags: number}>} files
+ *        file name to records (max 8 characters), or a spec with TIFILES type
+ *        flags - e.g. `{lines: [...], flags: 0x01}` builds a fixed-record
+ *        PROGRAM file, which the catalog lists as PRG.
  *
  * Needs the emulator loaded, so it must run after `installDom()` - which this
  * does itself (both are memoised), letting a case build its disk before boot.
@@ -68,9 +80,14 @@ function diskFiles(files) {
     installDom(js99erHome());
     const {DiskImage} = loadEmulator(js99erHome());
     const image = new DiskImage('DSK1', () => {});
-    for (const [name, lines] of Object.entries(files)) {
-        if (!image.loadTIFile(name, tifiles(lines, name), false)) {
-            throw new Error(`Could not build a DIS/VAR 80 image for ${name}`);
+    for (const [name, spec] of Object.entries(files)) {
+        // A plain string or array is a DIS/VAR 80 file; a {lines, flags}
+        // object carries TIFILES type flags (e.g. a PRG file).
+        const isSpec = typeof spec === 'object' && spec !== null && !Array.isArray(spec);
+        const lines = isSpec ? spec.lines : spec;
+        const flags = isSpec && spec.flags !== undefined ? spec.flags : 0x80;
+        if (!image.loadTIFile(name, tifiles(lines, name, flags), false)) {
+            throw new Error(`Could not build a TIFILES image for ${name}`);
         }
     }
     return Buffer.from(image.getBinaryImage());
@@ -134,3 +151,4 @@ function flushWrites(machine, {ms = 2100} = {}) {
 
 module.exports = {tifiles, diskFiles, diskImage, emptyDiskImage, diskImageOf, snapshot,
                   hasFile, records, flushWrites, RECORD_MAX};
+

@@ -83,6 +83,15 @@ main:
         copy  "edk.cmdb.filebrowser.nextcol.asm"
         copy  "edk.cmdb.filebrowser.prevpage.asm"
         copy  "edk.cmdb.filebrowser.nextpage.asm"
+        copy  "edk.cmdb.filebrowser.preview.asm" ; Toggle file preview mode
+        copy  "pane.filebrowser.preview.asm" ; Preview pane chrome
+        copy  "fm.browse.preview.asm"      ; Preview the selected file
+        ;-----------------------------------------------------------------------
+        ; Cursor and dialog utilities (moved from bank 1 for headroom)
+        ;-----------------------------------------------------------------------
+        copy  "pane.cursor.blink.asm"      ; Cursor blink
+        copy  "pane.cursor.hide.asm"       ; Cursor hide
+        copy  "cmdb.dialog.close.asm"      ; Close dialog
         ;-----------------------------------------------------------------------
         ; Favorites - files and directories flagged by the user
         ;-----------------------------------------------------------------------

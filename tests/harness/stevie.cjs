@@ -59,7 +59,8 @@ const OPTIONS = {
     history:     {symbol: 'cfg.hist.enabled', address: 0xaa00, kind: 'flag'},
     histFile:    {symbol: 'cfg.hist.fname',   address: 0xaa04, kind: 'text'},
     favorites:   {symbol: 'cfg.fav.fname',    address: 0xfa02, kind: 'text'},
-    resume:      {symbol: 'cfg.hist.resume',  address: 0xada0, kind: 'flag'}
+    resume:      {symbol: 'cfg.hist.resume',  address: 0xada0, kind: 'flag'},
+    preview:     {symbol: 'pv.on',            address: 0xff22, kind: 'flag'}
 };
 
 /**

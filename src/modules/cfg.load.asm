@@ -31,6 +31,16 @@ cfg.load:
 
         clr   @outparm1             ; Assume the settings are loaded
         ;------------------------------------------------------
+        ; Initialize the file preview state: the >ff22 pool sits
+        ; on SAMS page 7, which the boot clear of a000-eeef does
+        ; not cover, so a stale pv.pending would fire the
+        ; preview task on a garbage request. Zeroed here, before
+        ; the options are parsed, a settings file without a
+        ; PREVIEW row leaves the mode off.
+        ;------------------------------------------------------
+        clr   @pv.on
+        clr   @pv.pending
+        ;------------------------------------------------------
         ; Open settings file for input
         ;------------------------------------------------------
         li    tmp0,fh.fopmode.readfile

@@ -224,7 +224,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     // instead of the padded key column, so their line reads "KEY = VALUE".
     const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
     const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'LINENUM', 'AUTOUNPACK', 'AUTOLOCK',
-                   'HISTORY', 'RESUME', 'FONT', 'COLORSCHEME', 'LINETERM'];
+                   'HISTORY', 'RESUME', 'PREVIEW', 'FONT', 'COLORSCHEME', 'LINETERM'];
     const long = ['DEVICE', 'CLIPBOARD', 'PRINTER', 'HISTFILE', 'FAVORITES'];
 
     const optionLines = saved.filter((line) => /^[A-Z]+ +=/.test(line));

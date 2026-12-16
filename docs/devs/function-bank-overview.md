@@ -22,9 +22,9 @@ from the registry. Exceptions that stay hand-written: `rom.vectors.bank0.asm`
 A cross-bank call runs through `rom.farjump`. The trampoline saves the
 caller's tmp0-tmp3, then **overwrites tmp0-tmp2 with its own parameters** (the
 bank address, the vector, the bank id) before it branches `bl *target`; the
-caller's values come back only on the way out. Two consequences, both learned
-the hard way by the favorites feature (WIP commit `d5960cb7`, fixed in
-`04d74e4d`):
+caller's values come back only on the way out. Three consequences, the first
+two learned the hard way by the favorites feature (WIP commit `d5960cb7`,
+fixed in `04d74e4d`), the third by the file-preview work:
 
 1. **Cross-bank entry points must take their parameters in the `@parm` block
    (RAM), never in tmp registers.** The WIP's `cfg.fav` (bank 6) called the
@@ -37,6 +37,15 @@ the hard way by the favorites feature (WIP commit `d5960cb7`, fixed in
    WIP's helpers could not read the bank-6 strings they were asked to store:
    the default favorites file name and the remarks on top of the favorites
    file.
+3. **A `lean`/`trmp` stub stored in `@trmpvector` must never run inside
+   another stub's far-jump window.** Every `_trampoline.bank3` invocation opens
+   with `bl @pane.cursor.hide`; while `pane.cursor.hide` lived in bank 1 that
+   was a direct branch, but once it moved to bank 6 the trampoline's own call
+   became a stub far jump that overwrote `@trmpvector` - so the dialog stub's
+   pending vector was replaced by the cursor-hide vector and every keymap
+   dialog action landed on the wrong bank 3 slot (F9 opened the Run dialog).
+   Stubs called from inside a trampoline window must pass their vector
+   directly (`inline variant=plain`), never through `@trmpvector`.
 
 That is why `cfg.fav.asm` keeps bank-local copies of the five string helpers
 it needs (`cfg.fav.copy/store/equal/move/puts` - local copies of
@@ -484,6 +493,22 @@ This bank is more display- and hardware-oriented than the main editor banks.
   (the F1 double-fire). The list manipulations keep **bank-local copies** of the five string
   helpers they need (`cfg.fav.copy/store/equal/move/puts`) instead of calling the bank-5
   originals - see *The farjump tmp-register contract* above.
+- `pane.cursor.blink`, `pane.cursor.hide`, `cmdb.dialog.close` — moved here from bank 1
+  (vector slots 17-19) when the file-preview work needed headroom in the editor core.
+  **`pane.cursor.hide` is called from inside every `_trampoline.bank3` invocation** (the
+  trampoline hides the cursor before its far jump), so its bank 1 stub must stay the
+  `inline variant=plain` form: a `lean`/`trmp` stub would store into `@trmpvector` and
+  clobber the vector the pending call is about to dereference. See *The farjump tmp-register
+  contract* above.
+- `fm.browse.preview`, `pane.filebrowser.preview`, `edk.act.filebrowser.preview` — the file
+  preview of the catalog browser (vector slots 20-22): `^V` (pane.focus.cmdb scope) flips
+  `pv.on`; the browser redraws as a single column with a preview pane on the right half, and
+  `fm.browse.fname.set` arms TMGR slot 6 (`task.file.preview`, RAM-resident) on every
+  selection change. The task far-jumps to `fm.browse.preview`, which drops stale requests,
+  postpones while a key is held or `fh.fopmode` is busy, then reads DIS/FIX and DIS/VAR files
+  through `fh.file.open` / `fh.file.read.rec` / `fh.file.close` (bank 2) and renders them
+  record by record; every other file type gets a hint. The mode persists as the `PREVIEW`
+  settings-file option (`pv.on`, default off).
 - `pane.colorscheme.index` — Stevie function: colorscheme index helper.
 - `cursors` — Spectra2 low-level / data: VDP cursor pattern data.
 
@@ -497,7 +522,6 @@ This is the most mixed bank: it contains the TI-Basic session logic, memory layo
 - `tib.run`, `isr`, `tib.run.return` — Stevie + TI-Basic bridge: session execution and return path.
 - `_v2sams`, `tib.uncrunch`, `tib.uncrunch.prepare`, `tib.uncrunch.prg`, `tib.uncrunch.token`, `tib.uncrunch.line.pack` — Stevie function: TI-Basic token unpacking and line conversion.
 - `mem.run.ea5`, `cart.fg99.mgr` — Stevie function: run EA5 and FG99 cartridge tasks.
-- `cmdb.dialog.close` — Stevie function: close command/dialog state.
 - `mem.sams.layout.boot` — Spectra2 low-level / config: SAMS layout boot data.
 
 ## Banks 8-9 and A-F — mostly empty / reserved / expansion banks

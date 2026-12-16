@@ -12,7 +12,7 @@
 | cmdb.cmd.insert.shift | — | — | @cmdb.column, @parm1 | — | — | — | — |
 | cmdb.cmd.preset | 3 | — | @waux1, @cmdb.dialog | — | .pushregs, .popregs | — | — |
 | cmdb.cmd.set | 3 | — | @parm1 | — | .pushregs, .popregs | — | film, xpym2m |
-| cmdb.dialog.close | 1 | — | — | — | — | rom.farjump | — |
+| cmdb.dialog.close | 6 | — | — | — | — | rom.farjump | — |
 | cmdb.init | — | — | — | — | .pushregs, .popregs | film | film |
 | cmdb.refresh_prompt | 3 | — | @cmdb.yxprompt, @cmdb.cmd | — | .pushregs, .popregs | rom.farjump | putstr, xpym2v, yx2pnt |
 | cfg.apply.flag | 5 | tmp0,tmp1,tmp2,tmp3,tmp4 | @cfg.var.ptr, @cfg.val.ptr, @cfg.vallen | — | .popregs (via cfg.apply.store) | cfg.value.match, cfg.apply.store | — |
@@ -168,6 +168,7 @@
 | edk.act.fb.clip.save.2 | — | — | — | — | — | — | — |
 | edk.act.fb.clip.save.3 | — | — | — | — | — | edb.block.clip | — |
 | edk.act.fb.load.file | — | — | @parm1, @parm2 | — | — | pane.cmdb.hide, error.display | — |
+| edk.act.filebrowser.preview | 6 | tmp0 | @pv.on | — | .pushregs, .popregs | pane.filebrowser, fm.browse.fname.set | — |
 | edk.act.find.reset | — | — | — | — | — | edb.find.init | edkey.keyscan.hook.debounce |
 | edk.fb.char | — | — | tmp0 | — | .pushregs, .popregs | fb.insert.char | — |
 | edkey.fb.goto.line | — | — | @parm1, @parm2 | — | — | fb.refresh, fb.calc.pointer, edb.line.getlength2 | edkey.keyscan.hook.debounce |
@@ -253,6 +254,7 @@
 | fm.browse.fname.prev.divok | — | — | @cat.shortcut.idx | @outparm1 | — | — | — |
 | fm.browse.fname.prev.page | — | — | @cat.shortcut.idx | @outparm1 | — | pane.filebrowser, fm.browse.fname.set | — |
 | fm.browse.fname.set | 2 | — | @tv.devpath, @cat.shortcut.idx | — | .pushregs, .popregs | rom.farjump | film, xpym2m |
+| fm.browse.preview | 6 | tmp0-tmp4 | @pv.idx | — | .pushregs, .popregs | fm.browse.preview.clear, fh.file.open, fh.file.read.rec, fh.file.close, putat, xutst0 | rsslot, xfilv |
 | fm.browse.updir | 2 | — | @tv.devpath | @outparm1 | .pushregs, .popregs | — | xfilm |
 | fm.browse.updir.loop1 | — | — | @tv.devpath | @outparm1 | — | — | xfilm |
 | fm.browse.updir.loop1.cont | — | — | @tv.devpath | @outparm1 | — | xfilm | xfilm |
@@ -345,8 +347,8 @@
 | pane.colorscheme.index | 4 | tmp0,tmp1 | @tv.colorscheme | @outparm1 | .pushregs, .popregs | rom.farjump | — |
 | pane.colorscheme.load | 4 | — | @tv.colorscheme, @parm1, @parm2, @parm3 | @outparm1 | .pushregs | rom.farjump | putvrx, scroff |
 | pane.colorscheme.switch | — | — | — | — | — | pane.colorscheme.load, putnum, putat, rsslot | putat, putnum, rsslot |
-| pane.cursor.blink | 1 | — | — | — | — | rom.farjump | mkslot |
-| pane.cursor.hide | 1 | — | — | — | — | rom.farjump | clslot |
+| pane.cursor.blink | 6 | — | — | — | — | rom.farjump | mkslot |
+| pane.cursor.hide | 6 | — | — | — | — | rom.farjump | clslot |
 | pane.errline.drawcolor | 4 | tmp0,tmp1 | @tv.error.rows, @parm1 | — | .pushregs, .popregs | — | — |
 | pane.errline.hide | 1, 4 | — | — | — | .pushregs, .popregs | rom.farjump | — |
 | pane.errline.hide.fbcolor | — | — | — | — | — | pane.errline.drawcolor, fb.calc.scrrows | — |
@@ -356,6 +358,7 @@
 | pane.filebrowser.colbar.remove | 4 | — | @cat.barpos | — | .pushregs, .popregs | rom.farjump | putstr |
 | pane.filebrowser.hilight | 4 | — | @cat.shortcut.idx | — | .pushregs, .popregs | rom.farjump | cpu.crash, putstr |
 | pane.filebrowser.hilight.divok | — | — | @cat.shortcut.idx | — | — | — | — |
+| pane.filebrowser.preview | 6 | tmp0-tmp4 | @pv.on | — | .pushregs, .popregs | putat, hchar | xfilv |
 | pane.show_hintx | 3 | — | @parm1, @parm2, @parm3 | — | .pushregs, .popregs | — | cpu.crash, xfilv, xutst0, yx2pnt |
 | pane.topline | 4 | — | — | — | .pushregs, .popregs | — | at, film, hchar, mknum, putat, putnum, trimnum, xutst0 |
 | pane.topline.file | — | — | — | — | — | at | at |
@@ -375,6 +378,7 @@
 | tib.uncrunch.token | — | — | @parm1, @parm2 | @outparm1, @outparm2 | .pushregs, .popregs | — | mknum, tib.uncrunch.token.setlen, trimnum, xpym2m |
 | tibasic.am.off | — | — | — | — | — | mem.sams.dialogs.off | — |
 | tibasic.am.toggle | 3 | — | — | — | .pushregs | mem.sams.dialogs.on | — |
+| task.file.preview | 0 | tmp0 | @pv.pending | — | — | rom.farjump | — |
 | tv.autoinsert.toggle | 3 | — | @tv.autoinsert, @edb.locked | — | .pushregs | hchar, putat | hchar, putat |
 | tv.bcd.pack | — | — | @parm1 | @outparm1, @outparm2 | .pushregs, .popregs | — | — |
 | tv.clock.start | 1 | — | — | — | .pushregs, .popregs | film, mkslot | film, mkslot |
