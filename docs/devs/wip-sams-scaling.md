@@ -1097,3 +1097,96 @@ design** before implementation — it is the riskiest piece.
 
 **Status: Phase 0 analysis complete; awaiting the user's Q1–Q4 decisions +
 approval to implement.**
+
+------------------------------------------------------------------------
+
+## 13. Implementation investigation — memory model, hard constraints, revised allocator design
+
+Findings from reading the actual code before writing the allocator. These
+**materially refine the plan** — most importantly, the RAM budget rules out the
+spike's "free-page list" idea (Q/D1 revision). No production code changed yet;
+the tree is green (137/137, 3080).
+
+### 13.1 The reverse-engineered memory model
+
+**Index slot** (`idx.asm`, `idx.pointer.asm`): one word =
+`[MSB: 8-bit SAMS page >40->ff | LSB: 8-bit offset, x16]`. Line pointer =
+`edb.top + (LSB*16)`; lines must start on 16-byte boundaries.
+
+**Index structure:** starts at SAMS page `>20`, can grow to `>3f` = **32 pages =
+65536 lines**. So the *structure* already supports 65536 lines — the ~10201 cap
+is purely the **reorg routine's 5-window limit** (`mapcolumn.on` maps 5 contiguous
+pages `>b000->f000`; the reorg asserts `<= 2048*5` slots).
+
+**Editor buffer:** SAMS pages `>40->ff` = **192 pages**, mapped through the
+`>c000` window. Lines append via `edb.next_free.ptr`; `edb.hipage.alloc` bumps
+`edb.sams.hipage` at each 4K boundary. **The cap is a crash, not graceful:**
+past page `>ff`, `xsams.page.set` hits its `<=255` assert and crashes.
+
+**Contiguity assumptions (critical):** `edb.clear.sams` iterates
+`lopage..hipage` as a *contiguous* range; `_idx.sams.mapcolumn.on` maps 5
+*contiguous* pages. **A non-contiguous allocator would break both.**
+
+**Window budget:** all 8 SAMS windows are committed (>2000,>3000 locked; >a000
+locked; >b000 index; >c000 editor; >d000,>e000,>f000 locked+). **There is no
+spare scratch window** — relevant to any SAMS-resident free list.
+
+**File load** (`fh.file.read.edb`): records read into `edb.next_free.ptr`; the
+index is built with `idx.entry.insert` per line.
+
+### 13.2 Hard constraints that change the plan
+
+1. **RAM budget rules out a per-page free list.** Free RAM is ~92 B
+   (`>ada0-adff`) plus possibly the unused tail of `idx.struct` (`>a606->a6ff`,
+   ~250 B — *placement must be verified*). A per-page free table needs 192 B
+   (8-bit pages, editor only) to 448 B (16-bit, editor+index) — **it does not
+   fit comfortably, and 16-bit contradicts D4.** → **Revert to the run list
+   (original D1): RAM-cheap (a few words per run; 1–2 runs initially), supports
+   16-bit pages, and handles contiguity natively.** The spike's "free-page list
+   first" was wrong on RAM.
+2. **No scratch window for a SAMS-resident list.** A zero-RAM linked list in the
+   free pages themselves would need to map each free page to read/write its link
+   word — but every window is committed. Stealing a window (as `mapcolumn.on`
+   does) is disruptive. → prefer the **RAM run list**.
+3. **`sams.page.set/get` byte-order is subtle.** The current write is
+   `swpb r0` + `movb` (byte), and js99er byte-swaps memory-mapped words and uses
+   a **size-dependent read format**. Word addressing (D1) is therefore *not* a
+   simple `movb`->`mov` change — it needs careful byte-order work + js99er
+   testing on `SAMS1M`/`SAMS4M`/`SAMS16M`.
+4. **The editor cap is a crash.** Lifting it needs word addressing + the wider
+   index slot (Q1) + the allocator together — not the allocator alone.
+
+### 13.3 Revised allocator design (RAM-feasible)
+
+- **Data structure: run list** (reverts D1 to the original decision). Free runs
+  as (base page, length); RAM-cheap; initially one run per pool.
+- **Per-range pools** mirroring the existing layout: an **editor pool**
+  (`>40->ff`) and an **index pool** (`>20->3f`), so they never steal each other's
+  pages; locked pages (`>00,>01,>04->07`) excluded.
+- **Sequential (contiguous) behaviour first:** the allocator hands out pages in
+  order, so `edb.clear.sams` / `mapcolumn` contiguity assumptions hold. Free +
+  coalescing are **deferred to B3 (GC)** — nothing frees pages today.
+- **16-bit page numbers** internally (D4), though currently `<=255`.
+- This is **behaviour-preserving** (the suite must stay green), RAM-feasible, and
+  sets up free/compaction/>256-pages later.
+
+### 13.4 Resumption plan (concrete next steps)
+
+1. **Verify RAM placement** for the run-list metadata (idx tail `>a606` or
+   `>ada0`); confirm the byte budget.
+2. **Write the run-list core** (`sams.pool.asm`, bank 6 — 4422 B free):
+   `pool.init(range)`, `pool.alloc()`, `pool.free(run)`, `pool.freecnt`.
+3. **Register** it (vector-registry slot + bank 6 + stub); build; confirm the
+   suite stays green.
+4. **Wire the editor allocation** (`edb.hipage.alloc`) to the editor pool
+   (sequential behaviour); suite green.
+5. **Wire the index allocation** (`_idx.samspage.get`) to the index pool; suite
+   green.
+6. Then continue Order X: **A2c** (reorg generalisation) -> **I1** (chunked
+   index + Q1 slot) -> **B1/B2/B3** -> **D1** (word addressing, where A1/Q4
+   detection lands) -> **D2**.
+
+### 13.5 Status
+
+Investigation complete; allocator design revised for RAM feasibility; tree green;
+**no production code changed yet.** Implementation resumes at §13.4 step 1.
