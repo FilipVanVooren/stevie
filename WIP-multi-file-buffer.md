@@ -1,11 +1,11 @@
 # WIP — multiple files in the editor buffer (up to 10)
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
-Status: **plan — no code written. The nine open questions are settled:**
-the user adopted the plan's recommendations for Q1-Q9 (§9); the Q1
-sequencing decision is recorded in wip-sams-scaling.md §9.8. This file
-captures the design analysis and the staging plan so the work can be
-resumed later.
+Status: **plan — no code written. The open questions are settled:** the
+user adopted the plan's recommendations for Q1-Q9 and added Q10 (slot-number
+indicator), all recorded in §9; the Q1 sequencing decision is written back
+into wip-sams-scaling.md §9.8. This file captures the design analysis and
+the staging plan so the work can be resumed later.
 
 Goal (user request): keep **up to 10 files in memory at the same time** — open
 several DV80 files, switch between them without reloading, each with its own
@@ -67,6 +67,11 @@ after I1. The decision is recorded in wip-sams-scaling.md §9.8.
   state and view position.
 - **Open / close / new** as first-class operations; opening a file that is
   already open switches to its buffer (dedupe by name).
+- **Slot numbers #1-#10 as in-memory file indicators** (user request, Q10):
+  every buffer lives in a numbered slot; the number shows in the buffer-list
+  dialog and the top status line, digit keys in the dialog jump straight to
+  a slot, and messages (quit confirmation, delete refusal) reference slot
+  numbers.
 - **Reclaim on close**: a closed file's SAMS pages go back to the pool.
 - **Reload from disk** (decision Q6) as a manual reclaim action: drop a
   buffer's runs and re-load its file — prompt first, it discards edits.
@@ -264,6 +269,15 @@ every observable field).
 10 slots + a small header (count, current slot, magic) ≈ **2.6 KB — fits one
 4 KB SAMS page** with room to grow.
 
+**Slot numbering (Q10)** — slot *i* is buffer **#(i+1)**: numbers 1-10 are
+derived from the slot index, fixed while the slot is occupied, assigned from
+the first free slot on open (dense numbering) and released on close. Numbers
+are runtime-only — SAMS is volatile, nothing persists across boots. The
+active slot's number also lives in one resident RAM word (free pool `>ada4`,
+next to `cfg.hist.resume`/`cfg.hist.pending`), written by activate/open/close
+and read by `pane.topline` and the quit/delete messages without touching the
+SAMS table on every redraw.
+
 **Location** — a **fixed system page `>1f`**, outside the pool (§6.4 of
 wip-sams-scaling.md keeps `>00`->`>1f` as the system region; `>1f` is
 unassigned today — `>08`, `>09`, `>0e`, `>0f`, `>14`->`>1e` are also unused,
@@ -317,6 +331,8 @@ Global (stay resident, not snapshotted):
   search **results index** (`>f100`->`>f6ff`, SAMS `>07`): one result set,
   shared — **invalidated on switch** (`edb.srch.matches ← 0`); per-file result
   caches are a noted follow-up.
+- Active slot number — one resident word (`>ada4`, free pool, §3.2), written
+  by activate/open/close; read by the top status line and messages.
 - Clipboard (`tv.clip.*`) — buffer-independent text, unchanged.
 
 ### 3.4 Page runs per file (on top of the M0 allocator)
@@ -357,7 +373,8 @@ One routine (`edb.file.activate`, bank 8/9), the generalized replacement for
 1. Snapshot active slot A: resident `edb`/`idx`/view state → table slot A
    (table mapped temporarily); store A's current index page and text page.
 2. Load slot B from the table: restore resident structs; recompute
-   `next_free.ptr` from the stored offset; set `current = B`.
+   `next_free.ptr` from the stored offset; set `current = B` and the
+   resident slot-number word (§3.2).
 3. Map windows: `>b000` ← B's index current page, `>c000` ← B's text current
    page; update `tv.sams.b000/c000`, `edb.sams.page`, `idx.sams.page`.
    (Unmap the table before or after — no editor access happens in between.)
@@ -419,12 +436,12 @@ stub it if needed).
   manual reclaim path while B3 (GC) is out of scope.
 - **File delete** (`dialog.file.delete` / `fm.delfile`, decision Q3): refuse
   to delete a file that is open in a buffer — check the table first, message
-  points at the open buffers. "Allow and keep the in-memory copy" is a later
-  option.
+  names the slot ("file is open in buffer #3", Q10). "Allow and keep the
+  in-memory copy" is a later option.
 - **Quit**: walk the table (one temporary map), collect dirty slots; if any,
-  a "N files have unsaved changes" confirmation (new dialog strings) before
-  `tv.quit`. Verify the current single-file quit behavior during M3 and keep
-  it a superset.
+  a confirmation listing them **by slot number** ("#2 DSK1.A, #5 DSK1.B have
+  unsaved changes" — new dialog strings, Q10) before `tv.quit`. Verify the
+  current single-file quit behavior during M3 and keep it a superset.
 
 ### 3.7 Capacity math (the honest picture)
 
@@ -454,19 +471,27 @@ stub it if needed).
 ### 3.8 UI sketch (detail in stage M2)
 
 - **Buffer list dialog** (new, bank 3 with the other dialogs — decision Q5):
-  up to 10 rows —
-  name, dirty marker (`*`), lock marker, line count; keys: ENTER switch,
-  F6/close, F9 back; footer shows free SAMS pages. Data comes from one
-  temporary table map (§3.2).
+  ten rows, one per slot, each prefixed with its number — `#1 DSK1.A *` ...
+  `#10 (free)` (Q10: all ten slots shown, free ones marked, so the numbers
+  are a stable reference); name, dirty marker (`*`), lock marker, line count;
+  keys: ENTER switch, **digit keys 1-9 and 0 (= #10) jump straight to that
+  slot** (in-dialog selection via the dialog's own key handler — no global
+  keymap entry needed), F6/close, F9 back; footer shows free SAMS pages.
+  Data comes from one temporary table map (§3.2).
 - **File menu**: new "Files"/"Switch" entry + "Reload" entry (decision Q6)
   (menu line already has room? verify — `txt.info.file` is 65 chars used of
   80); the Open/Hist/Favs/Cat flows gain the dedupe behavior.
-- **Keyboard**: direct switch keys (e.g. F-keys or Alt+1..0) remain an
-  optional M2 refinement on top of the dialog (Q5 settles the dialog as the
-  primary mechanism); banks 1 keymap tables are tight — a new action goes
-  through `data.keymap.actions` + dispatcher, watch bank 1's 2 B.
-- **Status line**: `pane.topline` already shows the active filename + modified
-  marker — unchanged (reads resident structs).
+- **Keyboard**: global direct-switch keys are **not** an option as first
+  drafted — every Ctrl+digit and FCTN+digit combination is already bound
+  (pane focus and dialog actions in `data.keymap.actions`), and plain digits
+  type text; the dialog's in-dialog digit selection (above) is the direct
+  access path. A global shortcut stays a possible future refinement only if
+  a free combination turns up; bank 1 keymap tables are tight (2 B) anyway.
+- **Status line**: `pane.topline` shows the active filename + modified marker
+  (reads resident structs) — extended with the **active slot number** right
+  after the filename ("DSK1.A (#2)", Q10), read from the resident slot word
+  (§3.2). Placement to confirm in M2: the top row also hosts the search
+  message mode, the M1/M2 block markers and the optional line-length display.
 - **Quit**: §3.6.
 
 ------------------------------------------------------------------------
@@ -480,7 +505,7 @@ stub it if needed).
 | Favorites | picker opens files | unchanged + dedupe |
 | Catalog browser / `dialog.file.open` | typed/filename open | unchanged + dedupe; dirty buffer no longer blocks opening a *second* file |
 | File preview (`task.file.preview`, `fh.file.read.mem` → RAM) | independent of buffers | unchanged; note: preview shows the *disk* version, possibly stale vs an open buffer — acceptable, noted |
-| File delete (`fh.file.delete`) | deleting a file open in a buffer | decision Q3: refuse while open (v1); "allow + keep in-memory copy" is a later option |
+| File delete (`fh.file.delete`) | deleting a file open in a buffer | decision Q3: refuse while open (v1), message names the slot (Q10); "allow + keep in-memory copy" is a later option |
 | TI-Basic programs (`edb.special.file`, uncrunch) | special-file buffer mode | decision Q2: special file occupies a slot, flagged, hidden from the switcher; TI-Basic session flows unchanged |
 | External programs / EA5 run | windows remapped, SAMS contents survive; return via `tv.sams` shadow | unchanged — shadow holds the active slot's mapping; buffers persist across sessions |
 | TI-Basic session dumps | hardcoded `>f3`->`>ff` at top of card | unchanged in v1; **verification item** (§8) + §6.4 already plans pool-relative dumps — coordinate with M0 |
@@ -520,10 +545,13 @@ flows; quit check walks the table. Accept: two files can be opened, switched
 between (via a temporary debug hook or the simplest UI), edits preserved,
 runs reclaimed on close; suite green.
 
-**M2 — UI.** Buffer list dialog + File menu entry + keyboard switch + free
-page count; dirty markers/lock markers in the list; quit-with-N-dirty
-confirmation; `idx.init` explicit-lopage cleanup. Accept: a user can open,
-switch, close and quit through the menus alone; suite green.
+**M2 — UI.** Buffer list dialog + File menu entry + free page count;
+slot numbers #1-#10 in the dialog, the top status line and messages (Q10);
+digit-key jump in the dialog; dirty markers/lock markers in the list;
+quit-with-N-dirty confirmation (numbered list); `idx.init` explicit-lopage
+cleanup. Accept: a user can open, switch (dialog + digit jump), close and
+quit through the menus alone; slot numbers visible everywhere a buffer is
+referenced; suite green.
 
 **M3 — integration & edge flows.** History/favorites/catalog dedupe paths;
 preview-vs-buffer note; delete refusal (decision Q3); special-file slot
@@ -595,6 +623,10 @@ New case file `tests/cases/multifile.test.cjs`:
 9. SAMS4M/SAMS16M boot with two files open (sams.test.cjs pattern).
 10. RESUME/HISTORY regression: resume still opens the most recent file;
     history dedupe-by-move still works with buffers open.
+11. Slot indicators (Q10): open three files — the dialog shows #1-#3
+    occupied and #4-#10 free; digit keys jump to the right buffer (0 = #10);
+    the top line shows the active "(#n)"; the delete-refusal message names
+    the slot; the quit confirmation lists dirty buffers by number.
 
 Regression: all 141 existing cases × 4 modes after every stage — the swap
 machinery must be transparent to single-file flows (they exercise it on
@@ -640,8 +672,9 @@ every load).
 ## 9. Decisions (user)
 
 The nine questions below were put to the user, who **adopted the plan's
-recommendations for all of them**. Recorded here so this document stands alone;
-Q1 is additionally written back into wip-sams-scaling.md §9.8.
+recommendations for all of them**; Q10 followed as a user request and is
+adopted as specified. Recorded here so this document stands alone; Q1 is
+additionally written back into wip-sams-scaling.md §9.8.
 
 | # | Question | Decision | Lands in |
 | --- | --- | --- | --- |
@@ -654,6 +687,7 @@ Q1 is additionally written back into wip-sams-scaling.md §9.8.
 | Q7 | RESUME scope | **Most recent file only (as today)** — multi-file session restore (session file + run re-allocation at boot) is a later feature. | §1, §4 |
 | Q8 | GC (B3) pull-forward | **No — B3 stays after B1**, as planned; orphan pressure is mitigated by close + reload (Q6) and the freecnt display. | §1, §8 |
 | Q9 | Version/release | **2.3.0 on merge**, plus a **multi-file section in the user manual** (user-manual skill) at M4. | §5 M4 |
+| Q10 | Slot-number indicator (user follow-up) | **#1-#10 as in-memory file indicators**: every buffer lives in a numbered slot (index+1, first-free assignment, runtime-only); numbers shown in the buffer dialog (all ten rows, free marked), the top status line and messages (quit, delete refusal); digit keys in the dialog jump straight to a slot — global Ctrl/Function+digit shortcuts are unavailable (all combinations already bound, §3.8). | §1, §3.2, §3.3, §3.5, §3.6, §3.8, §4, §5 M2, §7 |
 
 ------------------------------------------------------------------------
 
