@@ -84,10 +84,10 @@ dialog.help.data.page1:
         stri 'ctrl x   ^x   Next page'
         stri 'ctrl s   ^s   Previous column'        
         stri 'ctrl d   ^d   Next column'
+        stri 'ctrl v   ^v   File preview'
         stri 'fctn e/x      Up/Down'
         stri 'SPACE         Parent directory'
-        stri 'ctrl ^0..^9   Catalog DSK1-DSK9'                       
-        stri ' '
+        stri 'ctrl ^0..^9   Catalog DSK1-DSK9'
         byte 36
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1
         text ' Block Mode '

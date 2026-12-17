@@ -99,6 +99,36 @@ file.vmem.vector:
         data  vec.13
 
 ***************************************************************
+* Stub for "fh.file.open"
+* bank2 vec.14
+********|*****|*********************|**************************
+fh.file.open:
+        mov   @fh.file.open.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fh.file.open.vector:
+        data  vec.14
+
+***************************************************************
+* Stub for "fh.file.read.rec"
+* bank2 vec.15
+********|*****|*********************|**************************
+fh.file.read.rec:
+        mov   @fh.file.read.rec.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fh.file.read.rec.vector:
+        data  vec.15
+
+***************************************************************
+* Stub for "fh.file.close"
+* bank2 vec.17
+********|*****|*********************|**************************
+fh.file.close:
+        mov   @fh.file.close.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; Longjump
+fh.file.close.vector:
+        data  vec.17
+
+***************************************************************
 * Trampoline bank 3 with return
 ********|*****|*********************|**************************
 _trampoline.bank3.ret:
@@ -177,6 +207,16 @@ pane.filebrowser.hilight:
         jmp   _trampoline.bank4.ret ; Longjump
 pane.filebrowser.hilight.vector:
         data  bankx.exttab+10
+
+***************************************************************
+* Stub for "pane.cmdb.hide"
+* bank4 vec.36
+********|*****|*********************|**************************
+pane.cmdb.hide:
+        mov   @pane.cmdb.hide.vector,@trmpvector
+        b     @_trampoline.bank4.ret ; Longjump
+pane.cmdb.hide.vector:
+        data  bankx.exttab+6
 
 ***************************************************************
 * Stub for "edb.block.match"

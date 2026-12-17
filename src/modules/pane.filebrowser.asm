@@ -175,6 +175,11 @@ pane.filebrowser.headers:
               byte 2,53,1,23        ; Column 3
               data eol                         
         ;------------------------------------------------------
+        ; Preview mode: swap the three-column chrome for the
+        ; preview pane chrome (bank 6)
+        ;------------------------------------------------------
+        bl    @pane.filebrowser.preview
+        ;------------------------------------------------------
         ; Prepare for displaying filenames
         ;------------------------------------------------------        
         mov   @cat.fpicker.idx,tmp0   ; Get current index
@@ -202,9 +207,18 @@ pane.filebrowser.show:
         dect  tmp2                  ; Take header lines into account
         mov   tmp2,@cat.norowscol   ; Save number of rows per column
         
+        mov   @pv.on,tmp3           ; Preview mode? (tmp0 holds the
+        jne   pane.filebrowser.onecol ; cutover value putlst needs)
+                                    ; Yes: single column
         mov   tmp2,tmp3             ; \
         a     tmp3,tmp2             ; | tmp2 = tmp2 * 3
         a     tmp3,tmp2             ; / 
+        jmp   pane.filebrowser.perpage
+pane.filebrowser.onecol:
+        clr   tmp0                  ; \ Single column: putlst must not
+        clr   @cat.var1             ; / wrap into the preview pane
+        ; Files per page = rows per column (single column)
+pane.filebrowser.perpage:
         mov   tmp2,@cat.var2        ; Save files per page to display
         mov   tmp2,@cat.nofilespage ; For later use
         ;------------------------------------------------------

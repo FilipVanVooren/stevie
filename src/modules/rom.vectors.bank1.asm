@@ -10,11 +10,11 @@ vec.2   data  tv.clock.start        ; Start clock task
 vec.3   data  edb.line.pack.fb      ;
 vec.4   data  edb.line.unpack.fb    ;
 vec.5   data  edk.act.cmdb.show     ;
-vec.6   data  cmdb.dialog.close     ;
+vec.6   data  cpu.crash             ;
 vec.7   data  fb.vdpdump            ;
 vec.8   data  pane.errline.hide     ;
-vec.9   data  pane.cursor.blink     ;
-vec.10  data  pane.cursor.hide      ;
+vec.9   data  cpu.crash             ;
+vec.10  data  cpu.crash             ;
 vec.11  data  pane.errline.show     ;
 vec.12  data  edkey.keyscan.hook.debounce ; Keyboard scanning hook
 vec.13  data  cpu.crash             ;

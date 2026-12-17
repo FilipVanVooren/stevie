@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261215-2140140
+0002               * BUILD: 261216-1743270
 0003               ***************************************************************
                    < stevie_b7.asm
 0025                       ;-----------------------------------------------------------------------
@@ -904,9 +904,23 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0701      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
 0702                                                      ; End of structure
 0703               ;-------------------------------------------------------------------------------
-0704               ; FREE                                 ; @>ff22-ffff                 (222 bytes)
+0704               ; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
 0705               ;-------------------------------------------------------------------------------
-0706      00DE     free.size         equ  222             ; Free space size
+0706               * Owned by the preview routines: fm.browse.fname.set arms a request on every
+0707               * selection change, the TMGR slot 6 task (task.file.preview) hands it to
+0708               * fm.browse.preview (bank 6), which renders the selected file into the preview
+0709               * pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
+0710               * write it too - nothing else does.
+0711      FF22     pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
+0712      FF24     pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
+0713      FF26     pv.idx            equ  >ff26         ; Catalog index the request was armed for
+0714      FF28     pv.row            equ  >ff28         ; Preview pane row being rendered
+0715      FF2A     pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
+0716      FF7C     pv.free           equ  >ff7c         ; End of structure
+0717               ;-------------------------------------------------------------------------------
+0718               ; FREE                                 ; @>ff7c-ffff                 (132 bytes)
+0719               ;-------------------------------------------------------------------------------
+0720      0084     free.size         equ  132             ; Free space size
                    < stevie_b7.asm
 0032                       copy  "equ.c99.asm"         ; Classic99 emulator configuration
      **** ****     > equ.c99.asm
@@ -1192,13 +1206,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0037               
 0041               
 0045               
-0047 6010 1053                 stri 'STEVIE 2.2.11-60'
+0047 6010 1053                 stri 'STEVIE 2.2.12-60'
      6012 5445     
      6014 5649     
      6016 4520     
      6018 322E     
      601A 322E     
-     601C 3131     
+     601C 3132     
      601E 2D36     
      6020 30       
                    < stevie_b7.asm
@@ -7557,7 +7571,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0042                                                   ; Set line termination char from default
 0043               
 0044 33A8 0204  20         li    tmp0,txt.newfile      ; "New file"
-     33AA 3B76     
+     33AA 3B90     
 0045 33AC C804  38         mov   tmp0,@edb.filename.ptr
      33AE A514     
 0046               
@@ -7567,7 +7581,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      33B6 A45C     
 0049               
 0050 33B8 0204  20         li    tmp0,txt.filetype.none
-     33BA 3D34     
+     33BA 3D4E     
 0051 33BC C804  38         mov   tmp0,@edb.filetype.ptr
      33BE A516     
 0052                       ;------------------------------------------------------
@@ -7795,19 +7809,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038                       ;------------------------------------------------------
 0039 3480 06A0  32         bl    @cpym2m
      3482 253A     
-0040 3484 3E6C                   data def.printer.fname,tv.printer.fname,7
+0040 3484 3E86                   data def.printer.fname,tv.printer.fname,7
      3486 F7F0     
      3488 0007     
 0041               
 0042 348A 06A0  32         bl    @cpym2m
      348C 253A     
-0043 348E 3E73                   data def.clip.fname.a,tv.clip.fname,10
+0043 348E 3E8D                   data def.clip.fname.a,tv.clip.fname,10
      3490 F840     
      3492 000A     
 0044               
 0045 3494 06A0  32         bl    @cpym2m
      3496 253A     
-0046 3498 3EB8                   data def.device,tv.devpath,6
+0046 3498 3ED2                   data def.device,tv.devpath,6
      349A A294     
      349C 0006     
 0047               
@@ -9473,11 +9487,66 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0069 398C 0460  28         b     @slotok               ; Exit task
      398E 2FAA     
                    < ram.resident.asm
-0051                       ;------------------------------------------------------
-0052                       ; Program data
-0053                       ;------------------------------------------------------
-0054                       even
-0055                       copy  "data.constants.asm"          ; Constants
+0051                       copy  "task.file.preview.asm"       ; Preview the selected catalog file (deferred)
+     **** ****     > task.file.preview.asm
+0001               * FILE......: task.file.preview.asm
+0002               * Purpose...: Preview the selected catalog file, deferred
+0003               
+0004               ***************************************************************
+0005               * Task - Preview the selected catalog file (deferred)
+0006               ***************************************************************
+0007               * Runs as slot 6 task; fm.browse.fname.set arms it on every
+0008               * selection change while the preview mode is on
+0009               *--------------------------------------------------------------
+0010               * INPUT
+0011               * none
+0012               *--------------------------------------------------------------
+0013               * OUTPUT
+0014               * none; fm.browse.preview (bank 6) clears @pv.pending and fills
+0015               * the preview pane, or postpones itself via rsslot while a key
+0016               * is held or a file operation is running
+0017               *--------------------------------------------------------------
+0018               * Register usage
+0019               * tmp0
+0020               *--------------------------------------------------------------
+0021               * Remarks
+0022               * The stub is deliberately minimal - bank 0 has only a handful
+0023               * of free bytes - so it does the pending check and the far jump
+0024               * and nothing else. The guards and the deferral (key held, file
+0025               * operation in progress) live in fm.browse.preview, the same
+0026               * split task.fav.save uses for the favorites file.
+0027               ********|*****|*********************|**************************
+0028               task.file.preview:
+0029 3990 0649  14         dect  stack
+0030 3992 C64B  30         mov   r11,*stack            ; Save return address
+0031                       ;------------------------------------------------------
+0032                       ; Nothing to do unless a selection change asked for one
+0033                       ;------------------------------------------------------
+0034 3994 C120  34         mov   @pv.pending,tmp0
+     3996 FF24     
+0035 3998 1305  14         jeq   task.file.preview.exit
+0036                                                   ; No preview requested
+0037                       ;------------------------------------------------------
+0038                       ; Preview the selected file (bank 6)
+0039                       ;------------------------------------------------------
+0040 399A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     399C 30EA     
+0041 399E 600C                   data bank6.rom        ; | i  p0 = bank address
+0042 39A0 7FAE                   data vec.20           ; | i  p1 = Vector with target address
+0043 39A2 600E                   data bankid           ; / i  p2 = Source ROM bank for return
+0044                       ;------------------------------------------------------
+0045                       ; Exit
+0046                       ;------------------------------------------------------
+0047               task.file.preview.exit:
+0048 39A4 C2F9  30         mov   *stack+,r11           ; Pop r11
+0049 39A6 0460  28         b     @slotok               ; Exit task
+     39A8 2FAA     
+                   < ram.resident.asm
+0052                       ;------------------------------------------------------
+0053                       ; Program data
+0054                       ;------------------------------------------------------
+0055                       even
+0056                       copy  "data.constants.asm"          ; Constants
      **** ****     > data.constants.asm
 0001               * FILE......: data.constants.asm
 0002               * Purpose...: Stevie Editor - data segment (constants)
@@ -9490,21 +9559,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * Tab positions
 0010               ********|*****|*********************|**************************
 0011               tv.tabs.table.lr:
-0012 3990 0007             byte  0,7,12,25             ; \   Default tab positions as used
-     3992 0C19     
-0013 3994 1E2D             byte  30,45,59,79           ; |   in Editor/Assembler module.
-     3996 3B4F     
-0014 3998 FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
-     399A 0000     
+0012 39AA 0007             byte  0,7,12,25             ; \   Default tab positions as used
+     39AC 0C19     
+0013 39AE 1E2D             byte  30,45,59,79           ; |   in Editor/Assembler module.
+     39B0 3B4F     
+0014 39B2 FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
+     39B4 0000     
 0015                                                   ; /   >ff means end-of-list.
 0016               
 0017               tv.tabs.table.rl:
-0018 399C 4F3B             byte  79,59,45,30           ; \   Default tab positions as used
-     399E 2D1E     
-0019 39A0 190C             byte  25,12,7,0             ; |   in Editor/Assembler module.
-     39A2 0700     
-0020 39A4 FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
-     39A6 0000     
+0018 39B6 4F3B             byte  79,59,45,30           ; \   Default tab positions as used
+     39B8 2D1E     
+0019 39BA 190C             byte  25,12,7,0             ; |   in Editor/Assembler module.
+     39BC 0700     
+0020 39BE FF00             byte  >ff,0,0,0             ; |   Up to 11 positions supported.
+     39C0 0000     
 0021                                                   ; /   >ff means end-of-list.
 0022               
 0023               ***************************************************************
@@ -9513,24 +9582,24 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0026      2000     const.0       equ   w$0000          ; 0
 0027      2002     const.1       equ   w$0001          ; 1
 0028      2004     const.2       equ   w$0002          ; 2
-0029 39A8 0003     const.3       data  3               ; 3
+0029 39C2 0003     const.3       data  3               ; 3
 0030      2006     const.4       equ   w$0004          ; 4
-0031 39AA 0005     const.5       data  5               ; 5
-0032 39AC 0006     const.6       data  6               ; 6
-0033 39AE 0007     const.7       data  7               ; 7
+0031 39C4 0005     const.5       data  5               ; 5
+0032 39C6 0006     const.6       data  6               ; 6
+0033 39C8 0007     const.7       data  7               ; 7
 0034      2008     const.8       equ   w$0008          ; 8
-0035 39B0 0009     const.9       data  9               ; 9
-0036 39B2 000A     const.10      data  10              ; 10 ; A
-0037 39B4 000B     const.11      data  11              ; 11 ; B
-0038 39B6 000C     const.12      data  12              ; 12 ; C
-0039 39B8 000D     const.13      data  13              ; 13 ; D
-0040 39BA 000E     const.14      data  14              ; 14 ; E
-0041 39BC 000F     const.15      data  15              ; 15 ; F
-0042 39BE 0010     const.16      data  16              ; 16
-0043 39C0 0020     const.32      data  32              ; 32
-0044 39C2 0050     const.80      data  80              ; 80
+0035 39CA 0009     const.9       data  9               ; 9
+0036 39CC 000A     const.10      data  10              ; 10 ; A
+0037 39CE 000B     const.11      data  11              ; 11 ; B
+0038 39D0 000C     const.12      data  12              ; 12 ; C
+0039 39D2 000D     const.13      data  13              ; 13 ; D
+0040 39D4 000E     const.14      data  14              ; 14 ; E
+0041 39D6 000F     const.15      data  15              ; 15 ; F
+0042 39D8 0010     const.16      data  16              ; 16
+0043 39DA 0020     const.32      data  32              ; 32
+0044 39DC 0050     const.80      data  80              ; 80
                    < ram.resident.asm
-0056                       copy  "data.strings.asm"            ; Strings
+0057                       copy  "data.strings.asm"            ; Strings
      **** ****     > data.strings.asm
 0001               * FILE......: data.strings.asm
 0002               * Purpose...: RAM shared strings
@@ -9538,691 +9607,691 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                       Strings
 0006               ***************************************************************
-0007 39C4 012F     txt.slash          stri '/'
+0007 39DE 012F     txt.slash          stri '/'
 0008                                  even
-0009 39C6 0A4C     txt.loading        stri 'Loading...'
-     39C8 6F61     
-     39CA 6469     
-     39CC 6E67     
-     39CE 2E2E     
-     39D0 2E       
-0010                                  even
-0011 39D2 0A53     txt.saving         stri 'Saving....'
-     39D4 6176     
-     39D6 696E     
-     39D8 672E     
-     39DA 2E2E     
-     39DC 2E       
-0012                                  even
-0013 39DE 0C50     txt.printing       stri 'Printing....'
-     39E0 7269     
-     39E2 6E74     
-     39E4 696E     
-     39E6 672E     
+0009 39E0 0A4C     txt.loading        stri 'Loading...'
+     39E2 6F61     
+     39E4 6469     
+     39E6 6E67     
      39E8 2E2E     
      39EA 2E       
+0010                                  even
+0011 39EC 0A53     txt.saving         stri 'Saving....'
+     39EE 6176     
+     39F0 696E     
+     39F2 672E     
+     39F4 2E2E     
+     39F6 2E       
+0012                                  even
+0013 39F8 0C50     txt.printing       stri 'Printing....'
+     39FA 7269     
+     39FC 6E74     
+     39FE 696E     
+     3A00 672E     
+     3A02 2E2E     
+     3A04 2E       
 0014                                  even
-0015 39EC 0C53     txt.searching      stri 'Searching...'
-     39EE 6561     
-     39F0 7263     
-     39F2 6869     
-     39F4 6E67     
-     39F6 2E2E     
-     39F8 2E       
+0015 3A06 0C53     txt.searching      stri 'Searching...'
+     3A08 6561     
+     3A0A 7263     
+     3A0C 6869     
+     3A0E 6E67     
+     3A10 2E2E     
+     3A12 2E       
 0016                                  even
-0017 39FA 1044     txt.deleting       stri 'Deleting file...'
-     39FC 656C     
-     39FE 6574     
-     3A00 696E     
-     3A02 6720     
-     3A04 6669     
-     3A06 6C65     
-     3A08 2E2E     
-     3A0A 2E       
+0017 3A14 1044     txt.deleting       stri 'Deleting file...'
+     3A16 656C     
+     3A18 6574     
+     3A1A 696E     
+     3A1C 6720     
+     3A1E 6669     
+     3A20 6C65     
+     3A22 2E2E     
+     3A24 2E       
 0018                                  even
-0019 3A0C 1244     txt.block.del      stri 'Deleting block....'
-     3A0E 656C     
-     3A10 6574     
-     3A12 696E     
-     3A14 6720     
-     3A16 626C     
-     3A18 6F63     
-     3A1A 6B2E     
-     3A1C 2E2E     
-     3A1E 2E       
+0019 3A26 1244     txt.block.del      stri 'Deleting block....'
+     3A28 656C     
+     3A2A 6574     
+     3A2C 696E     
+     3A2E 6720     
+     3A30 626C     
+     3A32 6F63     
+     3A34 6B2E     
+     3A36 2E2E     
+     3A38 2E       
 0020                                  even
-0021 3A20 1143     txt.block.copy     stri 'Copying block....'
-     3A22 6F70     
-     3A24 7969     
-     3A26 6E67     
-     3A28 2062     
-     3A2A 6C6F     
-     3A2C 636B     
-     3A2E 2E2E     
-     3A30 2E2E     
+0021 3A3A 1143     txt.block.copy     stri 'Copying block....'
+     3A3C 6F70     
+     3A3E 7969     
+     3A40 6E67     
+     3A42 2062     
+     3A44 6C6F     
+     3A46 636B     
+     3A48 2E2E     
+     3A4A 2E2E     
 0022                                  even
-0023 3A32 104D     txt.block.move     stri 'Moving block....'
-     3A34 6F76     
-     3A36 696E     
-     3A38 6720     
-     3A3A 626C     
-     3A3C 6F63     
-     3A3E 6B2E     
-     3A40 2E2E     
-     3A42 2E       
+0023 3A4C 104D     txt.block.move     stri 'Moving block....'
+     3A4E 6F76     
+     3A50 696E     
+     3A52 6720     
+     3A54 626C     
+     3A56 6F63     
+     3A58 6B2E     
+     3A5A 2E2E     
+     3A5C 2E       
 0024                                  even
-0025 3A44 1053     txt.block.save     stri 'Saving block....'
-     3A46 6176     
-     3A48 696E     
-     3A4A 6720     
-     3A4C 626C     
-     3A4E 6F63     
-     3A50 6B2E     
-     3A52 2E2E     
-     3A54 2E       
-0026                                  even
-0027 3A56 1843     txt.block.clip     stri 'Copying to clipboard....'
-     3A58 6F70     
-     3A5A 7969     
-     3A5C 6E67     
-     3A5E 2074     
-     3A60 6F20     
-     3A62 636C     
-     3A64 6970     
-     3A66 626F     
-     3A68 6172     
-     3A6A 642E     
+0025 3A5E 1053     txt.block.save     stri 'Saving block....'
+     3A60 6176     
+     3A62 696E     
+     3A64 6720     
+     3A66 626C     
+     3A68 6F63     
+     3A6A 6B2E     
      3A6C 2E2E     
      3A6E 2E       
+0026                                  even
+0027 3A70 1843     txt.block.clip     stri 'Copying to clipboard....'
+     3A72 6F70     
+     3A74 7969     
+     3A76 6E67     
+     3A78 2074     
+     3A7A 6F20     
+     3A7C 636C     
+     3A7E 6970     
+     3A80 626F     
+     3A82 6172     
+     3A84 642E     
+     3A86 2E2E     
+     3A88 2E       
 0028                                  even
-0029 3A70 1150     txt.block.print    stri 'Printing block...'
-     3A72 7269     
-     3A74 6E74     
-     3A76 696E     
-     3A78 6720     
-     3A7A 626C     
-     3A7C 6F63     
-     3A7E 6B2E     
-     3A80 2E2E     
+0029 3A8A 1150     txt.block.print    stri 'Printing block...'
+     3A8C 7269     
+     3A8E 6E74     
+     3A90 696E     
+     3A92 6720     
+     3A94 626C     
+     3A96 6F63     
+     3A98 6B2E     
+     3A9A 2E2E     
 0030                                  even
-0031 3A82 1243     txt.clearmem       stri 'Clearing memory...'
-     3A84 6C65     
-     3A86 6172     
-     3A88 696E     
-     3A8A 6720     
-     3A8C 6D65     
-     3A8E 6D6F     
-     3A90 7279     
-     3A92 2E2E     
-     3A94 2E       
+0031 3A9C 1243     txt.clearmem       stri 'Clearing memory...'
+     3A9E 6C65     
+     3AA0 6172     
+     3AA2 696E     
+     3AA4 6720     
+     3AA6 6D65     
+     3AA8 6D6F     
+     3AAA 7279     
+     3AAC 2E2E     
+     3AAE 2E       
 0032                                  even
-0033 3A96 1252     txt.readdir        stri 'Reading catalog...'
-     3A98 6561     
-     3A9A 6469     
-     3A9C 6E67     
-     3A9E 2063     
-     3AA0 6174     
-     3AA2 616C     
-     3AA4 6F67     
-     3AA6 2E2E     
-     3AA8 2E       
+0033 3AB0 1252     txt.readdir        stri 'Reading catalog...'
+     3AB2 6561     
+     3AB4 6469     
+     3AB6 6E67     
+     3AB8 2063     
+     3ABA 6174     
+     3ABC 616C     
+     3ABE 6F67     
+     3AC0 2E2E     
+     3AC2 2E       
 0034                                  even
-0035 3AAA 0E4C     txt.done.load      stri 'Load completed'
-     3AAC 6F61     
-     3AAE 6420     
-     3AB0 636F     
-     3AB2 6D70     
-     3AB4 6C65     
-     3AB6 7465     
-     3AB8 64       
+0035 3AC4 0E4C     txt.done.load      stri 'Load completed'
+     3AC6 6F61     
+     3AC8 6420     
+     3ACA 636F     
+     3ACC 6D70     
+     3ACE 6C65     
+     3AD0 7465     
+     3AD2 64       
 0036                                  even
-0037 3ABA 1049     txt.done.insert    stri 'Insert completed'
-     3ABC 6E73     
-     3ABE 6572     
-     3AC0 7420     
-     3AC2 636F     
-     3AC4 6D70     
-     3AC6 6C65     
-     3AC8 7465     
-     3ACA 64       
+0037 3AD4 1049     txt.done.insert    stri 'Insert completed'
+     3AD6 6E73     
+     3AD8 6572     
+     3ADA 7420     
+     3ADC 636F     
+     3ADE 6D70     
+     3AE0 6C65     
+     3AE2 7465     
+     3AE4 64       
 0038                                  even
-0039 3ACC 1041     txt.done.append    stri 'Append completed'
-     3ACE 7070     
-     3AD0 656E     
-     3AD2 6420     
-     3AD4 636F     
-     3AD6 6D70     
-     3AD8 6C65     
-     3ADA 7465     
-     3ADC 64       
+0039 3AE6 1041     txt.done.append    stri 'Append completed'
+     3AE8 7070     
+     3AEA 656E     
+     3AEC 6420     
+     3AEE 636F     
+     3AF0 6D70     
+     3AF2 6C65     
+     3AF4 7465     
+     3AF6 64       
 0040                                  even
-0041 3ADE 0E53     txt.done.save      stri 'Save completed'
-     3AE0 6176     
-     3AE2 6520     
-     3AE4 636F     
-     3AE6 6D70     
-     3AE8 6C65     
-     3AEA 7465     
-     3AEC 64       
+0041 3AF8 0E53     txt.done.save      stri 'Save completed'
+     3AFA 6176     
+     3AFC 6520     
+     3AFE 636F     
+     3B00 6D70     
+     3B02 6C65     
+     3B04 7465     
+     3B06 64       
 0042                                  even
-0043 3AEE 0E43     txt.done.copy      stri 'Copy completed'
-     3AF0 6F70     
-     3AF2 7920     
-     3AF4 636F     
-     3AF6 6D70     
-     3AF8 6C65     
-     3AFA 7465     
-     3AFC 64       
+0043 3B08 0E43     txt.done.copy      stri 'Copy completed'
+     3B0A 6F70     
+     3B0C 7920     
+     3B0E 636F     
+     3B10 6D70     
+     3B12 6C65     
+     3B14 7465     
+     3B16 64       
 0044                                  even
-0045 3AFE 0F50     txt.done.print     stri 'Print completed'
-     3B00 7269     
-     3B02 6E74     
-     3B04 2063     
-     3B06 6F6D     
-     3B08 706C     
-     3B0A 6574     
-     3B0C 6564     
+0045 3B18 0F50     txt.done.print     stri 'Print completed'
+     3B1A 7269     
+     3B1C 6E74     
+     3B1E 2063     
+     3B20 6F6D     
+     3B22 706C     
+     3B24 6574     
+     3B26 6564     
 0046                                  even
-0047 3B0E 0C46     txt.done.delete    stri 'File deleted'
-     3B10 696C     
-     3B12 6520     
-     3B14 6465     
-     3B16 6C65     
-     3B18 7465     
-     3B1A 64       
+0047 3B28 0C46     txt.done.delete    stri 'File deleted'
+     3B2A 696C     
+     3B2C 6520     
+     3B2E 6465     
+     3B30 6C65     
+     3B32 7465     
+     3B34 64       
 0048                                  even
-0049 3B1C 0F43     txt.done.clipboard stri 'Clipboard saved'
-     3B1E 6C69     
-     3B20 7062     
-     3B22 6F61     
-     3B24 7264     
-     3B26 2073     
-     3B28 6176     
-     3B2A 6564     
+0049 3B36 0F43     txt.done.clipboard stri 'Clipboard saved'
+     3B38 6C69     
+     3B3A 7062     
+     3B3C 6F61     
+     3B3E 7264     
+     3B40 2073     
+     3B42 6176     
+     3B44 6564     
 0050                                  even
-0051 3B2C 0D43     txt.done.clipdev   stri 'Clipboard set'
-     3B2E 6C69     
-     3B30 7062     
-     3B32 6F61     
-     3B34 7264     
-     3B36 2073     
-     3B38 6574     
+0051 3B46 0D43     txt.done.clipdev   stri 'Clipboard set'
+     3B48 6C69     
+     3B4A 7062     
+     3B4C 6F61     
+     3B4E 7264     
+     3B50 2073     
+     3B52 6574     
 0052                                  even
-0053 3B3A 134E     txt.nodisk         stri 'No Device/Disk/Path'
-     3B3C 6F20     
-     3B3E 4465     
-     3B40 7669     
-     3B42 6365     
-     3B44 2F44     
-     3B46 6973     
-     3B48 6B2F     
-     3B4A 5061     
-     3B4C 7468     
+0053 3B54 134E     txt.nodisk         stri 'No Device/Disk/Path'
+     3B56 6F20     
+     3B58 4465     
+     3B5A 7669     
+     3B5C 6365     
+     3B5E 2F44     
+     3B60 6973     
+     3B62 6B2F     
+     3B64 5061     
+     3B66 7468     
 0054                                  even
-0055 3B4E 1D55     txt.uncrunching    stri 'Uncrunching TI Basic line....'
-     3B50 6E63     
-     3B52 7275     
-     3B54 6E63     
-     3B56 6869     
-     3B58 6E67     
-     3B5A 2054     
-     3B5C 4920     
-     3B5E 4261     
-     3B60 7369     
-     3B62 6320     
-     3B64 6C69     
-     3B66 6E65     
-     3B68 2E2E     
-     3B6A 2E2E     
+0055 3B68 1D55     txt.uncrunching    stri 'Uncrunching TI Basic line....'
+     3B6A 6E63     
+     3B6C 7275     
+     3B6E 6E63     
+     3B70 6869     
+     3B72 6E67     
+     3B74 2054     
+     3B76 4920     
+     3B78 4261     
+     3B7A 7369     
+     3B7C 6320     
+     3B7E 6C69     
+     3B80 6E65     
+     3B82 2E2E     
+     3B84 2E2E     
 0056                                  even
-0057 3B6C 026B     txt.kb             stri 'kb'
-     3B6E 62       
+0057 3B86 026B     txt.kb             stri 'kb'
+     3B88 62       
 0058                                  even
-0059 3B70 054C     txt.lines          stri 'Lines'
-     3B72 696E     
-     3B74 6573     
+0059 3B8A 054C     txt.lines          stri 'Lines'
+     3B8C 696E     
+     3B8E 6573     
 0060                                  even
-0061 3B76 0A5B     txt.newfile        stri '[New file]'
-     3B78 4E65     
-     3B7A 7720     
-     3B7C 6669     
-     3B7E 6C65     
-     3B80 5D       
+0061 3B90 0A5B     txt.newfile        stri '[New file]'
+     3B92 4E65     
+     3B94 7720     
+     3B96 6669     
+     3B98 6C65     
+     3B9A 5D       
 0062                                  even
-0063 3B82 0D5B     txt.tib1           stri '[TI Basic #1]'
-     3B84 5449     
-     3B86 2042     
-     3B88 6173     
-     3B8A 6963     
-     3B8C 2023     
-     3B8E 315D     
+0063 3B9C 0D5B     txt.tib1           stri '[TI Basic #1]'
+     3B9E 5449     
+     3BA0 2042     
+     3BA2 6173     
+     3BA4 6963     
+     3BA6 2023     
+     3BA8 315D     
 0064                                  even
-0065 3B90 0D5B     txt.tib2           stri '[TI Basic #2]'
-     3B92 5449     
-     3B94 2042     
-     3B96 6173     
-     3B98 6963     
-     3B9A 2023     
-     3B9C 325D     
+0065 3BAA 0D5B     txt.tib2           stri '[TI Basic #2]'
+     3BAC 5449     
+     3BAE 2042     
+     3BB0 6173     
+     3BB2 6963     
+     3BB4 2023     
+     3BB6 325D     
 0066                                  even
-0067 3B9E 0D5B     txt.tib3           stri '[TI Basic #3]'
-     3BA0 5449     
-     3BA2 2042     
-     3BA4 6173     
-     3BA6 6963     
-     3BA8 2023     
-     3BAA 335D     
+0067 3BB8 0D5B     txt.tib3           stri '[TI Basic #3]'
+     3BBA 5449     
+     3BBC 2042     
+     3BBE 6173     
+     3BC0 6963     
+     3BC2 2023     
+     3BC4 335D     
 0068                                  even
-0069 3BAC 0444     txt.filetype.dv80  stri 'DV80'
-     3BAE 5638     
-     3BB0 30       
+0069 3BC6 0444     txt.filetype.dv80  stri 'DV80'
+     3BC8 5638     
+     3BCA 30       
 0070                                  even
-0071 3BB2 034D     txt.m1             stri 'M1='
-     3BB4 313D     
+0071 3BCC 034D     txt.m1             stri 'M1='
+     3BCE 313D     
 0072                                  even
-0073 3BB6 034D     txt.m2             stri 'M2='
-     3BB8 323D     
+0073 3BD0 034D     txt.m2             stri 'M2='
+     3BD2 323D     
 0074                                  even
-0075 3BBA 1046     txt.keys.default   stri 'F9-Menu  ^H-Help'
-     3BBC 392D     
-     3BBE 4D65     
-     3BC0 6E75     
-     3BC2 2020     
-     3BC4 5E48     
-     3BC6 2D48     
-     3BC8 656C     
-     3BCA 70       
+0075 3BD4 1046     txt.keys.default   stri 'F9-Menu  ^H-Help'
+     3BD6 392D     
+     3BD8 4D65     
+     3BDA 6E75     
+     3BDC 2020     
+     3BDE 5E48     
+     3BE0 2D48     
+     3BE2 656C     
+     3BE4 70       
 0076               ; Editor shortcut bars inherit the normal bar color in every scheme.
 0077               ; A non-null, empty marker list still lets the shared painter fill the bar.
-0078 3BCB   FF     col.keys.default   byte >ff
+0078 3BE5   FF     col.keys.default   byte >ff
 0079                                  even
-0080 3BCC 1C46     txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic# '
-     3BCE 392D     
-     3BD0 4D65     
-     3BD2 6E75     
-     3BD4 2020     
-     3BD6 5E48     
-     3BD8 2D48     
-     3BDA 656C     
-     3BDC 7020     
-     3BDE 2046     
-     3BE0 302D     
-     3BE2 4261     
-     3BE4 7369     
-     3BE6 6323     
-     3BE8 20       
-0081      3BCB     col.keys.defaultb  equ col.keys.default
+0080 3BE6 1C46     txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic# '
+     3BE8 392D     
+     3BEA 4D65     
+     3BEC 6E75     
+     3BEE 2020     
+     3BF0 5E48     
+     3BF2 2D48     
+     3BF4 656C     
+     3BF6 7020     
+     3BF8 2046     
+     3BFA 302D     
+     3BFC 4261     
+     3BFE 7369     
+     3C00 6323     
+     3C02 20       
+0081      3BE5     col.keys.defaultb  equ col.keys.default
 0082                                  even
-0083 3BEA 2B46     txt.keys.defaultc  stri 'F9-Menu  ^H-Help  ^,-Prev  ^.-Next  ^4-Done'
-     3BEC 392D     
-     3BEE 4D65     
-     3BF0 6E75     
-     3BF2 2020     
-     3BF4 5E48     
-     3BF6 2D48     
-     3BF8 656C     
-     3BFA 7020     
-     3BFC 205E     
-     3BFE 2C2D     
-     3C00 5072     
-     3C02 6576     
-     3C04 2020     
-     3C06 5E2E     
-     3C08 2D4E     
-     3C0A 6578     
-     3C0C 7420     
-     3C0E 205E     
-     3C10 342D     
-     3C12 446F     
-     3C14 6E65     
-0084      3BCB     col.keys.defaultc  equ col.keys.default
-0085                                  even
-0086 3C16 3746     txt.keys.defaultd  stri 'F9-Menu  ^H-Help  F0-Basic#   ^,-Prev  ^.-Next  ^4-Done'
-     3C18 392D     
-     3C1A 4D65     
-     3C1C 6E75     
+0083 3C04 2B46     txt.keys.defaultc  stri 'F9-Menu  ^H-Help  ^,-Prev  ^.-Next  ^4-Done'
+     3C06 392D     
+     3C08 4D65     
+     3C0A 6E75     
+     3C0C 2020     
+     3C0E 5E48     
+     3C10 2D48     
+     3C12 656C     
+     3C14 7020     
+     3C16 205E     
+     3C18 2C2D     
+     3C1A 5072     
+     3C1C 6576     
      3C1E 2020     
-     3C20 5E48     
-     3C22 2D48     
-     3C24 656C     
-     3C26 7020     
-     3C28 2046     
-     3C2A 302D     
-     3C2C 4261     
-     3C2E 7369     
-     3C30 6323     
-     3C32 2020     
-     3C34 205E     
-     3C36 2C2D     
-     3C38 5072     
-     3C3A 6576     
-     3C3C 2020     
-     3C3E 5E2E     
-     3C40 2D4E     
-     3C42 6578     
-     3C44 7420     
-     3C46 205E     
-     3C48 342D     
-     3C4A 446F     
-     3C4C 6E65     
-0087      3BCB     col.keys.defaultd  equ col.keys.default
+     3C20 5E2E     
+     3C22 2D4E     
+     3C24 6578     
+     3C26 7420     
+     3C28 205E     
+     3C2A 342D     
+     3C2C 446F     
+     3C2E 6E65     
+0084      3BE5     col.keys.defaultc  equ col.keys.default
+0085                                  even
+0086 3C30 3746     txt.keys.defaultd  stri 'F9-Menu  ^H-Help  F0-Basic#   ^,-Prev  ^.-Next  ^4-Done'
+     3C32 392D     
+     3C34 4D65     
+     3C36 6E75     
+     3C38 2020     
+     3C3A 5E48     
+     3C3C 2D48     
+     3C3E 656C     
+     3C40 7020     
+     3C42 2046     
+     3C44 302D     
+     3C46 4261     
+     3C48 7369     
+     3C4A 6323     
+     3C4C 2020     
+     3C4E 205E     
+     3C50 2C2D     
+     3C52 5072     
+     3C54 6576     
+     3C56 2020     
+     3C58 5E2E     
+     3C5A 2D4E     
+     3C5C 6578     
+     3C5E 7420     
+     3C60 205E     
+     3C62 342D     
+     3C64 446F     
+     3C66 6E65     
+0087      3BE5     col.keys.defaultd  equ col.keys.default
 0088                                  even
 0089               ; Walking the matches to replace them has no panel of its own, so its
 0090               ; keys borrow the bottom shortcut bar (see edk.act.cmdb.replace.enter).
-0091 3C4E 2446     txt.keys.replace.prompt stri 'F9 Done  ^R Replace  ^N Skip  ^A All'
-     3C50 3920     
-     3C52 446F     
-     3C54 6E65     
-     3C56 2020     
-     3C58 5E52     
-     3C5A 2052     
-     3C5C 6570     
-     3C5E 6C61     
-     3C60 6365     
-     3C62 2020     
-     3C64 5E4E     
-     3C66 2053     
-     3C68 6B69     
-     3C6A 7020     
-     3C6C 205E     
-     3C6E 4120     
-     3C70 416C     
-     3C72 6C       
-0092 3C73   00     col.keys.replace.prompt byte 0,2,9,2,21,2,30,2,>ff
-     3C74 0209     
-     3C76 0215     
-     3C78 021E     
-     3C7A 02FF     
+0091 3C68 2446     txt.keys.replace.prompt stri 'F9 Done  ^R Replace  ^N Skip  ^A All'
+     3C6A 3920     
+     3C6C 446F     
+     3C6E 6E65     
+     3C70 2020     
+     3C72 5E52     
+     3C74 2052     
+     3C76 6570     
+     3C78 6C61     
+     3C7A 6365     
+     3C7C 2020     
+     3C7E 5E4E     
+     3C80 2053     
+     3C82 6B69     
+     3C84 7020     
+     3C86 205E     
+     3C88 4120     
+     3C8A 416C     
+     3C8C 6C       
+0092 3C8D   00     col.keys.replace.prompt byte 0,2,9,2,21,2,30,2,>ff
+     3C8E 0209     
+     3C90 0215     
+     3C92 021E     
+     3C94 02FF     
 0093                                  even
 0094               
-0095 3C7C 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
-     3C7E 3920     
-     3C80 4578     
-     3C82 6974     
-     3C84 2020     
-     3C86 5E43     
-     3C88 6F70     
-     3C8A 7920     
-     3C8C 205E     
-     3C8E 4D6F     
-     3C90 7665     
-     3C92 2020     
-     3C94 5E44     
-     3C96 656C     
-     3C98 2020     
-     3C9A 5E53     
-     3C9C 6176     
-     3C9E 6520     
-     3CA0 205E     
-     3CA2 5072     
-     3CA4 696E     
-     3CA6 7420     
-     3CA8 205E     
-     3CAA 312D     
-     3CAC 3320     
-     3CAE 436C     
-     3CB0 6970     
-     3CB2 62       
-0096 3CB3   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
-     3CB4 0209     
-     3CB6 0210     
-     3CB8 0217     
-     3CBA 021D     
-     3CBC 0224     
-     3CBE 022C     
-     3CC0 04FF     
+0095 3C96 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
+     3C98 3920     
+     3C9A 4578     
+     3C9C 6974     
+     3C9E 2020     
+     3CA0 5E43     
+     3CA2 6F70     
+     3CA4 7920     
+     3CA6 205E     
+     3CA8 4D6F     
+     3CAA 7665     
+     3CAC 2020     
+     3CAE 5E44     
+     3CB0 656C     
+     3CB2 2020     
+     3CB4 5E53     
+     3CB6 6176     
+     3CB8 6520     
+     3CBA 205E     
+     3CBC 5072     
+     3CBE 696E     
+     3CC0 7420     
+     3CC2 205E     
+     3CC4 312D     
+     3CC6 3320     
+     3CC8 436C     
+     3CCA 6970     
+     3CCC 62       
+0096 3CCD   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
+     3CCE 0209     
+     3CD0 0210     
+     3CD2 0217     
+     3CD4 021D     
+     3CD6 0224     
+     3CD8 022C     
+     3CDA 04FF     
 0097                                  even
-0098 3CC2 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
-     3CC4 3920     
-     3CC6 4578     
-     3CC8 6974     
-     3CCA 2020     
-     3CCC 5E53     
-     3CCE 6176     
-     3CD0 6520     
-     3CD2 205E     
-     3CD4 5072     
-     3CD6 696E     
-     3CD8 7420     
-     3CDA 205E     
-     3CDC 312D     
-     3CDE 3320     
-     3CE0 436C     
-     3CE2 6970     
-     3CE4 626F     
-     3CE6 6172     
-     3CE8 64       
-0099 3CE9   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
-     3CEA 0209     
-     3CEC 0210     
-     3CEE 0218     
-     3CF0 04FF     
+0098 3CDC 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
+     3CDE 3920     
+     3CE0 4578     
+     3CE2 6974     
+     3CE4 2020     
+     3CE6 5E53     
+     3CE8 6176     
+     3CEA 6520     
+     3CEC 205E     
+     3CEE 5072     
+     3CF0 696E     
+     3CF2 7420     
+     3CF4 205E     
+     3CF6 312D     
+     3CF8 3320     
+     3CFA 436C     
+     3CFC 6970     
+     3CFE 626F     
+     3D00 6172     
+     3D02 64       
+0099 3D03   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
+     3D04 0209     
+     3D06 0210     
+     3D08 0218     
+     3D0A 04FF     
 0100                                  even
 0101               
-0102 3CF2 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
-     3CF4 3920     
-     3CF6 4261     
-     3CF8 636B     
-     3CFA 2020     
-     3CFC 4635     
-     3CFE 2041     
-     3D00 7574     
-     3D02 6F55     
-     3D04 6E70     
-     3D06 6163     
-     3D08 6B20     
-     3D0A 2053     
-     3D0C 5041     
-     3D0E 4345     
-     3D10 2055     
-     3D12 6E70     
-     3D14 6163     
-     3D16 6B20     
-     3D18 7072     
-     3D1A 6F67     
-     3D1C 7261     
-     3D1E 6D       
-0103 3D1F   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
-     3D20 0209     
-     3D22 0218     
-     3D24 05FF     
+0102 3D0C 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+     3D0E 3920     
+     3D10 4261     
+     3D12 636B     
+     3D14 2020     
+     3D16 4635     
+     3D18 2041     
+     3D1A 7574     
+     3D1C 6F55     
+     3D1E 6E70     
+     3D20 6163     
+     3D22 6B20     
+     3D24 2053     
+     3D26 5041     
+     3D28 4345     
+     3D2A 2055     
+     3D2C 6E70     
+     3D2E 6163     
+     3D30 6B20     
+     3D32 7072     
+     3D34 6F67     
+     3D36 7261     
+     3D38 6D       
+0103 3D39   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
+     3D3A 0209     
+     3D3C 0218     
+     3D3E 05FF     
 0104                                  even
-0105 3D26 020E     txt.alpha.down     data >020e,>0f00
-     3D28 0F00     
-0106 3D2A 0110     txt.vertline       data >0110
-0107 3D2C 011C     txt.keymarker      byte 1,28
+0105 3D40 020E     txt.alpha.down     data >020e,>0f00
+     3D42 0F00     
+0106 3D44 0110     txt.vertline       data >0110
+0107 3D46 011C     txt.keymarker      byte 1,28
 0108                                  even
-0109 3D2E 0120     txt.ws1            stri ' '
+0109 3D48 0120     txt.ws1            stri ' '
 0110                                  even
-0111 3D30 0220     txt.ws2            stri '  '
-     3D32 20       
+0111 3D4A 0220     txt.ws2            stri '  '
+     3D4C 20       
 0112                                  even
-0113 3D34 0420     txt.ws4            stri '    '
-     3D36 2020     
-     3D38 20       
+0113 3D4E 0420     txt.ws4            stri '    '
+     3D50 2020     
+     3D52 20       
 0114                                  even
-0115      3D34     txt.filetype.none  equ txt.ws4
+0115      3D4E     txt.filetype.none  equ txt.ws4
 0116               
-0117 3D3A 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
-     3D3C 4920     
-     3D3E 4261     
-     3D40 7369     
-     3D42 6320     
-     3D44 6D6F     
-     3D46 6465     
-     3D48 2061     
-     3D4A 6374     
-     3D4C 6976     
-     3D4E 652E     
+0117 3D54 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
+     3D56 4920     
+     3D58 4261     
+     3D5A 7369     
+     3D5C 6320     
+     3D5E 6D6F     
+     3D60 6465     
+     3D62 2061     
+     3D64 6374     
+     3D66 6976     
+     3D68 652E     
 0118                                  even
 0119               ;--------------------------------------------------------------
 0120               ; Strings for error line pane
 0121               ;--------------------------------------------------------------
-0122 3D50 1546     txt.ioerr.load     stri 'Failed loading file: '
-     3D52 6169     
-     3D54 6C65     
-     3D56 6420     
-     3D58 6C6F     
-     3D5A 6164     
-     3D5C 696E     
-     3D5E 6720     
-     3D60 6669     
-     3D62 6C65     
-     3D64 3A20     
+0122 3D6A 1546     txt.ioerr.load     stri 'Failed loading file: '
+     3D6C 6169     
+     3D6E 6C65     
+     3D70 6420     
+     3D72 6C6F     
+     3D74 6164     
+     3D76 696E     
+     3D78 6720     
+     3D7A 6669     
+     3D7C 6C65     
+     3D7E 3A20     
 0123                                  even
-0124 3D66 1446     txt.ioerr.save     stri 'Failed saving file: '
-     3D68 6169     
-     3D6A 6C65     
-     3D6C 6420     
-     3D6E 7361     
-     3D70 7669     
-     3D72 6E67     
-     3D74 2066     
-     3D76 696C     
-     3D78 653A     
-     3D7A 20       
+0124 3D80 1446     txt.ioerr.save     stri 'Failed saving file: '
+     3D82 6169     
+     3D84 6C65     
+     3D86 6420     
+     3D88 7361     
+     3D8A 7669     
+     3D8C 6E67     
+     3D8E 2066     
+     3D90 696C     
+     3D92 653A     
+     3D94 20       
 0125                                  even
-0126 3D7C 1B46     txt.ioerr.print    stri 'Failed printing to device: '
-     3D7E 6169     
-     3D80 6C65     
-     3D82 6420     
-     3D84 7072     
-     3D86 696E     
-     3D88 7469     
-     3D8A 6E67     
-     3D8C 2074     
-     3D8E 6F20     
-     3D90 6465     
-     3D92 7669     
-     3D94 6365     
-     3D96 3A20     
+0126 3D96 1B46     txt.ioerr.print    stri 'Failed printing to device: '
+     3D98 6169     
+     3D9A 6C65     
+     3D9C 6420     
+     3D9E 7072     
+     3DA0 696E     
+     3DA2 7469     
+     3DA4 6E67     
+     3DA6 2074     
+     3DA8 6F20     
+     3DAA 6465     
+     3DAC 7669     
+     3DAE 6365     
+     3DB0 3A20     
 0127                                  even
-0128 3D98 1646     txt.ioerr.delete   stri 'Failed deleting file: '
-     3D9A 6169     
-     3D9C 6C65     
-     3D9E 6420     
-     3DA0 6465     
-     3DA2 6C65     
-     3DA4 7469     
-     3DA6 6E67     
-     3DA8 2066     
-     3DAA 696C     
-     3DAC 653A     
-     3DAE 20       
+0128 3DB2 1646     txt.ioerr.delete   stri 'Failed deleting file: '
+     3DB4 6169     
+     3DB6 6C65     
+     3DB8 6420     
+     3DBA 6465     
+     3DBC 6C65     
+     3DBE 7469     
+     3DC0 6E67     
+     3DC2 2066     
+     3DC4 696C     
+     3DC6 653A     
+     3DC8 20       
 0129                                  even
-0130 3DB0 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
-     3DB2 6169     
-     3DB4 6C65     
-     3DB6 6420     
-     3DB8 636F     
-     3DBA 7079     
-     3DBC 696E     
-     3DBE 6720     
-     3DC0 746F     
-     3DC2 2063     
-     3DC4 6C69     
-     3DC6 7062     
-     3DC8 6F61     
-     3DCA 7264     
-     3DCC 3A20     
-0131 3DCE 164E     txt.io.nofile      stri 'No filename specified.'
-     3DD0 6F20     
-     3DD2 6669     
-     3DD4 6C65     
-     3DD6 6E61     
-     3DD8 6D65     
-     3DDA 2073     
-     3DDC 7065     
-     3DDE 6369     
-     3DE0 6669     
-     3DE2 6564     
-     3DE4 2E       
+0130 3DCA 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
+     3DCC 6169     
+     3DCE 6C65     
+     3DD0 6420     
+     3DD2 636F     
+     3DD4 7079     
+     3DD6 696E     
+     3DD8 6720     
+     3DDA 746F     
+     3DDC 2063     
+     3DDE 6C69     
+     3DE0 7062     
+     3DE2 6F61     
+     3DE4 7264     
+     3DE6 3A20     
+0131 3DE8 164E     txt.io.nofile      stri 'No filename specified.'
+     3DEA 6F20     
+     3DEC 6669     
+     3DEE 6C65     
+     3DF0 6E61     
+     3DF2 6D65     
+     3DF4 2073     
+     3DF6 7065     
+     3DF8 6369     
+     3DFA 6669     
+     3DFC 6564     
+     3DFE 2E       
 0132                                  even
-0133 3DE6 0B49     txt.memfull.load   stri 'Index full.'
-     3DE8 6E64     
-     3DEA 6578     
-     3DEC 2066     
-     3DEE 756C     
-     3DF0 6C2E     
+0133 3E00 0B49     txt.memfull.load   stri 'Index full.'
+     3E02 6E64     
+     3E04 6578     
+     3E06 2066     
+     3E08 756C     
+     3E0A 6C2E     
 0134                                  even
-0135 3DF2 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
-     3DF4 6F70     
-     3DF6 792F     
-     3DF8 4D6F     
-     3DFA 7665     
-     3DFC 2074     
-     3DFE 6172     
-     3E00 6765     
-     3E02 7420     
-     3E04 6D75     
-     3E06 7374     
-     3E08 2062     
-     3E0A 6520     
-     3E0C 6F75     
-     3E0E 7473     
-     3E10 6964     
-     3E12 6520     
-     3E14 4D31     
-     3E16 2D4D     
-     3E18 3220     
-     3E1A 7261     
-     3E1C 6E67     
-     3E1E 65       
-0136                                  even
-0137 3E20 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
-     3E22 696C     
+0135 3E0C 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
+     3E0E 6F70     
+     3E10 792F     
+     3E12 4D6F     
+     3E14 7665     
+     3E16 2074     
+     3E18 6172     
+     3E1A 6765     
+     3E1C 7420     
+     3E1E 6D75     
+     3E20 7374     
+     3E22 2062     
      3E24 6520     
-     3E26 6F70     
-     3E28 6572     
-     3E2A 6174     
-     3E2C 696F     
-     3E2E 6E20     
-     3E30 6162     
-     3E32 6F72     
-     3E34 7465     
-     3E36 6420     
-     3E38 6279     
-     3E3A 2075     
-     3E3C 7365     
-     3E3E 7220     
-     3E40 2862     
-     3E42 7265     
-     3E44 616B     
-     3E46 292E     
+     3E26 6F75     
+     3E28 7473     
+     3E2A 6964     
+     3E2C 6520     
+     3E2E 4D31     
+     3E30 2D4D     
+     3E32 3220     
+     3E34 7261     
+     3E36 6E67     
+     3E38 65       
+0136                                  even
+0137 3E3A 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
+     3E3C 696C     
+     3E3E 6520     
+     3E40 6F70     
+     3E42 6572     
+     3E44 6174     
+     3E46 696F     
+     3E48 6E20     
+     3E4A 6162     
+     3E4C 6F72     
+     3E4E 7465     
+     3E50 6420     
+     3E52 6279     
+     3E54 2075     
+     3E56 7365     
+     3E58 7220     
+     3E5A 2862     
+     3E5C 7265     
+     3E5E 616B     
+     3E60 292E     
 0138                                  even
-0139 3E48 0F49     txt.ioerr.code     stri 'I/O error code:'
-     3E4A 2F4F     
-     3E4C 2065     
-     3E4E 7272     
-     3E50 6F72     
-     3E52 2063     
-     3E54 6F64     
-     3E56 653A     
+0139 3E62 0F49     txt.ioerr.code     stri 'I/O error code:'
+     3E64 2F4F     
+     3E66 2065     
+     3E68 7272     
+     3E6A 6F72     
+     3E6C 2063     
+     3E6E 6F64     
+     3E70 653A     
 0140                                  even
 0141               ;--------------------------------------------------------------
 0142               ; Strings for command buffer
 0143               ;--------------------------------------------------------------
-0144 3E58 013E     txt.cmdb.prompt    stri '>'
+0144 3E72 013E     txt.cmdb.prompt    stri '>'
 0145                                  even
-0146 3E5A 0D43     txt.colorscheme    stri 'Color scheme:'
-     3E5C 6F6C     
-     3E5E 6F72     
-     3E60 2073     
-     3E62 6368     
-     3E64 656D     
-     3E66 653A     
+0146 3E74 0D43     txt.colorscheme    stri 'Color scheme:'
+     3E76 6F6C     
+     3E78 6F72     
+     3E7A 2073     
+     3E7C 6368     
+     3E7E 656D     
+     3E80 653A     
 0147                                  even
 0148               ;--------------------------------------------------------------
 0149               ; Strings for command buffer
 0150               ;--------------------------------------------------------------
-0151 3E68 0102     txt.picker.icon1   byte 1,2
+0151 3E82 0102     txt.picker.icon1   byte 1,2
 0152                                  even
-0153 3E6A 0103     txt.picker.icon2   byte 1,3
+0153 3E84 0103     txt.picker.icon2   byte 1,3
 0154                                  even
 0155               
 0156               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
                    < ram.resident.asm
-0057                       copy  "data.defaults.asm"           ; Default values (devices, ...)
+0058                       copy  "data.defaults.asm"           ; Default values (devices, ...)
      **** ****     > data.defaults.asm
 0001               * FILE......: data.defaults.asm
 0002               * Purpose...: Default values for Stevie
@@ -10230,67 +10299,67 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                     Default values
 0006               ********|*****|*********************|**************************
-0007 3E6C 0650     def.printer.fname   stri 'PI.PIO'
-     3E6E 492E     
-     3E70 5049     
-     3E72 4F       
-0008 3E73   09     def.clip.fname.a    stri 'DSK1.CLIP'
-     3E74 4453     
-     3E76 4B31     
-     3E78 2E43     
-     3E7A 4C49     
-     3E7C 50       
+0007 3E86 0650     def.printer.fname   stri 'PI.PIO'
+     3E88 492E     
+     3E8A 5049     
+     3E8C 4F       
+0008 3E8D   09     def.clip.fname.a    stri 'DSK1.CLIP'
+     3E8E 4453     
+     3E90 4B31     
+     3E92 2E43     
+     3E94 4C49     
+     3E96 50       
 0009                                   even
-0010 3E7E 0954     def.clip.fname.b    stri 'TIPI.CLIP'
-     3E80 4950     
-     3E82 492E     
-     3E84 434C     
-     3E86 4950     
+0010 3E98 0954     def.clip.fname.b    stri 'TIPI.CLIP'
+     3E9A 4950     
+     3E9C 492E     
+     3E9E 434C     
+     3EA0 4950     
 0011                                   even
-0012 3E88 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
-     3E8A 4453     
-     3E8C 4B2C     
-     3E8E 4844     
-     3E90 582C     
-     3E92 4944     
-     3E94 452C     
-     3E96 5049     
-     3E98 2E2C     
-     3E9A 5049     
-     3E9C 4F2C     
-     3E9E 5449     
-     3EA0 5049     
-     3EA2 2E2C     
-     3EA4 5244     
-     3EA6 2C53     
-     3EA8 4353     
-     3EAA 2C53     
-     3EAC 4444     
-     3EAE 2C57     
-     3EB0 4453     
-     3EB2 2C52     
-     3EB4 5332     
-     3EB6 3332     
+0012 3EA2 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
+     3EA4 4453     
+     3EA6 4B2C     
+     3EA8 4844     
+     3EAA 582C     
+     3EAC 4944     
+     3EAE 452C     
+     3EB0 5049     
+     3EB2 2E2C     
+     3EB4 5049     
+     3EB6 4F2C     
+     3EB8 5449     
+     3EBA 5049     
+     3EBC 2E2C     
+     3EBE 5244     
+     3EC0 2C53     
+     3EC2 4353     
+     3EC4 2C53     
+     3EC6 4444     
+     3EC8 2C57     
+     3ECA 4453     
+     3ECC 2C52     
+     3ECE 5332     
+     3ED0 3332     
 0013                                   even
-0014 3EB8 0554     def.device          stri 'TIPI.'
-     3EBA 4950     
-     3EBC 492E     
+0014 3ED2 0554     def.device          stri 'TIPI.'
+     3ED4 4950     
+     3ED6 492E     
 0015                                   even
-0016 3EBE 0546     def.fg99.fname      stri 'FCMDC'
-     3EC0 434D     
-     3EC2 4443     
+0016 3ED8 0546     def.fg99.fname      stri 'FCMDC'
+     3EDA 434D     
+     3EDC 4443     
 0017                                   even
                    < ram.resident.asm
                    < stevie_b7.asm
 0060                       ;------------------------------------------------------
 0061                       ; Activate bank 1
 0062                       ;------------------------------------------------------
-0063 3EC4 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
-     3EC6 6002     
+0063 3EDE 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
+     3EE0 6002     
 0064               
 0068               
-0069 3EC8 0460  28         b     @kickstart.code2      ; Jump to entry routine
-     3ECA 6000     
+0069 3EE2 0460  28         b     @kickstart.code2      ; Jump to entry routine
+     3EE4 6000     
 0070               ***************************************************************
 0071               * Step 2: Include main editor modules
 0072               ********|*****|*********************|**************************
@@ -10389,7 +10458,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0074                       ; Setup SAMS banks using inline code
 0075                       ;-------------------------------------------------------
 0076 6066 0200  20         li    r0,mem.sams.layout.legacy
-     6068 6CA2     
+     6068 6CB6     
 0077 606A 06A0  32         bl    @_mem.sams.set.banks  ; Set SAMS banks
      606C 6036     
 0078                       ;-------------------------------------------------------
@@ -10443,7 +10512,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0113                       ; Setup SAMS banks using inline code
 0114                       ;-------------------------------------------------------
 0115 6098 0200  20         li    r0,mem.sams.layout.boot
-     609A 6C82     
+     609A 6C96     
 0116 609C 10CC  14         jmp   _mem.sams.set.banks   ; Set SAMS banks
 0117               
 0118               
@@ -10473,7 +10542,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0142                       ; Setup SAMS banks using inline code
 0143                       ;-------------------------------------------------------
 0144 609E 0200  20         li    r0,mem.sams.layout.external
-     60A0 6C92     
+     60A0 6CA6     
 0145 60A2 10C9  14         jmp   _mem.sams.set.banks   ; Set SAMS banks
 0146               
 0147               
@@ -10501,7 +10570,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0169                       ; Setup SAMS banks using inline code
 0170                       ;-------------------------------------------------------
 0171 60A4 0200  20         li    r0,mem.sams.layout.basic1
-     60A6 6CB2     
+     60A6 6CC6     
 0172 60A8 C800  38         mov   r0,@tib.samstab.ptr
      60AA A0EA     
 0173 60AC 10C4  14         jmp   _mem.sams.set.banks   ; Set SAMS banks
@@ -10530,7 +10599,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0196                       ; Setup SAMS banks using inline code
 0197                       ;-------------------------------------------------------
 0198 60AE 0200  20         li    r0,mem.sams.layout.basic2
-     60B0 6CC2     
+     60B0 6CD6     
 0199 60B2 C800  38         mov   r0,@tib.samstab.ptr
      60B4 A0EA     
 0200 60B6 10BF  14         jmp   _mem.sams.set.banks   ; Set SAMS banks
@@ -10559,7 +10628,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0223                       ; Setup SAMS banks using inline code
 0224                       ;-------------------------------------------------------
 0225 60B8 0200  20         li    r0,mem.sams.layout.basic3
-     60BA 6CD2     
+     60BA 6CE6     
 0226 60BC C800  38         mov   r0,@tib.samstab.ptr
      60BE A0EA     
 0227 60C0 10BA  14         jmp   _mem.sams.set.banks   ; Set SAMS banks
@@ -10696,7 +10765,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 6128 06A0  32         bl    @edb.init             ; Initialize editor buffer
      612A 3372     
 0030 612C 06A0  32         bl    @edb.find.init        ; Intitialize search buffer
-     612E 6C08     
+     612E 6C0A     
 0031 6130 06A0  32         bl    @idx.init             ; Initialize index
      6132 326E     
 0032 6134 06A0  32         bl    @fb.init              ; Initialize framebuffer
@@ -11507,7 +11576,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0072               tib.run.return.3:
 0073 646C 8820  50         c     @tib.session,@const.3
      646E A0B4     
-     6470 39A8     
+     6470 39C2     
 0074 6472 160B  14         jne   tib.run.return.failed ; Not the current session, abort here
 0075               
 0076 6474 06A0  36         bl    @cpym2m
@@ -11643,7 +11712,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6504 A012     
 0180               
 0181 6506 06A0  32         bl    @pane.colorscheme.load
-     6508 6C5C     
+     6508 6C5E     
 0182                                                   ; Reload color scheme
 0183                                                   ; \ i  @parm1 = Skip screen off if >FFFF
 0184                                                   ; | i  @parm2 = Skip colorizing marked lines
@@ -11680,10 +11749,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0209 6526 C804  30         mov   tmp0,@wyx
      6528 832A     
 0210               
-0211 652A 06A0  32         bl    @rom.farjump          ; Restart cursor blink in bank 1
+0211 652A 06A0  32         bl    @rom.farjump          ; Restart cursor blink in bank 6
      652C 30EA     
-0212 652E 6002                   data bank1.rom,vec.9,bankid
-     6530 7F98     
+0212 652E 600C                   data bank6.rom,vec.17,bankid
+     6530 7FA8     
      6532 600E     
 0213               
 0214 6534 0720  34         seto  @fb.status.dirty
@@ -11692,7 +11761,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0216               
 0217               tib.run.return.dialog:
 0218 653A 06A0  32         bl    @dialog.basic         ; Refresh Basic dialog content
-     653C 6C2C     
+     653C 6C2E     
 0219 653E 0720  34         seto  @cmdb.dirty           ; Command buffer dirty (text changed!)
      6540 A71C     
 0220                       ;------------------------------------------------------
@@ -11851,7 +11920,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      65AA A220     
      65AC A016     
 0032 65AE 06A0  32         bl    @pane.colorscheme.botline
-     65B0 6C66     
+     65B0 6C68     
 0033                                                   ; Set colors for bottom line
 0034                                                   ; \ i  @parm1 = Color combination
 0035                                                   ; /
@@ -11868,7 +11937,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0043 65C0 06A0  32         bl    @putat
      65C2 2442     
 0044 65C4 3B00                   byte pane.botrow,0
-0045 65C6 3B4E                   data txt.uncrunching  ; Show expansion message
+0045 65C6 3B68                   data txt.uncrunching  ; Show expansion message
 0046                       ;------------------------------------------------------
 0047                       ; Prepare for uncrunching
 0048                       ;------------------------------------------------------
@@ -11903,7 +11972,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      65E2 A016     
 0071               
 0072 65E4 06A0  32         bl    @fb.refresh           ; Refresh frame buffer
-     65E6 6C52     
+     65E6 6C54     
 0073                                                   ; \ i  @parm1 = Line to start with
 0074                                                   ; /             (becomes @fb.topline)
 0075               
@@ -11943,10 +12012,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0098               
 0099               
 0100               data.filename.ptr:
-0101 6604 3B76             data  txt.newfile,txt.tib1,txt.tib2,txt.tib3
-     6606 3B82     
-     6608 3B90     
-     660A 3B9E     
+0101 6604 3B90             data  txt.newfile,txt.tib1,txt.tib2,txt.tib3
+     6606 3B9C     
+     6608 3BAA     
+     660A 3BB8     
                    < stevie_b7.asm
 0092                       copy  "tib.uncrunch.prep.asm"      ; Prepare for uncrunching
      **** ****     > tib.uncrunch.prep.asm
@@ -12133,7 +12202,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0137                                                   ; /
 0138               
 0139 66A8 0224  22         ai    tmp0,mem.sams.layout.basic1 - 16
-     66AA 6CA2     
+     66AA 6CB6     
 0140                                                   ; Add base address for specified session
 0141               
 0142 66AC C804  38         mov   tmp0,@tib.stab.ptr    ; Save pointer
@@ -12560,7 +12629,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      682E A522     
 0300               
 0301 6830 0204  20         li    tmp0,txt.msg.tibasic
-     6832 3D3A     
+     6832 3D54     
 0302 6834 C804  38         mov   tmp0,@tv.specmsg.ptr
      6836 A23A     
 0303               
@@ -12705,7 +12774,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      68BA FF80     
 0068 68BC 0A14  18         sla   tmp0,1                ; Make it a word offset
 0069 68BE C124  34         mov   @tib.tokenindex(tmp0),tmp0
-     68C0 6F76     
+     68C0 6F8A     
 0070                                                   ; Get pointer to token definition
 0071 68C2 0584  14         inc   tmp0                  ; Skip token identifier
 0072               
@@ -13194,13 +13263,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0040 6AD8 06A0  32         bl    @cpym2v               ; Copy patterns to VRAM
      6ADA 24E6     
 0041 6ADC 0850                   data >0850            ; \ i  p1 = VRAM target address
-0042 6ADE 7076                   data copyright        ; | i  p2 = Source address in ROM
+0042 6ADE 708A                   data copyright        ; | i  p2 = Source address in ROM
 0043 6AE0 0008                   data 8                ; / i  p3 = Number of bytes to copy
 0044               
 0045 6AE2 06A0  32         bl    @cpym2v               ; Copy patterns to VRAM
      6AE4 24E6     
 0046 6AE6 08F0                   data >08F0            ; \ i  p1 = VRAM target address
-0047 6AE8 707E                   data ea5.cursors      ; | i  p2 = Source address in ROM
+0047 6AE8 7092                   data ea5.cursors      ; | i  p2 = Source address in ROM
 0048 6AEA 0010                   data 16               ; / i  p3 = Number of bytes to copy
 0049               
 0050 6AEC 06A0  32         bl    @ldfnt                ; Load font from ROM
@@ -13217,7 +13286,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6AFC 0002     
 0057               
 0058 6AFE 06A0  32         bl    @file.vmem            ; Setup VDP memory for file I/O
-     6B00 6BFE     
+     6B00 6C00     
 0059               
 0060 6B02 06A0  32         bl    @scron                ; Turn on screen
      6B04 26EE     
@@ -13225,7 +13294,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0062                       ; Set SAMS banks to defaults. We're on our own now
 0063                       ;-------------------------------------------------------
 0064 6B06 0200  20         li    r0,mem.sams.layout.legacy
-     6B08 6CA2     
+     6B08 6CB6     
 0065 6B0A 06A0  32         bl    @_mem.sams.set.banks  ; Page-in defaults
      6B0C 6036     
 0066                       ;-------------------------------------------------------
@@ -13337,7 +13406,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Exit early if no image name specified
 0025                       ;-------------------------------------------------------
 0026 6B78 06A0  32         bl    @cmdb.cmd.getlength   ; Get length of current command
-     6B7A 6C36     
+     6B7A 6C38     
 0027 6B7C C120  34         mov   @outparm1,tmp0        ; Length == 0 ?
      6B7E A018     
 0028 6B80 1313  14         jeq   cart.fg99.mgr.exit    ; Yes, exit early
@@ -13443,183 +13512,205 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0030               
 0031               ***************************************************************
 0032               * Stub for "cmdb.dialog.close"
-0033               * bank1 vec.6
+0033               * bank6 vec.19
 0034               ********|*****|*********************|**************************
 0035               cmdb.dialog.close:
 0036 6BD8 C820  54         mov   @cmdb.dialog.close.vector,@trmpvector
-     6BDA 6BE0     
+     6BDA 6BE2     
      6BDC A034     
-0037 6BDE 10F3  14         jmp   _trampoline.bank1.ret ; Longjump
+0037 6BDE 0460  28         b     @_trampoline.bank6.ret ; Longjump
+     6BE0 6C72     
 0038               cmdb.dialog.close.vector:
-0039 6BE0 7F92             data  vec.6
+0039 6BE2 7FAC             data  vec.19
 0040               
 0041               ***************************************************************
 0042               * Trampoline bank 2 with return
 0043               ********|*****|*********************|**************************
 0044               _trampoline.bank2.ret:
-0045 6BE2 0649  14         dect  stack
-0046 6BE4 C64B  30         mov   r11,*stack            ; Save return address
+0045 6BE4 0649  14         dect  stack
+0046 6BE6 C64B  30         mov   r11,*stack            ; Save return address
 0047                       ;------------------------------------------------------
 0048                       ; Call routine in bank 2
 0049                       ;------------------------------------------------------
-0050 6BE6 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6BE8 30EA     
-0051 6BEA 6004                   data bank2.rom        ; | i  p0 = bank address
-0052 6BEC FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0050 6BE8 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6BEA 30EA     
+0051 6BEC 6004                   data bank2.rom        ; | i  p0 = bank address
+0052 6BEE FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0053                                                   ; |         (deref @trmpvector)
-0054 6BEE 600E                   data bankid           ; / i  p2 = Source ROM bank for return
+0054 6BF0 600E                   data bankid           ; / i  p2 = Source ROM bank for return
 0055                       ;------------------------------------------------------
 0056                       ; Exit
 0057                       ;------------------------------------------------------
-0058 6BF0 C2F9  30         mov   *stack+,r11           ; Pop r11
-0059 6BF2 045B  20         b     *r11                  ; Return to caller
+0058 6BF2 C2F9  30         mov   *stack+,r11           ; Pop r11
+0059 6BF4 045B  20         b     *r11                  ; Return to caller
 0060               
 0061               ***************************************************************
 0062               * Stub for "fm.newfile"
 0063               * bank2 vec.5
 0064               ********|*****|*********************|**************************
 0065               fm.newfile:
-0066 6BF4 C820  54         mov   @fm.newfile.vector,@trmpvector
-     6BF6 6BFC     
-     6BF8 A034     
-0067 6BFA 10F3  14         jmp   _trampoline.bank2.ret ; Longjump
+0066 6BF6 C820  54         mov   @fm.newfile.vector,@trmpvector
+     6BF8 6BFE     
+     6BFA A034     
+0067 6BFC 10F3  14         jmp   _trampoline.bank2.ret ; Longjump
 0068               fm.newfile.vector:
-0069 6BFC 7F90             data  vec.5
+0069 6BFE 7F90             data  vec.5
 0070               
 0071               ***************************************************************
 0072               * Stub for "file.vmem"
 0073               * bank2 vec.13
 0074               ********|*****|*********************|**************************
 0075               file.vmem:
-0076 6BFE C820  54         mov   @file.vmem.vector,@trmpvector
-     6C00 6C06     
-     6C02 A034     
-0077 6C04 10EE  14         jmp   _trampoline.bank2.ret ; Longjump
+0076 6C00 C820  54         mov   @file.vmem.vector,@trmpvector
+     6C02 6C08     
+     6C04 A034     
+0077 6C06 10EE  14         jmp   _trampoline.bank2.ret ; Longjump
 0078               file.vmem.vector:
-0079 6C06 7FA0             data  vec.13
+0079 6C08 7FA0             data  vec.13
 0080               
 0081               ***************************************************************
 0082               * Stub for "edb.find.init"
 0083               * bank5 vec.13
 0084               ********|*****|*********************|**************************
 0085               edb.find.init:
-0086 6C08 0649  14         dect  stack
-0087 6C0A C64B  30         mov   r11,*stack            ; Save return address
+0086 6C0A 0649  14         dect  stack
+0087 6C0C C64B  30         mov   r11,*stack            ; Save return address
 0088                       ;------------------------------------------------------
 0089                       ; Call function in bank 5
 0090                       ;------------------------------------------------------
-0091 6C0C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6C0E 30EA     
-0092 6C10 600A                   data bank5.rom        ; | i  p0 = bank address
-0093 6C12 7FA0                   data vec.13           ; | i  p1 = Vector with target address
-0094 6C14 600E                   data bankid           ; / i  p2 = Source ROM bank for return
+0091 6C0E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6C10 30EA     
+0092 6C12 600A                   data bank5.rom        ; | i  p0 = bank address
+0093 6C14 7FA0                   data vec.13           ; | i  p1 = Vector with target address
+0094 6C16 600E                   data bankid           ; / i  p2 = Source ROM bank for return
 0095                       ;------------------------------------------------------
 0096                       ; Exit
 0097                       ;------------------------------------------------------
-0098 6C16 C2F9  30         mov   *stack+,r11           ; Pop r11
-0099 6C18 045B  20         b     *r11                  ; Return to caller
+0098 6C18 C2F9  30         mov   *stack+,r11           ; Pop r11
+0099 6C1A 045B  20         b     *r11                  ; Return to caller
 0100               
 0101               ***************************************************************
 0102               * Trampoline bank 3 with return
 0103               ********|*****|*********************|**************************
 0104               _trampoline.bank3.ret:
-0105 6C1A 0649  14         dect  stack
-0106 6C1C C64B  30         mov   r11,*stack            ; Save return address
+0105 6C1C 0649  14         dect  stack
+0106 6C1E C64B  30         mov   r11,*stack            ; Save return address
 0107                       ;------------------------------------------------------
 0108                       ; Call routine in bank 3
 0109                       ;------------------------------------------------------
-0110 6C1E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6C20 30EA     
-0111 6C22 6006                   data bank3.rom        ; | i  p0 = bank address
-0112 6C24 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0110 6C20 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6C22 30EA     
+0111 6C24 6006                   data bank3.rom        ; | i  p0 = bank address
+0112 6C26 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0113                                                   ; |         (deref @trmpvector)
-0114 6C26 600E                   data bankid           ; / i  p2 = Source ROM bank for return
+0114 6C28 600E                   data bankid           ; / i  p2 = Source ROM bank for return
 0115                       ;------------------------------------------------------
 0116                       ; Exit
 0117                       ;------------------------------------------------------
-0118 6C28 C2F9  30         mov   *stack+,r11           ; Pop r11
-0119 6C2A 045B  20         b     *r11                  ; Return to caller
+0118 6C2A C2F9  30         mov   *stack+,r11           ; Pop r11
+0119 6C2C 045B  20         b     *r11                  ; Return to caller
 0120               
 0121               ***************************************************************
 0122               * Stub for "dialog.basic"
 0123               * bank3 vec.13
 0124               ********|*****|*********************|**************************
 0125               dialog.basic:
-0126 6C2C C820  54         mov   @dialog.basic.vector,@trmpvector
-     6C2E 6C34     
-     6C30 A034     
-0127 6C32 10F3  14         jmp   _trampoline.bank3.ret ; Longjump
+0126 6C2E C820  54         mov   @dialog.basic.vector,@trmpvector
+     6C30 6C36     
+     6C32 A034     
+0127 6C34 10F3  14         jmp   _trampoline.bank3.ret ; Longjump
 0128               dialog.basic.vector:
-0129 6C34 7FA0             data  vec.13
+0129 6C36 7FA0             data  vec.13
 0130               
 0131               ***************************************************************
 0132               * Stub for "cmdb.cmd.getlength"
 0133               * bank3 vec.23
 0134               ********|*****|*********************|**************************
 0135               cmdb.cmd.getlength:
-0136 6C36 C820  54         mov   @cmdb.cmd.getlength.vector,@trmpvector
-     6C38 6C3E     
-     6C3A A034     
-0137 6C3C 10EE  14         jmp   _trampoline.bank3.ret ; Longjump
+0136 6C38 C820  54         mov   @cmdb.cmd.getlength.vector,@trmpvector
+     6C3A 6C40     
+     6C3C A034     
+0137 6C3E 10EE  14         jmp   _trampoline.bank3.ret ; Longjump
 0138               cmdb.cmd.getlength.vector:
-0139 6C3E 7FB4             data  vec.23
+0139 6C40 7FB4             data  vec.23
 0140               
 0141               ***************************************************************
 0142               * Trampoline bank 4 with return
 0143               ********|*****|*********************|**************************
 0144               _trampoline.bank4.ret:
-0145 6C40 0649  14         dect  stack
-0146 6C42 C64B  30         mov   r11,*stack            ; Save return address
+0145 6C42 0649  14         dect  stack
+0146 6C44 C64B  30         mov   r11,*stack            ; Save return address
 0147                       ;------------------------------------------------------
 0148                       ; Call routine in bank 4
 0149                       ;------------------------------------------------------
-0150 6C44 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6C46 30EA     
-0151 6C48 6008                   data bank4.rom        ; | i  p0 = bank address
-0152 6C4A FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0150 6C46 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6C48 30EA     
+0151 6C4A 6008                   data bank4.rom        ; | i  p0 = bank address
+0152 6C4C FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0153                                                   ; |         (deref @trmpvector)
-0154 6C4C 600E                   data bankid           ; / i  p2 = Source ROM bank for return
+0154 6C4E 600E                   data bankid           ; / i  p2 = Source ROM bank for return
 0155                       ;------------------------------------------------------
 0156                       ; Exit
 0157                       ;------------------------------------------------------
-0158 6C4E C2F9  30         mov   *stack+,r11           ; Pop r11
-0159 6C50 045B  20         b     *r11                  ; Return to caller
+0158 6C50 C2F9  30         mov   *stack+,r11           ; Pop r11
+0159 6C52 045B  20         b     *r11                  ; Return to caller
 0160               
 0161               ***************************************************************
 0162               * Stub for "fb.refresh"
 0163               * bank4 vec.7
 0164               ********|*****|*********************|**************************
 0165               fb.refresh:
-0166 6C52 C820  54         mov   @fb.refresh.vector,@trmpvector
-     6C54 6C5A     
-     6C56 A034     
-0167 6C58 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
+0166 6C54 C820  54         mov   @fb.refresh.vector,@trmpvector
+     6C56 6C5C     
+     6C58 A034     
+0167 6C5A 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
 0168               fb.refresh.vector:
-0169 6C5A 7F94             data  vec.7
+0169 6C5C 7F94             data  vec.7
 0170               
 0171               ***************************************************************
 0172               * Stub for "pane.colorscheme.load"
 0173               * bank4 vec.31
 0174               ********|*****|*********************|**************************
 0175               pane.colorscheme.load:
-0176 6C5C C820  54         mov   @pane.colorscheme.load.vector,@trmpvector
-     6C5E 6C64     
-     6C60 A034     
-0177 6C62 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
+0176 6C5E C820  54         mov   @pane.colorscheme.load.vector,@trmpvector
+     6C60 6C66     
+     6C62 A034     
+0177 6C64 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
 0178               pane.colorscheme.load.vector:
-0179 6C64 7FC4             data  vec.31
+0179 6C66 7FC4             data  vec.31
 0180               
 0181               ***************************************************************
 0182               * Stub for "pane.colorscheme.botline"
 0183               * bank4 vec.32
 0184               ********|*****|*********************|**************************
 0185               pane.colorscheme.botline:
-0186 6C66 C820  54         mov   @pane.colorscheme.botline.vector,@trmpvector
-     6C68 6C6E     
-     6C6A A034     
-0187 6C6C 10E9  14         jmp   _trampoline.bank4.ret ; Longjump
+0186 6C68 C820  54         mov   @pane.colorscheme.botline.vector,@trmpvector
+     6C6A 6C70     
+     6C6C A034     
+0187 6C6E 10E9  14         jmp   _trampoline.bank4.ret ; Longjump
 0188               pane.colorscheme.botline.vector:
-0189 6C6E 7FC6             data  vec.32
+0189 6C70 7FC6             data  vec.32
+0190               
+0191               ***************************************************************
+0192               * Trampoline bank 6 with return
+0193               ********|*****|*********************|**************************
+0194               _trampoline.bank6.ret:
+0195 6C72 0649  14         dect  stack
+0196 6C74 C64B  30         mov   r11,*stack            ; Save return address
+0197                       ;------------------------------------------------------
+0198                       ; Call routine in bank 6
+0199                       ;------------------------------------------------------
+0200 6C76 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6C78 30EA     
+0201 6C7A 600C                   data bank6.rom        ; | i  p0 = bank address
+0202 6C7C FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0203                                                   ; |         (deref @trmpvector)
+0204 6C7E 600E                   data bankid           ; / i  p2 = Source ROM bank for return
+0205                       ;------------------------------------------------------
+0206                       ; Exit
+0207                       ;------------------------------------------------------
+0208 6C80 C2F9  30         mov   *stack+,r11           ; Pop r11
+0209 6C82 045B  20         b     *r11                  ; Return to caller
                    < stevie_b7.asm
 0108                       copy  "rom.stubs.bankx.asm"        ; Stubs to include in all banks
      **** ****     > rom.stubs.bankx.asm
@@ -13633,21 +13724,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * bank1 vec.1
 0010               ********|*****|*********************|**************************
 0011               mem.sams.setup.stevie:
-0012 6C70 0649  14         dect  stack
-0013 6C72 C64B  30         mov   r11,*stack            ; Save return address
+0012 6C84 0649  14         dect  stack
+0013 6C86 C64B  30         mov   r11,*stack            ; Save return address
 0014                       ;------------------------------------------------------
 0015                       ; Call function in bank 1
 0016                       ;------------------------------------------------------
-0017 6C74 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6C76 30EA     
-0018 6C78 6002                   data bank1.rom        ; | i  p0 = bank address
-0019 6C7A 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0020 6C7C 600E                   data bankid           ; / i  p2 = Source ROM bank for return
+0017 6C88 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6C8A 30EA     
+0018 6C8C 6002                   data bank1.rom        ; | i  p0 = bank address
+0019 6C8E 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0020 6C90 600E                   data bankid           ; / i  p2 = Source ROM bank for return
 0021                       ;------------------------------------------------------
 0022                       ; Exit
 0023                       ;------------------------------------------------------
-0024 6C7E C2F9  30         mov   *stack+,r11           ; Pop r11
-0025 6C80 045B  20         b     *r11                  ; Return to caller
+0024 6C92 C2F9  30         mov   *stack+,r11           ; Pop r11
+0025 6C94 045B  20         b     *r11                  ; Return to caller
 0027               
 0028               
                    < stevie_b7.asm
@@ -13692,22 +13783,22 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034               * Page:  >00  >01  >04  >20  >40  >05  >06  >07
 0035               *--------------------------------------------------------------
 0036               mem.sams.layout.boot:
-0037 6C82 0000             data  >0000                 ; >2000-2fff, SAMS page >02
-0038 6C84 0100             data  >0100                 ; >3000-3fff, SAMS page >03
-0039 6C86 0400             data  >0400                 ; >a000-afff, SAMS page >04
-0040 6C88 2000             data  >2000                 ; >b000-bfff, SAMS page >20
+0037 6C96 0000             data  >0000                 ; >2000-2fff, SAMS page >02
+0038 6C98 0100             data  >0100                 ; >3000-3fff, SAMS page >03
+0039 6C9A 0400             data  >0400                 ; >a000-afff, SAMS page >04
+0040 6C9C 2000             data  >2000                 ; >b000-bfff, SAMS page >20
 0041                                                   ; \
 0042                                                   ; | Index can allocate
 0043                                                   ; | pages >20 to >3f.
 0044                                                   ; /
-0045 6C8A 4000             data  >4000                 ; >c000-cfff, SAMS page >40
+0045 6C9E 4000             data  >4000                 ; >c000-cfff, SAMS page >40
 0046                                                   ; \
 0047                                                   ; | Editor buffer can allocate
 0048                                                   ; | pages >40 to >ff.
 0049                                                   ; /
-0050 6C8C 0500             data  >0500                 ; >d000-dfff, SAMS page >05
-0051 6C8E 0600             data  >0600                 ; >e000-efff, SAMS page >06
-0052 6C90 0700             data  >0700                 ; >f000-ffff, SAMS page >07
+0050 6CA0 0500             data  >0500                 ; >d000-dfff, SAMS page >05
+0051 6CA2 0600             data  >0600                 ; >e000-efff, SAMS page >06
+0052 6CA4 0700             data  >0700                 ; >f000-ffff, SAMS page >07
 0053               
 0054               
 0055               ***************************************************************
@@ -13717,16 +13808,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0059               * Page:  >00  >01  >04  >10  >11  >12  >13  >07
 0060               *--------------------------------------------------------------
 0061               mem.sams.layout.external:
-0062 6C92 0000             data  >0000                 ; >2000-2fff, SAMS page >00
-0063 6C94 0100             data  >0100                 ; >3000-3fff, SAMS page >01
-0064 6C96 0400             data  >0400                 ; >a000-afff, SAMS page >04
+0062 6CA6 0000             data  >0000                 ; >2000-2fff, SAMS page >00
+0063 6CA8 0100             data  >0100                 ; >3000-3fff, SAMS page >01
+0064 6CAA 0400             data  >0400                 ; >a000-afff, SAMS page >04
 0065               
-0066 6C98 1000             data  >1000                 ; >b000-efff, SAMS page >10
-0067 6C9A 1100             data  >1100                 ; \
-0068 6C9C 1200             data  >1200                 ; | Stevie session
-0069 6C9E 1300             data  >1300                 ; | VDP content
+0066 6CAC 1000             data  >1000                 ; >b000-efff, SAMS page >10
+0067 6CAE 1100             data  >1100                 ; \
+0068 6CB0 1200             data  >1200                 ; | Stevie session
+0069 6CB2 1300             data  >1300                 ; | VDP content
 0070                                                   ; /
-0071 6CA0 0700             data  >0700                 ; >f000-ffff, SAMS page >07
+0071 6CB4 0700             data  >0700                 ; >f000-ffff, SAMS page >07
 0072               
 0073               
 0074               ***************************************************************
@@ -13736,14 +13827,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0078               * Page:  >02  >03  >0a  >0b  >0c  >0d  >0e  >0f
 0079               *--------------------------------------------------------------
 0080               mem.sams.layout.legacy:
-0081 6CA2 0200             data  >0200                 ; >2000-2fff, SAMS page >02
-0082 6CA4 0300             data  >0300                 ; >3000-3fff, SAMS page >03
-0083 6CA6 0A00             data  >0a00                 ; >a000-afff, SAMS page >0a
-0084 6CA8 0B00             data  >0b00                 ; >b000-bfff, SAMS page >0b
-0085 6CAA 0C00             data  >0c00                 ; >c000-cfff, SAMS page >0c
-0086 6CAC 0D00             data  >0d00                 ; >d000-dfff, SAMS page >0d
-0087 6CAE 0E00             data  >0e00                 ; >e000-efff, SAMS page >0e
-0088 6CB0 0F00             data  >0f00                 ; >f000-ffff, SAMS page >0f
+0081 6CB6 0200             data  >0200                 ; >2000-2fff, SAMS page >02
+0082 6CB8 0300             data  >0300                 ; >3000-3fff, SAMS page >03
+0083 6CBA 0A00             data  >0a00                 ; >a000-afff, SAMS page >0a
+0084 6CBC 0B00             data  >0b00                 ; >b000-bfff, SAMS page >0b
+0085 6CBE 0C00             data  >0c00                 ; >c000-cfff, SAMS page >0c
+0086 6CC0 0D00             data  >0d00                 ; >d000-dfff, SAMS page >0d
+0087 6CC2 0E00             data  >0e00                 ; >e000-efff, SAMS page >0e
+0088 6CC4 0F00             data  >0f00                 ; >f000-ffff, SAMS page >0f
 0089               
 0090               
 0091               ***************************************************************
@@ -13753,14 +13844,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0095               * Page:  >00  >01  >04  >fb  >fc  >fd  >fe  >ff
 0096               *--------------------------------------------------------------
 0097               mem.sams.layout.basic1:
-0098 6CB2 0000             data  >0000                 ; . >2000-2fff
-0099 6CB4 0100             data  >0100                 ; . >3000-3fff
-0100 6CB6 0400             data  >0400                 ; . >a000-afff
-0101 6CB8 FB00             data  >fb00                 ; \ >b000-efff
-0102 6CBA FC00             data  >fc00                 ; |
-0103 6CBC FD00             data  >fd00                 ; | 16K VDP dump
-0104 6CBE FE00             data  >fe00                 ; /
-0105 6CC0 FF00             data  >ff00                 ; . >f000-ffff
+0098 6CC6 0000             data  >0000                 ; . >2000-2fff
+0099 6CC8 0100             data  >0100                 ; . >3000-3fff
+0100 6CCA 0400             data  >0400                 ; . >a000-afff
+0101 6CCC FB00             data  >fb00                 ; \ >b000-efff
+0102 6CCE FC00             data  >fc00                 ; |
+0103 6CD0 FD00             data  >fd00                 ; | 16K VDP dump
+0104 6CD2 FE00             data  >fe00                 ; /
+0105 6CD4 FF00             data  >ff00                 ; . >f000-ffff
 0106               
 0107               
 0108               ***************************************************************
@@ -13770,14 +13861,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0112               * Page:  >00  >01  >04  >f7  >f8  >f9  >fa  >ff
 0113               *--------------------------------------------------------------
 0114               mem.sams.layout.basic2:
-0115 6CC2 0000             data  >0000                 ; . >2000-2fff
-0116 6CC4 0100             data  >0100                 ; . >3000-3fff
-0117 6CC6 0400             data  >0400                 ; . >a000-afff
-0118 6CC8 F700             data  >f700                 ; \ >b000-efff
-0119 6CCA F800             data  >f800                 ; |
-0120 6CCC F900             data  >f900                 ; | 16K VDP dump
-0121 6CCE FA00             data  >fa00                 ; /
-0122 6CD0 FF00             data  >ff00                 ; . >f000-ffff
+0115 6CD6 0000             data  >0000                 ; . >2000-2fff
+0116 6CD8 0100             data  >0100                 ; . >3000-3fff
+0117 6CDA 0400             data  >0400                 ; . >a000-afff
+0118 6CDC F700             data  >f700                 ; \ >b000-efff
+0119 6CDE F800             data  >f800                 ; |
+0120 6CE0 F900             data  >f900                 ; | 16K VDP dump
+0121 6CE2 FA00             data  >fa00                 ; /
+0122 6CE4 FF00             data  >ff00                 ; . >f000-ffff
 0123               
 0124               
 0125               ***************************************************************
@@ -13787,14 +13878,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0129               * Page:  >00  >01  >04  >f3  >f4  >f5  >f6  >ff
 0130               *--------------------------------------------------------------
 0131               mem.sams.layout.basic3:
-0132 6CD2 0000             data  >0000                 ; . >2000-2fff
-0133 6CD4 0100             data  >0100                 ; . >3000-3fff
-0134 6CD6 0400             data  >0400                 ; . >a000-afff
-0135 6CD8 F300             data  >f300                 ; \ >b000-efff
-0136 6CDA F400             data  >f400                 ; |
-0137 6CDC F500             data  >f500                 ; | 16K VDP dump
-0138 6CDE F600             data  >f600                 ; /
-0139 6CE0 FF00             data  >ff00                 ; . >f000-ffff
+0132 6CE6 0000             data  >0000                 ; . >2000-2fff
+0133 6CE8 0100             data  >0100                 ; . >3000-3fff
+0134 6CEA 0400             data  >0400                 ; . >a000-afff
+0135 6CEC F300             data  >f300                 ; \ >b000-efff
+0136 6CEE F400             data  >f400                 ; |
+0137 6CF0 F500             data  >f500                 ; | 16K VDP dump
+0138 6CF2 F600             data  >f600                 ; /
+0139 6CF4 FF00             data  >ff00                 ; . >f000-ffff
 0140               
 0141               
 0142               ***************************************************************
@@ -13805,7 +13896,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0147                       equ   mem.sams.layout.legacy
 0148               
 0149               
-0150      6CB2     mem.sams.layout.basic  equ mem.sams.layout.basic1
+0150      6CC6     mem.sams.layout.basic  equ mem.sams.layout.basic1
                    < stevie_b7.asm
 0113                       copy  "data.tib.tokens.asm"        ; TI Basic tokens
      **** ****     > data.tib.tokens.asm
@@ -13820,573 +13911,573 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               ;-----------------------------------------------------------------------
 0010               ; Command tokens
 0011               ;-----------------------------------------------------------------------
-0012 6CE2 0003     tk.00   byte   >00,3,'R','U','N'
-     6CE4 5255     
-     6CE6 4E       
+0012 6CF6 0003     tk.00   byte   >00,3,'R','U','N'
+     6CF8 5255     
+     6CFA 4E       
 0013                       even
-0014 6CE8 0103     tk.01   byte   >01,3,'N','E','W'
-     6CEA 4E45     
-     6CEC 57       
+0014 6CFC 0103     tk.01   byte   >01,3,'N','E','W'
+     6CFE 4E45     
+     6D00 57       
 0015                       even
-0016 6CEE 0203     tk.02   byte   >02,3,'C','O','N'
-     6CF0 434F     
-     6CF2 4E       
+0016 6D02 0203     tk.02   byte   >02,3,'C','O','N'
+     6D04 434F     
+     6D06 4E       
 0017                       even
-0018 6CF4 0208     tk.02l  byte   >02,8,'C','O','N','T','I','N','U','E'
-     6CF6 434F     
-     6CF8 4E54     
-     6CFA 494E     
-     6CFC 5545     
+0018 6D08 0208     tk.02l  byte   >02,8,'C','O','N','T','I','N','U','E'
+     6D0A 434F     
+     6D0C 4E54     
+     6D0E 494E     
+     6D10 5545     
 0019                       even
-0020 6CFE 0304     tk.03   byte   >03,4,'L','I','S','T'
-     6D00 4C49     
-     6D02 5354     
+0020 6D12 0304     tk.03   byte   >03,4,'L','I','S','T'
+     6D14 4C49     
+     6D16 5354     
 0021                       even
-0022 6D04 0403     tk.04   byte   >04,3,'B','Y','E'
-     6D06 4259     
-     6D08 45       
+0022 6D18 0403     tk.04   byte   >04,3,'B','Y','E'
+     6D1A 4259     
+     6D1C 45       
 0023                       even
-0024 6D0A 0503     tk.05   byte   >05,3,'N','U','M'
-     6D0C 4E55     
-     6D0E 4D       
+0024 6D1E 0503     tk.05   byte   >05,3,'N','U','M'
+     6D20 4E55     
+     6D22 4D       
 0025                       even
-0026 6D10 0506     tk.05l  byte   >05,6,'N','U','M','B','E','R'
-     6D12 4E55     
-     6D14 4D42     
-     6D16 4552     
+0026 6D24 0506     tk.05l  byte   >05,6,'N','U','M','B','E','R'
+     6D26 4E55     
+     6D28 4D42     
+     6D2A 4552     
 0027                       even
-0028 6D18 0603     tk.06   byte   >06,3,'O','L','D'
-     6D1A 4F4C     
-     6D1C 44       
+0028 6D2C 0603     tk.06   byte   >06,3,'O','L','D'
+     6D2E 4F4C     
+     6D30 44       
 0029                       even
-0030 6D1E 0703     tk.07   byte   >07,3,'R','E','S'
-     6D20 5245     
-     6D22 53       
+0030 6D32 0703     tk.07   byte   >07,3,'R','E','S'
+     6D34 5245     
+     6D36 53       
 0031                       even
-0032 6D24 070A     tk.07l  byte   >07,10,'R','E','S','E','Q','U','E','N','C','E'
-     6D26 5245     
-     6D28 5345     
-     6D2A 5155     
-     6D2C 454E     
-     6D2E 4345     
+0032 6D38 070A     tk.07l  byte   >07,10,'R','E','S','E','Q','U','E','N','C','E'
+     6D3A 5245     
+     6D3C 5345     
+     6D3E 5155     
+     6D40 454E     
+     6D42 4345     
 0033                       even
-0034 6D30 0804     tk.08   byte   >08,4,'S','A','V','E'
-     6D32 5341     
-     6D34 5645     
+0034 6D44 0804     tk.08   byte   >08,4,'S','A','V','E'
+     6D46 5341     
+     6D48 5645     
 0035                       even
-0036 6D36 0904     tk.09   byte   >09,4,'E','D','I','T'
-     6D38 4544     
-     6D3A 4954     
+0036 6D4A 0904     tk.09   byte   >09,4,'E','D','I','T'
+     6D4C 4544     
+     6D4E 4954     
 0037                       even
 0038               ;-----------------------------------------------------------------------
 0039               ; Program tokens
 0040               ;-----------------------------------------------------------------------
-0041 6D3C 8105     tk.81   byte   >81,5,' ','E','L','S','E'
-     6D3E 2045     
-     6D40 4C53     
-     6D42 45       
+0041 6D50 8105     tk.81   byte   >81,5,' ','E','L','S','E'
+     6D52 2045     
+     6D54 4C53     
+     6D56 45       
 0042                       even
-0043 6D44 8402     tk.84   byte   >84,2,'I','F'
-     6D46 4946     
+0043 6D58 8402     tk.84   byte   >84,2,'I','F'
+     6D5A 4946     
 0044                       even
-0045 6D48 8502     tk.85   byte   >85,2,'G','O'
-     6D4A 474F     
+0045 6D5C 8502     tk.85   byte   >85,2,'G','O'
+     6D5E 474F     
 0046                       even
-0047 6D4C 8604     tk.86   byte   >86,4,'G','O','T','O'
-     6D4E 474F     
-     6D50 544F     
+0047 6D60 8604     tk.86   byte   >86,4,'G','O','T','O'
+     6D62 474F     
+     6D64 544F     
 0048                       even
-0049 6D52 8705     tk.87   byte   >87,5,'G','O','S','U','B'
-     6D54 474F     
-     6D56 5355     
-     6D58 42       
+0049 6D66 8705     tk.87   byte   >87,5,'G','O','S','U','B'
+     6D68 474F     
+     6D6A 5355     
+     6D6C 42       
 0050                       even
-0051 6D5A 8806     tk.88   byte   >88,6,'R','E','T','U','R','N'
-     6D5C 5245     
-     6D5E 5455     
-     6D60 524E     
+0051 6D6E 8806     tk.88   byte   >88,6,'R','E','T','U','R','N'
+     6D70 5245     
+     6D72 5455     
+     6D74 524E     
 0052                       even
-0053 6D62 8903     tk.89   byte   >89,3,'D','E','F'
-     6D64 4445     
-     6D66 46       
+0053 6D76 8903     tk.89   byte   >89,3,'D','E','F'
+     6D78 4445     
+     6D7A 46       
 0054                       even
-0055 6D68 8A03     tk.8a   byte   >8A,3,'D','I','M'
-     6D6A 4449     
-     6D6C 4D       
+0055 6D7C 8A03     tk.8a   byte   >8A,3,'D','I','M'
+     6D7E 4449     
+     6D80 4D       
 0056                       even
-0057 6D6E 8B03     tk.8b   byte   >8B,3,'E','N','D'
-     6D70 454E     
-     6D72 44       
+0057 6D82 8B03     tk.8b   byte   >8B,3,'E','N','D'
+     6D84 454E     
+     6D86 44       
 0058                       even
-0059 6D74 8C03     tk.8c   byte   >8C,3,'F','O','R'
-     6D76 464F     
-     6D78 52       
+0059 6D88 8C03     tk.8c   byte   >8C,3,'F','O','R'
+     6D8A 464F     
+     6D8C 52       
 0060                       even
-0061 6D7A 8D03     tk.8d   byte   >8D,3,'L','E','T'
-     6D7C 4C45     
-     6D7E 54       
+0061 6D8E 8D03     tk.8d   byte   >8D,3,'L','E','T'
+     6D90 4C45     
+     6D92 54       
 0062                       even
-0063 6D80 8E05     tk.8e   byte   >8E,5,'B','R','E','A','K'
-     6D82 4252     
-     6D84 4541     
-     6D86 4B       
+0063 6D94 8E05     tk.8e   byte   >8E,5,'B','R','E','A','K'
+     6D96 4252     
+     6D98 4541     
+     6D9A 4B       
 0064                       even
-0065 6D88 8F07     tk.8f   byte   >8F,7,'U','N','B','R','E','A','K'
-     6D8A 554E     
-     6D8C 4252     
-     6D8E 4541     
-     6D90 4B       
+0065 6D9C 8F07     tk.8f   byte   >8F,7,'U','N','B','R','E','A','K'
+     6D9E 554E     
+     6DA0 4252     
+     6DA2 4541     
+     6DA4 4B       
 0066                       even
-0067 6D92 9005     tk.90   byte   >90,5,'T','R','A','C','E'
-     6D94 5452     
-     6D96 4143     
-     6D98 45       
+0067 6DA6 9005     tk.90   byte   >90,5,'T','R','A','C','E'
+     6DA8 5452     
+     6DAA 4143     
+     6DAC 45       
 0068                       even
-0069 6D9A 9107     tk.91   byte   >91,7,'U','N','T','R','A','C','E'
-     6D9C 554E     
-     6D9E 5452     
-     6DA0 4143     
-     6DA2 45       
+0069 6DAE 9107     tk.91   byte   >91,7,'U','N','T','R','A','C','E'
+     6DB0 554E     
+     6DB2 5452     
+     6DB4 4143     
+     6DB6 45       
 0070                       even
-0071 6DA4 9205     tk.92   byte   >92,5,'I','N','P','U','T'
-     6DA6 494E     
-     6DA8 5055     
-     6DAA 54       
+0071 6DB8 9205     tk.92   byte   >92,5,'I','N','P','U','T'
+     6DBA 494E     
+     6DBC 5055     
+     6DBE 54       
 0072                       even
-0073 6DAC 9304     tk.93   byte   >93,4,'D','A','T','A'
-     6DAE 4441     
-     6DB0 5441     
+0073 6DC0 9304     tk.93   byte   >93,4,'D','A','T','A'
+     6DC2 4441     
+     6DC4 5441     
 0074                       even
-0075 6DB2 9407     tk.94   byte   >94,7,'R','E','S','T','O','R','E'
-     6DB4 5245     
-     6DB6 5354     
-     6DB8 4F52     
-     6DBA 45       
+0075 6DC6 9407     tk.94   byte   >94,7,'R','E','S','T','O','R','E'
+     6DC8 5245     
+     6DCA 5354     
+     6DCC 4F52     
+     6DCE 45       
 0076                       even
-0077 6DBC 9509     tk.95   byte   >95,9,'R','A','N','D','O','M','I','Z','E'
-     6DBE 5241     
-     6DC0 4E44     
-     6DC2 4F4D     
-     6DC4 495A     
-     6DC6 45       
+0077 6DD0 9509     tk.95   byte   >95,9,'R','A','N','D','O','M','I','Z','E'
+     6DD2 5241     
+     6DD4 4E44     
+     6DD6 4F4D     
+     6DD8 495A     
+     6DDA 45       
 0078                       even
-0079 6DC8 9604     tk.96   byte   >96,4,'N','E','X','T'
-     6DCA 4E45     
-     6DCC 5854     
+0079 6DDC 9604     tk.96   byte   >96,4,'N','E','X','T'
+     6DDE 4E45     
+     6DE0 5854     
 0080                       even
-0081 6DCE 9704     tk.97   byte   >97,4,'R','E','A','D'
-     6DD0 5245     
-     6DD2 4144     
-0082                       even
-0083 6DD4 9804     tk.98   byte   >98,4,'S','T','O','P'
-     6DD6 5354     
-     6DD8 4F50     
-0084                       even
-0085 6DDA 9906     tk.99   byte   >99,6,'D','E','L','E','T','E'
-     6DDC 4445     
-     6DDE 4C45     
-     6DE0 5445     
-0086                       even
-0087 6DE2 9A03     tk.9a   byte   >9A,3,'R','E','M'
+0081 6DE2 9704     tk.97   byte   >97,4,'R','E','A','D'
      6DE4 5245     
-     6DE6 4D       
+     6DE6 4144     
+0082                       even
+0083 6DE8 9804     tk.98   byte   >98,4,'S','T','O','P'
+     6DEA 5354     
+     6DEC 4F50     
+0084                       even
+0085 6DEE 9906     tk.99   byte   >99,6,'D','E','L','E','T','E'
+     6DF0 4445     
+     6DF2 4C45     
+     6DF4 5445     
+0086                       even
+0087 6DF6 9A03     tk.9a   byte   >9A,3,'R','E','M'
+     6DF8 5245     
+     6DFA 4D       
 0088                       even
-0089 6DE8 9B02     tk.9b   byte   >9B,2,'O','N'
-     6DEA 4F4E     
+0089 6DFC 9B02     tk.9b   byte   >9B,2,'O','N'
+     6DFE 4F4E     
 0090                       even
-0091 6DEC 9C05     tk.9c   byte   >9C,5,'P','R','I','N','T'
-     6DEE 5052     
-     6DF0 494E     
-     6DF2 54       
+0091 6E00 9C05     tk.9c   byte   >9C,5,'P','R','I','N','T'
+     6E02 5052     
+     6E04 494E     
+     6E06 54       
 0092                       even
-0093 6DF4 9D04     tk.9d   byte   >9D,4,'C','A','L','L'
-     6DF6 4341     
-     6DF8 4C4C     
+0093 6E08 9D04     tk.9d   byte   >9D,4,'C','A','L','L'
+     6E0A 4341     
+     6E0C 4C4C     
 0094                       even
-0095 6DFA 9E06     tk.9e   byte   >9E,6,'O','P','T','I','O','N'
-     6DFC 4F50     
-     6DFE 5449     
-     6E00 4F4E     
+0095 6E0E 9E06     tk.9e   byte   >9E,6,'O','P','T','I','O','N'
+     6E10 4F50     
+     6E12 5449     
+     6E14 4F4E     
 0096                       even
-0097 6E02 9F04     tk.9f   byte   >9F,4,'O','P','E','N'
-     6E04 4F50     
-     6E06 454E     
+0097 6E16 9F04     tk.9f   byte   >9F,4,'O','P','E','N'
+     6E18 4F50     
+     6E1A 454E     
 0098                       even
-0099 6E08 A005     tk.a0   byte   >A0,5,'C','L','O','S','E'
-     6E0A 434C     
-     6E0C 4F53     
-     6E0E 45       
+0099 6E1C A005     tk.a0   byte   >A0,5,'C','L','O','S','E'
+     6E1E 434C     
+     6E20 4F53     
+     6E22 45       
 0100                       even
-0101 6E10 A103     tk.a1   byte   >A1,3,'S','U','B'
-     6E12 5355     
-     6E14 42       
+0101 6E24 A103     tk.a1   byte   >A1,3,'S','U','B'
+     6E26 5355     
+     6E28 42       
 0102                       even
-0103 6E16 A207     tk.a2   byte   >A2,7,'D','I','S','P','L','A','Y'
-     6E18 4449     
-     6E1A 5350     
-     6E1C 4C41     
-     6E1E 59       
+0103 6E2A A207     tk.a2   byte   >A2,7,'D','I','S','P','L','A','Y'
+     6E2C 4449     
+     6E2E 5350     
+     6E30 4C41     
+     6E32 59       
 0104                       even
-0105 6E20 B005     tk.b0   byte   >B0,5,' ','T','H','E','N'
-     6E22 2054     
-     6E24 4845     
-     6E26 4E       
+0105 6E34 B005     tk.b0   byte   >B0,5,' ','T','H','E','N'
+     6E36 2054     
+     6E38 4845     
+     6E3A 4E       
 0106                       even
-0107 6E28 B103     tk.b1   byte   >B1,3,' ','T','O'
-     6E2A 2054     
-     6E2C 4F       
+0107 6E3C B103     tk.b1   byte   >B1,3,' ','T','O'
+     6E3E 2054     
+     6E40 4F       
 0108                       even
-0109 6E2E B205     tk.b2   byte   >B2,5,' ','S','T','E','P'
-     6E30 2053     
-     6E32 5445     
-     6E34 50       
+0109 6E42 B205     tk.b2   byte   >B2,5,' ','S','T','E','P'
+     6E44 2053     
+     6E46 5445     
+     6E48 50       
 0110                       even
-0111 6E36 B301     tk.b3   byte   >B3,1,','
-     6E38 2C       
+0111 6E4A B301     tk.b3   byte   >B3,1,','
+     6E4C 2C       
 0112                       even
-0113 6E3A B401     tk.b4   byte   >B4,1,';'
-     6E3C 3B       
+0113 6E4E B401     tk.b4   byte   >B4,1,';'
+     6E50 3B       
 0114                       even
-0115 6E3E B501     tk.b5   byte   >B5,1,':'
-     6E40 3A       
+0115 6E52 B501     tk.b5   byte   >B5,1,':'
+     6E54 3A       
 0116                       even
-0117 6E42 B601     tk.b6   byte   >B6,1,')'
-     6E44 29       
+0117 6E56 B601     tk.b6   byte   >B6,1,')'
+     6E58 29       
 0118                       even
-0119 6E46 B701     tk.b7   byte   >B7,1,'('
-     6E48 28       
+0119 6E5A B701     tk.b7   byte   >B7,1,'('
+     6E5C 28       
 0120                       even
-0121 6E4A B801     tk.b8   byte   >B8,1,'&'
-     6E4C 26       
+0121 6E5E B801     tk.b8   byte   >B8,1,'&'
+     6E60 26       
 0122                       even
-0123 6E4E BE01     tk.be   byte   >BE,1,'='
-     6E50 3D       
+0123 6E62 BE01     tk.be   byte   >BE,1,'='
+     6E64 3D       
 0124                       even
-0125 6E52 BF01     tk.bf   byte   >BF,1,'<'
-     6E54 3C       
+0125 6E66 BF01     tk.bf   byte   >BF,1,'<'
+     6E68 3C       
 0126                       even
-0127 6E56 C001     tk.c0   byte   >C0,1,'>'
-     6E58 3E       
+0127 6E6A C001     tk.c0   byte   >C0,1,'>'
+     6E6C 3E       
 0128                       even
-0129 6E5A C101     tk.c1   byte   >C1,1,'+'
-     6E5C 2B       
+0129 6E6E C101     tk.c1   byte   >C1,1,'+'
+     6E70 2B       
 0130                       even
-0131 6E5E C201     tk.c2   byte   >C2,1,'-'
-     6E60 2D       
+0131 6E72 C201     tk.c2   byte   >C2,1,'-'
+     6E74 2D       
 0132                       even
-0133 6E62 C301     tk.c3   byte   >C3,1,'*'
-     6E64 2A       
+0133 6E76 C301     tk.c3   byte   >C3,1,'*'
+     6E78 2A       
 0134                       even
-0135 6E66 C401     tk.c4   byte   >C4,1,'/'
-     6E68 2F       
+0135 6E7A C401     tk.c4   byte   >C4,1,'/'
+     6E7C 2F       
 0136                       even
-0137 6E6A C501     tk.c5   byte   >C5,1,'^'
-     6E6C 5E       
+0137 6E7E C501     tk.c5   byte   >C5,1,'^'
+     6E80 5E       
 0138                       even
-0139 6E6E C701     tk.c7   byte   >C7,1,34                ; Quote character
-     6E70 22       
+0139 6E82 C701     tk.c7   byte   >C7,1,34                ; Quote character
+     6E84 22       
 0140                       even
-0141 6E72 C801     tk.c8   byte   >C8,1,' '
-     6E74 20       
+0141 6E86 C801     tk.c8   byte   >C8,1,' '
+     6E88 20       
 0142                       even
-0143 6E76 C901     tk.c9   byte   >C9,1,' '
-     6E78 20       
+0143 6E8A C901     tk.c9   byte   >C9,1,' '
+     6E8C 20       
 0144                       even
-0145 6E7A CA03     tk.ca   byte   >CA,3,'E','O','F'
-     6E7C 454F     
-     6E7E 46       
+0145 6E8E CA03     tk.ca   byte   >CA,3,'E','O','F'
+     6E90 454F     
+     6E92 46       
 0146                       even
-0147 6E80 CB03     tk.cb   byte   >CB,3,'A','B','S'
-     6E82 4142     
-     6E84 53       
+0147 6E94 CB03     tk.cb   byte   >CB,3,'A','B','S'
+     6E96 4142     
+     6E98 53       
 0148                       even
-0149 6E86 CC03     tk.cc   byte   >CC,3,'A','T','N'
-     6E88 4154     
-     6E8A 4E       
+0149 6E9A CC03     tk.cc   byte   >CC,3,'A','T','N'
+     6E9C 4154     
+     6E9E 4E       
 0150                       even
-0151 6E8C CD03     tk.cd   byte   >CD,3,'C','O','S'
-     6E8E 434F     
-     6E90 53       
+0151 6EA0 CD03     tk.cd   byte   >CD,3,'C','O','S'
+     6EA2 434F     
+     6EA4 53       
 0152                       even
-0153 6E92 CE03     tk.ce   byte   >CE,3,'E','X','P'
-     6E94 4558     
-     6E96 50       
+0153 6EA6 CE03     tk.ce   byte   >CE,3,'E','X','P'
+     6EA8 4558     
+     6EAA 50       
 0154                       even
-0155 6E98 CF03     tk.cf   byte   >CF,3,'I','N','T'
-     6E9A 494E     
-     6E9C 54       
+0155 6EAC CF03     tk.cf   byte   >CF,3,'I','N','T'
+     6EAE 494E     
+     6EB0 54       
 0156                       even
-0157 6E9E D003     tk.d0   byte   >D0,3,'L','O','G'
-     6EA0 4C4F     
-     6EA2 47       
+0157 6EB2 D003     tk.d0   byte   >D0,3,'L','O','G'
+     6EB4 4C4F     
+     6EB6 47       
 0158                       even
-0159 6EA4 D103     tk.d1   byte   >D1,3,'S','G','N'
-     6EA6 5347     
-     6EA8 4E       
+0159 6EB8 D103     tk.d1   byte   >D1,3,'S','G','N'
+     6EBA 5347     
+     6EBC 4E       
 0160                       even
-0161 6EAA D203     tk.d2   byte   >D2,3,'S','I','N'
-     6EAC 5349     
-     6EAE 4E       
+0161 6EBE D203     tk.d2   byte   >D2,3,'S','I','N'
+     6EC0 5349     
+     6EC2 4E       
 0162                       even
-0163 6EB0 D303     tk.d3   byte   >D3,3,'S','Q','R'
-     6EB2 5351     
-     6EB4 52       
+0163 6EC4 D303     tk.d3   byte   >D3,3,'S','Q','R'
+     6EC6 5351     
+     6EC8 52       
 0164                       even
-0165 6EB6 D403     tk.d4   byte   >D4,3,'T','A','N'
-     6EB8 5441     
-     6EBA 4E       
+0165 6ECA D403     tk.d4   byte   >D4,3,'T','A','N'
+     6ECC 5441     
+     6ECE 4E       
 0166                       even
-0167 6EBC D503     tk.d5   byte   >D5,3,'L','E','N'
-     6EBE 4C45     
-     6EC0 4E       
+0167 6ED0 D503     tk.d5   byte   >D5,3,'L','E','N'
+     6ED2 4C45     
+     6ED4 4E       
 0168                       even
-0169 6EC2 D604     tk.d6   byte   >D6,4,'C','H','R','$'
-     6EC4 4348     
-     6EC6 5224     
+0169 6ED6 D604     tk.d6   byte   >D6,4,'C','H','R','$'
+     6ED8 4348     
+     6EDA 5224     
 0170                       even
-0171 6EC8 D703     tk.d7   byte   >D7,3,'R','N','D'
-     6ECA 524E     
-     6ECC 44       
+0171 6EDC D703     tk.d7   byte   >D7,3,'R','N','D'
+     6EDE 524E     
+     6EE0 44       
 0172                       even
-0173 6ECE D804     tk.d8   byte   >D8,4,'S','E','G','$'
-     6ED0 5345     
-     6ED2 4724     
+0173 6EE2 D804     tk.d8   byte   >D8,4,'S','E','G','$'
+     6EE4 5345     
+     6EE6 4724     
 0174                       even
-0175 6ED4 D903     tk.d9   byte   >D9,3,'P','O','S'
-     6ED6 504F     
-     6ED8 53       
+0175 6EE8 D903     tk.d9   byte   >D9,3,'P','O','S'
+     6EEA 504F     
+     6EEC 53       
 0176                       even
-0177 6EDA DA03     tk.da   byte   >DA,3,'V','A','L'
-     6EDC 5641     
-     6EDE 4C       
+0177 6EEE DA03     tk.da   byte   >DA,3,'V','A','L'
+     6EF0 5641     
+     6EF2 4C       
 0178                       even
-0179 6EE0 DB04     tk.db   byte   >DB,4,'S','T','R','$'
-     6EE2 5354     
-     6EE4 5224     
+0179 6EF4 DB04     tk.db   byte   >DB,4,'S','T','R','$'
+     6EF6 5354     
+     6EF8 5224     
 0180                       even
-0181 6EE6 DC03     tk.dc   byte   >DC,3,'A','S','C'
-     6EE8 4153     
-     6EEA 43       
+0181 6EFA DC03     tk.dc   byte   >DC,3,'A','S','C'
+     6EFC 4153     
+     6EFE 43       
 0182                       even
-0183 6EEC DE03     tk.de   byte   >DE,3,'R','E','C'
-     6EEE 5245     
-     6EF0 43       
+0183 6F00 DE03     tk.de   byte   >DE,3,'R','E','C'
+     6F02 5245     
+     6F04 43       
 0184                       even
-0185 6EF2 F104     tk.f1   byte   >F1,4,'B','A','S','E'
-     6EF4 4241     
-     6EF6 5345     
+0185 6F06 F104     tk.f1   byte   >F1,4,'B','A','S','E'
+     6F08 4241     
+     6F0A 5345     
 0186                       even
-0187 6EF8 F308     tk.f3   byte   >F3,8,'V','A','R','I','A','B','L','E'
-     6EFA 5641     
-     6EFC 5249     
-     6EFE 4142     
-     6F00 4C45     
+0187 6F0C F308     tk.f3   byte   >F3,8,'V','A','R','I','A','B','L','E'
+     6F0E 5641     
+     6F10 5249     
+     6F12 4142     
+     6F14 4C45     
 0188                       even
-0189 6F02 F408     tk.f4   byte   >F4,8,'R','E','L','A','T','I','V','E'
-     6F04 5245     
-     6F06 4C41     
-     6F08 5449     
-     6F0A 5645     
+0189 6F16 F408     tk.f4   byte   >F4,8,'R','E','L','A','T','I','V','E'
+     6F18 5245     
+     6F1A 4C41     
+     6F1C 5449     
+     6F1E 5645     
 0190                       even
-0191 6F0C F508     tk.f5   byte   >F5,8,'I','N','T','E','R','N','A','L'
-     6F0E 494E     
-     6F10 5445     
-     6F12 524E     
-     6F14 414C     
+0191 6F20 F508     tk.f5   byte   >F5,8,'I','N','T','E','R','N','A','L'
+     6F22 494E     
+     6F24 5445     
+     6F26 524E     
+     6F28 414C     
 0192                       even
-0193 6F16 F60A     tk.f6   byte   >F6,10,'S','E','Q','U','E','N','T','I','A','L'
-     6F18 5345     
-     6F1A 5155     
-     6F1C 454E     
-     6F1E 5449     
-     6F20 414C     
+0193 6F2A F60A     tk.f6   byte   >F6,10,'S','E','Q','U','E','N','T','I','A','L'
+     6F2C 5345     
+     6F2E 5155     
+     6F30 454E     
+     6F32 5449     
+     6F34 414C     
 0194                       even
-0195 6F22 F706     tk.f7   byte   >F7,6,'O','U','T','P','U','T'
-     6F24 4F55     
-     6F26 5450     
-     6F28 5554     
+0195 6F36 F706     tk.f7   byte   >F7,6,'O','U','T','P','U','T'
+     6F38 4F55     
+     6F3A 5450     
+     6F3C 5554     
 0196                       even
-0197 6F2A F806     tk.f8   byte   >F8,6,'U','P','D','A','T','E'
-     6F2C 5550     
-     6F2E 4441     
-     6F30 5445     
+0197 6F3E F806     tk.f8   byte   >F8,6,'U','P','D','A','T','E'
+     6F40 5550     
+     6F42 4441     
+     6F44 5445     
 0198                       even
-0199 6F32 F906     tk.f9   byte   >F9,6,'A','P','P','E','N','D'
-     6F34 4150     
-     6F36 5045     
-     6F38 4E44     
+0199 6F46 F906     tk.f9   byte   >F9,6,'A','P','P','E','N','D'
+     6F48 4150     
+     6F4A 5045     
+     6F4C 4E44     
 0200                       even
-0201 6F3A FA06     tk.fa   byte   >FA,6,'F','I','X','E','D',' '
-     6F3C 4649     
-     6F3E 5845     
-     6F40 4420     
+0201 6F4E FA06     tk.fa   byte   >FA,6,'F','I','X','E','D',' '
+     6F50 4649     
+     6F52 5845     
+     6F54 4420     
 0202                       even
-0203 6F42 FB09     tk.fb   byte   >FB,9,'P','E','R','M','A','N','E','N','T'
-     6F44 5045     
-     6F46 524D     
-     6F48 414E     
-     6F4A 454E     
-     6F4C 54       
+0203 6F56 FB09     tk.fb   byte   >FB,9,'P','E','R','M','A','N','E','N','T'
+     6F58 5045     
+     6F5A 524D     
+     6F5C 414E     
+     6F5E 454E     
+     6F60 54       
 0204                       even
-0205 6F4E FC03     tk.fc   byte   >FC,3,'T','A','B'
-     6F50 5441     
-     6F52 42       
+0205 6F62 FC03     tk.fc   byte   >FC,3,'T','A','B'
+     6F64 5441     
+     6F66 42       
 0206                       even
-0207 6F54 FD01     tk.fd   byte   >FD,1,'#'
-     6F56 23       
+0207 6F68 FD01     tk.fd   byte   >FD,1,'#'
+     6F6A 23       
 0208                       even
-0209 6F58 FF01     tk.noop byte   >FF,1,'?'
-     6F5A 3F       
+0209 6F6C FF01     tk.noop byte   >FF,1,'?'
+     6F6E 3F       
 0210                       even
 0211               ;-----------------------------------------------------------------------
 0212               ; Token index command mode
 0213               ;-----------------------------------------------------------------------
-0214 6F5C 6CE2     tki.00  data   tk.00               ; RUN
-0215 6F5E 6CE8     tki.01  data   tk.01               ; NEW
-0216 6F60 6CEE     tki.02  data   tk.02               ; CON
-0217 6F62 6CF4     tki.02l data   tk.02l              ; CONTINUE
-0218 6F64 6CFE     tki.03  data   tk.03               ; LIST
-0219 6F66 6D04     tki.04  data   tk.04               ; BYE
-0220 6F68 6D0A     tki.05  data   tk.05               ; NUM
-0221 6F6A 6D10     tki.05l data   tk.05l              ; NUMBER
-0222 6F6C 6D18     tki.06  data   tk.06               ; OLD
-0223 6F6E 6D1E     tki.07  data   tk.07               ; RES
-0224 6F70 6D24     tki.07l data   tk.07l              ; RESEQUENCE
-0225 6F72 6D30     tki.08  data   tk.08               ; SAVE
-0226 6F74 6D36     tki.09  data   tk.09               ; EDIT
+0214 6F70 6CF6     tki.00  data   tk.00               ; RUN
+0215 6F72 6CFC     tki.01  data   tk.01               ; NEW
+0216 6F74 6D02     tki.02  data   tk.02               ; CON
+0217 6F76 6D08     tki.02l data   tk.02l              ; CONTINUE
+0218 6F78 6D12     tki.03  data   tk.03               ; LIST
+0219 6F7A 6D18     tki.04  data   tk.04               ; BYE
+0220 6F7C 6D1E     tki.05  data   tk.05               ; NUM
+0221 6F7E 6D24     tki.05l data   tk.05l              ; NUMBER
+0222 6F80 6D2C     tki.06  data   tk.06               ; OLD
+0223 6F82 6D32     tki.07  data   tk.07               ; RES
+0224 6F84 6D38     tki.07l data   tk.07l              ; RESEQUENCE
+0225 6F86 6D44     tki.08  data   tk.08               ; SAVE
+0226 6F88 6D4A     tki.09  data   tk.09               ; EDIT
 0227               ;-----------------------------------------------------------------------
 0228               ; Token index program statement
 0229               ;-----------------------------------------------------------------------
-0230 6F76 6F58     tki.80  data   tk.noop             ;
-0231 6F78 6D3C     tki.81  data   tk.81               ; ELSE
-0232 6F7A 6F58     tki.82  data   tk.noop             ;
-0233 6F7C 6F58     tki.83  data   tk.noop             ;
-0234 6F7E 6D44     tki.84  data   tk.84               ; IF
-0235 6F80 6D48     tki.85  data   tk.85               ; GO
-0236 6F82 6D4C     tki.86  data   tk.86               ; GOTO
-0237 6F84 6D52     tki.87  data   tk.87               ; GOSUB
-0238 6F86 6D5A     tki.88  data   tk.88               ; RETURN
-0239 6F88 6D62     tki.89  data   tk.89               ; DEF
-0240 6F8A 6D68     tki.8a  data   tk.8a               ; DIM
-0241 6F8C 6D6E     tki.8b  data   tk.8b               ; END
-0242 6F8E 6D74     tki.8c  data   tk.8c               ; FOR
-0243 6F90 6D7A     tki.8d  data   tk.8d               ; LET
-0244 6F92 6D80     tki.8e  data   tk.8e               ; BREAK
-0245 6F94 6D88     tki.8f  data   tk.8f               ; UNBREAK
-0246 6F96 6D92     tki.90  data   tk.90               ; TRACE
-0247 6F98 6D9A     tki.91  data   tk.91               ; UNTRACE
-0248 6F9A 6DA4     tki.92  data   tk.92               ; INPUT
-0249 6F9C 6DAC     tki.93  data   tk.93               ; DATA
-0250 6F9E 6DB2     tki.94  data   tk.94               ; RESTORE
-0251 6FA0 6DBC     tki.95  data   tk.95               ; RANDOMIZE
-0252 6FA2 6DC8     tki.96  data   tk.96               ; NEXT
-0253 6FA4 6DCE     tki.97  data   tk.97               ; READ
-0254 6FA6 6DD4     tki.98  data   tk.98               ; STOP
-0255 6FA8 6DDA     tki.99  data   tk.99               ; DELETE
-0256 6FAA 6DE2     tki.9a  data   tk.9a               ; REM
-0257 6FAC 6DE8     tki.9b  data   tk.9b               ; ON
-0258 6FAE 6DEC     tki.9c  data   tk.9c               ; PRINT
-0259 6FB0 6DF4     tki.9d  data   tk.9d               ; CALL
-0260 6FB2 6DFA     tki.9e  data   tk.9e               ; OPTION
-0261 6FB4 6E02     tki.9f  data   tk.9f               ; OPEN
-0262 6FB6 6E08     tki.a0  data   tk.a0               ; CLOSE
-0263 6FB8 6E10     tki.a1  data   tk.a1               ; SUB
-0264 6FBA 6E16     tki.a2  data   tk.a2               ; DISPLAY
-0265 6FBC 6F58     tki.a3  data   tk.noop             ;
-0266 6FBE 6F58     tki.a4  data   tk.noop             ;
-0267 6FC0 6F58     tki.a5  data   tk.noop             ;
-0268 6FC2 6F58     tki.a6  data   tk.noop             ;
-0269 6FC4 6F58     tki.a7  data   tk.noop             ;
-0270 6FC6 6F58     tki.a8  data   tk.noop             ;
-0271 6FC8 6F58     tki.a9  data   tk.noop             ;
-0272 6FCA 6F58     tki.aa  data   tk.noop             ;
-0273 6FCC 6F58     tki.ab  data   tk.noop             ;
-0274 6FCE 6F58     tki.ac  data   tk.noop             ;
-0275 6FD0 6F58     tki.ad  data   tk.noop             ;
-0276 6FD2 6F58     tki.ae  data   tk.noop             ;
-0277 6FD4 6F58     tki.af  data   tk.noop             ;
-0278 6FD6 6E20     tki.b0  data   tk.b0               ; THEN
-0279 6FD8 6E28     tki.b1  data   tk.b1               ; TO
-0280 6FDA 6E2E     tki.b2  data   tk.b2               ; STEP
-0281 6FDC 6E36     tki.b3  data   tk.b3               ; ,
-0282 6FDE 6E3A     tki.b4  data   tk.b4               ; ;
-0283 6FE0 6E3E     tki.b5  data   tk.b5               ; :
-0284 6FE2 6E42     tki.b6  data   tk.b6               ; )
-0285 6FE4 6E46     tki.b7  data   tk.b7               ; (
-0286 6FE6 6E4A     tki.b8  data   tk.b8               ; &
-0287 6FE8 6F58     tki.b9  data   tk.noop             ;
-0288 6FEA 6F58     tki.ba  data   tk.noop             ;
-0289 6FEC 6F58     tki.bb  data   tk.noop             ;
-0290 6FEE 6F58     tki.bc  data   tk.noop             ;
-0291 6FF0 6F58     tki.bd  data   tk.noop             ;
-0292 6FF2 6E4E     tki.be  data   tk.be               ; =
-0293 6FF4 6E52     tki.bf  data   tk.bf               ; <
-0294 6FF6 6E56     tki.c0  data   tk.c0               ; >
-0295 6FF8 6E5A     tki.c1  data   tk.c1               ; +
-0296 6FFA 6E5E     tki.c2  data   tk.c2               ; -
-0297 6FFC 6E62     tki.c3  data   tk.c3               ; *
-0298 6FFE 6E66     tki.c4  data   tk.c4               ; /
-0299 7000 6E6A     tki.c5  data   tk.c5               ; ^
-0300 7002 6F58     tki.c6  data   tk.noop             ;
-0301 7004 6E6E     tki.c7  data   tk.c7               ; Quoted string
-0302 7006 6E72     tki.c8  data   tk.c8               ; Unquoted string
-0303 7008 6E76     tki.c9  data   tk.c9               ; Line number
-0304 700A 6E7A     tki.ca  data   tk.ca               ; EOF
-0305 700C 6E80     tki.cb  data   tk.cb               ; ABS
-0306 700E 6E86     tki.cc  data   tk.cc               ; ATN
-0307 7010 6E8C     tki.cd  data   tk.cd               ; COS
-0308 7012 6E92     tki.ce  data   tk.ce               ; EXP
-0309 7014 6E98     tki.cf  data   tk.cf               ; INT
-0310 7016 6E9E     tki.d0  data   tk.d0               ; LOG
-0311 7018 6EA4     tki.d1  data   tk.d1               ; SGN
-0312 701A 6EAA     tki.d2  data   tk.d2               ; SIN
-0313 701C 6EB0     tki.d3  data   tk.d3               ; SQR
-0314 701E 6EB6     tki.d4  data   tk.d4               ; TAN
-0315 7020 6EBC     tki.d5  data   tk.d5               ; LEN
-0316 7022 6EC2     tki.d6  data   tk.d6               ; CHAR$
-0317 7024 6EC8     tki.d7  data   tk.d7               ; RND
-0318 7026 6ECE     tki.d8  data   tk.d8               ; SEG$
-0319 7028 6ED4     tki.d9  data   tk.d9               ; POS
-0320 702A 6EDA     tki.da  data   tk.da               ; VAL
-0321 702C 6EE0     tki.db  data   tk.db               ; STR$
-0322 702E 6EE6     tki.dc  data   tk.dc               ; ASC
-0323 7030 6F58     tki.dd  data   tk.noop             ;
-0324 7032 6EEC     tki.de  data   tk.de               ; REC
-0325 7034 6F58     tki.df  data   tk.noop             ;
-0326 7036 6F58     tki.e0  data   tk.noop             ;
-0327 7038 6F58     tki.e1  data   tk.noop             ;
-0328 703A 6F58     tki.e2  data   tk.noop             ;
-0329 703C 6F58     tki.e3  data   tk.noop             ;
-0330 703E 6F58     tki.e4  data   tk.noop             ;
-0331 7040 6F58     tki.e5  data   tk.noop             ;
-0332 7042 6F58     tki.e6  data   tk.noop             ;
-0333 7044 6F58     tki.e7  data   tk.noop             ;
-0334 7046 6F58     tki.e8  data   tk.noop             ;
-0335 7048 6F58     tki.e9  data   tk.noop             ;
-0336 704A 6F58     tki.ea  data   tk.noop             ;
-0337 704C 6F58     tki.eb  data   tk.noop             ;
-0338 704E 6F58     tki.ec  data   tk.noop             ;
-0339 7050 6F58     tki.ed  data   tk.noop             ;
-0340 7052 6F58     tki.ee  data   tk.noop             ;
-0341 7054 6F58     tki.ef  data   tk.noop             ;
-0342 7056 6F58     tki.f0  data   tk.noop             ;
-0343 7058 6EF2     tki.f1  data   tk.f1               ; BASE
-0344 705A 6F58     tki.f2  data   tk.noop             ;
-0345 705C 6EF8     tki.f3  data   tk.f3               ; VARIABLE
-0346 705E 6F02     tki.f4  data   tk.f4               ; RELATIVE
-0347 7060 6F0C     tki.f5  data   tk.f5               ; INTERNAL
-0348 7062 6F16     tki.f6  data   tk.f6               ; SEQUENTIAL
-0349 7064 6F22     tki.f7  data   tk.f7               ; OUTPUT
-0350 7066 6F2A     tki.f8  data   tk.f8               ; UPDATE
-0351 7068 6F32     tki.f9  data   tk.f9               ; APPEND
-0352 706A 6F3A     tki.fa  data   tk.fa               ; FIXED
-0353 706C 6F42     tki.fb  data   tk.fb               ; PERMANENT
-0354 706E 6F4E     tki.fc  data   tk.fc               ; TAB
-0355 7070 6F54     tki.fd  data   tk.fd               ; #
-0356 7072 6F58     tki.fe  data   tk.noop             ;
-0357 7074 6F58     tki.ff  data   tk.noop             ; <NOOP>
+0230 6F8A 6F6C     tki.80  data   tk.noop             ;
+0231 6F8C 6D50     tki.81  data   tk.81               ; ELSE
+0232 6F8E 6F6C     tki.82  data   tk.noop             ;
+0233 6F90 6F6C     tki.83  data   tk.noop             ;
+0234 6F92 6D58     tki.84  data   tk.84               ; IF
+0235 6F94 6D5C     tki.85  data   tk.85               ; GO
+0236 6F96 6D60     tki.86  data   tk.86               ; GOTO
+0237 6F98 6D66     tki.87  data   tk.87               ; GOSUB
+0238 6F9A 6D6E     tki.88  data   tk.88               ; RETURN
+0239 6F9C 6D76     tki.89  data   tk.89               ; DEF
+0240 6F9E 6D7C     tki.8a  data   tk.8a               ; DIM
+0241 6FA0 6D82     tki.8b  data   tk.8b               ; END
+0242 6FA2 6D88     tki.8c  data   tk.8c               ; FOR
+0243 6FA4 6D8E     tki.8d  data   tk.8d               ; LET
+0244 6FA6 6D94     tki.8e  data   tk.8e               ; BREAK
+0245 6FA8 6D9C     tki.8f  data   tk.8f               ; UNBREAK
+0246 6FAA 6DA6     tki.90  data   tk.90               ; TRACE
+0247 6FAC 6DAE     tki.91  data   tk.91               ; UNTRACE
+0248 6FAE 6DB8     tki.92  data   tk.92               ; INPUT
+0249 6FB0 6DC0     tki.93  data   tk.93               ; DATA
+0250 6FB2 6DC6     tki.94  data   tk.94               ; RESTORE
+0251 6FB4 6DD0     tki.95  data   tk.95               ; RANDOMIZE
+0252 6FB6 6DDC     tki.96  data   tk.96               ; NEXT
+0253 6FB8 6DE2     tki.97  data   tk.97               ; READ
+0254 6FBA 6DE8     tki.98  data   tk.98               ; STOP
+0255 6FBC 6DEE     tki.99  data   tk.99               ; DELETE
+0256 6FBE 6DF6     tki.9a  data   tk.9a               ; REM
+0257 6FC0 6DFC     tki.9b  data   tk.9b               ; ON
+0258 6FC2 6E00     tki.9c  data   tk.9c               ; PRINT
+0259 6FC4 6E08     tki.9d  data   tk.9d               ; CALL
+0260 6FC6 6E0E     tki.9e  data   tk.9e               ; OPTION
+0261 6FC8 6E16     tki.9f  data   tk.9f               ; OPEN
+0262 6FCA 6E1C     tki.a0  data   tk.a0               ; CLOSE
+0263 6FCC 6E24     tki.a1  data   tk.a1               ; SUB
+0264 6FCE 6E2A     tki.a2  data   tk.a2               ; DISPLAY
+0265 6FD0 6F6C     tki.a3  data   tk.noop             ;
+0266 6FD2 6F6C     tki.a4  data   tk.noop             ;
+0267 6FD4 6F6C     tki.a5  data   tk.noop             ;
+0268 6FD6 6F6C     tki.a6  data   tk.noop             ;
+0269 6FD8 6F6C     tki.a7  data   tk.noop             ;
+0270 6FDA 6F6C     tki.a8  data   tk.noop             ;
+0271 6FDC 6F6C     tki.a9  data   tk.noop             ;
+0272 6FDE 6F6C     tki.aa  data   tk.noop             ;
+0273 6FE0 6F6C     tki.ab  data   tk.noop             ;
+0274 6FE2 6F6C     tki.ac  data   tk.noop             ;
+0275 6FE4 6F6C     tki.ad  data   tk.noop             ;
+0276 6FE6 6F6C     tki.ae  data   tk.noop             ;
+0277 6FE8 6F6C     tki.af  data   tk.noop             ;
+0278 6FEA 6E34     tki.b0  data   tk.b0               ; THEN
+0279 6FEC 6E3C     tki.b1  data   tk.b1               ; TO
+0280 6FEE 6E42     tki.b2  data   tk.b2               ; STEP
+0281 6FF0 6E4A     tki.b3  data   tk.b3               ; ,
+0282 6FF2 6E4E     tki.b4  data   tk.b4               ; ;
+0283 6FF4 6E52     tki.b5  data   tk.b5               ; :
+0284 6FF6 6E56     tki.b6  data   tk.b6               ; )
+0285 6FF8 6E5A     tki.b7  data   tk.b7               ; (
+0286 6FFA 6E5E     tki.b8  data   tk.b8               ; &
+0287 6FFC 6F6C     tki.b9  data   tk.noop             ;
+0288 6FFE 6F6C     tki.ba  data   tk.noop             ;
+0289 7000 6F6C     tki.bb  data   tk.noop             ;
+0290 7002 6F6C     tki.bc  data   tk.noop             ;
+0291 7004 6F6C     tki.bd  data   tk.noop             ;
+0292 7006 6E62     tki.be  data   tk.be               ; =
+0293 7008 6E66     tki.bf  data   tk.bf               ; <
+0294 700A 6E6A     tki.c0  data   tk.c0               ; >
+0295 700C 6E6E     tki.c1  data   tk.c1               ; +
+0296 700E 6E72     tki.c2  data   tk.c2               ; -
+0297 7010 6E76     tki.c3  data   tk.c3               ; *
+0298 7012 6E7A     tki.c4  data   tk.c4               ; /
+0299 7014 6E7E     tki.c5  data   tk.c5               ; ^
+0300 7016 6F6C     tki.c6  data   tk.noop             ;
+0301 7018 6E82     tki.c7  data   tk.c7               ; Quoted string
+0302 701A 6E86     tki.c8  data   tk.c8               ; Unquoted string
+0303 701C 6E8A     tki.c9  data   tk.c9               ; Line number
+0304 701E 6E8E     tki.ca  data   tk.ca               ; EOF
+0305 7020 6E94     tki.cb  data   tk.cb               ; ABS
+0306 7022 6E9A     tki.cc  data   tk.cc               ; ATN
+0307 7024 6EA0     tki.cd  data   tk.cd               ; COS
+0308 7026 6EA6     tki.ce  data   tk.ce               ; EXP
+0309 7028 6EAC     tki.cf  data   tk.cf               ; INT
+0310 702A 6EB2     tki.d0  data   tk.d0               ; LOG
+0311 702C 6EB8     tki.d1  data   tk.d1               ; SGN
+0312 702E 6EBE     tki.d2  data   tk.d2               ; SIN
+0313 7030 6EC4     tki.d3  data   tk.d3               ; SQR
+0314 7032 6ECA     tki.d4  data   tk.d4               ; TAN
+0315 7034 6ED0     tki.d5  data   tk.d5               ; LEN
+0316 7036 6ED6     tki.d6  data   tk.d6               ; CHAR$
+0317 7038 6EDC     tki.d7  data   tk.d7               ; RND
+0318 703A 6EE2     tki.d8  data   tk.d8               ; SEG$
+0319 703C 6EE8     tki.d9  data   tk.d9               ; POS
+0320 703E 6EEE     tki.da  data   tk.da               ; VAL
+0321 7040 6EF4     tki.db  data   tk.db               ; STR$
+0322 7042 6EFA     tki.dc  data   tk.dc               ; ASC
+0323 7044 6F6C     tki.dd  data   tk.noop             ;
+0324 7046 6F00     tki.de  data   tk.de               ; REC
+0325 7048 6F6C     tki.df  data   tk.noop             ;
+0326 704A 6F6C     tki.e0  data   tk.noop             ;
+0327 704C 6F6C     tki.e1  data   tk.noop             ;
+0328 704E 6F6C     tki.e2  data   tk.noop             ;
+0329 7050 6F6C     tki.e3  data   tk.noop             ;
+0330 7052 6F6C     tki.e4  data   tk.noop             ;
+0331 7054 6F6C     tki.e5  data   tk.noop             ;
+0332 7056 6F6C     tki.e6  data   tk.noop             ;
+0333 7058 6F6C     tki.e7  data   tk.noop             ;
+0334 705A 6F6C     tki.e8  data   tk.noop             ;
+0335 705C 6F6C     tki.e9  data   tk.noop             ;
+0336 705E 6F6C     tki.ea  data   tk.noop             ;
+0337 7060 6F6C     tki.eb  data   tk.noop             ;
+0338 7062 6F6C     tki.ec  data   tk.noop             ;
+0339 7064 6F6C     tki.ed  data   tk.noop             ;
+0340 7066 6F6C     tki.ee  data   tk.noop             ;
+0341 7068 6F6C     tki.ef  data   tk.noop             ;
+0342 706A 6F6C     tki.f0  data   tk.noop             ;
+0343 706C 6F06     tki.f1  data   tk.f1               ; BASE
+0344 706E 6F6C     tki.f2  data   tk.noop             ;
+0345 7070 6F0C     tki.f3  data   tk.f3               ; VARIABLE
+0346 7072 6F16     tki.f4  data   tk.f4               ; RELATIVE
+0347 7074 6F20     tki.f5  data   tk.f5               ; INTERNAL
+0348 7076 6F2A     tki.f6  data   tk.f6               ; SEQUENTIAL
+0349 7078 6F36     tki.f7  data   tk.f7               ; OUTPUT
+0350 707A 6F3E     tki.f8  data   tk.f8               ; UPDATE
+0351 707C 6F46     tki.f9  data   tk.f9               ; APPEND
+0352 707E 6F4E     tki.fa  data   tk.fa               ; FIXED
+0353 7080 6F56     tki.fb  data   tk.fb               ; PERMANENT
+0354 7082 6F62     tki.fc  data   tk.fc               ; TAB
+0355 7084 6F68     tki.fd  data   tk.fd               ; #
+0356 7086 6F6C     tki.fe  data   tk.noop             ;
+0357 7088 6F6C     tki.ff  data   tk.noop             ; <NOOP>
 0358               
-0359      6F76     tib.tokenindex equ tki.80
+0359      6F8A     tib.tokenindex equ tki.80
                    < stevie_b7.asm
 0114                       copy  "data.patterns.ea5.asm"      ; Some patterns
      **** ****     > data.patterns.ea5.asm
@@ -14397,20 +14488,20 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0005               ; Patterns for Editor Assembler
 0006               ;--------------------------------------------------------------
 0007               copyright:
-0008 7076 3C42             data  >3c42,>99a1,>a199,>423c ; (c) symbol
-     7078 99A1     
-     707A A199     
-     707C 423C     
+0008 708A 3C42             data  >3c42,>99a1,>a199,>423c ; (c) symbol
+     708C 99A1     
+     708E A199     
+     7090 423C     
 0009               
 0010               ea5.cursors:
-0011 707E 7070             data  >7070,>7070,>7070,>7070 ; EA5 cursor
-     7080 7070     
-     7082 7070     
-     7084 7070     
-0012 7086 007E             data  >007E,>4242,>4242,>7E00 ; EA5 cursor
-     7088 4242     
-     708A 4242     
-     708C 7E00     
+0011 7092 7070             data  >7070,>7070,>7070,>7070 ; EA5 cursor
+     7094 7070     
+     7096 7070     
+     7098 7070     
+0012 709A 007E             data  >007E,>4242,>4242,>7E00 ; EA5 cursor
+     709C 4242     
+     709E 4242     
+     70A0 7E00     
                    < stevie_b7.asm
 0115                       ;-----------------------------------------------------------------------
 0116                       ; Scratchpad memory dump
@@ -15086,8 +15177,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     clslot.............. >3010 :     
     cmdb.action.ptr..... >a730 :     
     cmdb.cmd............ >a733 :     
-    cmdb.cmd.getlength.. >6c36 :     
-    cmdb.cmd.getlength.vector >6c3e :     
+    cmdb.cmd.getlength.. >6c38 :     
+    cmdb.cmd.getlength.vector >6c40 :     
     cmdb.cmdall......... >a732 :     
     cmdb.cmdlen......... >a732 :     
     cmdb.column......... >a716 :     
@@ -15096,7 +15187,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.dflt.fname..... >a7b6 :     
     cmdb.dialog......... >a71e :     
     cmdb.dialog.close... >6bd8 :     
-    cmdb.dialog.close.vector >6be0 :     
+    cmdb.dialog.close.vector >6be2 :     
     cmdb.dialog.var..... >a720 :     
     cmdb.dirty.......... >a71c :     
     cmdb.fb.yxsave...... >a704 :     
@@ -15126,36 +15217,36 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.yxprompt....... >a714 :     
     cmdb.yxsave......... >a70c :     
     cmdb.yxtop.......... >a712 :     
-    col.keys.basic1..... >3d1f :     
-    col.keys.block...... >3cb3 :     
-    col.keys.blocklock.. >3ce9 :     
-    col.keys.default.... >3bcb :     
-    col.keys.defaultb... >3bcb :     
-    col.keys.defaultc... >3bcb :     
-    col.keys.defaultd... >3bcb :     
-    col.keys.replace.prompt >3c73 :     
+    col.keys.basic1..... >3d39 :     
+    col.keys.block...... >3ccd :     
+    col.keys.blocklock.. >3d03 :     
+    col.keys.default.... >3be5 :     
+    col.keys.defaultb... >3be5 :     
+    col.keys.defaultc... >3be5 :     
+    col.keys.defaultd... >3be5 :     
+    col.keys.replace.prompt >3c8d :     
     colrow.............. >0050 :     
     config.............. >0002 :     
     const.0............. >2000 :     
     const.1............. >2002 :     
-    const.10............ >39b2 :     
-    const.11............ >39b4 :     
-    const.12............ >39b6 :     
-    const.13............ >39b8 :     
-    const.14............ >39ba :     
-    const.15............ >39bc :     
-    const.16............ >39be :     
+    const.10............ >39cc :     
+    const.11............ >39ce :     
+    const.12............ >39d0 :     
+    const.13............ >39d2 :     
+    const.14............ >39d4 :     
+    const.15............ >39d6 :     
+    const.16............ >39d8 :     
     const.2............. >2004 :     
-    const.3............. >39a8 :     
-    const.32............ >39c0 :     
+    const.3............. >39c2 :     
+    const.32............ >39da :     
     const.4............. >2006 :     
-    const.5............. >39aa :     
-    const.6............. >39ac :     
-    const.7............. >39ae :     
+    const.5............. >39c4 :     
+    const.6............. >39c6 :     
+    const.7............. >39c8 :     
     const.8............. >2008 :     
-    const.80............ >39c2 :     
-    const.9............. >39b0 :     
-    copyright........... >7076 :     
+    const.80............ >39dc :     
+    const.9............. >39ca :     
+    copyright........... >708a :     
     core1.free.......... >a100 :     
     core1.free1......... >a04a :     
     core1.top........... >a000 :     
@@ -15213,16 +15304,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     data.tk.old......... >6411 :     
     data.tk.save........ >6412 :     
     debug............... >0000 :     
-    def.clip.fname.a.... >3e73 :     
-    def.clip.fname.b.... >3e7e :     
-    def.device.......... >3eb8 :     
-    def.devices......... >3e88 :     
-    def.fg99.fname...... >3ebe :     
-    def.printer.fname... >3e6c :     
+    def.clip.fname.a.... >3e8d :     
+    def.clip.fname.b.... >3e98 :     
+    def.device.......... >3ed2 :     
+    def.devices......... >3ea2 :     
+    def.fg99.fname...... >3ed8 :     
+    def.printer.fname... >3e86 :     
     device.f18a......... >0001 :     
     device.fg99.mode.adv >0000 :     
-    dialog.basic........ >6c2c :     
-    dialog.basic.vector. >6c34 :     
+    dialog.basic........ >6c2e :     
+    dialog.basic.vector. >6c36 :     
     dofill.............. >2280 :     
     down................ >272c :     
     dsrlnk.............. >2c4a :     
@@ -15256,7 +15347,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     dsrlnk.savlen....... >a432 :     
     dsrlnk.savpab....... >a42e :     
     dsrlnk.savver....... >a430 :     
-    ea5.cursors......... >707e :     
+    ea5.cursors......... >7092 :     
     edasm.32x24......... >7fdc :     
     edb.autoinsert...... >a50c :     
     edb.autolock........ >a5dc :     
@@ -15269,7 +15360,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.filename........ >a526 :     
     edb.filename.ptr.... >a514 :     
     edb.filetype.ptr.... >a516 :     
-    edb.find.init....... >6c08 :     
+    edb.find.init....... >6c0a :     
     edb.free............ >a5de :     
     edb.hipage.alloc.... >3876 :     
     edb.hipage.alloc.check_setpage >3884 :     
@@ -15362,8 +15453,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fb.init............. >319a :     
     fb.init.exit........ >31ee :     
     fb.prevcursor....... >a316 :     
-    fb.refresh.......... >6c52 :     
-    fb.refresh.vector... >6c5a :     
+    fb.refresh.......... >6c54 :     
+    fb.refresh.vector... >6c5c :     
     fb.row.............. >a306 :     
     fb.row.dirty........ >a30a :     
     fb.row.length....... >a308 :     
@@ -15455,14 +15546,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     file.record.write... >2e38 :     
     file.rename......... >2e7e :     
     file.status......... >2e82 :     
-    file.vmem........... >6bfe :     
-    file.vmem.vector.... >6c06 :     
+    file.vmem........... >6c00 :     
+    file.vmem.vector.... >6c08 :     
     film................ >2236 :     
     filv................ >228e :     
     filzz............... >22b4 :     
     fj.bottom........... >b000 :     
-    fm.newfile.......... >6bf4 :     
-    fm.newfile.vector... >6bfc :     
+    fm.newfile.......... >6bf6 :     
+    fm.newfile.vector... >6bfe :     
     fnopt1.............. >0000 :     
     fnopt2.............. >0006 :     
     fnopt3.............. >000c :     
@@ -15473,7 +15564,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fnopt8.............. >8012 :     
     fntadr.............. >2900 :     
     free.acec........... >acec :     
-    free.size........... >00de :     
+    free.size........... >0084 :     
     free3............... >a004 :     
     graph1.............. >21f2 :     
     grmra............... >9802 :     
@@ -15823,14 +15914,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
     mem.run.ea5......... >6aa8 :     
-    mem.sams.layout.basic >6cb2 :     
-    mem.sams.layout.basic1 >6cb2 :     
-    mem.sams.layout.basic2 >6cc2 :     
-    mem.sams.layout.basic3 >6cd2 :     
-    mem.sams.layout.boot >6c82 :     
-    mem.sams.layout.ea5pgm >6ca2 :     
-    mem.sams.layout.external >6c92 :     
-    mem.sams.layout.legacy >6ca2 :     
+    mem.sams.layout.basic >6cc6 :     
+    mem.sams.layout.basic1 >6cc6 :     
+    mem.sams.layout.basic2 >6cd6 :     
+    mem.sams.layout.basic3 >6ce6 :     
+    mem.sams.layout.boot >6c96 :     
+    mem.sams.layout.ea5pgm >6cb6 :     
+    mem.sams.layout.external >6ca6 :     
+    mem.sams.layout.legacy >6cb6 :     
     mem.sams.set.banks.exit >605e :     
     mem.sams.set.basic1. >60a4 :     
     mem.sams.set.basic2. >60ae :     
@@ -15841,7 +15932,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     mem.sams.set.legacy.code >6090 :     
     mem.sams.set.stevie. >60c2 :     
     mem.sams.set.stevie.exit >611e :     
-    mem.sams.setup.stevie >6c70 :     
+    mem.sams.setup.stevie >6c84 :     
     mkhex............... >29c8 :     
     mkhex1.............. >29e0 :     
     mkhex1.digit09...... >29f6 :     
@@ -15878,10 +15969,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm7............ >a024 :     
     palon............... >201c :     
     pane.botrow......... >003b :     
-    pane.colorscheme.botline >6c66 :     
-    pane.colorscheme.botline.vector >6c6e :     
-    pane.colorscheme.load >6c5c :     
-    pane.colorscheme.load.vector >6c64 :     
+    pane.colorscheme.botline >6c68 :     
+    pane.colorscheme.botline.vector >6c70 :     
+    pane.colorscheme.load >6c5e :     
+    pane.colorscheme.load.vector >6c66 :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >38be :     
@@ -15915,6 +16006,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     putv01.............. >2346 :     
     putvr............... >2332 :     
     putvrx.............. >2334 :     
+    pv.buf.............. >ff2a :     
+    pv.free............. >ff7c :     
+    pv.idx.............. >ff26 :     
+    pv.on............... >ff22 :     
+    pv.pending.......... >ff24 :     
+    pv.row.............. >ff28 :     
     r0.................. >0000 :     
     r0hb................ >8300 :     
     r0lb................ >8301 :     
@@ -16088,6 +16185,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     task.fav.save....... >3924 :     
     task.fav.save.defer. >394e :     
     task.fav.save.exit.. >3954 :     
+    task.file.preview... >3990 :     
+    task.file.preview.exit >39a4 :     
     task.hist.save...... >395a :     
     task.hist.save.defer >3984 :     
     task.hist.save.exit. >398a :     
@@ -16139,7 +16238,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tib.strs.top.ptr.... >a0ce :     
     tib.symt.bot.ptr.... >a0cc :     
     tib.symt.top.ptr.... >a0ca :     
-    tib.tokenindex...... >6f76 :     
+    tib.tokenindex...... >6f8a :     
     tib.uncrnch.prg.copy.statement >6800 :     
     tib.uncrnch.prg.statement.loop.panic >67f8 :     
     tib.uncrunch........ >658a :     
@@ -16188,245 +16287,245 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tibasic.scrpad.83fc. >6314 :     
     tibasic.scrpad.83fe. >6316 :     
     timers.............. >a064 :     
-    tk.00............... >6ce2 :     
-    tk.01............... >6ce8 :     
-    tk.02............... >6cee :     
-    tk.02l.............. >6cf4 :     
-    tk.03............... >6cfe :     
-    tk.04............... >6d04 :     
-    tk.05............... >6d0a :     
-    tk.05l.............. >6d10 :     
-    tk.06............... >6d18 :     
-    tk.07............... >6d1e :     
-    tk.07l.............. >6d24 :     
-    tk.08............... >6d30 :     
-    tk.09............... >6d36 :     
-    tk.81............... >6d3c :     
-    tk.84............... >6d44 :     
-    tk.85............... >6d48 :     
-    tk.86............... >6d4c :     
-    tk.87............... >6d52 :     
-    tk.88............... >6d5a :     
-    tk.89............... >6d62 :     
-    tk.8a............... >6d68 :     
-    tk.8b............... >6d6e :     
-    tk.8c............... >6d74 :     
-    tk.8d............... >6d7a :     
-    tk.8e............... >6d80 :     
-    tk.8f............... >6d88 :     
-    tk.90............... >6d92 :     
-    tk.91............... >6d9a :     
-    tk.92............... >6da4 :     
-    tk.93............... >6dac :     
-    tk.94............... >6db2 :     
-    tk.95............... >6dbc :     
-    tk.96............... >6dc8 :     
-    tk.97............... >6dce :     
-    tk.98............... >6dd4 :     
-    tk.99............... >6dda :     
-    tk.9a............... >6de2 :     
-    tk.9b............... >6de8 :     
-    tk.9c............... >6dec :     
-    tk.9d............... >6df4 :     
-    tk.9e............... >6dfa :     
-    tk.9f............... >6e02 :     
-    tk.a0............... >6e08 :     
-    tk.a1............... >6e10 :     
-    tk.a2............... >6e16 :     
-    tk.b0............... >6e20 :     
-    tk.b1............... >6e28 :     
-    tk.b2............... >6e2e :     
-    tk.b3............... >6e36 :     
-    tk.b4............... >6e3a :     
-    tk.b5............... >6e3e :     
-    tk.b6............... >6e42 :     
-    tk.b7............... >6e46 :     
-    tk.b8............... >6e4a :     
-    tk.be............... >6e4e :     
-    tk.bf............... >6e52 :     
-    tk.c0............... >6e56 :     
-    tk.c1............... >6e5a :     
-    tk.c2............... >6e5e :     
-    tk.c3............... >6e62 :     
-    tk.c4............... >6e66 :     
-    tk.c5............... >6e6a :     
-    tk.c7............... >6e6e :     
-    tk.c8............... >6e72 :     
-    tk.c9............... >6e76 :     
-    tk.ca............... >6e7a :     
-    tk.cb............... >6e80 :     
-    tk.cc............... >6e86 :     
-    tk.cd............... >6e8c :     
-    tk.ce............... >6e92 :     
-    tk.cf............... >6e98 :     
-    tk.d0............... >6e9e :     
-    tk.d1............... >6ea4 :     
-    tk.d2............... >6eaa :     
-    tk.d3............... >6eb0 :     
-    tk.d4............... >6eb6 :     
-    tk.d5............... >6ebc :     
-    tk.d6............... >6ec2 :     
-    tk.d7............... >6ec8 :     
-    tk.d8............... >6ece :     
-    tk.d9............... >6ed4 :     
-    tk.da............... >6eda :     
-    tk.db............... >6ee0 :     
-    tk.dc............... >6ee6 :     
-    tk.de............... >6eec :     
-    tk.f1............... >6ef2 :     
-    tk.f3............... >6ef8 :     
-    tk.f4............... >6f02 :     
-    tk.f5............... >6f0c :     
-    tk.f6............... >6f16 :     
-    tk.f7............... >6f22 :     
-    tk.f8............... >6f2a :     
-    tk.f9............... >6f32 :     
-    tk.fa............... >6f3a :     
-    tk.fb............... >6f42 :     
-    tk.fc............... >6f4e :     
-    tk.fd............... >6f54 :     
-    tk.noop............. >6f58 :     
-    tki.00.............. >6f5c :     
-    tki.01.............. >6f5e :     
-    tki.02.............. >6f60 :     
-    tki.02l............. >6f62 :     
-    tki.03.............. >6f64 :     
-    tki.04.............. >6f66 :     
-    tki.05.............. >6f68 :     
-    tki.05l............. >6f6a :     
-    tki.06.............. >6f6c :     
-    tki.07.............. >6f6e :     
-    tki.07l............. >6f70 :     
-    tki.08.............. >6f72 :     
-    tki.09.............. >6f74 :     
-    tki.80.............. >6f76 :     
-    tki.81.............. >6f78 :     
-    tki.82.............. >6f7a :     
-    tki.83.............. >6f7c :     
-    tki.84.............. >6f7e :     
-    tki.85.............. >6f80 :     
-    tki.86.............. >6f82 :     
-    tki.87.............. >6f84 :     
-    tki.88.............. >6f86 :     
-    tki.89.............. >6f88 :     
-    tki.8a.............. >6f8a :     
-    tki.8b.............. >6f8c :     
-    tki.8c.............. >6f8e :     
-    tki.8d.............. >6f90 :     
-    tki.8e.............. >6f92 :     
-    tki.8f.............. >6f94 :     
-    tki.90.............. >6f96 :     
-    tki.91.............. >6f98 :     
-    tki.92.............. >6f9a :     
-    tki.93.............. >6f9c :     
-    tki.94.............. >6f9e :     
-    tki.95.............. >6fa0 :     
-    tki.96.............. >6fa2 :     
-    tki.97.............. >6fa4 :     
-    tki.98.............. >6fa6 :     
-    tki.99.............. >6fa8 :     
-    tki.9a.............. >6faa :     
-    tki.9b.............. >6fac :     
-    tki.9c.............. >6fae :     
-    tki.9d.............. >6fb0 :     
-    tki.9e.............. >6fb2 :     
-    tki.9f.............. >6fb4 :     
-    tki.a0.............. >6fb6 :     
-    tki.a1.............. >6fb8 :     
-    tki.a2.............. >6fba :     
-    tki.a3.............. >6fbc :     
-    tki.a4.............. >6fbe :     
-    tki.a5.............. >6fc0 :     
-    tki.a6.............. >6fc2 :     
-    tki.a7.............. >6fc4 :     
-    tki.a8.............. >6fc6 :     
-    tki.a9.............. >6fc8 :     
-    tki.aa.............. >6fca :     
-    tki.ab.............. >6fcc :     
-    tki.ac.............. >6fce :     
-    tki.ad.............. >6fd0 :     
-    tki.ae.............. >6fd2 :     
-    tki.af.............. >6fd4 :     
-    tki.b0.............. >6fd6 :     
-    tki.b1.............. >6fd8 :     
-    tki.b2.............. >6fda :     
-    tki.b3.............. >6fdc :     
-    tki.b4.............. >6fde :     
-    tki.b5.............. >6fe0 :     
-    tki.b6.............. >6fe2 :     
-    tki.b7.............. >6fe4 :     
-    tki.b8.............. >6fe6 :     
-    tki.b9.............. >6fe8 :     
-    tki.ba.............. >6fea :     
-    tki.bb.............. >6fec :     
-    tki.bc.............. >6fee :     
-    tki.bd.............. >6ff0 :     
-    tki.be.............. >6ff2 :     
-    tki.bf.............. >6ff4 :     
-    tki.c0.............. >6ff6 :     
-    tki.c1.............. >6ff8 :     
-    tki.c2.............. >6ffa :     
-    tki.c3.............. >6ffc :     
-    tki.c4.............. >6ffe :     
-    tki.c5.............. >7000 :     
-    tki.c6.............. >7002 :     
-    tki.c7.............. >7004 :     
-    tki.c8.............. >7006 :     
-    tki.c9.............. >7008 :     
-    tki.ca.............. >700a :     
-    tki.cb.............. >700c :     
-    tki.cc.............. >700e :     
-    tki.cd.............. >7010 :     
-    tki.ce.............. >7012 :     
-    tki.cf.............. >7014 :     
-    tki.d0.............. >7016 :     
-    tki.d1.............. >7018 :     
-    tki.d2.............. >701a :     
-    tki.d3.............. >701c :     
-    tki.d4.............. >701e :     
-    tki.d5.............. >7020 :     
-    tki.d6.............. >7022 :     
-    tki.d7.............. >7024 :     
-    tki.d8.............. >7026 :     
-    tki.d9.............. >7028 :     
-    tki.da.............. >702a :     
-    tki.db.............. >702c :     
-    tki.dc.............. >702e :     
-    tki.dd.............. >7030 :     
-    tki.de.............. >7032 :     
-    tki.df.............. >7034 :     
-    tki.e0.............. >7036 :     
-    tki.e1.............. >7038 :     
-    tki.e2.............. >703a :     
-    tki.e3.............. >703c :     
-    tki.e4.............. >703e :     
-    tki.e5.............. >7040 :     
-    tki.e6.............. >7042 :     
-    tki.e7.............. >7044 :     
-    tki.e8.............. >7046 :     
-    tki.e9.............. >7048 :     
-    tki.ea.............. >704a :     
-    tki.eb.............. >704c :     
-    tki.ec.............. >704e :     
-    tki.ed.............. >7050 :     
-    tki.ee.............. >7052 :     
-    tki.ef.............. >7054 :     
-    tki.f0.............. >7056 :     
-    tki.f1.............. >7058 :     
-    tki.f2.............. >705a :     
-    tki.f3.............. >705c :     
-    tki.f4.............. >705e :     
-    tki.f5.............. >7060 :     
-    tki.f6.............. >7062 :     
-    tki.f7.............. >7064 :     
-    tki.f8.............. >7066 :     
-    tki.f9.............. >7068 :     
-    tki.fa.............. >706a :     
-    tki.fb.............. >706c :     
-    tki.fc.............. >706e :     
-    tki.fd.............. >7070 :     
-    tki.fe.............. >7072 :     
-    tki.ff.............. >7074 :     
+    tk.00............... >6cf6 :     
+    tk.01............... >6cfc :     
+    tk.02............... >6d02 :     
+    tk.02l.............. >6d08 :     
+    tk.03............... >6d12 :     
+    tk.04............... >6d18 :     
+    tk.05............... >6d1e :     
+    tk.05l.............. >6d24 :     
+    tk.06............... >6d2c :     
+    tk.07............... >6d32 :     
+    tk.07l.............. >6d38 :     
+    tk.08............... >6d44 :     
+    tk.09............... >6d4a :     
+    tk.81............... >6d50 :     
+    tk.84............... >6d58 :     
+    tk.85............... >6d5c :     
+    tk.86............... >6d60 :     
+    tk.87............... >6d66 :     
+    tk.88............... >6d6e :     
+    tk.89............... >6d76 :     
+    tk.8a............... >6d7c :     
+    tk.8b............... >6d82 :     
+    tk.8c............... >6d88 :     
+    tk.8d............... >6d8e :     
+    tk.8e............... >6d94 :     
+    tk.8f............... >6d9c :     
+    tk.90............... >6da6 :     
+    tk.91............... >6dae :     
+    tk.92............... >6db8 :     
+    tk.93............... >6dc0 :     
+    tk.94............... >6dc6 :     
+    tk.95............... >6dd0 :     
+    tk.96............... >6ddc :     
+    tk.97............... >6de2 :     
+    tk.98............... >6de8 :     
+    tk.99............... >6dee :     
+    tk.9a............... >6df6 :     
+    tk.9b............... >6dfc :     
+    tk.9c............... >6e00 :     
+    tk.9d............... >6e08 :     
+    tk.9e............... >6e0e :     
+    tk.9f............... >6e16 :     
+    tk.a0............... >6e1c :     
+    tk.a1............... >6e24 :     
+    tk.a2............... >6e2a :     
+    tk.b0............... >6e34 :     
+    tk.b1............... >6e3c :     
+    tk.b2............... >6e42 :     
+    tk.b3............... >6e4a :     
+    tk.b4............... >6e4e :     
+    tk.b5............... >6e52 :     
+    tk.b6............... >6e56 :     
+    tk.b7............... >6e5a :     
+    tk.b8............... >6e5e :     
+    tk.be............... >6e62 :     
+    tk.bf............... >6e66 :     
+    tk.c0............... >6e6a :     
+    tk.c1............... >6e6e :     
+    tk.c2............... >6e72 :     
+    tk.c3............... >6e76 :     
+    tk.c4............... >6e7a :     
+    tk.c5............... >6e7e :     
+    tk.c7............... >6e82 :     
+    tk.c8............... >6e86 :     
+    tk.c9............... >6e8a :     
+    tk.ca............... >6e8e :     
+    tk.cb............... >6e94 :     
+    tk.cc............... >6e9a :     
+    tk.cd............... >6ea0 :     
+    tk.ce............... >6ea6 :     
+    tk.cf............... >6eac :     
+    tk.d0............... >6eb2 :     
+    tk.d1............... >6eb8 :     
+    tk.d2............... >6ebe :     
+    tk.d3............... >6ec4 :     
+    tk.d4............... >6eca :     
+    tk.d5............... >6ed0 :     
+    tk.d6............... >6ed6 :     
+    tk.d7............... >6edc :     
+    tk.d8............... >6ee2 :     
+    tk.d9............... >6ee8 :     
+    tk.da............... >6eee :     
+    tk.db............... >6ef4 :     
+    tk.dc............... >6efa :     
+    tk.de............... >6f00 :     
+    tk.f1............... >6f06 :     
+    tk.f3............... >6f0c :     
+    tk.f4............... >6f16 :     
+    tk.f5............... >6f20 :     
+    tk.f6............... >6f2a :     
+    tk.f7............... >6f36 :     
+    tk.f8............... >6f3e :     
+    tk.f9............... >6f46 :     
+    tk.fa............... >6f4e :     
+    tk.fb............... >6f56 :     
+    tk.fc............... >6f62 :     
+    tk.fd............... >6f68 :     
+    tk.noop............. >6f6c :     
+    tki.00.............. >6f70 :     
+    tki.01.............. >6f72 :     
+    tki.02.............. >6f74 :     
+    tki.02l............. >6f76 :     
+    tki.03.............. >6f78 :     
+    tki.04.............. >6f7a :     
+    tki.05.............. >6f7c :     
+    tki.05l............. >6f7e :     
+    tki.06.............. >6f80 :     
+    tki.07.............. >6f82 :     
+    tki.07l............. >6f84 :     
+    tki.08.............. >6f86 :     
+    tki.09.............. >6f88 :     
+    tki.80.............. >6f8a :     
+    tki.81.............. >6f8c :     
+    tki.82.............. >6f8e :     
+    tki.83.............. >6f90 :     
+    tki.84.............. >6f92 :     
+    tki.85.............. >6f94 :     
+    tki.86.............. >6f96 :     
+    tki.87.............. >6f98 :     
+    tki.88.............. >6f9a :     
+    tki.89.............. >6f9c :     
+    tki.8a.............. >6f9e :     
+    tki.8b.............. >6fa0 :     
+    tki.8c.............. >6fa2 :     
+    tki.8d.............. >6fa4 :     
+    tki.8e.............. >6fa6 :     
+    tki.8f.............. >6fa8 :     
+    tki.90.............. >6faa :     
+    tki.91.............. >6fac :     
+    tki.92.............. >6fae :     
+    tki.93.............. >6fb0 :     
+    tki.94.............. >6fb2 :     
+    tki.95.............. >6fb4 :     
+    tki.96.............. >6fb6 :     
+    tki.97.............. >6fb8 :     
+    tki.98.............. >6fba :     
+    tki.99.............. >6fbc :     
+    tki.9a.............. >6fbe :     
+    tki.9b.............. >6fc0 :     
+    tki.9c.............. >6fc2 :     
+    tki.9d.............. >6fc4 :     
+    tki.9e.............. >6fc6 :     
+    tki.9f.............. >6fc8 :     
+    tki.a0.............. >6fca :     
+    tki.a1.............. >6fcc :     
+    tki.a2.............. >6fce :     
+    tki.a3.............. >6fd0 :     
+    tki.a4.............. >6fd2 :     
+    tki.a5.............. >6fd4 :     
+    tki.a6.............. >6fd6 :     
+    tki.a7.............. >6fd8 :     
+    tki.a8.............. >6fda :     
+    tki.a9.............. >6fdc :     
+    tki.aa.............. >6fde :     
+    tki.ab.............. >6fe0 :     
+    tki.ac.............. >6fe2 :     
+    tki.ad.............. >6fe4 :     
+    tki.ae.............. >6fe6 :     
+    tki.af.............. >6fe8 :     
+    tki.b0.............. >6fea :     
+    tki.b1.............. >6fec :     
+    tki.b2.............. >6fee :     
+    tki.b3.............. >6ff0 :     
+    tki.b4.............. >6ff2 :     
+    tki.b5.............. >6ff4 :     
+    tki.b6.............. >6ff6 :     
+    tki.b7.............. >6ff8 :     
+    tki.b8.............. >6ffa :     
+    tki.b9.............. >6ffc :     
+    tki.ba.............. >6ffe :     
+    tki.bb.............. >7000 :     
+    tki.bc.............. >7002 :     
+    tki.bd.............. >7004 :     
+    tki.be.............. >7006 :     
+    tki.bf.............. >7008 :     
+    tki.c0.............. >700a :     
+    tki.c1.............. >700c :     
+    tki.c2.............. >700e :     
+    tki.c3.............. >7010 :     
+    tki.c4.............. >7012 :     
+    tki.c5.............. >7014 :     
+    tki.c6.............. >7016 :     
+    tki.c7.............. >7018 :     
+    tki.c8.............. >701a :     
+    tki.c9.............. >701c :     
+    tki.ca.............. >701e :     
+    tki.cb.............. >7020 :     
+    tki.cc.............. >7022 :     
+    tki.cd.............. >7024 :     
+    tki.ce.............. >7026 :     
+    tki.cf.............. >7028 :     
+    tki.d0.............. >702a :     
+    tki.d1.............. >702c :     
+    tki.d2.............. >702e :     
+    tki.d3.............. >7030 :     
+    tki.d4.............. >7032 :     
+    tki.d5.............. >7034 :     
+    tki.d6.............. >7036 :     
+    tki.d7.............. >7038 :     
+    tki.d8.............. >703a :     
+    tki.d9.............. >703c :     
+    tki.da.............. >703e :     
+    tki.db.............. >7040 :     
+    tki.dc.............. >7042 :     
+    tki.dd.............. >7044 :     
+    tki.de.............. >7046 :     
+    tki.df.............. >7048 :     
+    tki.e0.............. >704a :     
+    tki.e1.............. >704c :     
+    tki.e2.............. >704e :     
+    tki.e3.............. >7050 :     
+    tki.e4.............. >7052 :     
+    tki.e5.............. >7054 :     
+    tki.e6.............. >7056 :     
+    tki.e7.............. >7058 :     
+    tki.e8.............. >705a :     
+    tki.e9.............. >705c :     
+    tki.ea.............. >705e :     
+    tki.eb.............. >7060 :     
+    tki.ec.............. >7062 :     
+    tki.ed.............. >7064 :     
+    tki.ee.............. >7066 :     
+    tki.ef.............. >7068 :     
+    tki.f0.............. >706a :     
+    tki.f1.............. >706c :     
+    tki.f2.............. >706e :     
+    tki.f3.............. >7070 :     
+    tki.f4.............. >7072 :     
+    tki.f5.............. >7074 :     
+    tki.f6.............. >7076 :     
+    tki.f7.............. >7078 :     
+    tki.f8.............. >707a :     
+    tki.f9.............. >707c :     
+    tki.fa.............. >707e :     
+    tki.fb.............. >7080 :     
+    tki.fc.............. >7082 :     
+    tki.fd.............. >7084 :     
+    tki.fe.............. >7086 :     
+    tki.ff.............. >7088 :     
     tmdat............... >2fc6 :     
     tmgr................ >2f2a :     
     tmgr1............... >2f2e :     
@@ -16520,8 +16619,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.sp2.stack........ >a236 :     
     tv.specmsg.ptr...... >a23a :     
     tv.struct........... >a200 :     
-    tv.tabs.table.lr.... >3990 :     
-    tv.tabs.table.rl.... >399c :     
+    tv.tabs.table.lr.... >39aa :     
+    tv.tabs.table.rl.... >39b6 :     
     tv.task.oneshot..... >a22c :     
     tv.topcolor......... >a21a :     
     tv.uint16.mpy....... >3566 :     
@@ -16534,70 +16633,70 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.uint16.unpack.exit >359a :     
     tx4024.............. >21fc :     
     tx8024.............. >2206 :     
-    txt.alpha.down...... >3d26 :     
-    txt.block.clip...... >3a56 :     
-    txt.block.copy...... >3a20 :     
-    txt.block.del....... >3a0c :     
-    txt.block.inside.... >3df2 :     
-    txt.block.move...... >3a32 :     
-    txt.block.print..... >3a70 :     
-    txt.block.save...... >3a44 :     
-    txt.clearmem........ >3a82 :     
-    txt.cmdb.prompt..... >3e58 :     
-    txt.colorscheme..... >3e5a :     
-    txt.deleting........ >39fa :     
-    txt.done.append..... >3acc :     
-    txt.done.clipboard.. >3b1c :     
-    txt.done.clipdev.... >3b2c :     
-    txt.done.copy....... >3aee :     
-    txt.done.delete..... >3b0e :     
-    txt.done.insert..... >3aba :     
-    txt.done.load....... >3aaa :     
-    txt.done.print...... >3afe :     
-    txt.done.save....... >3ade :     
-    txt.filetype.dv80... >3bac :     
-    txt.filetype.none... >3d34 :     
-    txt.io.nofile....... >3dce :     
-    txt.ioerr.break..... >3e20 :     
-    txt.ioerr.clipboard. >3db0 :     
-    txt.ioerr.code...... >3e48 :     
-    txt.ioerr.delete.... >3d98 :     
-    txt.ioerr.load...... >3d50 :     
-    txt.ioerr.print..... >3d7c :     
-    txt.ioerr.save...... >3d66 :     
-    txt.kb.............. >3b6c :     
-    txt.keymarker....... >3d2c :     
-    txt.keys.basic1..... >3cf2 :     
-    txt.keys.block...... >3c7c :     
-    txt.keys.blocklock.. >3cc2 :     
-    txt.keys.default.... >3bba :     
-    txt.keys.defaultb... >3bcc :     
-    txt.keys.defaultc... >3bea :     
-    txt.keys.defaultd... >3c16 :     
-    txt.keys.replace.prompt >3c4e :     
-    txt.lines........... >3b70 :     
-    txt.loading......... >39c6 :     
-    txt.m1.............. >3bb2 :     
-    txt.m2.............. >3bb6 :     
-    txt.memfull.load.... >3de6 :     
-    txt.msg.tibasic..... >3d3a :     
-    txt.newfile......... >3b76 :     
-    txt.nodisk.......... >3b3a :     
-    txt.picker.icon1.... >3e68 :     
-    txt.picker.icon2.... >3e6a :     
-    txt.printing........ >39de :     
-    txt.readdir......... >3a96 :     
-    txt.saving.......... >39d2 :     
-    txt.searching....... >39ec :     
-    txt.slash........... >39c4 :     
-    txt.tib1............ >3b82 :     
-    txt.tib2............ >3b90 :     
-    txt.tib3............ >3b9e :     
-    txt.uncrunching..... >3b4e :     
-    txt.vertline........ >3d2a :     
-    txt.ws1............. >3d2e :     
-    txt.ws2............. >3d30 :     
-    txt.ws4............. >3d34 :     
+    txt.alpha.down...... >3d40 :     
+    txt.block.clip...... >3a70 :     
+    txt.block.copy...... >3a3a :     
+    txt.block.del....... >3a26 :     
+    txt.block.inside.... >3e0c :     
+    txt.block.move...... >3a4c :     
+    txt.block.print..... >3a8a :     
+    txt.block.save...... >3a5e :     
+    txt.clearmem........ >3a9c :     
+    txt.cmdb.prompt..... >3e72 :     
+    txt.colorscheme..... >3e74 :     
+    txt.deleting........ >3a14 :     
+    txt.done.append..... >3ae6 :     
+    txt.done.clipboard.. >3b36 :     
+    txt.done.clipdev.... >3b46 :     
+    txt.done.copy....... >3b08 :     
+    txt.done.delete..... >3b28 :     
+    txt.done.insert..... >3ad4 :     
+    txt.done.load....... >3ac4 :     
+    txt.done.print...... >3b18 :     
+    txt.done.save....... >3af8 :     
+    txt.filetype.dv80... >3bc6 :     
+    txt.filetype.none... >3d4e :     
+    txt.io.nofile....... >3de8 :     
+    txt.ioerr.break..... >3e3a :     
+    txt.ioerr.clipboard. >3dca :     
+    txt.ioerr.code...... >3e62 :     
+    txt.ioerr.delete.... >3db2 :     
+    txt.ioerr.load...... >3d6a :     
+    txt.ioerr.print..... >3d96 :     
+    txt.ioerr.save...... >3d80 :     
+    txt.kb.............. >3b86 :     
+    txt.keymarker....... >3d46 :     
+    txt.keys.basic1..... >3d0c :     
+    txt.keys.block...... >3c96 :     
+    txt.keys.blocklock.. >3cdc :     
+    txt.keys.default.... >3bd4 :     
+    txt.keys.defaultb... >3be6 :     
+    txt.keys.defaultc... >3c04 :     
+    txt.keys.defaultd... >3c30 :     
+    txt.keys.replace.prompt >3c68 :     
+    txt.lines........... >3b8a :     
+    txt.loading......... >39e0 :     
+    txt.m1.............. >3bcc :     
+    txt.m2.............. >3bd0 :     
+    txt.memfull.load.... >3e00 :     
+    txt.msg.tibasic..... >3d54 :     
+    txt.newfile......... >3b90 :     
+    txt.nodisk.......... >3b54 :     
+    txt.picker.icon1.... >3e82 :     
+    txt.picker.icon2.... >3e84 :     
+    txt.printing........ >39f8 :     
+    txt.readdir......... >3ab0 :     
+    txt.saving.......... >39ec :     
+    txt.searching....... >3a06 :     
+    txt.slash........... >39de :     
+    txt.tib1............ >3b9c :     
+    txt.tib2............ >3baa :     
+    txt.tib3............ >3bb8 :     
+    txt.uncrunching..... >3b68 :     
+    txt.vertline........ >3d44 :     
+    txt.ws1............. >3d48 :     
+    txt.ws2............. >3d4a :     
+    txt.ws4............. >3d4e :     
     uint16.packed....... >a032 :     
     uint16.unpacked..... >a02c :     
     up.................. >2734 :     
@@ -16769,8 +16868,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     _idx.samspage.get.exit >3368 :     
     _mem.sams.set.banks. >6036 :     
     _trampoline.bank1.ret >6bc6 :     
-    _trampoline.bank2.ret >6be2 :     
-    _trampoline.bank3.ret >6c1a :     
-    _trampoline.bank4.ret >6c40 :     
+    _trampoline.bank2.ret >6be4 :     
+    _trampoline.bank3.ret >6c1c :     
+    _trampoline.bank4.ret >6c42 :     
+    _trampoline.bank6.ret >6c72 :     
     _v2sams............. >6550 :     
     _v2sams.exit........ >6582 :     

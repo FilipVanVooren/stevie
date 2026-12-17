@@ -208,8 +208,8 @@ tib.run.return.refresh:
         soc   @fb.column,tmp0
         mov   tmp0,@wyx
 
-        bl    @rom.farjump          ; Restart cursor blink in bank 1
-              data bank1.rom,vec.9,bankid
+        bl    @rom.farjump          ; Restart cursor blink in bank 6
+              data bank6.rom,vec.17,bankid
 
         seto  @fb.status.dirty
         jmp   tib.run.return.exit

@@ -770,6 +770,12 @@ keymap_actions.cmdb:
 
         byte  key.ctrl.z, pane.focus.cmdb
         data  pane.colorscheme.cycle   
+        ; ^V toggles the file preview in the catalog browser. The
+        ; editor's ^V (goto top of file) lives in the framebuffer
+        ; scope, so the two never meet. Not in keymap_repeat.actions:
+        ; a toggle stays single-press.
+        byte  key.ctrl.v, pane.focus.cmdb
+        data  edk.act.filebrowser.preview
         ;------------------------------------------------------
         ; End of list
         ;-------------------------------------------------------

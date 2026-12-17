@@ -48,6 +48,7 @@
         copy  "task.oneshot.asm"            ; Run "one shot" task                                       
         copy  "task.fav.save.asm"           ; Write the favorites file (deferred)
         copy  "task.hist.save.asm"          ; Write the history file (deferred)
+        copy  "task.file.preview.asm"       ; Preview the selected catalog file (deferred)
         ;------------------------------------------------------
         ; Program data
         ;------------------------------------------------------

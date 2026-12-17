@@ -70,13 +70,13 @@ pane.errline.show.vector:
 
 ***************************************************************
 * Stub for "cmdb.dialog.close"
-* bank1 vec.6
+* bank6 vec.19
 ********|*****|*********************|**************************
 cmdb.dialog.close:
         mov   @cmdb.dialog.close.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; Longjump
+        b     @_trampoline.bank6.ret ; Longjump
 cmdb.dialog.close.vector:
-        data  vec.6
+        data  vec.19
 
 ***************************************************************
 * Trampoline bank 2 with return

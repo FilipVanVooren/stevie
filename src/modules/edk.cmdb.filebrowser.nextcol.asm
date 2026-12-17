@@ -4,6 +4,13 @@
 edk.act.filebrowser.nextcol:
         .pushregs 0                 ; Push return address and registers on stack
         ;-------------------------------------------------------
+        ; Single column in preview mode: column jumps are no-ops
+        ; (prevcol is one already - the highlighter keeps the
+        ; column at 0, so it stops at the first column)
+        ;-------------------------------------------------------
+        mov   @pv.on,tmp0
+        jne   edk.act.filebrowser.nextcol.exit
+        ;-------------------------------------------------------
         ; Check column boundaries
         ;-------------------------------------------------------
         mov   @cat.barcol,tmp0      ; Get current column

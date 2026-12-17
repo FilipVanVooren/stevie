@@ -131,7 +131,6 @@ main:
         copy  "edk.cmdb.find.search.asm"  ; Search operation for find dialog
         copy  "edk.cmdb.lock.asm"         ; Lock editor buffer
         copy  "edk.cmdb.unlock.asm"       ; Unlock editor buffer
-        copy  "cmdb.dialog.close.asm"     ; Close dialog
         ;-----------------------------------------------------------------------
         ; Logic for Editor Buffer
         ;-----------------------------------------------------------------------
@@ -143,11 +142,6 @@ main:
         copy  "task.vdp.panes.asm"          ; Draw editor panes in VDP
         copy  "task.clock.asm"              ; Update clock date/time in pane
         copy  "tv.clock.start.asm"          ; Start clock task
-        ;-----------------------------------------------------------------------
-        ; Screen pane utilities
-        ;-----------------------------------------------------------------------
-        copy  "pane.cursor.blink.asm"       ; Cursor blink
-        copy  "pane.cursor.hide.asm"        ; Cursor hide
         ;-----------------------------------------------------------------------
         ; Screen panes
         ;-----------------------------------------------------------------------
