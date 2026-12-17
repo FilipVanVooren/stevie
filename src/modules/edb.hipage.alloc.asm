@@ -35,6 +35,23 @@ edb.hipage.alloc.check_setpage:
         ; 1b. Increase highest SAMS page (copy-on-write!)
         ;------------------------------------------------------
         inc   @edb.sams.hipage      ; Set highest SAMS page
+        ;------------------------------------------------------
+        ; M1 step 3: bound the resident bump to the editor range.
+        ; The buffer must never grow past the last text page (>f2)
+        ; into the TI-Basic dump region (>f3->ff, reserved in M1
+        ; step 1). In the single-file model the "block" is the whole
+        ; editor range, so the bound is the pool end (sams.pool.last
+        ; = >f3, one past the last page); step 4 caches a per-file
+        ; block end in a resident word and bounds against that
+        ; instead. Exhaustion takes the crash path below - today's
+        ; behavior for a pathological buffer, just caught at the pool
+        ; edge instead of silently corrupting the dumps (or crashing
+        ; past >ff). The check sits before any BL in this call, so
+        ; r11 still holds the caller address the crash path saves.
+        ;------------------------------------------------------
+        mov   @edb.sams.hipage,tmp0
+        ci    tmp0,sams.pool.last   ; Grew past the last text page?
+        jhe   edb.hipage.alloc.crash
         mov   @edb.top.ptr,@edb.next_free.ptr
                                     ; Start at top of SAMS page again
         ;------------------------------------------------------

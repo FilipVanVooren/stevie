@@ -938,3 +938,25 @@ active slot), `save` (resident → slot: the 222 B image + idx/view/txend),
 check passes. Bank 8 grew ~610 B (7132 B spare). Stubs + callers land with
 step 4; the reference docs (memory-map `>1f`, function-table slots) follow
 with step 6, once the table is live.
+
+### 11.4 M1 step 3 — resident text bound: LANDED (index bound deferred to step 4)
+
+`edb.hipage.alloc` (resident) now bounds the bump: before a page bump
+commits, the new `hipage` is checked against `sams.pool.last` (>f3); growing
+past the last text page (>f2) into the TI-Basic dump region takes the
+(previously unreachable) `edb.hipage.alloc.crash` path. This closes step 1's
+narrow residual - the loader was pool-bounded, but resident editing could
+still creep into `>f3->ff` on a ~178-page file. The check sits before any BL
+in the call (so r11 still holds the caller address the crash path saves) and
+lives in the relocated resident region (>37f6) - per-bank ROM headroom is
+unchanged (banks 1/4/7 identical to before). In the single-file model the
+"block" is the whole editor range, so the bound is the pool end; step 4
+caches a per-file block end in a resident word and bounds against that.
+
+The index-run bound (`_idx.samspage.get`) is deferred to step 4: it cannot
+fire in the single-file model (32 index pages = the 65536-line maximum) and
+its bound becomes per-file with step 4's index runs - cleaner to introduce
+it there than rework it now.
+
+**State.** Suite 145/145 × 4 modes - behavior-preserving (the bound only
+fires at the pool edge; the huge-buffer cases confirm no premature firing).
