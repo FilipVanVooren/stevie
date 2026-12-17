@@ -8,7 +8,7 @@ live in SAMS expansion memory rather than CPU RAM, so Stevie handles very large
 files — on the order of 65 000 indexable lines — without you having to think
 about memory management.
 
-This manual describes version **2.2.12**.
+This manual describes version **2.2.13**.
 
 - [Requirements](#requirements)
 - [Starting up](#starting-up)
@@ -59,7 +59,7 @@ load:
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
 console. After the console title screen, the cartridge menu appears; choose the
 **STEVIE** entry — its name carries the version and the screen format, for
-example `STEVIE 2.2.12-30` (usually by typing its number, or by pressing SPACE
+example `STEVIE 2.2.13-30` (usually by typing its number, or by pressing SPACE
 on it). Stevie clears the screen, initialises, and drops you into the editor
 with an empty buffer:
 
@@ -635,4 +635,4 @@ Make sure you saved, and that DSK1 is the drive you expect at power-up.
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.2.12.*
+describes version 2.2.13.*
