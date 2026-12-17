@@ -297,6 +297,8 @@ through the catalog stays quick, and `^S`/`^D` column jumps stand still while
 the preview is on. **Options → Save settings** stores the mode as the
 `PREVIEW` setting, so the browser can open with the preview already on.
 
+![The catalog browser with the file preview on](images/manual/16-preview.png)
+
 ### File history
 
 Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**

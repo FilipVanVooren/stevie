@@ -175,6 +175,24 @@ function main() {
                      m.type('f').run(25); }
     });
 
+    // 16. The file preview (^V in the catalog browser): the selected DIS/VAR
+    // file's first lines render in the pane on the right while the list
+    // stays on the left. The demo file carries a few lines so the pane has
+    // content - the catalog shot's one-line DEMO would render a single row.
+    screen('16-preview', 'HELLO WORLD', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({DEMO: ['HELLO WORLD',
+                                                    'THIS DEMO FILE HAS',
+                                                    'A FEW LINES SO THE',
+                                                    'PREVIEW PANE HAS',
+                                                    'SOMETHING TO SHOW'],
+                                             README: ['STEVIE MANUAL']})}},
+        go: (m) => { m.press('f9').run(12); m.type('f').run(12);
+                     m.type('c').run(25); m.combo('ctrl+1').run(40);
+                     m.combo('ctrl+v').run(30); }
+    });
+
     const pngs = fs.readdirSync(OUT).filter((f) => f.endsWith('.png'));
     console.log(`\nDone. ${pngs.length} PNGs in ${OUT}`);
 }
