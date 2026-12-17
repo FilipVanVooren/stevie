@@ -71,6 +71,7 @@ stay hand-written are `rom.vectors.bank0.asm` (equ-based boot vectors) and `rom.
 | `edk.*` | keyboard actions; `.fb.*` editor pane, `.cmdb.*` command pane | `edk.fb.del.asm`, `edk.cmdb.file.save.asm` |
 | `edb.*` | editor buffer: lines, blocks, find, lock | `edb.block.copy.asm`, `edb.find.search.asm` |
 | `idx.*` | line index in SAMS pages | `idx.insert.asm`, `idx.pointer.asm` |
+| `sams.idx.*` | bank 6 index reorg drivers (chunked slot shift) and index clear | `sams.idx.reorg.asm` |
 | `fb.*` | frame buffer: cursor math, insert/replace, refresh | `fb.cursor.down.asm`, `fb.refresh.asm` |
 | `pane.*` | panes, status rendering, color schemes | `pane.topline.asm`, `pane.colorscheme.load.asm` |
 | `tv.*` | editor-wide state, init/reset, toggles, utilities | `tv.set.font.asm`, `tv.reset.asm` |
@@ -109,7 +110,7 @@ The UI is data-driven: dialog text, positions and key-marker colors are tables i
 | --- | --- |
 | Add, remove or rename a key | `data.keymap.actions.asm` (`keymap_actions.editor` / `.cmdb`; add to `keymap_repeat.actions` if it should auto-repeat) → handler `edk.act.*` in `edk.fb.*.asm` or `edk.cmdb.*.asm` |
 | Update what the user sees for that key | `data.help.<mode>.asm` (all four modes) and `txt.keys.*` in `data.dialogs.asm` |
-| Line, block or buffer semantics | `edb.*.asm`, `idx.*.asm` |
+| Line, block or buffer semantics | `edb.*.asm`, `idx.*.asm`; the chunked slot shift itself lives in `sams.idx.reorg.asm` (bank 6) |
 | Cursor, scrolling, redraw | `fb.*.asm`, `pane.*.asm`, `task.vdp.panes.asm` |
 | Colors, fonts, ruler | `data.colorscheme.asm`, `pane.colorscheme.load.asm`, `tv.set.font.asm`, `src/assets/FONT*`, `data.patterns*.asm` |
 | File I/O, catalog, devices | `fm.*.asm`, `fh.*.asm`, `data.devices.asm`; UI in `dialog.file.*.asm` + `edk.cmdb.file.*.asm` |

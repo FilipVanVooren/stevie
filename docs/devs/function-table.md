@@ -300,15 +300,16 @@
 | fm.run.ea5 | 2 | — | — | @outparm1 | .pushregs, .pushparms, .popparms, .popregs | — | scroff, xfilv |
 | fm.savefile | 2 | — | — | — | .pushregs, .popregs | rom.farjump | xpym2m |
 | get_cursorcolor | — | — | tmp1 | @outparm1 | .pushregs, .popregs | edb.block.match, pane.colorscheme.index | — |
-| idx.entry.delete | — | — | @parm1, @parm2 | — | .pushregs, .popregs | _idx.samspage.get | — |
+| idx.entry.delete | — | — | @parm1, @parm2, @parm3 | — | .pushregs, .popregs | _idx.samspage.get, _idx.entry.delete.reorg, xrom.farjump | — |
 | idx.entry.delete.lastline | — | — | @parm1, @parm2 | — | — | — | — |
 | idx.entry.delete.reorg | — | — | @parm1, @parm2 | — | — | — | — |
-| idx.entry.insert | — | — | @parm1, @parm2 | — | .pushregs, .popregs | — | — |
+| idx.entry.delete.reorg.complex | — | — | @parm1, @parm2, @parm3 | — | — | xrom.farjump (sams.idx.shift.down, vector slot 24, bank 6) | — |
+| idx.entry.insert | — | — | @parm1, @parm2, @parm3 | — | .pushregs, .popregs | _idx.samspage.get, _idx.entry.insert.reorg, xrom.farjump | — |
 | idx.entry.insert.reorg | — | — | @parm1, @parm2 | — | — | — | — |
-| idx.entry.insert.reorg.complex | — | — | @parm1, @parm2 | — | — | _idx.sams.mapcolumn.on, _idx.entry.insert.reorg, _idx.sams.mapcolumn.off | — |
+| idx.entry.insert.reorg.complex | — | — | @parm1, @parm2, @parm3 | — | — | xrom.farjump (sams.idx.shift.up, vector slot 23, bank 6) | — |
 | idx.entry.update | — | — | @parm1, @parm2, @parm3 | @outparm1 | .pushregs, .popregs | — | — |
 | idx.entry.update.save | — | — | @parm1, @parm2, @parm3 | @outparm1 | — | _idx.samspage.get | — |
-| idx.init | — | tmp0,tmp1,tmp2 | — | — | .pushregs, .popregs | _idx.sams.mapcolumn.on, film, _idx.sams.mapcolumn.off | film |
+| idx.init | — | tmp0 | — | — | .pushregs, .popregs | xrom.farjump (sams.idx.clear, vector slot 25, bank 6) | — |
 | idx.pointer.get | — | — | @parm1 | @outparm1, @outparm2 | .pushregs, .popregs | _idx.samspage.get | — |
 | idx.pointer.get.parm | — | — | @parm1 | @outparm1, @outparm2 | — | — | — |
 | isr | — | r7, r10 | — | — | — | — | — |
@@ -368,6 +369,9 @@
 | pane.vdpdump.alpha_lock.down | — | — | @fb.dirty, @fb.status.dirty, @fb.colorize, @cmdb.dirty, @tv.ruler.visible | — | — | putat | putat |
 | rom.dialogs2ram | e | — | — | — | .pushregs, .popregs | rom.farjump | cpym2m |
 | rom.farjump | — | — | — | — | — | — | — |
+| sams.idx.clear | 6 | tmp0,tmp1,tmp2,tmp3 | — | — | — | — | xsams.page.set, film |
+| sams.idx.shift.down | 6 | tmp0,tmp1,tmp2,tmp3 | @parm1, @parm2 | — | — | _sams.idx.mapwindow.on, _sams.idx.mapwindow.off, _idx.samspage.get | xsams.page.set |
+| sams.idx.shift.up | 6 | tmp0,tmp1,tmp2,tmp3 | @parm1, @parm2 | — | — | _sams.idx.mapwindow.on, _sams.idx.mapwindow.off, _idx.samspage.get | xsams.page.set |
 | tib.run | 7 | — | @tib.session | — | .pushregs | sams.layout.copy, scroff, mem.sams.set.external, cpyv2m, f18rst, vidtab, cpu.crash | cpu.crash, cpu.scrpad.backup, cpu.scrpad.restore, cpym2m, cpym2v, cpyv2m, f18rst, filv, ldfnt, sams.layout.copy, scroff, tib.run.resume.basic1, tib.run.resume.basic2, vidtab |
 | tib.run.return | 7 | — | — | — | — | — | cpu.crash, cpym2m |
 | tib.run.return.1 | — | — | — | — | — | cpym2m | cpym2m |

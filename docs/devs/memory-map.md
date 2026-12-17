@@ -44,6 +44,12 @@ for exact offsets and field names.
 |            |        |      | insert/autoinsert flags, block marks, filename, |
 |            |        |      | search state, lock and autolock flags           |
 | >a600-a6ff |  #04   |  256 | Index structure (`idx.struct`)                  |
+|            |        |      | >a600 : `idx.sams.page` current SAMS page       |
+|            |        |      | >a602 : `idx.sams.lopage` first index page      |
+|            |        |      | >a604 : `idx.sams.hipage` highest page ever     |
+|            |        |      |        activated by `_idx.samspage.get`         |
+|            |        |      | >a606 : `idx.booted` full-clear magic (>1234)   |
+|            |        |      | >a608 : `idx.free` end of structure             |
 | >a700-a7ff |  #04   |  256 | Command buffer structure (`cmdb.struct`)        |
 |            |        |      | history buffer pointer, pane sizing, dialog ids,|
 |            |        |      | current command buffer and pane header buffers  |
@@ -127,11 +133,18 @@ To audit the current users:
 
     grep -rn "rambuf" src/modules/
 
-### Memory layout when activiating index
+### Memory layout when activating the index
 
 The index contains the mapping between editor buffer line numbers and 
 actual line content. The index is activated when inserting or removing lines, 
 or when searching.
+
+While the index reorg shifts slots, it maps up to five consecutive index
+pages into >b000->ffff per chunk (`sams.idx.reorg.asm`, bank 6). The window
+is anchored at the chunk's base page, so the pages shift up with the chunk:
+the table below shows the window anchored at the index base page (#20); a
+chunk anchored one page higher maps #21->#25 instead. See
+[sams.md](sams.md) *Index reorganisation* for the chunking details.
 
 Note: Other memory ranges are the same as the regular memory map.
 

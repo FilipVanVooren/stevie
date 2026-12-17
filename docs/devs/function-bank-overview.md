@@ -22,9 +22,10 @@ from the registry. Exceptions that stay hand-written: `rom.vectors.bank0.asm`
 A cross-bank call runs through `rom.farjump`. The trampoline saves the
 caller's tmp0-tmp3, then **overwrites tmp0-tmp2 with its own parameters** (the
 bank address, the vector, the bank id) before it branches `bl *target`; the
-caller's values come back only on the way out. Three consequences, the first
+caller's values come back only on the way out. Four consequences, the first
 two learned the hard way by the favorites feature (WIP commit `d5960cb7`,
-fixed in `04d74e4d`), the third by the file-preview work:
+fixed in `04d74e4d`), the third by the file-preview work, the fourth by the
+index reorg:
 
 1. **Cross-bank entry points must take their parameters in the `@parm` block
    (RAM), never in tmp registers.** The WIP's `cfg.fav` (bank 6) called the
@@ -46,6 +47,16 @@ fixed in `04d74e4d`), the third by the file-preview work:
    dialog action landed on the wrong bank 3 slot (F9 opened the Run dialog).
    Stubs called from inside a trampoline window must pass their vector
    directly (`inline variant=plain`), never through `@trmpvector`.
+4. **Resident code that delegates to another bank must carry the caller's
+   bank in the parm block.** The RAM-resident index stubs
+   (`idx.entry.insert` / `idx.entry.delete`, `ram.resident.asm`) far jump to
+   the bank 6 reorg drivers (`sams.idx.reorg.asm`, slots 23/24) - bank 0 has
+   no room for the chunking logic. The far jump's source bank must be the ROM
+   bank of the *stub's caller* (banks 2, 4 and 5), not the resident bank the
+   stub assembles in, so each caller parks its own bank write address in
+   `@parm3` and the complex path passes it on as the far jump's source bank
+   (`tmp2` via `xrom.farjump`). `idx.init` uses the same pattern to reach
+   `sams.idx.clear` (slot 25) and return to `tv.reset` in bank 7.
 
 That is why `cfg.fav.asm` keeps bank-local copies of the five string helpers
 it needs (`cfg.fav.copy/store/equal/move/puts` - local copies of
@@ -264,6 +275,7 @@ single relief, ~2–3 KB); a set of `edk.*` keyboard handlers bank 1 → bank 9
 These are the bank-agnostic routines that get reused from multiple banks and are the key low-level bridges between Stevie and the underlying Spectra2 runtime.
 
 - `rom.farjump` — Spectra2 low-level: bank-switch trampoline used by stubs in every nonzero bank.
+- `xrom.farjump` — Stevie resident entry (`rom.farjump.asm`, RAM): far jump with the parameters already in tmp0-tmp2 (target bank, target vector, source bank). Used by the resident index stubs and `idx.init` to delegate to the bank 6 reorg drivers.
 - `mem.sams.setup.stevie` — Stevie / low-level bridge: the standard SAMS setup entry that is stubbed into many banks.
 - `mem.sams.set.legacy`, `mem.sams.set.boot`, `mem.sams.set.stevie` — Spectra2 low-level: SAMS mode selection helpers.
 - `cpu.crash.showbank`, `cpu.crash.showbank.bankstr` — Spectra2 low-level: bank-id crash display.
@@ -274,6 +286,14 @@ These are the bank-agnostic routines that get reused from multiple banks and are
 
 This is the cartridge entry point, with just a handful of real labels.
 
+- RAM-resident runtime (`ram.resident.asm`, relocated to high RAM at boot and
+directly callable from every bank - no vector needed): `rom.farjump.asm`,
+  `fb.*`, `idx.asm`, `idx.insert.asm`, `idx.delete.asm`, `idx.update.asm`,
+  `idx.pointer.asm`, `edb.asm`, `cmdb.asm`, `tv.*` helpers. The index stubs
+  (`idx.entry.insert` / `idx.entry.delete`) and `idx.init` delegate the heavy
+  lifting to bank 6 via `xrom.farjump` (vector slots 23-25), passing the
+  caller's bank write address in `@parm3` - see *The farjump tmp-register
+  contract*, consequence 4.
 - `rom.program1` — Spectra2 low-level: startup/ROM program entry.
 - `mem.sams.setup.stevie` — Stevie bridge: SAMS setup entry used via stubs.
 - `mem.sams.set.legacy`, `mem.sams.set.boot`, `mem.sams.set.stevie` — Spectra2 low-level: memory mode setup.
@@ -509,6 +529,19 @@ This bank is more display- and hardware-oriented than the main editor banks.
   through `fh.file.open` / `fh.file.read.rec` / `fh.file.close` (bank 2) and renders them
   record by record; every other file type gets a hint. The mode persists as the `PREVIEW`
   settings-file option (`pv.on`, default off).
+- `sams.idx.shift.up`, `sams.idx.shift.down`, `sams.idx.clear` — the SAMS index
+  reorg drivers (`sams.idx.reorg.asm`, vector slots 23-25). The resident
+  `idx.entry.insert` / `idx.entry.delete` stubs and `idx.init` far jump here:
+  bank 0 has no room for the chunking logic. The drivers shift the index slot
+  tail in chunks of at most 8192 slots, each chunk inside its own five-page
+  SAMS window - a generalisation of the old five-page `mapcolumn` window that
+  capped the buffer at 10240 lines. The index now spans its full 32-page
+  range (>20->3f); the file load cap is 65534 lines. Callers pass their bank
+  write address in `@parm3` so the far jump returns to the caller's bank
+  (consequence 4 of *The farjump tmp-register contract*). `sams.idx.clear`
+  clears all 32 index pages on the first call after power-on (`@idx.booted`
+  magic `>1234`) and only the pages the previous buffer used afterwards.
+  See [sams.md](sams.md) *Index reorganisation*.
 - `pane.colorscheme.index` — Stevie function: colorscheme index helper.
 - `cursors` — Spectra2 low-level / data: VDP cursor pattern data.
 

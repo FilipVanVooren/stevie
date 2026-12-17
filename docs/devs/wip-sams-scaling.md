@@ -1237,9 +1237,18 @@ allocator resumes at §13.4.
 ## 15. Phase 1 implemented — multi-pass reorg (the 10240 cap is gone)
 
 Branch `sams-index-scaling`, on top of `64b640c8`. The editor buffer no
-er longer dies at ~10201 lines: the index may span its full 32-page SAMS
+longer dies at ~10201 lines: the index may span its full 32-page SAMS
 range (65534 lines is the new load cap), and mid-buffer inserts/deletes
 past the old cap shift the tail correctly.
+
+The standing dev docs now carry the current state: [sams.md](sams.md)
+*Index reorganisation* (chunking, window anchoring, clear split),
+[function-bank-overview.md](function-bank-overview.md) (bank 6 bullet,
+farjump contract consequence 4), [function-table.md](function-table.md)
+(the `sams.idx.*` rows), [memory-map.md](memory-map.md) (idx.struct
+fields, index window) and [code-map.md](code-map.md) (module prefix).
+This section remains the implementation record: design rationale, the
+bugs found on the way, and what is deliberately not done.
 
 ### 15.1 What was built
 
