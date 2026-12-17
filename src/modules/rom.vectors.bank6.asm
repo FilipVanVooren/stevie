@@ -30,9 +30,9 @@ vec.22  data  pane.filebrowser.preview ; Preview pane chrome
 vec.23  data  sams.idx.shift.up     ; Multi-pass index shift up (insert), bank 6
 vec.24  data  sams.idx.shift.down   ; Multi-pass index shift down (delete), bank 6
 vec.25  data  sams.idx.clear        ; Clear index pages (boot-full / lazy), bank 6
-vec.26  data  cpu.crash             ;
-vec.27  data  cpu.crash             ;
-vec.28  data  cpu.crash             ;
+vec.26  data  sams.pool.alloc       ; Allocate SAMS pool pages (first fit), bank 6
+vec.27  data  sams.pool.free        ; Return SAMS pool pages (coalesce), bank 6
+vec.28  data  sams.pool.freecnt     ; Free SAMS pool page count, bank 6
 vec.29  data  cpu.crash             ;
 vec.30  data  cpu.crash             ;
 vec.31  data  cpu.crash             ;

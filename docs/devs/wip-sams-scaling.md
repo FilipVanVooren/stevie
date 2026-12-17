@@ -1207,6 +1207,15 @@ index is built with `idx.entry.insert` per line.
 Investigation complete; allocator design revised for RAM feasibility; tree green;
 **no production code changed yet.** Implementation resumes at §13.4 step 1.
 
+> **Update (multi-file-buffer branch — M0 landed):** the allocator core is
+> implemented and green (145 cases × 4 modes): `sams.pool.asm` (bank 6,
+> slots 26-28) with resync-based consistency, the editor range `>41->ff` as
+> the first pool instance, the file loader allocating through it and
+> `edb.clear.sams` freeing through it. The resident bump path is untouched
+> (bank 1 has no room for a stub) and absorbed by the resync. The index
+> range stays statically reserved in M0; per-file index/text runs on a
+> shared `>20->ff` pool are M1. Full record: WIP-multi-file-buffer.md §11.
+
 ------------------------------------------------------------------------
 
 ## 14. First implementation increment — large-card boot tests

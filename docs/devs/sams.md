@@ -122,6 +122,36 @@ session-, SAMS banks are configured as follows:
   |--------|-------|-------|--------|-------|-------|-------|-------|
   |   >00  |  >01  |  >04  |   >21  |  >22  |  >23  |  >24  |  >25  |
 
+## SAMS page pool
+
+The editor buffer's pages come from a run-list free-page allocator
+(`sams.pool.asm`, bank 6) instead of a bare bump pointer. The pool struct
+lives in the idx.struct tail (`>a608`, see [memory-map.md](memory-map.md));
+the core is `sams.pool.alloc` / `sams.pool.free` / `sams.pool.freecnt`
+(vector slots 26-28), reached from bank 2 (the file loader) and bank 5
+(`edb.clear.sams`) through stubs.
+
+**M0 geometry** - one pool instance covering the editor range `>41->ff`
+(191 pages). Page `>40` is the buffer's fixed base page: the boot layout
+maps it and the loader/pack paths write into it without allocating, so it
+is never pool-managed. The index range `>20->3f` stays statically reserved
+for the index; per-file index/text runs arrive with the multi-file work
+(M1), which reconfigures the pool for the shared range `>20->ff`.
+
+**Consistency (M0)** - the editor buffer is a single contiguous range
+`>40..@edb.sams.hipage`, and the resident growth path (`edb.hipage.alloc`,
+RAM) still bumps `hipage` without touching the pool. Every pool operation
+therefore resyncs first (`_sams.pool.sync`): the free run is rebuilt from
+the current buffer top, so the pool reflects reality no matter which path
+grew the buffer. `sams.pool.alloc` also advances `@edb.sams.hipage` to the
+allocated page, which keeps the resync fresh during a load. M1 drops the
+resync adapter when per-file runs make the struct authoritative.
+
+**Allocation** - first fit over the free-run list, splitting the run; free
+coalesces the returned prefix back into the run. Page numbers are 16-bit
+words (the 4/8 MB card work reuses them unchanged). The "SAMS: N free"
+value is `sams.pool.freecnt` (resyncs, so always fresh).
+
 ## External program
 
 Before calling an external program or when returning from an external program,

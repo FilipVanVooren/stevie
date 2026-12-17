@@ -118,22 +118,22 @@ fh.file.read.pagof:
         jlt   fh.file.read.edb.setpage
                                     ; Keep the page, but check its mapping
         ;------------------------------------------------------
-        ; 1a2: Assert editor buffer capacity. Pages >40->ff are
-        ; the editor range; past >ff the index slot format (8-bit
-        ; page) and the 1 MB SAMS layout run out. Abort gracefully
-        ; instead of letting xsams.page.set crash on a bogus page.
+        ; 1a2: Allocate the next editor page from the SAMS page
+        ; pool (bank 6, sams.pool.asm). The pool ends at >ff -
+        ; the same point the old static editor-range check used -
+        ; so a full pool aborts the load gracefully via the
+        ; "Memory full" callback instead of crashing. alloc also
+        ; advances @edb.sams.hipage to the allocated page (the
+        ; buffer top is the pool's source of truth).
         ;------------------------------------------------------
-        mov   @fh.sams.hipage,tmp1
-        ci    tmp1,>00ff            ; Last page of the editor range?
-        jlt   fh.file.read.edb.growpage
-                                    ; No, room left - grow
-        b     @fh.file.read.edb.memfull
-                                    ; Yes, no page left - abort load
-fh.file.read.edb.growpage:
-        ;------------------------------------------------------
-        ; 1b: Increase SAMS page
-        ;------------------------------------------------------ 
-        inc   @fh.sams.hipage       ; Set highest SAMS page
+        li    tmp0,1                ; One page
+        mov   tmp0,@parm1
+        bl    @sams.pool.alloc      ; \ i  @parm1 = page count
+                                    ; /    o  @outparm1 = start page, 0 = none
+        mov   @outparm1,tmp1
+        jeq   fh.file.read.edb.memfull
+                                    ; Pool exhausted - abort load
+        mov   tmp1,@fh.sams.hipage  ; Track the loader's top page
         mov   @edb.top.ptr,@edb.next_free.ptr
                                     ; Start at top of SAMS page again
         ;------------------------------------------------------

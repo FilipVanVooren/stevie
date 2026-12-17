@@ -307,3 +307,13 @@ cfg.fav.load:
         jmp   _trampoline.bank6.ret ; Longjump
 cfg.fav.load.vector:
         data  vec.15
+
+***************************************************************
+* Stub for "sams.pool.free"
+* bank6 vec.27
+********|*****|*********************|**************************
+sams.pool.free:
+        mov   @sams.pool.free.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+sams.pool.free.vector:
+        data  vec.27

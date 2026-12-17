@@ -49,7 +49,12 @@ for exact offsets and field names.
 |            |        |      | >a604 : `idx.sams.hipage` highest page ever     |
 |            |        |      |        activated by `_idx.samspage.get`         |
 |            |        |      | >a606 : `idx.booted` full-clear magic (>1234)   |
-|            |        |      | >a608 : `idx.free` end of structure             |
+|            |        |      | >a608 : SAMS page pool (`sams.pool.edb`) -      |
+|            |        |      |        run-list free-page allocator (M0):       |
+|            |        |      |        >a608 `runcnt`, >a60a `free.cnt`,        |
+|            |        |      |        >a60c `runs[8]` (start,len) - see        |
+|            |        |      |        [sams.md](sams.md) *SAMS page pool*      |
+|            |        |      | >a62c : `idx.free` end of used idx-page memory  |
 | >a700-a7ff |  #04   |  256 | Command buffer structure (`cmdb.struct`)        |
 |            |        |      | history buffer pointer, pane sizing, dialog ids,|
 |            |        |      | current command buffer and pane header buffers  |

@@ -43,12 +43,33 @@ edb.clear.sams.loop:
 
         dec   tmp2 
         c     tmp2,@edb.sams.lopage ; First page reached?
-        jlt   !                     ; Yes, prepare for exit
+        jlt   edb.clear.sams.free   ; Yes, return pool pages
         jmp   edb.clear.sams.loop   ; No, next iteration
         ;------------------------------------------------------
+        ; Return the pool-managed pages (>41..hipage) to the SAMS
+        ; page pool (bank 6, sams.pool.asm). Page >40 is the
+        ; buffer's fixed base page and stays with the buffer - the
+        ; reset below restarts at lopage. The pool coalesces the
+        ; prefix back into its free run, so the next allocations
+        ; reuse the pages.
+        ;------------------------------------------------------
+edb.clear.sams.free:
+        mov   @edb.sams.hipage,tmp0
+        ci    tmp0,sams.pool.base   ; Pages >41 allocated?
+        jlt   edb.clear.sams.reset  ; No - hipage is at the base page
+        li    tmp1,sams.pool.base
+        mov   tmp1,@parm1           ; Start = >41
+        li    tmp1,sams.pool.base
+        dec   tmp1                  ; >40
+        s     tmp1,tmp0             ; tmp0 = hipage - >40 = page count
+        mov   tmp0,@parm2
+        bl    @sams.pool.free       ; \ i  @parm1 = start page
+                                    ; /    i  @parm2 = page count
+        ;------------------------------------------------------
         ; Reset boundaries and current SAMS page
-        ;------------------------------------------------------      
-!       mov   @edb.sams.lopage,tmp0 ; \
+        ;------------------------------------------------------
+edb.clear.sams.reset:
+        mov   @edb.sams.lopage,tmp0 ; \
         mov   tmp0,@edb.sams.page   ; | Boundaries
         mov   tmp0,@edb.sams.hipage ; / 
 

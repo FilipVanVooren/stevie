@@ -128,7 +128,7 @@
 | edb.block.mark.m2 | 5 | tmp0,tmp1 | @edb.block.m2 | @outparm1 | — | — | — |
 | edb.block.match | 5 | — | @parm1 | @outparm1 | .pushregs, .popregs | rom.farjump | — |
 | edb.block.reset | 5 | — | — | — | — | — | hchar |
-| edb.clear.sams | 1, 5 | — | — | — | .pushregs, .popregs | rom.farjump | film, xsams.page.set |
+| edb.clear.sams | 1, 5 | — | — | — | .pushregs, .popregs | rom.farjump, sams.pool.free (bank 6, vec.27) | film, xsams.page.set |
 | edb.find.init | 5 | — | — | — | .pushregs, .popregs | rom.farjump | film |
 | edb.find.scan | 5 | — | — | — | — | — | — |
 | edb.find.search | 5 | — | — | — | .pushregs, .popregs | rom.farjump | hchar, putat |
@@ -241,7 +241,7 @@
 | fh.file.load.ea5.parm | — | — | — | @outparm1 | — | — | — |
 | fh.file.open | 2 | — | @fh.fname.ptr, @fh.pabtpl.ptr, @fh.filetype | @outparm1, @fh.pabstat, @fh.ioresult | .pushregs, .popregs | fh.file.pab | xfile.open |
 | fh.file.pab | 2 | — | @fh.fname.ptr, @fh.pabtpl.ptr (>0000 = default DIS/VAR 80 template) | VDP PAB at fh.vpab | .pushregs, .popregs | — | xpym2v |
-| fh.file.read.edb | 2 | — | @fh.line, @fh.workmode | — | .pushregs | fh.cbs.assert, fh.counter.add, fh.file.close, fh.file.open, fh.file.read.rec, idx.entry.insert, idx.entry.update, mem.sams.setup.stevie | cpu.crash, film, xsams.page.set |
+| fh.file.read.edb | 2 | — | @fh.line, @fh.workmode | — | .pushregs | fh.cbs.assert, fh.counter.add, fh.file.close, fh.file.open, fh.file.read.rec, idx.entry.insert, idx.entry.update, mem.sams.setup.stevie, sams.pool.alloc (bank 6, vec.26) | cpu.crash, film, xsams.page.set |
 | fh.file.read.edb.assert1 | — | — | @fh.line, @fh.workmode | — | — | — | — |
 | fh.file.read.mem | 2 | tmp0,tmp1,tmp2,tmp3 | @parm1..9 (name, callbacks, destination, PAB template, file type) | — | .pushregs, .popregs | fh.cbs.assert, fh.file.close, fh.file.open, fh.file.read.rec, file.vmem | — |
 | fh.file.read.rec | 2 | tmp0,tmp1,tmp2 | @fh.ram.ptr, @fh.reclen.pref | @outparm1, @fh.pabstat, @fh.ioresult, @fh.reclen | .pushregs, .popregs | — | file.record.read, xpyv2m |
@@ -372,6 +372,9 @@
 | sams.idx.clear | 6 | tmp0,tmp1,tmp2,tmp3 | — | — | — | — | xsams.page.set, film |
 | sams.idx.shift.down | 6 | tmp0,tmp1,tmp2,tmp3 | @parm1, @parm2 | — | — | _sams.idx.mapwindow.on, _sams.idx.mapwindow.off, _idx.samspage.get | xsams.page.set |
 | sams.idx.shift.up | 6 | tmp0,tmp1,tmp2,tmp3 | @parm1, @parm2 | — | — | _sams.idx.mapwindow.on, _sams.idx.mapwindow.off, _idx.samspage.get | xsams.page.set |
+| sams.pool.alloc | 6 | tmp0,tmp1,tmp2,tmp3 | @parm1 | @outparm1 | .pushregs, .popregs | _sams.pool.sync | — |
+| sams.pool.free | 6 | tmp0,tmp1,tmp2,tmp3 | @parm1, @parm2 | — | .pushregs, .popregs | _sams.pool.sync | — |
+| sams.pool.freecnt | 6 | tmp0 | — | @outparm1 | .pushregs, .popregs | _sams.pool.sync | — |
 | tib.run | 7 | — | @tib.session | — | .pushregs | sams.layout.copy, scroff, mem.sams.set.external, cpyv2m, f18rst, vidtab, cpu.crash | cpu.crash, cpu.scrpad.backup, cpu.scrpad.restore, cpym2m, cpym2v, cpyv2m, f18rst, filv, ldfnt, sams.layout.copy, scroff, tib.run.resume.basic1, tib.run.resume.basic2, vidtab |
 | tib.run.return | 7 | — | — | — | — | — | cpu.crash, cpym2m |
 | tib.run.return.1 | — | — | — | — | — | cpym2m | cpym2m |

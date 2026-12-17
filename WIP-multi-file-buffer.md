@@ -527,8 +527,9 @@ before/after (banks 0/1/2/4/7 are TIGHT), full suite **141 cases × 4 VDP
 modes** green, docs updated at stage end (`memory-map.md`, `sams.md`,
 `function-table.md`, `code-map.md`, `function-bank-overview.md`).
 
-**M0 — prerequisite: the run-list allocator (wip-sams-scaling.md §13.4, not
-yet started).** Pool init over `>20`->`>ff` + table page `>1f` reservation;
+**M0 — prerequisite: the run-list allocator (wip-sams-scaling.md §13.4) —
+LANDED, see §11.1 for what shipped and the deviations from the sketch
+below.** Pool init over `>20`->`>ff` + table page `>1f` reservation;
 `sams.pool.init/alloc/free/freecnt` (bank 6 or pool bank); wire
 `edb.hipage.alloc` + the loader's bump logic + `edb.clear.sams` + index range
 management onto the pool (sequential/contiguous behavior first, free+coalesce
@@ -701,3 +702,88 @@ preview/TI-Basic/quit). Where the two documents touch the same ground
 for the allocator itself; this file owns multi-file. The Q1 sequencing
 decision is recorded there (§9.8 update note); Q2-Q9 are multi-file-local and
 live in §9 above.
+------------------------------------------------------------------------
+
+## 11. Progress
+
+### 11.1 M0 — run-list allocator: LANDED (branch `multi-file-buffer`)
+
+What shipped:
+
+- **`src/modules/sams.pool.asm`** (new, bank 6) — the pool core:
+  `_sams.pool.sync` (rebuilds the free run from the current buffer state),
+  `sams.pool.alloc` (first fit + split; advances `@edb.sams.hipage` to the
+  allocated page), `sams.pool.free` (prefix-merge coalesce; crashes on
+  invariant violations instead of mis-managing pages), `sams.pool.freecnt`
+  (resyncs, so always fresh). Vector slots 26-28; stubs in bank 2 (the
+  loader) and bank 5 (`edb.clear.sams`).
+- **Pool struct** at `>a608` — the idx.struct tail (verified unused;
+  `idx.free` moved to `>a62c`): `runcnt`, `free.cnt`, `runs[8]` (start,len),
+  16-bit page numbers (D4). No init/valid marker: sync rebuilds the struct
+  before any read, so its content before the first operation is simply
+  irrelevant — which is also why there is no boot-order coupling.
+- **M0 geometry**: the pool is the editor range `>41->ff` (191 pages).
+  Page `>40` is the buffer's fixed base page — the boot layout maps it and
+  the loader/pack paths write into it without allocating, so it is never
+  pool-managed. The index range `>20->3f` stays statically reserved; M1
+  reconfigures the pool for the shared `>20->ff` range with per-file runs.
+- **Wiring**: `fh.file.read.edb` growpage → `sams.pool.alloc` (the old
+  `ci tmp1,>00ff` capacity check folds into pool exhaustion — the "Memory
+  full" trigger point is unchanged); `edb.clear.sams` →
+  `sams.pool.free(>41, hipage->40)` before the boundary reset.
+- **The resident path is untouched**: `edb.hipage.alloc` keeps its bump
+  pointer. Bank 1 has no room for a stub (2-12 B free), and the resync
+  absorbs the resident bump — every pool operation rebuilds the run from
+  `@edb.sams.hipage` first. The resync is the M0 consistency adapter; M1
+  drops it when per-file runs make the struct authoritative. (At that
+  point the bank-1 question resurfaces in the M1 context — flagged there.)
+- **Tests**: `tests/cases/pool.test.cjs` (4 cases × 4 modes): load
+  allocates consistently (invariants: one run, run.len == freecnt,
+  run.start == hipage+1, freecnt == >ff - hipage); new file restores the
+  full pool; reload reuses the same pages; and a `poke16`-simulated
+  resident bump (buffer grown without the pool) is absorbed by the resync —
+  the consistency mechanism, tested deterministically.
+
+Deviations from the original M0 sketch (§5) and why:
+
+1. **No `sams.pool.init`, no table page `>1f` yet.** Sync makes the pool
+   self-initializing (no boot-path change — bank 1 has no room for one);
+   the table page arrives with M1's file table, where it is needed.
+2. **Index range statically reserved, not pool-wired.** On-demand per-page
+   index allocation would touch the Phase-1 clear logic (`idx.init` /
+   `sams.idx.clear` — hard-won §15.2 behaviour: boot-full/lazy split,
+   shadow-table restore); M1 reworks the idx flow anyway (explicit
+   per-file lopage), so per-file index runs land there instead.
+3. **Resident `edb.hipage.alloc` kept, pool wired around it (resync).**
+   The alternatives all needed bank-0/bank-1 bytes that do not exist
+   (76 B / 2-12 B free): an inline alloc in resident code, a boot-time
+   init copier, or a bank-1 stub for the pack path. The resync adapter
+   costs nothing where it matters and is provably consistent (pool tests).
+4. **TI-Basic dump pages: verified overlapping, deferred with a plan.**
+   The session dumps (`>f3`->`>f7` + `>ff`) do overlap the editor range
+   `>40->ff`; the trigger is narrow (buffer past ~page `>f2` — a
+   ~7600-line 80-col file — plus a parked session). The dump region's page
+   usage is tangled (auxiliary backups at `>f700` sit inside session 2's
+   VRAM range `>f7`->`>fa`), so reserving it cleanly means untangling that
+   first. M0 preserves behaviour exactly (the pool ends at `>ff`); the fix
+   (reserve `>f3`->`>ff` from the pool, or pool-relative dumps) is
+   scheduled with M1's pool rework.
+
+Accept status: **suite green — 145 cases × 4 modes, 0 failures** (141
+existing + 4 new; the 1 skip outside 3080 is the usual mode-specific
+skip). Behaviour preserved on 1 MB (the existing suite is the evidence —
+including the deliberate keep of the load-accumulation quirk: consecutive
+loads grow from the previous top; per-file runs in M1 end it). `freecnt`
+visible (peek `>a60a`, or the `sams.pool.freecnt` routine — M2's switcher
+uses it). SAMS4M/16M boot unchanged (sams.test.cjs green in the suite).
+Bank impact: pool core + stubs + wiring cost ~390 B across banks 6/2/5;
+banks 0/1/7 untouched (the resident path was deliberately left alone).
+
+### 11.2 Next: M1 — file table + activate core
+
+Per §5: `edb.table.asm` (bank 8/9 + stubs), `edb.file.activate`, the
+`fm.loadfile`/`fm.newfile` rework onto slots+runs, programmatic close,
+dedupe-on-open, quit check; pool reconfig to the shared `>20->ff` range
+with per-file runs (and the TI-Basic dump reservation, §11.1 deviation 4);
+the bank-1 pack-path question resolved in the M1 context. The resync
+adapter and `sams.pool.alloc`'s hipage side effect go away with it.

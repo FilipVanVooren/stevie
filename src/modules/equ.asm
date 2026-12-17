@@ -452,7 +452,52 @@ idx.booted        equ  idx.struct + 6  ; Index cleared in full at least once
                                        ;  later idx.init runs only clear
                                        ;  lopage..hipage, the pages the
                                        ;  previous buffer actually used)
-idx.free          equ  idx.struct + 8  ; End of structure
+;-------------------------------------------------------------------------------
+; SAMS page pool                      @>a608->a62b                    (36 bytes)
+;-------------------------------------------------------------------------------
+; Run-list free-page pool (wip-sams-scaling.md §13.3; WIP-multi-file-buffer.md
+; stage M0). The core routines live in bank 6 (sams.pool.asm); callers in
+; bank 2 (file loader) and bank 5 (edb.clear.sams) reach them through stubs.
+;
+; M0 geometry - one pool instance, the editor range >41->ff (191 pages):
+;   page >40 is the editor buffer's fixed base page (mem.sams.setup.stevie
+;   maps it at boot; the loader and the resident pack path write into it
+;   without allocating). The index range >20->3f stays statically reserved
+;   for the index in M0; per-file index/text runs arrive with M1, which
+;   reconfigures this pool for the shared range >20->ff.
+;
+; M0 consistency model: the editor buffer is a single contiguous range
+; >40->@edb.sams.hipage, grown by the resident bump path (edb.hipage.alloc)
+; that does not touch the pool. Every bank-6 pool operation therefore
+; resyncs the run list from the current buffer state first (_sams.pool.sync),
+; so the pool always reflects reality no matter which path grew the buffer.
+; M1 drops the resync adapter when per-file runs make the struct
+; authoritative.
+;
+; Struct layout (36 bytes), word-aligned:
+;   +0   runcnt    number of active free runs
+;   +2   free.cnt  total free pages (maintained; O(1) for the display)
+;   +4   runs[]    (start:word, len:word) x 8, sorted by start
+;
+; There is no init/valid marker: every pool operation resyncs first, so
+; the struct is rebuilt from the buffer state before it is ever read -
+; its content before the first operation is simply irrelevant.
+;
+; The struct sits in the idx.struct tail (>a608->, unused; verified by grep).
+; idx.free marks the new end of used idx-page memory. Free tail >a62c->a6ff
+; (212 bytes) is M1 headroom (a wider runs array for multi-file runs).
+;-------------------------------------------------------------------------------
+sams.pool.edb        equ  >a608           ; Editor pool struct
+sams.pool.runcnt     equ  sams.pool.edb       ; Active free runs
+sams.pool.free.cnt   equ  sams.pool.edb + 2   ; Free pages
+sams.pool.runs       equ  sams.pool.edb + 4   ; First free run (start, len)
+sams.pool.runsize    equ  4               ; Bytes per run entry (start, len)
+sams.pool.runmax     equ  8               ; Run slots per pool
+sams.pool.size       equ  36              ; Total struct size
+sams.pool.base       equ  >41             ; First pool page (base >40 is fixed)
+sams.pool.last       equ  >100            ; One past the last pool page (>ff)
+sams.pool.count      equ  sams.pool.last - sams.pool.base ; Pages in the pool
+idx.free          equ  sams.pool.edb + sams.pool.size ; End of used idx-page memory
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

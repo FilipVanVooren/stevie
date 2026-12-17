@@ -451,3 +451,13 @@ mem.run.ea5:
 mem.run.ea5.exit:
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "sams.pool.alloc"
+* bank6 vec.26
+********|*****|*********************|**************************
+sams.pool.alloc:
+        mov   @sams.pool.alloc.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+sams.pool.alloc.vector:
+        data  vec.26
