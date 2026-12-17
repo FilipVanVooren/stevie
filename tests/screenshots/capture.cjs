@@ -159,8 +159,23 @@ function main() {
         go: (m) => { m.press('f9').run(12); m.type('o').run(15); }
     });
 
-    // 14. The file history dialog (^Y).
-    screen('14-history', /istory/, {go: (m) => m.combo('ctrl+y').run(20)});
+    // 14. The file history dialog (^Y). DSK1 carries a STEVHIST file with
+    // four recorded paths (newest first), so the picker lists entries
+    // instead of the empty-list state; the referenced files are on the
+    // disk too, as a real history points at real files.
+    screen('14-history', 'DSK1.NOTE', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({STEVHIST: ['DSK1.NOTE',
+                                                        'DSK1.SOURCE',
+                                                        'DSK1.DEMO',
+                                                        'DSK1.README'],
+                                             NOTE: ['THE MOST RECENT'],
+                                             SOURCE: ['STEVIE SOURCE'],
+                                             DEMO: ['HELLO WORLD'],
+                                             README: ['STEVIE MANUAL']})}},
+        go: (m) => m.combo('ctrl+y').run(20)
+    });
 
     // 15. The Favorites picker (F9, F, F) over a DSK1 that holds a favorites
     // file with two flagged paths, the same demo files the catalog shot lists.
