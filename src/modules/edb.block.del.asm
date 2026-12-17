@@ -77,6 +77,11 @@ edb.block.delete.prep:
         mov   tmp1,tmp2             ; \ 
         s     tmp0,tmp2             ; | Setup loop counter
         inc   tmp2                  ; /
+
+        ; The index reorg may run in bank 6 and has to return here:
+        ; pass this bank's write address along (see idx.delete.asm).
+        li    tmp0,bankid
+        mov   tmp0,@parm3
         ;------------------------------------------------------
         ; Delete block
         ;------------------------------------------------------

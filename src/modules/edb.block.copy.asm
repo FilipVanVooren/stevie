@@ -27,7 +27,8 @@
 * Makes it easier when comparing values.
 ********|*****|*********************|**************************
 edb.block.copy:
-        .pushregs 2                 ; Push return address and registers on stack
+        .pushregs 3                 ; Push return address and registers on stack
+        ; (tmp3: the bank write address handed to the index reorg)
         dect  stack
         mov   @parm1,*stack         ; Push parm1
         clr   @outparm1             ; No action (>0000)
@@ -117,6 +118,12 @@ edb.block.copy.loop:
         dec   @parm1                ; Base 0 offset for index required
         mov   @edb.lines,@parm2     ; Last line to reorganize         
 
+        ; The index reorg may run in bank 6 and has to return here:
+        ; pass this bank's write address along (see idx.insert.asm).
+        ; Set per iteration - edb.line.copy below reuses @parm3.
+        li    tmp3,bankid
+        mov   tmp3,@parm3
+
         bl    @idx.entry.insert     ; Reorganize index, insert new line
                                     ; \ i  @parm1 = Line for insert
                                     ; / i  @parm2 = Last line to reorg
@@ -159,4 +166,4 @@ edb.block.copy.loop.docopy:
         ;------------------------------------------------------
 edb.block.copy.exit:
         mov   *stack+,@parm1        ; Pop @parm1
-        .popregs 2                  ; Pop registers and return to caller                
+        .popregs 3                  ; Pop registers and return to caller                

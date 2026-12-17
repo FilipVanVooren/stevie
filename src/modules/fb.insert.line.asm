@@ -61,6 +61,11 @@ fb.insert.line.insert:
         a     tmp1,@parm1           ; Add optional offset (for following line)
         mov   @edb.lines,@parm2     ; Last line to reorganize
 
+        ; The index reorg may run in bank 6 and has to return here:
+        ; pass this bank's write address along (see idx.insert.asm).
+        li    tmp0,bankid
+        mov   tmp0,@parm3
+
         bl    @idx.entry.insert     ; Reorganize index
                                     ; \ i  parm1 = Line for insert
                                     ; / i  parm2 = Last line to reorg

@@ -45,6 +45,11 @@ edb.line.del:
         dec   @parm1                ; Base 0
         mov   @edb.lines,@parm2     ; Last line to reorganize 
 
+        ; The index reorg may run in bank 6 and has to return here:
+        ; pass this bank's write address along (see idx.delete.asm).
+        li    tmp0,bankid
+        mov   tmp0,@parm3
+
         bl    @idx.entry.delete     ; Delete entry in index
                                     ; \ i  @parm1 = Line in editor buffer
                                     ; / i  @parm2 = Last line for index reorg  

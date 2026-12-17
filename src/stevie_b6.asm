@@ -97,6 +97,10 @@ main:
         ;-----------------------------------------------------------------------
         copy  "cfg.fav.asm"         ; The favorites list and its file
         ;-----------------------------------------------------------------------
+        ; SAMS index reorganisation (multi-pass, large editor buffers)
+        ;-----------------------------------------------------------------------
+        copy  "sams.idx.reorg.asm"  ; Chunked index shift up/down
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank6.asm" ; Bank specific stubs

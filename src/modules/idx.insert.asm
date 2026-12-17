@@ -77,6 +77,9 @@ _idx.entry.insert.reorg.loop:
 * INPUT
 * @parm1    = Line number in editor buffer to insert
 * @parm2    = Line number of last line to check for reorg
+* @parm3    = ROM bank write address of the caller - needed by
+*             the complex path, which far jumps to the bank 6
+*             reorg driver and must return to the caller's bank
 *--------------------------------------------------------------
 * OUTPUT
 * NONE
@@ -105,21 +108,21 @@ idx.entry.insert.reorg:
         ;------------------------------------------------------
         ; Complex index reorganization (multiple SAMS pages)
         ;------------------------------------------------------
+        ; The tail no longer has to fit in one five-page window:
+        ; the bank 6 driver (sams.idx.reorg.asm) shifts the slots
+        ; in chunks of at most 8192 entries, remapping the window
+        ; per chunk, and clears the insert-point slot afterwards.
+        ; The driver lives in bank 6 because bank 0 ROM has no
+        ; room for the chunking logic. The far jump must return to
+        ; the ROM bank of the CALLER - this code is resident and
+        ; its callers sit in different banks (2, 4 and 5) - so the
+        ; caller passes its bank write address in @parm3.
+        ;------------------------------------------------------
 idx.entry.insert.reorg.complex:        
-        bl    @_idx.sams.mapcolumn.on
-                                    ; Index in continuous memory region    
-                                    ; b000 - ffff (5 SAMS pages)            
-
-        mov   @parm2,tmp0           ; Last line number in editor buffer
-        sla   tmp0,1                ; tmp0 * 2
-
-        bl    @_idx.entry.insert.reorg
-                                    ; Reorganize index
-                                    ; \ i  tmp0 = Last line in index
-                                    ; / i  tmp2 = Num. of index entries to move
-
-        bl    @_idx.sams.mapcolumn.off 
-                                    ; Restore memory window layout
+        li    tmp0,bank6.rom        ; \ Target: bank 6 driver
+        li    tmp1,vec.23           ; | Multi-pass index shift up
+        mov   @parm3,tmp2           ; | Return to caller's ROM bank
+        bl    @xrom.farjump         ; /
 
         jmp   idx.entry.insert.exit
         ;------------------------------------------------------

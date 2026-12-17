@@ -118,6 +118,19 @@ fh.file.read.pagof:
         jlt   fh.file.read.edb.setpage
                                     ; Keep the page, but check its mapping
         ;------------------------------------------------------
+        ; 1a2: Assert editor buffer capacity. Pages >40->ff are
+        ; the editor range; past >ff the index slot format (8-bit
+        ; page) and the 1 MB SAMS layout run out. Abort gracefully
+        ; instead of letting xsams.page.set crash on a bogus page.
+        ;------------------------------------------------------
+        mov   @fh.sams.hipage,tmp1
+        ci    tmp1,>00ff            ; Last page of the editor range?
+        jlt   fh.file.read.edb.growpage
+                                    ; No, room left - grow
+        b     @fh.file.read.edb.memfull
+                                    ; Yes, no page left - abort load
+fh.file.read.edb.growpage:
+        ;------------------------------------------------------
         ; 1b: Increase SAMS page
         ;------------------------------------------------------ 
         inc   @fh.sams.hipage       ; Set highest SAMS page
@@ -179,6 +192,12 @@ fh.file.read.edb.record:
         ;------------------------------------------------------ 
         mov   @fh.line,@parm1      
         mov   @edb.lines,@parm2
+
+        ; The index reorg may run in bank 6 and has to return here:
+        ; pass this bank's write address along (see idx.insert.asm).
+        li    tmp0,bankid
+        mov   tmp0,@parm3
+
         bl    @idx.entry.insert     ; Reorganize index
                                     ; \ i  parm1 = Line for insert
                                     ; / i  parm2 = Last line to reorg
@@ -244,12 +263,16 @@ fh.file.read.edb.next:
         inc   @edb.lines            ; total lines++
 
         mov   @edb.lines,tmp0
-        ci    tmp0,10200            ; Maximum line in index reached?
+        ci    tmp0,>fffe            ; Maximum line in index reached?
+                                    ; 32 index pages x 2048 slots, minus
+                                    ; the one slot the reorg may shift
+                                    ; past the last line (65535).
         jle   fh.file.read.edb.check.interrupt
                                     ; Not yet, next record
         ;------------------------------------------------------
-        ; 5b: Index memory full. Close file and exit
+        ; 5b: Index or editor memory full. Close file and exit
         ;------------------------------------------------------
+fh.file.read.edb.memfull:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 

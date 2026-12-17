@@ -1,8 +1,10 @@
 # WIP: SAMS scaling & editor buffer/index limits
 
-Status: **planning only — nothing implemented.** Branch `sams-index-scaling`
-(off `file-preview-catalog` @ `ac488518`). This file captures the audit
-findings and the phased plan so the work can be resumed later.
+Status: **Phase 1 (multi-pass reorg) implemented** — see §15. Phases 2/3
+(4 MB/8 MB cards, chunked index) remain planning. Branch `sams-index-scaling`
+(off `file-preview-catalog`). This file captures the audit findings, the
+phased plan, and the Phase 1 implementation record so the work can be
+resumed later.
 
 Goal: lift the ~10201-line editor buffer limit, speed up index handling
 above 10000 lines, and eventually support 4 MB / 8 MB SAMS cards.
@@ -243,6 +245,10 @@ Corrected understanding after the deep dive:
 Open sequencing question for the user: fix the cap first (Phase 1), go
 straight for the speed fix (Phase 3), or combine. Nothing is implemented;
 awaiting approval and a sequencing decision.
+
+> **Update (Phase 1 landed):** the multi-pass reorg is implemented and
+green (§15). The buffer limit is gone (65534 lines on current cards);
+the allocator/undo/multi-file work of §6 remains the next phase.
 
 > **Update (decision):** the user chose **the dynamic allocator first**
 > (section 6), designed with **undo** and **multiple in-memory files** in
@@ -1225,3 +1231,119 @@ Stevie boots and runs unchanged on js99er's 4 MB and 16 MB SAMS. Implications:
 139/139 green (all four modes). Test + this doc committed; generated build
 artifacts reverted. **No production code changed.** Implementation of the
 allocator resumes at §13.4.
+
+------------------------------------------------------------------------
+
+## 15. Phase 1 implemented — multi-pass reorg (the 10240 cap is gone)
+
+Branch `sams-index-scaling`, on top of `64b640c8`. The editor buffer no
+er longer dies at ~10201 lines: the index may span its full 32-page SAMS
+range (65534 lines is the new load cap), and mid-buffer inserts/deletes
+past the old cap shift the tail correctly.
+
+### 15.1 What was built
+
+**`src/modules/sams.idx.reorg.asm` (new, bank 6)** — the multi-pass
+driver pair plus the index clear:
+
+- `sams.idx.shift.up` (insert) / `sams.idx.shift.down` (delete): shift
+  the slot tail in chunks of at most 8192 slots. Each chunk maps its own
+  five-page SAMS window (`_sams.idx.mapwindow.on/off`, a generalisation
+  of the old `_idx.sams.mapcolumn.on/off` to an arbitrary window offset
+  `Wp`, restoring pages from the `tv.sams` shadow table), copies inside
+  the window, and unmaps. Insert copies top-down (descending, `dst =
+  src+1`); delete copies bottom-up (ascending). Chunk fit: with
+  `lo = max(parm1, cur_hi-8191)` and `base = lo & >F800`,
+  `cur_hi - base <= 10238`, so `[lo..cur_hi+1]` always lies inside the
+  window anchored at `base` — the same five-page hardware fact the old
+  single-pass reorg relied on, now applied per chunk.
+- `sams.idx.clear` (slot 25): index page clearing. Full 32-page clear
+  once after power-on (magic `@idx.booted = >1234`); afterwards a lazy
+  clear of `lopage..hipage+2` clamped to `idx.pages`. `@idx.sams.hipage`
+  tracks every page `_idx.samspage.get` ever activated; the `+2` margin
+  covers the reorg drivers, which can touch the next page without going
+  through `samspage.get`.
+
+**Bank 0 could not host the driver** — the resident `idx.*` code is
+RAM-relocated from the bank 0 image and that region was nearly full at
+branch point (the `.ifge $, >4000` guard left only a few hundred bytes
+once the resident data tables are counted). The dead
+`_idx.sams.mapcolumn.on/off` blocks were removed from `idx.asm` (they
+only ever served the single-pass reorg) and the slimmer `idx.init`
+freed 78 bytes there (code-end spare to the >4000 guard: 690 → 768),
+but the ~0.6 KB driver still needed its own home: **bank 6** (~2.85 KB
+free at branch point), behind far jumps. Resident code stayed
+size-neutral or smaller; per-bank deltas: bank 2 −22 B, bank 4 −8 B,
+bank 5 −28 B (caller-side `@parm3` setup and the load capacity check).
+
+**Vector slots** (`build/vector-registry.txt`, regenerated
+`rom.vectors.bank6.asm`): slot 23 = `sams.idx.shift.up`, slot 24 =
+`sams.idx.shift.down`, slot 25 = `sams.idx.clear`.
+
+**Caller-bank return protocol.** `idx.entry.insert/delete` are resident
+(RAM, bank 0 image) but their callers live in banks 2/4/5, and resident
+far jumps return to bank 1. The callers now pass their bank write address
+in `@parm3`; the complex path far jumps with `tmp2 = @parm3` so
+`rom.farjump` returns into the caller's bank. `@parm3` is set **per loop
+iteration** at the `edb.block.copy.asm` call sites (`edb.line.copy`
+clobbers it). Call sites updated: `edb.block.copy.asm`,
+`fb.insert.line.asm`, `edb.line.del.asm`, `edb.block.del.asm`,
+`fh.file.read.edb.asm`. `idx.init` far jumps to bank 7 (`tv.reset`, its
+only caller, is bank 7).
+
+**`fh.file.read.edb.asm`** — load cap raised `10200 → >fffe`, with a
+graceful capacity check (`fh.sams.hipage >= >ff` → the "Index full."
+path) instead of the old `xsams` crash.
+
+**`equ.asm`** — `idx.pages equ 32`, `idx.booted` at `idx.struct+6`,
+`idx.free` moved to `+8`.
+
+### 15.2 Bugs found on the way (recorded so they are not rediscovered)
+
+- **The window-base bug (the big one).** The up driver originally
+  computed the chunk's window base from `cur_hi & >F800` instead of
+  `lo & >F800`. For a 12000-line buffer's first chunk that is base 10240
+  instead of 2048, so `src` landed at >BD40 and the *descending* copy
+  walked downwards through the whole RAM working set — shifting the edb
+  and idx structs word-by-word (>a500→a610) before running off into
+  >7d00. Symptom: `edb.lines` reads >B000 one frame after F8. The fix is
+  two lines (derive `tmp2 = lo & >F800` before `tmp1` is reused for
+  `cur_hi`). The down driver was always correct — it anchors on `cur_lo`,
+  which *is* its window base.
+- **Reversed subtraction** in the down driver's count (`s A,B` is
+  `B -= A`): `s tmp1,tmp0` gave a negative count → ~53k-iteration
+  runaway loop. Fixed to `s tmp3,tmp0`.
+- **`idx.init` must restore >c000 from the `tv.sams` shadow table** — a
+  dialog (e.g. the history picker) maps SAMS pages >02/>03 into
+  >b000/>c000 while it is up, and the old `mapcolumn.off` did that as a
+  side effect. Clearing all 32 pages inside `idx.init` (which `tv.reset`
+  runs on *every* file load) also regressed load time (~64 frames/load)
+  and broke `history.test.cjs`; hence the boot-full/lazy-clear split.
+- **`xas99` gotchas:** no `jge` (invert to `jlt`); bare `b label` must be
+  `b @label`; `c tmp0,>1234` immediate rejected → `li` then `c`.
+- **`gen_vectors.py` parses `vec.N` inside comments** — module comments
+  were reworded to "slot 23/24" or the explicit far-jump triple form.
+
+### 15.3 Tests
+
+`tests/cases/bigidx.test.cjs` (new): a 12000-line file (short records fit
+a 180 KB disk image; load needs a raised IO timeout, `BIG_IO_TIMEOUT =
+30000` frames). Case 1: the file loads past the old cap. Case 2: insert
+at the top, verify chunk-boundary lines (3810 = second chunk, 2049 =
+index-page boundary, tail), then delete and full save round-trip.
+
+Full suite: **141/141 pass** (mode 3080), up from the 139 baseline.
+Bank spares after the change (build warns under 128 B): bank 1 = 4 B
+(pre-existing LOW, untouched by this work), bank 2 = 220 B, bank 4 =
+18 B (LOW, was 26 B), bank 5 = 414 B, bank 6 = 2232 B, bank 7 = 138 B.
+Banks 1 and 4 are the next things to watch.
+
+### 15.4 What is deliberately NOT done
+
+- **Phase 2 (4 MB / 8 MB cards):** 2-word slots and the >1 MB register
+  limit are untouched — §1.3's coupling still applies; the multi-pass
+  reorg is the prerequisite that Phase 2 now has.
+- **Phase 3 (chunked index, the real speed fix):** inserts/deletes are
+  still O(n) shifts, just correct and chunked past the cap.
+- The allocator / undo / multi-file work of §6.
+
