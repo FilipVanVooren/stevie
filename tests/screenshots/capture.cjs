@@ -208,6 +208,29 @@ function main() {
                      m.combo('ctrl+v').run(30); }
     });
 
+    // 17/18. Marking a block: six typed lines, M1 on line 3 (^SPACE), then
+    // M2 on line 5. The first ^SPACE puts both markers on the cursor line,
+    // so shot 17 shows M1=3 M2=3 on the top line; shot 18 shows the
+    // inverted range and the block actions on the help line.
+    const blockText = 'THE FIRST LINE\nTHE SECOND LINE\nTHE THIRD LINE\n' +
+                      'THE FOURTH LINE\nTHE FIFTH LINE\nTHE SIXTH LINE';
+    function markLine3(m) {
+        m.alphaLock(true).type(blockText).run(20);
+        m.combo('ctrl+v').run(10);          // top of file
+        m.press('down').run(6);
+        m.press('down').run(6);             // cursor on line 3
+    }
+    screen('17-block-m1', 'M1=3', {
+        withText: false,
+        go: (m) => { markLine3(m); m.combo('ctrl+space').run(20); }
+    });
+    screen('18-block-marked', 'M2=5', {
+        withText: false,
+        go: (m) => { markLine3(m); m.combo('ctrl+space').run(20);
+                     m.press('down').run(6); m.press('down').run(6);
+                     m.combo('ctrl+space').run(20); }
+    });
+
     const pngs = fs.readdirSync(OUT).filter((f) => f.endsWith('.png'));
     console.log(`\nDone. ${pngs.length} PNGs in ${OUT}`);
 }

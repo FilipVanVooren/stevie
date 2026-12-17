@@ -374,9 +374,19 @@ code so you can tell what went wrong.
 
 You can mark a range of lines and operate on it as a block.
 
-1. Move the cursor to the start of the range and press **`^SPACE`** to set
-   marker **M1**.
-2. Move to the end and press **`^SPACE`** again to set marker **M2**.
+1. Move the cursor to the start of the range and press **`^SPACE`**. Stevie
+   puts marker **M1** on that line — and **M2** with it, so the marked range
+   starts out as a single line:
+
+   ![Marker M1 placed on line 3](images/manual/17-block-m1.png)
+
+2. Move to the end of the range and press **`^SPACE`** again to set marker
+   **M2** there. The lines between the markers invert, the top line shows
+   `M1=` and `M2=` with their line numbers, and the help line at the bottom
+   lists the block actions — copy, move, delete, save, print and the three
+   clipboards:
+
+   ![The marked range with the block actions on the help line](images/manual/18-block-marked.png)
 
 With a range marked:
 
