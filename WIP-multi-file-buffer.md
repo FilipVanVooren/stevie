@@ -538,7 +538,9 @@ ready but unused); TI-Basic dump pages pool-relative **or** explicitly deferred
 `freecnt` visible (debug peek or status line), SAMS4M/16M boot unchanged.
 *This stage is the bulk of the risk and is already designed — §13.3.*
 
-**M1 — file table + activate core (no UI yet).** `edb.table.asm` (bank 8/9 +
+**M1 — file table + activate core (no UI yet).** Refined by the §11.2
+design analysis (per-file blocks + resident bound check — decision B).
+`edb.table.asm` (bank 8/9 +
 stubs): slot alloc/free, snapshot save/load, map/unmap helper;
 `edb.file.activate` (§3.5); `fm.loadfile`/`fm.newfile` reworked onto
 slots+runs; close (programmatic — no dialog yet); dedupe-on-open in the fm
@@ -779,11 +781,119 @@ uses it). SAMS4M/16M boot unchanged (sams.test.cjs green in the suite).
 Bank impact: pool core + stubs + wiring cost ~390 B across banks 6/2/5;
 banks 0/1/7 untouched (the resident path was deliberately left alone).
 
-### 11.2 Next: M1 — file table + activate core
+### 11.2 M1 — design analysis: the resident-bump tension (decision-ready)
 
-Per §5: `edb.table.asm` (bank 8/9 + stubs), `edb.file.activate`, the
-`fm.loadfile`/`fm.newfile` rework onto slots+runs, programmatic close,
-dedupe-on-open, quit check; pool reconfig to the shared `>20->ff` range
-with per-file runs (and the TI-Basic dump reservation, §11.1 deviation 4);
-the bank-1 pack-path question resolved in the M1 context. The resync
-adapter and `sams.pool.alloc`'s hipage side effect go away with it.
+M1 is the largest stage (file table + activate + load rework + close +
+dedupe + quit + pool reconfig). Before any code, one structural question
+has to be settled, because it shapes the whole stage.
+
+**The tension.** M0 keeps the resident growth path (`edb.hipage.alloc`,
+RAM; its hot caller `edb.line.pack.fb` lives in bank 1) on its bump
+pointer, and the pool stays consistent through *resync*: every pool
+operation rebuilds the free run from `@edb.sams.hipage` first. That works
+for one buffer whose top is a single word. It does **not** extend to ten
+files: with per-file text runs, the pool must never hand out a page the
+resident bump might still grow into, and the resident bump cannot consult
+the pool — bank 1 has 2-12 B free (no room for a stub) and the resident
+region has 76 B (no room for inline pool logic). M1 has to break this tie
+deliberately; the resync adapter is M0-only scaffolding.
+
+**Options considered.**
+
+- **A — bank-1/0 rebalance + pool-managed growth.** Move a cohesive
+  cluster out of bank 1 (playbook: an `edk.*` handler → bank 9) to free
+  ~30-70 B, route the pack-path growth through a bank-6/8 driver via a
+  stub, and let every growth go through the pool. *Cost:* the rebalance is
+  the riskiest kind of change here (a bank move once caused 69
+  regressions); the allocator also needs a contiguous-run **extend**
+  operation (first-fit alone can return a page that is not adjacent to a
+  run's end). *Upside:* no per-file size caps — a file grows until the
+  pool is exhausted, exactly like today.
+- **B — per-file blocks + a resident bound check (chosen).** Each file's
+  text is a contiguous **block** allocated when the file is opened/loaded
+  (bank code — it has room). The resident bump stays, but is **bounded by
+  the block's end page**, cached in a couple of resident RAM words (idx
+  tail / `>ada0` pool): `edb.hipage.alloc` gains a ~10 B bound check
+  (fits the 76 B resident headroom) and never grows past the block. On
+  exhaustion it takes the existing crash path — which is *today's* behavior
+  for a pathological buffer (past `>ff` the xsams assert crashes), so the
+  exhaustion UX is unchanged, not new. No bank-1 bytes, no rebalance, no
+  resident pool access.
+
+**Decision: B.** It dissolves the bank-1 problem without touching bank 1,
+keeps every exhaustion path consistent with today's behavior, and the only
+new cost — a per-file size cap — is inherent to "10 files in 896 KB"
+regardless of mechanism (the pool simply has to be shared). Option A stays
+on the table if the caps prove too tight in practice; B does not foreclose
+it (the pool and the table are the same either way).
+
+**Block lifecycle (B).**
+
+1. *Open:* allocate a provisional text block (a few pages) + a 1-page
+   index run from the pool (first fit, contiguous).
+2. *Load:* the loader grows the text into the block; if the file outgrows
+   it mid-load, the loader (bank code) extends the block — contiguous
+   extend if the next pool page is free, else a further first-fit run.
+   At EOF the index run is right-sized to `ceil(lines/2048)` + slack (the
+   line count is known then); unused text headroom is kept as edit slack.
+3. *Edit:* the resident bump grows the text within the block (bound
+   check); index page activation (`_idx.samspage.get`, resident) is
+   bounded by the index run's end (~10 B resident check, same 76 B budget).
+   Exhaustion on either path → the existing crash/"Index full" behavior.
+4. *Close / reload (Q6):* free the block + index run back to the pool
+   (coalesce), clear the slot.
+
+**Pool reconfig (with B).** The pool becomes the shared range
+`>20->f2` (211 pages): the index range is no longer statically reserved
+(per-file index runs), and **`>f3->ff` is reserved** for the TI-Basic dump
+region — reserving it (rather than untangling the dumps' page usage, §11.1
+deviation 4) keeps the pool from ever handing out a dump page, which is
+the safe half of that problem; pool-relative dumps remain a later option.
+The `>1f` table page stays outside the pool (below `>20`). The M0 resync
+adapter and `sams.pool.alloc`'s hipage side effect go away with B: the
+pool struct becomes authoritative (real multi-run state), and the
+resident paths only ever bump within a cached block.
+
+**Allocator additions B needs.** A contiguous *extend* (give me the page
+after `run_end` if it is free, else fail) for block/index growth, and
+first-fit *alloc* unchanged. Both live in bank 6; the resident bound checks
+read the cached block ends, not the pool.
+
+**M1 work breakdown (each step ends with the full suite green × 4 modes).
+**
+
+1. Pool shrink + dump reservation — **LANDED (loader path)**: the pool
+   ends at `>f2` instead of `>ff` (reserve `>f3->ff` for the TI-Basic dump
+   region — §11.1 deviation 4). The pool no longer hands dump pages to the
+   editor, so the **loader** (the main path that places big buffers) can no
+   longer put the editor buffer on top of a parked session's dumps; editor
+   capacity 191 → 178 pages and the "Memory full" trigger moves from `>ff`
+   to `>f2`. *Residual:* the resident edit path (`edb.hipage.alloc`) has no
+   bound yet and can still (narrowly — many overflow edits on a ~178-page
+   file) grow into `>f3->ff`; step 3's resident bound check closes that.
+   Index stays statically reserved; the contiguous `extend` operation lands
+   with step 4, its first consumer.
+2. `edb.table.asm` (bank 8/9 + stubs): table page `>1f`, slot
+   alloc/free, FCB snapshot save/load (the §3.3 inventory), map/unmap
+   helper.
+3. Resident bound checks: `edb.hipage.alloc` (text block end) and
+   `_idx.samspage.get` (index run end), cached block ends in resident RAM;
+   suite green (single-file behavior unchanged — the block covers the
+   whole editor range as today).
+4. The coupled core: shared pool `>20->f2` (index no longer statically
+   reserved), per-file index runs + text blocks, `edb.file.activate` (§3.5),
+   `fm.loadfile`/`fm.newfile` onto slots+blocks, drop the resync adapter
+   and the alloc hipage side effect. (Steps 2-3 land ahead of this as
+   green, tested pieces; this step wires them together.)
+5. Close (programmatic), dedupe-on-open, quit check walks the table.
+6. Docs (memory-map/sams/function-table/code-map) + the TI-Basic dump
+   reservation verified against a parked session.
+
+**Open risks.** (i) The per-file text cap is a real UX change for huge
+files when many are open — the switcher (M2) should show free pages and
+per-file usage; if it bites, option A is the escape. (ii) Fragmentation:
+blocks are allocated/freed at file granularity — long sessions could
+fragment the pool and fail an *extend* that a compactor would satisfy;
+B3 (GC/compaction) is the eventual answer, and reload/close are the v1
+mitigations. (iii) The resident bound checks eat into the same 76 B
+budget — measured, not assumed (bank report after step 3).

@@ -10,14 +10,17 @@
 * (start, len) pairs with first-fit allocation, run splitting and
 * coalescing on free. Page numbers are 16-bit words from day one
 * (decision D4) even though the M0 pool lives inside the 1 MB
-* index-addressable range (>41->ff).
+* index-addressable range (>41->f2).
 *
-* M0 geometry - one pool instance, the editor range:
+* M0/M1 geometry - one pool instance, the editor range:
 *   base  >41   first pool page. Page >40 is the editor buffer's
 *               fixed base page: mem.sams.setup.stevie maps it at
 *               boot and the loader/pack paths write into it
 *               without allocating, so it is never pool-managed.
-*   last  >100  one past the last pool page (>ff).
+*   last  >f3   one past the last pool page (>f2). Pages >f3->ff
+*               are reserved for the TI-Basic dump region (session
+*               dumps >f3->fe + scratchpad >ff), so the pool never
+*               hands them to the editor (M1 step 1).
 * The index range >20->3f stays statically reserved for the index
 * in M0; M1 reconfigures this pool for the shared range >20->ff
 * with per-file runs.

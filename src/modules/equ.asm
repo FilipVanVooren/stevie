@@ -459,12 +459,15 @@ idx.booted        equ  idx.struct + 6  ; Index cleared in full at least once
 ; stage M0). The core routines live in bank 6 (sams.pool.asm); callers in
 ; bank 2 (file loader) and bank 5 (edb.clear.sams) reach them through stubs.
 ;
-; M0 geometry - one pool instance, the editor range >41->ff (191 pages):
+; M0/M1 geometry - one pool instance, the editor range >41->f2 (178 pages):
 ;   page >40 is the editor buffer's fixed base page (mem.sams.setup.stevie
 ;   maps it at boot; the loader and the resident pack path write into it
-;   without allocating). The index range >20->3f stays statically reserved
+;   without allocating). Pages >f3->ff are reserved for the TI-Basic dump
+;   region (session dumps >f3->fe + scratchpad >ff) so the pool can never
+;   hand them to the editor - that collision is M1 step 1 (WIP-multi-file-
+;   buffer.md §11.2). The index range >20->3f stays statically reserved
 ;   for the index in M0; per-file index/text runs arrive with M1, which
-;   reconfigures this pool for the shared range >20->ff.
+;   reconfigures this pool for the shared range >20->f2.
 ;
 ; M0 consistency model: the editor buffer is a single contiguous range
 ; >40->@edb.sams.hipage, grown by the resident bump path (edb.hipage.alloc)
@@ -495,7 +498,8 @@ sams.pool.runsize    equ  4               ; Bytes per run entry (start, len)
 sams.pool.runmax     equ  8               ; Run slots per pool
 sams.pool.size       equ  36              ; Total struct size
 sams.pool.base       equ  >41             ; First pool page (base >40 is fixed)
-sams.pool.last       equ  >100            ; One past the last pool page (>ff)
+sams.pool.last       equ  >f3             ; One past the last pool page (>f2;
+                                         ;   >f3->ff reserved for TI-Basic dumps)
 sams.pool.count      equ  sams.pool.last - sams.pool.base ; Pages in the pool
 idx.free          equ  sams.pool.edb + sams.pool.size ; End of used idx-page memory
 ;-------------------------------------------------------------------------------

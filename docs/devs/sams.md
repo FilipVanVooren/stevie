@@ -131,12 +131,14 @@ the core is `sams.pool.alloc` / `sams.pool.free` / `sams.pool.freecnt`
 (vector slots 26-28), reached from bank 2 (the file loader) and bank 5
 (`edb.clear.sams`) through stubs.
 
-**M0 geometry** - one pool instance covering the editor range `>41->ff`
-(191 pages). Page `>40` is the buffer's fixed base page: the boot layout
+**M0/M1 geometry** - one pool instance covering the editor range `>41->f2`
+(178 pages). Page `>40` is the buffer's fixed base page: the boot layout
 maps it and the loader/pack paths write into it without allocating, so it
-is never pool-managed. The index range `>20->3f` stays statically reserved
-for the index; per-file index/text runs arrive with the multi-file work
-(M1), which reconfigures the pool for the shared range `>20->ff`.
+is never pool-managed. Pages `>f3->ff` are reserved for the TI-Basic dump
+region (session dumps `>f3->fe` + scratchpad `>ff`), so the pool never
+hands them to the editor. The index range `>20->3f` stays statically
+reserved for the index; per-file index/text runs arrive with the multi-file
+work (M1), which reconfigures the pool for the shared range `>20->f2`.
 
 **Consistency (M0)** - the editor buffer is a single contiguous range
 `>40..@edb.sams.hipage`, and the resident growth path (`edb.hipage.alloc`,

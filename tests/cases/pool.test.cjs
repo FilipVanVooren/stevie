@@ -44,7 +44,8 @@ const POOL_RUNLEN   = 0xa60e;
 // edb.sams.hipage (edb.struct @>a500 + 28): the buffer's top page.
 const EDB_HIPAGE    = 0xa51c;
 const POOL_BASE     = 0x41;    // sams.pool.base - first pool page
-const POOL_FULL     = 191;     // sams.pool.count - pages in the pool (>41->ff)
+const POOL_LAST     = 0xf2;    // last pool page (>f3->ff reserved for TI-Basic dumps)
+const POOL_FULL     = 178;     // sams.pool.count - pages in the pool (>41->f2)
 
 function poolState(machine) {
     return {
@@ -68,7 +69,7 @@ function assertPoolInvariants(machine, what) {
                  `${what}: the run length must equal freecnt`);
     assert.equal(p.runStart, Math.max(POOL_BASE, p.hipage + 1),
                  `${what}: the free run must start above the buffer top`);
-    assert.equal(p.freecnt, 0xff - p.hipage,
+    assert.equal(p.freecnt, POOL_LAST - p.hipage,
                  `${what}: freecnt must track the buffer top`);
     return p;
 }
