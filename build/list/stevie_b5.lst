@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261217-1028320
+0002               * BUILD: 261217-1240560
 0003               ***************************************************************
                    < stevie_b5.asm
 0025                       ;-----------------------------------------------------------------------
@@ -16822,9 +16822,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0090 79BA 7A46             data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
      79BC A212     
      79BE 0001     
-0091 79C0 000B             data  tv.colorscheme.entries-1, cfg.rem.colorscheme
+0091 79C0 000C             data  tv.colorscheme.entries, cfg.rem.colorscheme
      79C2 7B90     
-0092                                                           ; Color scheme 1-11 (^z shows it)
+0092                                                           ; Color scheme 1-12 (^Z shows it)
 0093                       ;------------------------------------------------------
 0094                       ; Line termination
 0095                       ;------------------------------------------------------
@@ -17101,7 +17101,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7B8C 312D     
      7B8E 32       
 0177                                    even
-0178 7B90 2A43     cfg.rem.colorscheme  stri 'COLOR SCHEME 1-11, SAME NUMBER AS ^Z SHOWS'
+0178 7B90 2A43     cfg.rem.colorscheme  stri 'COLOR SCHEME 1-12, SAME NUMBER AS ^Z SHOWS'
      7B92 4F4C     
      7B94 4F52     
      7B96 2053     
@@ -17109,7 +17109,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7B9A 454D     
      7B9C 4520     
      7B9E 312D     
-     7BA0 3131     
+     7BA0 3132     
      7BA2 2C20     
      7BA4 5341     
      7BA6 4D45     

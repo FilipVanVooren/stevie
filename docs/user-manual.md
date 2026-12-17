@@ -57,10 +57,11 @@ load:
 ## Starting up
 
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
-console. After the console title screen, the cartridge menu appears; choose
-**FOR STEVIE** (usually by typing its number, or by pressing SPACE on it).
-Stevie clears the screen, initialises, and drops you into the editor with an
-empty buffer:
+console. After the console title screen, the cartridge menu appears; choose the
+**STEVIE** entry — its name carries the version and the screen format, for
+example `STEVIE 2.2.12-30` (usually by typing its number, or by pressing SPACE
+on it). Stevie clears the screen, initialises, and drops you into the editor
+with an empty buffer:
 
 ![The Stevie editor with an empty buffer](images/manual/01-editor-empty.png)
 
@@ -305,7 +306,7 @@ Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
 
 | Key | Action |
 |---|---|
-| FCTN E / X (or `^E`/`^X`) | Select previous / next |
+| FCTN E / X | Select previous / next |
 | ENTER | Open the selected file |
 | FCTN 1 | Drop the selected file from the list |
 
@@ -436,7 +437,7 @@ the gutter on is byte-for-byte the file you would have saved with it off.
 
 ### Colour schemes and font
 
-Press **`^Z`** to cycle through the eleven colour schemes. The current scheme
+Press **`^Z`** to cycle through the twelve colour schemes. The current scheme
 number is what the `COLORSCHEME` setting stores. The font (of two) is chosen in
 the Options menu. Colours come from F18a position attributes, so each character
 can have its own foreground and background.
@@ -467,7 +468,7 @@ gets a blank line, with its remark above the key instead.
 | `AUTOUNPACK` | Uncrunch a TI BASIC program when returning | ON / OFF |
 | `AUTOLOCK` | Lock the editor after a file is loaded | ON / OFF |
 | `FONT` | Font | 1 - 2 |
-| `COLORSCHEME` | Colour scheme (same number as `^Z` shows) | 1 - 11 |
+| `COLORSCHEME` | Colour scheme (same number as `^Z` shows) | 1 - 12 |
 | `LINETERM` | ASCII code of the line terminator, or OFF | e.g. 13, OFF |
 | `DEVICE` | Default device in file dialogs | e.g. DSK1. |
 | `CLIPBOARD` | Device and filename prefix of the clipboard | e.g. DSK1.CLP |
@@ -586,6 +587,7 @@ help, reached with **F9** → Help.)
 | Key | Action |
 |---|---|
 | `^Q` (FCTN +) | Quit |
+| `^H` | Help screens |
 | FCTN 0 | TI BASIC session |
 | `^0` | TI BASIC submenu |
 | `^Z` | Cycle colour schemes |
