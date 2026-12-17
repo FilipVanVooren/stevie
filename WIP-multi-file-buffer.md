@@ -1,0 +1,658 @@
+# WIP — multiple files in the editor buffer (up to 10)
+
+Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
+Status: **plan — no code written.** This file captures the design analysis and
+the staging plan so the work can be reviewed and resumed.
+
+Goal (user request): keep **up to 10 files in memory at the same time** — open
+several DV80 files, switch between them without reloading, each with its own
+edits, dirty state and view — built on the SAMS page allocator work of
+[wip-sams-scaling.md](docs/devs/wip-sams-scaling.md) (the multi-file support
+that section was designed for, §6.6.2 / §9.4 B1).
+
+------------------------------------------------------------------------
+
+## 0. Premise check — where the SAMS work actually stands
+
+The request was framed as "with the new SAMS memory allocator in place".
+**The allocator is not in the code yet.** Verified against the tree and the
+planning doc:
+
+- No `sams.alloc` / `sams.pool` / `sams.free` exists in `src/` or in
+  `../spectra2` (grep is empty).
+- `edb.hipage.alloc.asm` is still the plain bump pointer (`inc
+  @edb.sams.hipage` at each 4K boundary), and `fh.file.read.edb` has its own
+  copy of the bump logic with the hard `ci tmp1,>00ff` capacity check.
+- wip-sams-scaling.md is explicit: §13.5 "no production code changed yet",
+  §14.4 "No production code changed", §15.4 lists "the allocator / undo /
+  multi-file work of §6" under *what is deliberately NOT done*.
+
+What **is** in place on this branch:
+
+| Piece | State | Where |
+| --- | --- | --- |
+| Multi-pass index reorg (Phase 1): chunked 5-page window shifts, split index clear, 65534-line load cap | implemented | `sams.idx.reorg.asm` (bank 6), slots 23-25 |
+| Large-card boot (js99er SAMS4M/SAMS16M) | tested | `tests/cases/sams.test.cjs` |
+| File I/O tier 1 (single DSR protocol) | done earlier | `fh.file.common.asm` (bank 2) |
+| RESUME, HISTORY, favorites, preview, catalog, settings | done earlier | `fm.resume`, `cfg.hist`, `cfg.fav`, ... |
+| Run-list SAMS allocator | **designed, not implemented** | wip-sams-scaling.md §6, §13.3-13.4 |
+| Chunked index + 2-word slots (I1), undo (B2), GC (B3), word addressing (D1) | designed / planned | wip-sams-scaling.md §9, §12 |
+
+The user-chosen build order (**Order X**, wip-sams-scaling.md §9.8) is:
+**Phase 0 → A (allocator + foundations) → I1 (index redesign) → B (B1
+multi-file, B2 undo, B3 GC) → D (large cards).** Multi-file is B1, i.e. it was
+sequenced *after* the allocator and the index redesign.
+
+This plan therefore treats the allocator as a **hard prerequisite (stage M0)**
+and designs multi-file on top of it. Section 10 discusses the one sequencing
+question this raises (does B1 really have to wait for I1?) with a
+recommendation; it is a user decision.
+
+------------------------------------------------------------------------
+
+## 1. Goal & scope
+
+### In scope
+
+- Up to **10 DV80 files resident in SAMS simultaneously** (`>a500`-class state
+  per file, page runs per file).
+- **Switching** between open files without reloading; each buffer keeps its
+  edits, dirty flag, lock state, line termination, insert mode, search/replace
+  state and view position.
+- **Open / close / new** as first-class operations; opening a file that is
+  already open switches to its buffer (dedupe by name).
+- **Reclaim on close**: a closed file's SAMS pages go back to the pool.
+- Graceful **memory exhaustion**: "SAMS full" on load/grow instead of a crash.
+- Integration with the existing file features: history, RESUME, favorites,
+  catalog picker, file preview, delete, save-as, quit.
+- Test coverage for the new flows (new case file + harness helpers), full
+  existing suite green in all four VDP modes at every stage.
+
+### Out of scope (v1)
+
+- **Undo** (B2) and **compaction/GC** (B3) — later phases; their interaction
+  with multi-file is noted where relevant (§4, §8).
+- **>1 MB addressing** (D1: word-addressed mapper, 2-word index slots). Until
+  D1, text pages are still 8-bit index-addressable (≤ page `>ff`), so larger
+  cards do not add capacity for multi-file — see §3.7.
+- Cross-buffer cut/paste/block operations (clipboard stays buffer-independent
+  as today; block ops stay within the active buffer).
+- Multi-file **session resume** (restoring several open files at boot). RESUME
+  keeps its current meaning: open the most recent history file.
+- Swapping buffers to/from disk (SAMS is the only backing store; a buffer is
+  either in memory or closed).
+- Per-file search-result caches (the shared results index is invalidated on
+  switch — §4).
+
+------------------------------------------------------------------------
+
+## 2. Current state — the single-file machine
+
+Everything below is grounded in the code as of this branch; addresses and
+ranges per `docs/devs/memory-map.md` and `docs/devs/sams.md`.
+
+### 2.1 SAMS geometry and windows
+
+- 1 SAMS "page" = 4 KB. 1 MB card = 256 pages (`>00`->`>ff`); js99er models
+  4 MB = 1024 pages, 16 MB = 4096 pages.
+- The CPU sees **eight 4 KB windows** (`>2000`, `>3000`, `>a000`, `>b000`,
+  `>c000`, `>d000`, `>e000`, `>f000`), each mapping exactly one SAMS page via
+  the mapper registers at `>4000 + regNo*2`. The `tv.sams.*` fields
+  (`>a200`+, 8 words) are the **shadow table** of the current mapping — the
+  single source of truth used to restore windows (`mem.sams.set.stevie`,
+  `_sams.idx.mapwindow.off`, `mem.sams.dialogs.off`).
+- Editor-mode layout: locked `>00`, `>01` (resident code), `>04` (working
+  RAM `>a000-afff`), `>05`/`>06`/`>07` (framebuffer / catalog / heap+favorites
+  +preview), **`>b000` ← one index page (`>20`->`>3f` range), `>c000` ← one
+  text page (`>40`->`>ff` range)**. Dialogs temporarily map `>02`/`>03` into
+  `>b000`/`>c000`; the index reorg temporarily maps five consecutive index
+  pages across `>b000`->`>f000` and restores from the shadow.
+- **There is no spare window.** All eight are committed; anything that needs
+  to look at other SAMS content must temporarily remap a window (as
+  `_sams.idx.mapwindow.on/off` and `mem.sams.dialogs.on/off` already do).
+
+### 2.2 The single-file state
+
+| Structure | RAM | What it holds | Per-file today? |
+| --- | --- | --- | --- |
+| `edb.struct` | `>a500` (222 B used, 34 B free) | everything about *the* buffer: pointers, `lines`, `dirty`, `next_free.ptr`, ins/autoinsert, block marks, filename (80 B inline + ptr), filetype ptr, `sams.page/lopage/hipage`, lineterm, search state (`srch.*`), replace state (`rpl.*`), `locked`/`autolock`, `special.file`, view backups | it *is* the file |
+| `idx.struct` | `>a600` (8 B used, ~248 B free) | `sams.page/lopage/hipage` + `booted` (global magic) | yes (except `booted`) |
+| `fb.struct` | `>a300` (197 B used) | framebuffer view of the active buffer: `topline`, `row`, `column`, `vwco`, dirty flags, ruler/colorize state | view of the file |
+| `fh.struct` | `>a400` (236 B used) | the file-handle for the *current operation* (PAB, callbacks, `sams.page/hipage` mirror, KB counter) | per-operation — reusable across files |
+| `cmdb.struct` | `>a700` | command pane — independent of the editor buffer | no |
+| `cfg.hist.struct` | `>aa00` (748 B) | history: 10 most-recent paths | no (global) |
+| favorites / preview | `>fa00` / `>ff22` (SAMS `>07`) | global lists / preview state | no |
+
+`edb.top = >c000`, `idx.top = >b000`, `edb.size = idx.size = 4096` — the
+resident structs address the *currently mapped* pages, so all line access is
+window-relative.
+
+**Free RAM is the scarce resource:** ~615 B total, scattered — idx tail
+(~248 B), `>ada0-adff` (~96 B), cfg tail (132 B), fb tail (59 B), edb tail
+(34 B), tv tail (26 B), fh tail (20 B). A per-file struct table of 10 × ~230 B
+(≈ 2.3 KB) **does not fit in RAM** — this rules out the naive "table of structs
+in RAM with per-access indirection" reading of §6.6.2 (§3.1).
+
+### 2.3 The hot path (why window state is per-file state)
+
+Reading line N:
+
+1. `idx.pointer.get` → `_idx.samspage.get`: index page =
+   `idx.sams.lopage + N/2048`; if not already mapped, `xsams.page.set` it into
+   `>b000` (tracking `idx.sams.page`, `idx.sams.hipage`, `tv.sams.b000`), read
+   the slot at `@idx.top + 2*(N%2048)`.
+2. Slot = `[MSB: 8-bit text page | LSB: offset×16]`; the caller (e.g.
+   `edb.line.mappage`) maps that text page into `>c000` (tracking
+   `tv.sams.c000`, `edb.sams.page`) and reads the line at `>c000 + LSB*16`.
+
+So **two windows are dynamically re-mapped constantly**, and "which page is
+where" is exactly the state that differs per file. The reorg drivers map five
+index pages at once (`_sams.idx.mapwindow.on`, anchored at a page-aligned slot
+base within the file's index) and restore all five windows from the shadow
+afterwards.
+
+### 2.4 The file lifecycle today
+
+- **Boot**: `mem.sams.setup.stevie` (boot layout; `edb.sams.page/lopage/hipage`
+  ← `>40` from the shadow) → `tv.init` → `tv.reset` → `fm.resume` (if enabled).
+- **Load** (`dialog.open` → `fm.loadfile` → `fh.file.read.edb`): if
+  `edb.dirty`, refuse (`outparm1`) and let the caller show `dialog.unsaved`
+  (F6/SPACE proceed, ENTER save). Otherwise: clear screen, reload colorscheme,
+  **`tv.reset`** (= `cmdb.init` + `edb.init` + `edb.find.init` + `idx.init` +
+  `fb.init` + `errpane.init` + unlock — the buffer is *replaced*), copy the
+  filename, then the record loop: read record into `edb.next_free.ptr`,
+  `idx.entry.update`/`insert` per line, bump `fh.sams.hipage` at 4K boundaries,
+  capacity-checked against `>ff` ("Index full." path) and `>fffe` lines.
+  Every exit path ends with `mem.sams.setup.stevie` ("Restore SAMS windows") —
+  **this is what resets the windows and `edb.sams.*` back to the canonical
+  boot state between loads** (and what keeps `idx.init`'s lopage derivation —
+  it reads `tv.sams.b000` — correct: `>20` after the reset).
+- **New** (`fm.newfile`): `edb.clear.sams` (clears `lopage..hipage`
+  contiguously, resets to `lopage`) + `tv.reset`.
+- **Save** (`fm.savefile` → `fh.file.write.edb`): optional filename change,
+  record loop out of the buffer, `edb.dirty ← 0`.
+- **Insert/append file** (`fh.file.read.edb` with `fh.line ≠ >ffff`): same
+  reader, inserting at a line into the *current* buffer.
+- **History**: recorded by `fm.callbacks.edb` after a successful
+  load/insert/save (`cfg.hist.add`, dedupe-by-move, 10 paths).
+- **Quit** (`tv.quit`): far-jump to bank 7 → `mem.sams.set.legacy` → monitor.
+  (Verify during M3 how the current quit flow treats a dirty buffer; the
+  multi-file version must check *all* buffers — §3.8.)
+- **Special files**: TI-Basic programs are uncrunched into the buffer with
+  `edb.special.file` set (`tib.uncrunch.prg`), with `edb.bk.fb.topline/row`
+  view backups; `fb.calc.scrrows`, `pane.errline`, `pane.vdpdump`,
+  `tib.session.return` branch on the flag.
+- **External programs / TI-Basic sessions**: windows are remapped (external
+  `>10`->`>13` VDP copies; legacy/basic layouts), SAMS *contents* survive;
+  return path is `mem.sams.set.stevie` from the `tv.sams` shadow. TI-Basic
+  session dumps are hardcoded at the top of the card (`>f3`->`>fe`, scratchpad
+  `>ff`) — see the verification item in §8.
+
+### 2.5 The allocator status quo (what M0 replaces)
+
+- Text pages: bump pointer (`edb.hipage.alloc` during edits, the loader's own
+  copy during loads), never freed; `edb.clear.sams` is the only reclaim and it
+  runs on *new file*, not on load.
+- Index pages: fixed range `>20`->`>3f`, base = whatever `tv.sams.b000` holds
+  at `idx.init` time (canonically `>20` after the boot-layout reset).
+- No free-page tracking, no reuse, no per-file ranges, no coalescing.
+- Contiguity assumptions that any replacement must keep honoring:
+  `edb.clear.sams` iterates `lopage..hipage` as a contiguous range; the reorg
+  window maps five *contiguous* pages from the file's index base; index page =
+  `lopage + line/2048`.
+
+------------------------------------------------------------------------
+
+## 3. Design
+
+### 3.1 Core strategy: activate-slot swap (not per-access indirection)
+
+wip-sams-scaling.md §6.6.2 sketches "a table of structs with a current-file
+pointer; every `edb.*`/`idx.*` access goes through the current base" and calls
+it "the largest single refactor in the effort". Reading the code carefully,
+**per-access indirection is the wrong shape here**:
+
+- 10 × (edb 222 B + idx 6 B + view ~10 B) ≈ 2.4 KB of structs do not fit in
+  the ~615 B of scattered free RAM (§2.2).
+- Putting the structs in SAMS would place *every* editor access (`@edb.lines`
+  is read dozens of times per keystroke path) behind a window map — the editor
+  is access-heavy; that is a performance disaster, and the window budget
+  (§2.1) cannot even hold ten structs.
+
+Instead: **the resident `edb.struct`/`idx.struct`/view state stay exactly
+where they are and remain the *active file's workspace*.** All the hundreds of
+`@edb.*`/`@idx.*` access sites (measured: 85 `edb.block.m*`, 49 `edb.lines`,
+31 `edb.dirty`, 30 `edb.locked`, ... across 114 modules) **keep
+working unchanged**. Each open file additionally gets a **file control block
+(FCB)** — a snapshot of that state — in a table in SAMS. Opening, closing and
+switching files copy snapshots in and out of the resident structs.
+
+This is a generalization of machinery that already exists: today's
+"load a file" flow is already *deactivate current buffer (tv.reset) → reset
+windows to canonical (mem.sams.setup.stevie) → initialize for the new file
+(edb.init/idx.init) → map the new file's pages*. Multi-file replaces "reset to
+canonical single-file state" with "activate slot N", keeping the same shape.
+
+Trade-off to watch: with a swap design, **the set of per-file state must be
+complete** — a field that is per-file but not snapshotted leaks across files.
+The inventory in §3.3 is the checklist; the test plan (§7) includes a
+cross-contamination case (edit both buffers, switch back and forth, verify
+every observable field).
+
+### 3.2 The file control block (FCB) table
+
+**Layout** — one slot per file, ~256 B each (word-aligned):
+
+| Field | Size | Notes |
+| --- | --- | --- |
+| `edb` snapshot | 222 B | byte image of `edb.struct`; `filename.ptr` stays valid (points at the inline 80 B buffer inside the image); ROM-string pointers (`filetype.ptr`, `txt.newfile`) are constants |
+| `edb.next_free` (page, offset-in-run) | 4 B | the resident `next_free.ptr` is a `>c000`-window address — invalid across files; store offset-from-run-base, recompute on activate |
+| index state: `lopage`, `hipage`, `page` | 6 B | `idx.booted` stays global (resident) |
+| view state: `fb.topline`, `fb.column`, `fb.vwco` (+ cursor row/col if not derived) | ~8 B | restored on activate; full redraw follows |
+| bookkeeping: slot state, text run (start, len), index run (start, len), flags (dirty snapshot, locked snapshot, special flag) | ~14 B | 16-bit page numbers per D4 (wip-sams-scaling.md §9.0) |
+
+10 slots + a small header (count, current slot, magic) ≈ **2.6 KB — fits one
+4 KB SAMS page** with room to grow.
+
+**Location** — a **fixed system page `>1f`**, outside the pool (§6.4 of
+wip-sams-scaling.md keeps `>00`->`>1f` as the system region; `>1f` is
+unassigned today — `>08`, `>09`, `>0e`, `>0f`, `>14`->`>1e` are also unused,
+`>10`->`>13` are the external-program VDP copies). Rationale: the table must
+exist before any allocation and be findable by every flow (dedupe on open,
+quit check, switcher UI) without allocator bookkeeping. Alternative considered:
+pool-allocate the table page at init — rejected as unnecessary indirection
+(fixed address also survives pool exhaustion).
+
+**Access** — the table is SAMS-resident, so reading/writing it needs a window.
+No window is free (§2.1), so the table module gets a **temporary remap helper**
+(`edb.table.map` / `edb.table.unmap`): map the table page into `>b000` (shadow
+*not* updated — the mapping is transient), do the slot copy/walk, restore the
+window from the shadow. All table consumers are flow-level (switch, open,
+close, quit, switcher dialog, dedupe) — never per-keystroke — so the remap
+cost (a few CRU writes) is irrelevant. This mirrors the existing
+`mem.sams.dialogs.on/off` and `_sams.idx.mapwindow.on/off` pattern.
+
+**Module** — new `edb.table.asm` (or `fm.filetable.asm`): init, slot alloc,
+snapshot save/load, walk, map/unmap helper. Placement: overflow pool **bank 8
+or 9** (~7.7 KB free each; the established home for new cohesive clusters —
+`function-bank-overview.md` "Rebalancing tight banks"), with lean vector stubs
+in the consuming banks (2: fm flows, 3: dialogs, 5: edb/find, 7: tv/reset/quit
+callers). Banks 0/1/2/4/7 are TIGHT (2-218 B free) — **no new code there
+without a rebalancing move first** (§9.7 standing consideration).
+
+### 3.3 Per-file state inventory (the snapshot checklist)
+
+Per-file (snapshotted in the FCB):
+
+- `edb.struct` in full — it is small enough that swapping the whole struct is
+  safer than swapping a subset (no "forgot a field" class of bug). Notables:
+  `dirty`, `locked`, `lineterm`, `insmode`, `autoinsert`, block marks,
+  filename+filetype, `srch.*` (search state travels with the buffer),
+  `rpl.*` (replace state), `special.file`, `bk.fb.topline/row`.
+- Index window state (`idx.sams.page/lopage/hipage`); **not** `idx.booted`
+  (global: "full clear happened at least once" — stays in the resident struct).
+- View state: `fb.topline`, `fb.column`, `fb.vwco` (restore previous view per
+  buffer; the redraw itself is a full `fb.refresh` + colorize on activate, as
+  after a load today).
+- Run bookkeeping: text run, index run, next-free offset, slot state.
+- `fh.sams.page/hipage` are per-*operation* mirrors — set from the active
+  slot's run when a file operation starts (the loader already uses this
+  pattern); not snapshotted.
+
+Global (stay resident, not snapshotted):
+
+- `tv.sams.*` shadow (current mapping — restored/re-pointed by activate),
+  `tv.*` config, `fb` framebuffer contents + shared state (redrawn on
+  activate), `cmdb` pane, `cfg.*`/history/favorites/preview, `idx.booted`,
+  search **results index** (`>f100`->`>f6ff`, SAMS `>07`): one result set,
+  shared — **invalidated on switch** (`edb.srch.matches ← 0`); per-file result
+  caches are a noted follow-up.
+- Clipboard (`tv.clip.*`) — buffer-independent text, unchanged.
+
+### 3.4 Page runs per file (on top of the M0 allocator)
+
+Each open file owns two **contiguous** runs from the pool (pool = `>20`->`>ff`,
+224 pages ≈ 896 KB on a 1 MB card — the table page `>1f` is a system page and
+does not shrink it):
+
+- **Index run** — allocated at open: 1 page minimum (2048 lines), extended
+  (if the next pool page is free) as the line count crosses page boundaries;
+  otherwise the graceful "Index full." path (reuses today's message). The run
+  stays contiguous from `lopage` so `page = lopage + line/2048` and the reorg
+  window anchoring keep working unchanged.
+  - *Reorg window vs small runs:* `_sams.idx.mapwindow.on` always maps five
+    pages from a page-aligned base. For a file with < 5 index pages the window
+    simply extends past the run into neighboring pool pages — **mapping is
+    harmless** (the copy range is bounded by the file's actual slots, which
+    live inside its run); no driver change needed. Verified against the chunk
+    fit proof in wip-sams-scaling.md §15.1 (`cur_hi - base ≤ 10238`).
+- **Text run** — allocated lazily at first record (1 page), grown per 4K
+  boundary exactly like `edb.hipage.alloc` today but bounded by the run/pool;
+  growth failure → the existing "Memory full" callback path
+  (`fh.file.read.edb.memfull`), per file.
+- **COW orphans**: as today, a grown line is appended and the old version is
+  orphaned. **Nothing reclaims orphans until B3 (GC)** — with 10 files,
+  orphan pressure arrives sooner than with one. v1 mitigations: close (full
+  reclaim), and a possible "reload file from disk" action (drop the buffer's
+  run, re-load — discards edits; UX decision, §9 Q6). Flagged in §8.
+- **Close**: `sams.free` both runs (coalescing per §6.5), clear the slot.
+- Allocation policy: first-fit over the run list (§6.5); runs stay small
+  (tens) because allocations are large and few.
+
+### 3.5 The activate sequence (switch A → B)
+
+One routine (`edb.file.activate`, bank 8/9), the generalized replacement for
+"reset to canonical state":
+
+1. Snapshot active slot A: resident `edb`/`idx`/view state → table slot A
+   (table mapped temporarily); store A's current index page and text page.
+2. Load slot B from the table: restore resident structs; recompute
+   `next_free.ptr` from the stored offset; set `current = B`.
+3. Map windows: `>b000` ← B's index current page, `>c000` ← B's text current
+   page; update `tv.sams.b000/c000`, `edb.sams.page`, `idx.sams.page`.
+   (Unmap the table before or after — no editor access happens in between.)
+4. Restore view state (`fb.topline/column/vwco`); full redraw: `fb.refresh` +
+   colorize + panes — same code path a load uses today.
+5. Status/err panes: `pane.topline` (filename, dirty marker, lock),
+   `pane.botline`, errpane — all read the resident structs, so they update
+   automatically; verify the dirty marker and the `*` indicator.
+
+No dirty-prompt on switch: an inactive dirty buffer is *preserved*, not
+destroyed — this is the main UX win over today's "dirty blocks load". Prompts
+stay on: close-with-edits, quit-with-edits, reload, and save-as over a
+different name (existing flows).
+
+**New file / first open optimization**: if the active buffer is an untouched
+"New file" (no run allocated, not dirty), reuse its slot instead of adding one
+(matches today's "load replaces the empty buffer" expectation); otherwise take
+a free slot. (UX decision §9 Q4.)
+
+**`idx.init` caveat**: today `idx.init` derives `idx.sams.lopage` from
+`tv.sams.b000` — correct only because the load flow resets windows to the boot
+layout first. Activate must establish B's mapping (step 3) *before* any
+`idx.init`-style clear runs for B, or `idx.init` must take the lopage
+explicitly from the slot. Cleanest: give `sams.idx.clear`/`idx.init` an
+explicit per-file lopage parameter (small resident change; bank 0/7 are tight —
+stub it if needed).
+
+### 3.6 Load / save / insert flow changes
+
+- `fm.loadfile`: the `edb.dirty` early-exit **goes away for switching** —
+  loading file B while A is dirty no longer destroys anything. New flow:
+  dedupe check (open? → activate that slot) → find/reuse slot → allocate runs
+  → load into the slot (below) → activate. The unsaved-changes dialog remains
+  for the destructive operations only (close, quit, reload, save-as-over).
+- `fh.file.read.edb`: target buffer = the new slot. Changes: capacity check
+  `ci tmp1,>00ff` → per-run capacity (allocator: no room → `memfull`
+  callback); `fh.sams.page/hipage` seeded from the slot's text run; the exit
+  `mem.sams.setup.stevie` ("restore windows") becomes "restore windows to the
+  *active slot's* mapping" (activate-style restore, not boot layout) — or is
+  dropped in favor of the activate epilogue. The line cap stays `>fffe` (1-word
+  slots, 32-page... per-file index run: cap = min(run pages × 2048, 65534)).
+- `fh.file.write.edb`: unchanged in shape — saves the active buffer via the
+  hot path; its exit window-restore gets the same treatment.
+- Insert/append (`fm.insertfile`): semantics unchanged — inserts another
+  file's records at a line *of the active buffer* (reads into the active
+  buffer's text run). It does not create a buffer.
+- `fm.savefile` / save-as: operate on the active slot; save-as writes under a
+  new name and updates the slot's filename (history records it; the old name's
+  buffer, if any, is unaffected).
+- `fm.newfile`: on the active slot — free its runs (if any), alloc fresh,
+  `tv.reset` (with the explicit-lopage fix), "New file".
+- **Close** (new): dirty → prompt (save / discard / cancel); free runs; clear
+  slot; activate a remaining slot (most-recently-used; if none left, an empty
+  "New file" buffer).
+- **Quit**: walk the table (one temporary map), collect dirty slots; if any,
+  a "N files have unsaved changes" confirmation (new dialog strings) before
+  `tv.quit`. Verify the current single-file quit behavior during M3 and keep
+  it a superset.
+
+### 3.7 Capacity math (the honest picture)
+
+- Pool on a 1 MB card: `>20`->`>ff` = **224 pages ≈ 896 KB** (the system
+  region `>00`->`>1f` stays outside it — locked core `>00`/`>01`, dialogs
+  `>02`/`>03`, working RAM `>04`, catalog/heap `>05`->`>07`, external-program
+  VDP copies `>10`->`>13`; the table takes the unused system page `>1f`).
+- Per-file cost: index 2 B/line (1 page = 2048 lines = 4 KB); text = line
+  bytes, 16-byte aligned (~82 B for an 80-char line → ~96 B stored), plus COW
+  orphans until GC.
+- Worked examples (1 MB card, no GC):
+  - 10 × 1000-line 80-col files: 10 × (96 KB text... ≈ 24 pages + 1 index
+    page) ≈ 250 pages — **does not fit** (pool is 224). Realistic 1 MB
+    ceiling ≈ 8-9 such files, or 10 × ~900 lines, or any mix summing to ~220
+    pages.
+  - 10 × 200-line files: ≈ 10 × (5 pages + 1) ≈ 60 pages — comfortable.
+- **10 is a slot-count cap, not a memory guarantee.** When the pool runs dry:
+  loads fail with "SAMS full" (existing memfull path), edits that grow the
+  buffer fail the same way instead of today's `>ff` crash. The switcher dialog
+  should show free pool pages (`sams.freecnt` per §6.4) so the user sees the
+  pressure.
+- **Larger cards do not help yet.** Text pages must stay ≤ `>ff` because index
+  slots carry an 8-bit page field (wip-sams-scaling.md §11.1); 4/16 MB cards
+  only pay off after D1 (word addressing + 2-word slots). v1 multi-file is
+  therefore a 1 MB-layout feature on all cards — same as today.
+
+### 3.8 UI sketch (detail in stage M2)
+
+- **Buffer list dialog** (new, bank 3 with the other dialogs): up to 10 rows —
+  name, dirty marker (`*`), lock marker, line count; keys: ENTER switch,
+  F6/close, F9 back; footer shows free SAMS pages. Data comes from one
+  temporary table map (§3.2).
+- **File menu**: new "Files"/"Switch" entry (menu line already has room?
+  verify — `txt.info.file` is 65 chars used of 80); the Open/Hist/Favs/Cat
+  flows gain the dedupe behavior.
+- **Keyboard**: direct switch (e.g. F-keys or Alt+1..0 — decide in M2 against
+  the existing keymap; banks 1 keymap tables are tight — a new action goes
+  through `data.keymap.actions` + dispatcher, watch bank 1's 2 B).
+- **Status line**: `pane.topline` already shows the active filename + modified
+  marker — unchanged (reads resident structs).
+- **Quit**: §3.6.
+
+------------------------------------------------------------------------
+
+## 4. Feature integration matrix
+
+| Feature | Interaction | v1 behavior |
+| --- | --- | --- |
+| HISTORY | records successful load/save/insert per filename | unchanged; opening from the history picker dedupes (switch if already open) |
+| RESUME | opens most recent history file at boot | unchanged — becomes "opens it as a slot"; multi-file session restore is out of scope (§9 Q7) |
+| Favorites | picker opens files | unchanged + dedupe |
+| Catalog browser / `dialog.file.open` | typed/filename open | unchanged + dedupe; dirty buffer no longer blocks opening a *second* file |
+| File preview (`task.file.preview`, `fh.file.read.mem` → RAM) | independent of buffers | unchanged; note: preview shows the *disk* version, possibly stale vs an open buffer — acceptable, noted |
+| File delete (`fh.file.delete`) | deleting a file open in a buffer | §9 Q3 (recommend: refuse or warn-then-allow; buffer keeps its in-memory copy either way) |
+| TI-Basic programs (`edb.special.file`, uncrunch) | special-file buffer mode | §9 Q2 (recommend: special file occupies a slot, flagged, hidden from the switcher; TI-Basic session flows unchanged) |
+| External programs / EA5 run | windows remapped, SAMS contents survive; return via `tv.sams` shadow | unchanged — shadow holds the active slot's mapping; buffers persist across sessions |
+| TI-Basic session dumps | hardcoded `>f3`->`>ff` at top of card | unchanged in v1; **verification item** (§8) + §6.4 already plans pool-relative dumps — coordinate with M0 |
+| Clipboard / block ops | buffer-independent / within active buffer | unchanged; cross-buffer paste out of scope |
+| Search / replace | `srch.*`/`rpl.*` in `edb` (snapshotted); results index shared (`>f100`->`>f6ff`) | state per buffer ✓; results invalidated on switch (`srch.matches ← 0`); per-file caches = follow-up |
+| Settings (`cfg.*`, AUTOLOCK etc.) | global options | unchanged; per-buffer `locked` snapshots with the struct; no new settings in v1 (10 = constant) |
+| Lock/unlock (`edb.lock`/`unlock`) | per-buffer flag | snapshots with the struct; switcher shows the lock marker |
+| Line termination / insert mode / ruler / font / colorscheme | per-buffer `lineterm` snaps with struct; ruler/font/colorscheme are global view settings | unchanged (global settings stay global) |
+| bigidx (12000-line file) | one buffer can still use a 6+ page index run | supported; reorg window per §3.4 |
+| SAMS4M/16M cards | boot + run unchanged | regression-tested (sams.test.cjs pattern) with 2+ files open |
+
+------------------------------------------------------------------------
+
+## 5. Staging
+
+Standing process for every stage (wip-sams-scaling.md §9.7 + building.md):
+`gen_vectors.py check` + `generate` after registry changes, `bank_report.py`
+before/after (banks 0/1/2/4/7 are TIGHT), full suite **141 cases × 4 VDP
+modes** green, docs updated at stage end (`memory-map.md`, `sams.md`,
+`function-table.md`, `code-map.md`, `function-bank-overview.md`).
+
+**M0 — prerequisite: the run-list allocator (wip-sams-scaling.md §13.4, not
+yet started).** Pool init over `>20`->`>ff` + table page `>1f` reservation;
+`sams.pool.init/alloc/free/freecnt` (bank 6 or pool bank); wire
+`edb.hipage.alloc` + the loader's bump logic + `edb.clear.sams` + index range
+management onto the pool (sequential/contiguous behavior first, free+coalesce
+ready but unused); TI-Basic dump pages pool-relative **or** explicitly deferred
+(§8 verification item). Accept: suite green, behavior-preserving on 1 MB,
+`freecnt` visible (debug peek or status line), SAMS4M/16M boot unchanged.
+*This stage is the bulk of the risk and is already designed — §13.3.*
+
+**M1 — file table + activate core (no UI yet).** `edb.table.asm` (bank 8/9 +
+stubs): slot alloc/free, snapshot save/load, map/unmap helper;
+`edb.file.activate` (§3.5); `fm.loadfile`/`fm.newfile` reworked onto
+slots+runs; close (programmatic — no dialog yet); dedupe-on-open in the fm
+flows; quit check walks the table. Accept: two files can be opened, switched
+between (via a temporary debug hook or the simplest UI), edits preserved,
+runs reclaimed on close; suite green.
+
+**M2 — UI.** Buffer list dialog + File menu entry + keyboard switch + free
+page count; dirty markers/lock markers in the list; quit-with-N-dirty
+confirmation; `idx.init` explicit-lopage cleanup. Accept: a user can open,
+switch, close and quit through the menus alone; suite green.
+
+**M3 — integration & edge flows.** History/favorites/catalog dedupe paths;
+preview-vs-buffer note; delete interaction (§9 Q3); special-file/TI-Basic
+decision (§9 Q2) implemented; external-program/TI-Basic round-trips with
+buffers open; save-as; insert/append unchanged-behavior verification.
+Accept: integration cases green; suite green.
+
+**M4 — hardening.** Memory-exhaustion behavior (load fail, grow fail,
+switcher shows pressure); "reload file" action if §9 Q6 says yes; stress:
+10 mixed-size files, big file + small files, orphan pressure observation;
+final docs + version bump decision. Accept: full suite × 4 modes, new
+multi-file case file green, bank report clean.
+
+------------------------------------------------------------------------
+
+## 6. Bank & RAM budget
+
+- **RAM**: v1 adds **no standing resident RAM** — the table lives in SAMS
+  (`>1f`); resident structs keep their addresses and sizes; `idx.struct` may
+  grow a couple of words for the explicit-lopage parameter (it has ~248 B
+  free). Free-RAM pool (~615 B scattered) is untouched.
+- **ROM/banks**: new clusters go to the overflow pool (banks 8/9, ~7.7 KB
+  free each) per the rebalancing playbook: `edb.table`/`edb.file.activate`
+  (bank 8), buffer-list dialog (bank 3, 1042 B free — verify; else bank 9
+  with stubs), menu/keymap entries (bank 1 is at 2 B — any addition needs a
+  rebalancing move first, or the keymap entry rides an existing action),
+  loader/fm changes (banks 2/5 — small deltas; bank 2 has 218 B).
+  Vector slots: new entries in `build/vector-registry.txt`, regenerated via
+  `gen_vectors.py`.
+- **SAMS**: one page for the table — the unused system page `>1f`; the pool
+  (`>20`->`>ff`, 224 pages on 1 MB) is unchanged.
+
+------------------------------------------------------------------------
+
+## 7. Test plan
+
+Harness (`tests/harness/`):
+
+- `machine.openFile`/`saveFile` exist; add `switchFile(name)` (drives the
+  buffer-list dialog or the chosen key), `fileList()` (reads the table page —
+  needs a SAMS read helper: map `>1f` into a window via a test hook, or assert
+  through the UI only), `closeFile(name)`, `freePages()`.
+- `machine.fileState()` peeks the resident structs — keeps working (they are
+  the active buffer); extend with the table page once the helper exists.
+
+New case file `tests/cases/multifile.test.cjs`:
+
+1. Open A, edit, open B (dirty A no longer blocks), verify B loads; switch
+   back to A — content + dirty marker + view position preserved.
+2. Cross-contamination sweep: set every observable per-file field
+   (lineterm, lock, insmode, block mark, search string, filename) in A and B,
+   switch, assert no leakage (§3.1's risk, tested).
+3. Close a clean file → pool `freecnt` rises; close a dirty file → prompt;
+   discard → reclaimed.
+4. Dedupe: open A, open A again from the catalog/history/favorites paths →
+   switches to the same slot (single entry in the list).
+5. 10-slot cap: 11th open refused gracefully.
+6. Memory pressure: fill the pool with small files → load fails with the
+   memfull message, no crash; grow a buffer past its run → same.
+7. bigidx interaction: a 12000-line file (reuse bigidx's image pattern) + a
+   small file open simultaneously; reorg in the big file while the small one
+   is resident; switch round-trip.
+8. Quit with two dirty buffers → confirmation; save/discard paths.
+9. SAMS4M/SAMS16M boot with two files open (sams.test.cjs pattern).
+10. RESUME/HISTORY regression: resume still opens the most recent file;
+    history dedupe-by-move still works with buffers open.
+
+Regression: all 141 existing cases × 4 modes after every stage — the swap
+machinery must be transparent to single-file flows (they exercise it on
+every load).
+
+------------------------------------------------------------------------
+
+## 8. Risks
+
+1. **M0 is the real gate.** Multi-file cannot land before the allocator; M0
+   itself touches every SAMS page access (edb, idx, layout, dumps) — the
+   wip-sams-scaling.md staging (§13.4) is the mitigation. If M0 slips, nothing
+   here moves.
+2. **Snapshot completeness** — the swap design's one structural risk (§3.1):
+   a missed per-file field leaks across files. Mitigation: §3.3 inventory as
+   the checklist + the cross-contamination test (case 2).
+3. **Orphan pressure without GC.** Ten COW-editing buffers grow monotonically
+   until the pool dries; B3 (GC) is out of scope. Mitigations: close/reload
+   reclaim, freecnt display, and a decision on pulling B3 forward (§9 Q8).
+4. **TI-Basic dump pages vs editor range.** Dumps are hardcoded `>f3`->`>ff`,
+   which overlaps the editor range `>40`->`>ff` *on paper*; how today's Stevie
+   avoids the collision is unverified (dumps may only exist while a session is
+   parked, or the ranges may be managed somewhere not yet read). Multi-file
+   raises editor-range pressure. **Verify during M0**; §6.4 already plans
+   pool-relative dumps — if the verification shows real overlap, pool-relative
+   dumps move into M0.
+5. **Bank headroom.** Banks 0/1/2/4/7 run at 97-100% fill; any hot-path
+   change there needs a rebalancing move first (playbook exists). The plan
+   keeps new code in banks 3/8/9 + small deltas in 2/5.
+6. **Window-shadow consistency during activate/switch.** The table remap and
+   the page remaps must leave `tv.sams.*` consistent with reality at every
+   exit path (including error paths mid-switch). Mitigation: single
+   activate routine with one epilogue; dialog/reorg restore paths already
+   proven (`mapwindow.off`, `dialogs.off`).
+7. **`idx.init` lopage derivation** (tv.sams.b000) silently breaks if activate
+   ordering regresses — the explicit-lopage change (M2) removes the hidden
+   coupling; until then it is a tested invariant.
+8. **Special-file/TI-Basic flows** are the least-understood corner (§4) —
+   isolated in M3, decision §9 Q2 before implementation.
+
+------------------------------------------------------------------------
+
+## 9. Open questions (for the user)
+
+- **Q1 — Sequencing vs Order X.** Order X puts I1 (chunked index, 2-word
+  slots) before B1 (multi-file). Analysis: B1's surface (table, swap, runs,
+  UI) is largely index-format-agnostic — the FCB keeps index state as an
+  opaque per-file blob + run bookkeeping, so I1 changing the index internals
+  does not rework the B1 machinery (the reorg window and capacity checks are
+  the only coupling points, and both survive I1). **Recommendation: A2 → B1 →
+  I1** (features sooner, small rework risk contained by the opaque-blob
+  discipline); conservative alternative: strict Order X (A2 → I1 → B1).
+- **Q2 — Special files (TI-Basic programs).** Slot in the table with a
+  "special" flag, hidden from the switcher (recommended — uniform machinery),
+  vs transient active-buffer mode with save/restore around the session (keeps
+  today's behavior exactly, adds hidden state).
+- **Q3 — Deleting a file that is open in a buffer.** Refuse while open
+  (recommended for v1 — simplest, safest) vs allow (buffer keeps its
+  in-memory copy; save-as becomes the way to persist).
+- **Q4 — "New file" (^N) UX.** Reuse the active slot when it is an untouched
+  "New file" (recommended — no slot consumption) vs always create a new slot.
+- **Q5 — Switcher UI.** Buffer-list dialog (recommended — matches the existing
+  dialog idiom, shows dirty/lock/lines/free pages) vs top-row tab strip vs
+  key cycling (Alt+n). Screen real estate differs per VDP mode (24-60 rows).
+- **Q6 — "Reload file from disk"** as a manual reclaim action (drops edits —
+  prompt required)? Recommended yes for v1 if GC (B3) stays out of scope.
+- **Q7 — RESUME scope.** v1: most recent file only (as today, recommended).
+  Multi-file session restore (persist open slots across boots) would need a
+  session file + run re-allocation at boot — a later feature.
+- **Q8 — GC (B3) pull-forward.** With 10 buffers, orphans accumulate faster.
+  Keep B3 after B1 (recommended, matches the plan) or pull a minimal
+  per-file compaction forward if real usage shows pressure quickly?
+- **Q9 — Version/release.** This is a feature-sized change: 2.3.0 on merge,
+  and the user manual gets a multi-file section (the user-manual skill
+  applies). Confirm when the time comes.
+
+------------------------------------------------------------------------
+
+## 10. Relation to wip-sams-scaling.md
+
+This document is the **B1 design** of wip-sams-scaling.md §9.4, expanded to
+implementation depth, plus the M0 prerequisite (A2, §13.3-13.4) and the
+integration analysis the scaling doc did not cover (RESUME/HISTORY/favorites/
+preview/TI-Basic/quit). Where the two documents touch the same ground
+(allocator design, ordering), wip-sams-scaling.md remains the source of truth
+for the allocator itself; this file owns multi-file. Decisions taken here
+(Q1-Q9) should be written back into wip-sams-scaling.md §9 when made.
