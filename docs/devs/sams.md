@@ -21,14 +21,16 @@ There's also boot-specific SAMS setup code in ``stevie_b0.asm``.
 In editor mode -that is when not calling any external program or TI basic
 session-, SAMS banks are configured as follows:
 
-* banks 20-2f are reserved for the index and are paged-in at >b000.
-  This allows for a maximum of 65635 lines to be indexed.
+* banks 20-3f are reserved for the index and are paged-in at >b000.
+  This allows for a maximum of 65536 lines to be indexed (32 pages x 2048
+  slots; the file loader stops at 65534 lines - see
+  [Index reorganisation](#index-reorganisation)).
 
   |  >2000 | >3000 | >a000 | >b000  | >c000  | >d000 | >e000 | >f000 |
   |--------|-------|-------|--------|--------|-------|-------|-------|
-  |   >00  |  >01  |  >04  | >20-2f | >40-ff |  >05  |  >06  |  >07  |
+  |   >00  |  >01  |  >04  | >20-3f | >40-ff |  >05  |  >06  |  >07  |
 
-* banks 40-XX are reserved for the editor buffer itself. The editor follows a
+* banks 40-ff are reserved for the editor buffer itself. The editor follows a
   copy-on-write approach. When the text in a line is updated and
   the content does not fit in the existing space reserved for that line, a new
   line is added to the end of the editor buffer and the line pointer in
@@ -36,7 +38,7 @@ session-, SAMS banks are configured as follows:
 
   |  >2000 | >3000 | >a000 | >b000  | >c000  | >d000 | >e000 | >f000 |
   |--------|-------|-------|--------|--------|-------|-------|-------|
-  |   >00  |  >01  |  >04  | >20-2f | >40-ff |  >05  |  >06  |  >07  |
+  |   >00  |  >01  |  >04  | >20-3f | >40-ff |  >05  |  >06  |  >07  |
 
 ## Dialogs mode
 
@@ -49,23 +51,76 @@ session-, SAMS banks are configured as follows:
 
 ## Index reorganisation
 
-  During index reorganization (e.g. when inserting/removing a line),
-  sequential index pages are aditionally paged-in at >c000, >d000, >e000, >f000.
-  This forms a continuous index region at >b000 to >ffff.
+  The index holds one word per line: `[MSB: 8-bit SAMS page | LSB: offset x16]`.
+  Inserting or removing a line shifts the slots after it by one. The shift
+  runs in chunks of at most 8192 slots, each chunk inside its own five-page
+  window: the five index pages the chunk needs are mapped into
+  >b000 through >ffff, the copy happens inside that window, and the normal
+  layout is restored before the next chunk maps its own window.
 
-  For details see stevie module ``/modules/idx.asm``
+  A window is anchored at the chunk's base page: SAMS pages
+  `[idx.sams.lopage+W .. +W+4]` map to >b000 through >f000, where `W` is
+  the window offset (`W = (lo & >F800) >> 11`). While a chunk is mapped,
+  slot `S` lives at `idx.top + 2*(S - base)`, `base = lo & >F800`. Insert
+  shifts top-down (descending copy, `dst = src+1`); delete shifts
+  bottom-up (ascending copy). Both keep the property that a destination
+  slot is written only after its source has been consumed.
 
-  Example:
+  Chunk fit: with `lo = max(parm1, cur_hi-8191)`, `cur_hi - base <= 10238`,
+  so slots `[lo..cur_hi+1]` always lie inside the window anchored at
+  `base` - the same five-page hardware fact (>b000 through >ffff = 5 SAMS
+  pages) the old single-pass reorg relied on, now applied per chunk.
+
+  Before, the single-pass shift inside one window capped the buffer at
+  5 x 2048 = 10240 lines and crashed above that. Now the index spans its
+  full 32-page range (>20 through >3f = 65536 slots); `fh.file.read.edb`
+  loads up to 65534 lines (`>fffe` - the reorg may shift one slot past the
+  last line) and reports "Index full." beyond that, or when the editor
+  page range (>40 through >ff) runs out.
+
+  Entry points (vector slots 23-25, bank 6):
+
+  | Slot | Label                 | Purpose                                 |
+  |------|-----------------------|-----------------------------------------|
+  | 23   | `sams.idx.shift.up`   | insert driver (from `idx.entry.insert`) |
+  | 24   | `sams.idx.shift.down` | delete driver (from `idx.entry.delete`) |
+  | 25   | `sams.idx.clear`      | index page clear (from `idx.init`)      |
+
+  The resident stubs `idx.entry.insert` / `idx.entry.delete` (RAM, bank 0
+  image) cannot hold the chunking logic - bank 0 has no room - so they far
+  jump to the bank 6 drivers via `xrom.farjump`. The far jump must return
+  to the ROM bank of the caller (the stubs' callers sit in banks 2, 4 and
+  5), so callers pass their bank write address in `@parm3`; the drivers
+  take their parameters from `@parm1`/`@parm2` per the farjump contract.
+
+  `_sams.idx.mapwindow.on` / `_sams.idx.mapwindow.off` map and restore the
+  chunk window. `off` reloads the five windows from the `tv.sams` shadow
+  table, which always holds the normal layout - including the dialog
+  mapping of pages >02/>03 into >b000/>c000 while a dialog is up. These
+  generalise the old `_idx.sams.mapcolumn.on/off` (offset 0), which are
+  gone.
+
+  `sams.idx.clear` splits the index clear in two: the first call after
+  power-on clears all 32 index pages (SAMS holds arbitrary content after
+  power-on) and remembers it in `@idx.booted` (magic `>1234`); later
+  calls clear only `lopage` through `hipage+2`, the pages the previous
+  buffer actually used, clamped to `idx.pages`. Clearing the full range
+  on every load cost about a second per file open through the SAMS window.
+
+  For details see stevie module ``/modules/sams.idx.reorg.asm`` (bank 6)
+  and ``/modules/idx.asm`` (the resident stubs).
+
+  Example - a window anchored at the index base page (W = 0):
 
   |  >2000 | >3000 | >a000 | >b000  | >c000 | >d000 | >e000 | >f000 |
   |--------|-------|-------|--------|-------|-------|-------|-------|
   |   >00  |  >01  |  >04  |   >20  |  >21  |  >22  |  >23  |  >24  |
 
-```assembler
-        bl    @_idx.sams.mapcolumn.on
-                                    ; Index in continuous memory region
-                                    ; b000 - ffff (5 SAMS pages)
-```
+  A chunk anchored one page higher (W = 1) maps >21 through >25 instead:
+
+  |  >2000 | >3000 | >a000 | >b000  | >c000 | >d000 | >e000 | >f000 |
+  |--------|-------|-------|--------|-------|-------|-------|-------|
+  |   >00  |  >01  |  >04  |   >21  |  >22  |  >23  |  >24  |  >25  |
 
 ## External program
 

@@ -38,6 +38,9 @@ _idx.entry.delete.reorg.loop:
 * INPUT
 * @parm1    = Line number in editor buffer to delete
 * @parm2    = Line number of last line to check for reorg
+* @parm3    = ROM bank write address of the caller - needed by
+*             the complex path, which far jumps to the bank 6
+*             reorg driver and must return to the caller's bank
 *--------------------------------------------------------------
 * Register usage
 * tmp0,tmp1,tmp2,tmp3
@@ -83,26 +86,19 @@ idx.entry.delete.reorg:
         ;------------------------------------------------------
         ; Complex index reorganization (multiple SAMS pages)
         ;------------------------------------------------------
+        ; The bank 6 driver (sams.idx.reorg.asm) shifts the slots
+        ; down in chunks of at most 8192 entries, remapping the
+        ; window per chunk, and clears the trailing slot
+        ; afterwards. The far jump must return to the ROM bank of
+        ; the CALLER - this code is resident and its callers sit
+        ; in different banks - so the caller passes its bank write
+        ; address in @parm3.
+        ;------------------------------------------------------
 idx.entry.delete.reorg.complex:        
-        bl    @_idx.sams.mapcolumn.on
-                                    ; Index in continuous memory region                
-
-        ;-------------------------------------------------------
-        ; Recalculate index offset in continuous memory region
-        ;-------------------------------------------------------        
-        mov   @parm1,tmp0           ; Restore line number
-        sla   tmp0,1                ; Calculate offset
-
-        bl    @_idx.entry.delete.reorg
-                                    ; Reorganize index
-                                    ; \ i  tmp0 = Index offset
-                                    ; / i  tmp2 = Loop count
-
-        clr   *tmp0                 ; Clear the spare slot while index pages
-                                    ; are still mapped. After restoring the
-                                    ; windows this address can be text RAM.
-        bl    @_idx.sams.mapcolumn.off 
-                                    ; Restore memory window layout
+        li    tmp0,bank6.rom        ; \ Target: bank 6 driver
+        li    tmp1,vec.24           ; | Multi-pass index shift down
+        mov   @parm3,tmp2           ; | Return to caller's ROM bank
+        bl    @xrom.farjump         ; /
 
         jmp   idx.entry.delete.exit
         ;------------------------------------------------------

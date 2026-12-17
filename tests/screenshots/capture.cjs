@@ -159,8 +159,23 @@ function main() {
         go: (m) => { m.press('f9').run(12); m.type('o').run(15); }
     });
 
-    // 14. The file history dialog (^Y).
-    screen('14-history', /istory/, {go: (m) => m.combo('ctrl+y').run(20)});
+    // 14. The file history dialog (^Y). DSK1 carries a STEVHIST file with
+    // four recorded paths (newest first), so the picker lists entries
+    // instead of the empty-list state; the referenced files are on the
+    // disk too, as a real history points at real files.
+    screen('14-history', 'DSK1.NOTE', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({STEVHIST: ['DSK1.NOTE',
+                                                        'DSK1.SOURCE',
+                                                        'DSK1.DEMO',
+                                                        'DSK1.README'],
+                                             NOTE: ['THE MOST RECENT'],
+                                             SOURCE: ['STEVIE SOURCE'],
+                                             DEMO: ['HELLO WORLD'],
+                                             README: ['STEVIE MANUAL']})}},
+        go: (m) => m.combo('ctrl+y').run(20)
+    });
 
     // 15. The Favorites picker (F9, F, F) over a DSK1 that holds a favorites
     // file with two flagged paths, the same demo files the catalog shot lists.
@@ -173,6 +188,47 @@ function main() {
                                              README: ['STEVIE MANUAL']})}},
         go: (m) => { m.press('f9').run(12); m.type('f').run(15);
                      m.type('f').run(25); }
+    });
+
+    // 16. The file preview (^V in the catalog browser): the selected DIS/VAR
+    // file's first lines render in the pane on the right while the list
+    // stays on the left. The demo file carries a few lines so the pane has
+    // content - the catalog shot's one-line DEMO would render a single row.
+    screen('16-preview', 'HELLO WORLD', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({DEMO: ['HELLO WORLD',
+                                                    'THIS DEMO FILE HAS',
+                                                    'A FEW LINES SO THE',
+                                                    'PREVIEW PANE HAS',
+                                                    'SOMETHING TO SHOW'],
+                                             README: ['STEVIE MANUAL']})}},
+        go: (m) => { m.press('f9').run(12); m.type('f').run(12);
+                     m.type('c').run(25); m.combo('ctrl+1').run(40);
+                     m.combo('ctrl+v').run(30); }
+    });
+
+    // 17/18. Marking a block: six typed lines, M1 on line 3 (^SPACE), then
+    // M2 on line 5. The first ^SPACE puts both markers on the cursor line,
+    // so shot 17 shows M1=3 M2=3 on the top line; shot 18 shows the
+    // inverted range and the block actions on the help line.
+    const blockText = 'THE FIRST LINE\nTHE SECOND LINE\nTHE THIRD LINE\n' +
+                      'THE FOURTH LINE\nTHE FIFTH LINE\nTHE SIXTH LINE';
+    function markLine3(m) {
+        m.alphaLock(true).type(blockText).run(20);
+        m.combo('ctrl+v').run(10);          // top of file
+        m.press('down').run(6);
+        m.press('down').run(6);             // cursor on line 3
+    }
+    screen('17-block-m1', 'M1=3', {
+        withText: false,
+        go: (m) => { markLine3(m); m.combo('ctrl+space').run(20); }
+    });
+    screen('18-block-marked', 'M2=5', {
+        withText: false,
+        go: (m) => { markLine3(m); m.combo('ctrl+space').run(20);
+                     m.press('down').run(6); m.press('down').run(6);
+                     m.combo('ctrl+space').run(20); }
     });
 
     const pngs = fs.readdirSync(OUT).filter((f) => f.endsWith('.png'));

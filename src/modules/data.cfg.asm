@@ -88,8 +88,8 @@ cfg.settings:
         data  2, cfg.rem.font               ; Font 1-2 (dialog "Font")
 
         data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
-        data  tv.colorscheme.entries-1, cfg.rem.colorscheme
-                                            ; Color scheme 1-11 (^z shows it)
+        data  tv.colorscheme.entries, cfg.rem.colorscheme
+                                            ; Color scheme 1-12 (^Z shows it)
         ;------------------------------------------------------
         ; Line termination
         ;------------------------------------------------------
@@ -175,7 +175,7 @@ cfg.rem.autolock     stri 'LOCK THE EDITOR AFTER A FILE IS LOADED'
                      even
 cfg.rem.font         stri 'FONT 1-2'
                      even
-cfg.rem.colorscheme  stri 'COLOR SCHEME 1-11, SAME NUMBER AS ^Z SHOWS'
+cfg.rem.colorscheme  stri 'COLOR SCHEME 1-12, SAME NUMBER AS ^Z SHOWS'
                      even
 cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
                      even

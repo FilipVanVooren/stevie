@@ -8,7 +8,7 @@ live in SAMS expansion memory rather than CPU RAM, so Stevie handles very large
 files — on the order of 65 000 indexable lines — without you having to think
 about memory management.
 
-This manual describes version **2.2.12**.
+This manual describes version **2.2.13**.
 
 - [Requirements](#requirements)
 - [Starting up](#starting-up)
@@ -57,10 +57,11 @@ load:
 ## Starting up
 
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
-console. After the console title screen, the cartridge menu appears; choose
-**FOR STEVIE** (usually by typing its number, or by pressing SPACE on it).
-Stevie clears the screen, initialises, and drops you into the editor with an
-empty buffer:
+console. After the console title screen, the cartridge menu appears; choose the
+**STEVIE** entry — its name carries the version and the screen format, for
+example `STEVIE 2.2.13-30` (usually by typing its number, or by pressing SPACE
+on it). Stevie clears the screen, initialises, and drops you into the editor
+with an empty buffer:
 
 ![The Stevie editor with an empty buffer](images/manual/01-editor-empty.png)
 
@@ -296,6 +297,8 @@ through the catalog stays quick, and `^S`/`^D` column jumps stand still while
 the preview is on. **Options → Save settings** stores the mode as the
 `PREVIEW` setting, so the browser can open with the preview already on.
 
+![The catalog browser with the file preview on](images/manual/16-preview.png)
+
 ### File history
 
 Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
@@ -305,7 +308,7 @@ Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
 
 | Key | Action |
 |---|---|
-| FCTN E / X (or `^E`/`^X`) | Select previous / next |
+| FCTN E / X | Select previous / next |
 | ENTER | Open the selected file |
 | FCTN 1 | Drop the selected file from the list |
 
@@ -371,9 +374,19 @@ code so you can tell what went wrong.
 
 You can mark a range of lines and operate on it as a block.
 
-1. Move the cursor to the start of the range and press **`^SPACE`** to set
-   marker **M1**.
-2. Move to the end and press **`^SPACE`** again to set marker **M2**.
+1. Move the cursor to the start of the range and press **`^SPACE`**. Stevie
+   puts marker **M1** on that line — and **M2** with it, so the marked range
+   starts out as a single line:
+
+   ![Marker M1 placed on line 3](images/manual/17-block-m1.png)
+
+2. Move to the end of the range and press **`^SPACE`** again to set marker
+   **M2** there. The lines between the markers invert, the top line shows
+   `M1=` and `M2=` with their line numbers, and the help line at the bottom
+   lists the block actions — copy, move, delete, save, print and the three
+   clipboards:
+
+   ![The marked range with the block actions on the help line](images/manual/18-block-marked.png)
 
 With a range marked:
 
@@ -436,7 +449,7 @@ the gutter on is byte-for-byte the file you would have saved with it off.
 
 ### Colour schemes and font
 
-Press **`^Z`** to cycle through the eleven colour schemes. The current scheme
+Press **`^Z`** to cycle through the twelve colour schemes. The current scheme
 number is what the `COLORSCHEME` setting stores. The font (of two) is chosen in
 the Options menu. Colours come from F18a position attributes, so each character
 can have its own foreground and background.
@@ -467,7 +480,7 @@ gets a blank line, with its remark above the key instead.
 | `AUTOUNPACK` | Uncrunch a TI BASIC program when returning | ON / OFF |
 | `AUTOLOCK` | Lock the editor after a file is loaded | ON / OFF |
 | `FONT` | Font | 1 - 2 |
-| `COLORSCHEME` | Colour scheme (same number as `^Z` shows) | 1 - 11 |
+| `COLORSCHEME` | Colour scheme (same number as `^Z` shows) | 1 - 12 |
 | `LINETERM` | ASCII code of the line terminator, or OFF | e.g. 13, OFF |
 | `DEVICE` | Default device in file dialogs | e.g. DSK1. |
 | `CLIPBOARD` | Device and filename prefix of the clipboard | e.g. DSK1.CLP |
@@ -586,6 +599,7 @@ help, reached with **F9** → Help.)
 | Key | Action |
 |---|---|
 | `^Q` (FCTN +) | Quit |
+| `^H` | Help screens |
 | FCTN 0 | TI BASIC session |
 | `^0` | TI BASIC submenu |
 | `^Z` | Cycle colour schemes |
@@ -621,4 +635,4 @@ Make sure you saved, and that DSK1 is the drive you expect at power-up.
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.2.12.*
+describes version 2.2.13.*

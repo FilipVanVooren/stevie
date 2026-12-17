@@ -447,7 +447,12 @@ idx.struct        equ  >a600           ; stevie index structure
 idx.sams.page     equ  idx.struct      ; Current SAMS page
 idx.sams.lopage   equ  idx.struct + 2  ; Lowest SAMS page
 idx.sams.hipage   equ  idx.struct + 4  ; Highest SAMS page
-idx.free          equ  idx.struct + 6  ; End of structure
+idx.booted        equ  idx.struct + 6  ; Index cleared in full at least once
+                                       ; (>ffff after the boot-time clear;
+                                       ;  later idx.init runs only clear
+                                       ;  lopage..hipage, the pages the
+                                       ;  previous buffer actually used)
+idx.free          equ  idx.struct + 8  ; End of structure
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------
@@ -594,6 +599,7 @@ fj.bottom         equ  >b000           ; Return stack for trampoline function
 ;-------------------------------------------------------------------------------
 idx.top           equ  >b000           ; Top of index
 idx.size          equ  4096            ; Index size
+idx.pages         equ  32              ; Index SAMS pages >20->3f = 65536 lines
 ;-------------------------------------------------------------------------------
 ; Editor buffer                        @>c000-cfff                  (4096 bytes)
 ;-------------------------------------------------------------------------------

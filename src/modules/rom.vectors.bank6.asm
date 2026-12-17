@@ -27,9 +27,9 @@ vec.19  data  cmdb.dialog.close     ; Close dialog (moved from bank 1 for headro
 vec.20  data  fm.browse.preview     ; Preview the selected catalog file
 vec.21  data  edk.act.filebrowser.preview ; Toggle file preview mode
 vec.22  data  pane.filebrowser.preview ; Preview pane chrome
-vec.23  data  cpu.crash             ;
-vec.24  data  cpu.crash             ;
-vec.25  data  cpu.crash             ;
+vec.23  data  sams.idx.shift.up     ; Multi-pass index shift up (insert), bank 6
+vec.24  data  sams.idx.shift.down   ; Multi-pass index shift down (delete), bank 6
+vec.25  data  sams.idx.clear        ; Clear index pages (boot-full / lazy), bank 6
 vec.26  data  cpu.crash             ;
 vec.27  data  cpu.crash             ;
 vec.28  data  cpu.crash             ;

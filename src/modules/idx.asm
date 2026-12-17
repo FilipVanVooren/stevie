@@ -48,7 +48,7 @@
 * tmp0
 ********|*****|*********************|**************************
 idx.init:
-        .pushregs 0                 ; Push return address and registers on stack
+        .pushregs 1                 ; Push return address and registers on stack
         ;------------------------------------------------------
         ; Initialize
         ;------------------------------------------------------
@@ -59,118 +59,29 @@ idx.init:
         mov   tmp0,@idx.sams.page   ; Set current SAMS page
         mov   tmp0,@idx.sams.lopage ; Set 1st SAMS page
         ;------------------------------------------------------
-        ; Clear all index pages
+        ; Clear the index pages
         ;------------------------------------------------------
-        ai    tmp0,4                ; \ Let's clear all index pages
-        mov   tmp0,@idx.sams.hipage ; / 
-
-        bl    @_idx.sams.mapcolumn.on
-                                    ; Index in continuous memory region                
-
-        bl    @film
-              data idx.top,>00,idx.size * 5
-                                    ; Clear index
-
-        bl    @_idx.sams.mapcolumn.off 
-                                    ; Restore memory window layout
-
-        mov   @idx.sams.lopage,@idx.sams.hipage 
-                                    ; Reset last SAMS page                                    
+        ; The clearing itself lives in bank 6 (sams.idx.clear):
+        ; it clears all 32 pages on the first call after
+        ; power-on and only lopage..hipage+1 afterwards - the
+        ; pages the previous buffer actually used. Clearing the
+        ; full range on every load cost about a second per
+        ; file open through the SAMS window. @idx.sams.hipage
+        ; is left alone here: the helper reads it before
+        ; resetting it. Bank 0 ROM has no room for the loop.
+        ;
+        ; The far jump returns to bank 7: idx.init is only ever
+        ; called from tv.reset, which lives in bank 7.
+        ;------------------------------------------------------
+        li    tmp0,bank6.rom        ; \ Target: bank 6 clear helper
+        li    tmp1,vec.25           ; | sams.idx.clear
+        li    tmp2,bank7.rom        ; | Return to bank 7 (tv.reset)
+        bl    @xrom.farjump         ; /
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
 idx.init.exit:
-        .popregs 0                  ; Pop registers and return to caller        
-
-
-***************************************************************
-* bl @_idx.sams.mapcolumn.on
-*--------------------------------------------------------------
-* Register usage
-* tmp0,tmp1,tmp2
-*--------------------------------------------------------------
-*  Remarks
-*  Private, only to be called from inside idx module
-********|*****|*********************|**************************
-_idx.sams.mapcolumn.on:
-        dect  stack
-        mov   r11,*stack            ; Push return address
-        dect  stack
-        mov   tmp0,*stack           ; Push tmp0
-        dect  stack
-        mov   tmp1,*stack           ; Push tmp1
-        dect  stack
-        mov   tmp2,*stack           ; Push tmp2
-*--------------------------------------------------------------
-* Map index pages into memory window  (b000-ffff)
-*--------------------------------------------------------------
-        mov   @idx.sams.lopage,tmp0 ; Get lowest index page
-        li    tmp1,idx.top          
-        li    tmp2,5                ; Set loop counter. all pages of index
-        ;-------------------------------------------------------
-        ; Loop over banks
-        ;------------------------------------------------------- 
-!       bl    @xsams.page.set       ; Set SAMS page
-                                    ; \ i  tmp0  = SAMS page number
-                                    ; / i  tmp1  = Memory address
-
-        inc   tmp0                  ; Next SAMS index page
-        ai    tmp1,>1000            ; Next memory region
-        dec   tmp2                  ; Update loop counter
-        jgt   -!                    ; Next iteration
-*--------------------------------------------------------------
-* Exit
-*--------------------------------------------------------------
-_idx.sams.mapcolumn.on.exit:
-        .popregs 2                  ; Pop registers and return to caller
-
-
-***************************************************************
-* _idx.sams.mapcolumn.off
-* Restore normal SAMS layout again (single index page)
-***************************************************************
-* bl @_idx.sams.mapcolumn.off
-*--------------------------------------------------------------
-* Register usage
-* tmp0,tmp1,tmp2,tmp3
-*--------------------------------------------------------------
-*  Remarks
-*  Private, only to be called from inside idx module
-********|*****|*********************|**************************
-_idx.sams.mapcolumn.off:
-        dect  stack
-        mov   r11,*stack            ; Push return address
-        dect  stack
-        mov   tmp0,*stack           ; Push tmp0
-        dect  stack
-        mov   tmp1,*stack           ; Push tmp1
-        dect  stack
-        mov   tmp2,*stack           ; Push tmp2
-        dect  stack
-        mov   tmp3,*stack           ; Push tmp3
-*--------------------------------------------------------------
-* Map index pages into memory window  (b000-????)
-*--------------------------------------------------------------
-        li    tmp1,idx.top
-        li    tmp2,5                ; Always 5 pages
-        li    tmp3,tv.sams.b000     ; Pointer to fist SAMS page
-        ;-------------------------------------------------------
-        ; Loop over table in memory (@tv.sams.b000:@tv.sams.f000)
-        ;------------------------------------------------------- 
-!       mov   *tmp3+,tmp0           ; Get SAMS page
-
-        bl    @xsams.page.set       ; Set SAMS page
-                                    ; \ i  tmp0  = SAMS page number
-                                    ; / i  tmp1  = Memory address
-
-        ai    tmp1,>1000            ; Next memory region
-        dec   tmp2                  ; Update loop counter
-        jgt   -!                    ; Next iteration
-*--------------------------------------------------------------
-* Exit
-*--------------------------------------------------------------
-_idx.sams.mapcolumn.off.exit:
-        .popregs 3                  ; Pop registers and return to caller
+        .popregs 1                  ; Pop registers and return to caller        
 
 
 ***************************************************************

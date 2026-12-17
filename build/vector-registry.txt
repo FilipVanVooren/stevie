@@ -251,9 +251,9 @@ slot 19 cmdb.dialog.close  Close dialog (moved from bank 1 for headroom)
 slot 20 fm.browse.preview  Preview the selected catalog file
 slot 21 edk.act.filebrowser.preview  Toggle file preview mode
 slot 22 pane.filebrowser.preview  Preview pane chrome
-slot 23 TRAP
-slot 24 TRAP
-slot 25 TRAP
+slot 23 sams.idx.shift.up  Multi-pass index shift up (insert), bank 6
+slot 24 sams.idx.shift.down  Multi-pass index shift down (delete), bank 6
+slot 25 sams.idx.clear  Clear index pages (boot-full / lazy), bank 6
 slot 26 TRAP
 slot 27 TRAP
 slot 28 TRAP
