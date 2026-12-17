@@ -66,6 +66,7 @@ main:
         aorg  kickstart.code2       ; >6000
         bl    @cpu.crash            ; Should never get here
         copy  "edk.key.repeat.asm"  ; Frame-paced keyboard autorepeat
+        copy  "edb.table.asm"       ; FCB table - per-file editor state (slots 2-5)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

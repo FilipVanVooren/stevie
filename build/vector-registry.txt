@@ -296,13 +296,15 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank8   # 1/48 slots used
+@vectors bank8   # 5/48 slots used
 slot  1 edkey.key.repeat  Update keyboard autorepeat
-slot  2 TRAP
-slot  3 TRAP
-slot  4 TRAP
-slot  5 TRAP
+slot  2 edb.table.alloc  Allocate FCB slot (first free), bank 8
+slot  3 edb.table.free  Release FCB slot, bank 8
+slot  4 edb.table.save  Snapshot resident state into FCB slot, bank 8
+slot  5 edb.table.load  Restore FCB slot into resident state, bank 8
 slot  6 TRAP
+slot  7 TRAP
+slot  8 TRAP
 slot  7 TRAP
 slot  8 TRAP
 slot  9 TRAP

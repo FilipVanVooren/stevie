@@ -6,10 +6,10 @@
 *--------------------------------------------------------------
         aorg  bankx.vectab
 vec.1   data  edkey.key.repeat      ; Update keyboard autorepeat
-vec.2   data  0                     ;
-vec.3   data  0                     ;
-vec.4   data  0                     ;
-vec.5   data  0                     ;
+vec.2   data  edb.table.alloc       ; Allocate FCB slot (first free), bank 8
+vec.3   data  edb.table.free        ; Release FCB slot, bank 8
+vec.4   data  edb.table.save        ; Snapshot resident state into FCB slot, bank 8
+vec.5   data  edb.table.load        ; Restore FCB slot into resident state, bank 8
 vec.6   data  0                     ;
 vec.7   data  0                     ;
 vec.8   data  0                     ;

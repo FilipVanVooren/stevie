@@ -503,6 +503,65 @@ sams.pool.last       equ  >f3             ; One past the last pool page (>f2;
 sams.pool.count      equ  sams.pool.last - sams.pool.base ; Pages in the pool
 idx.free          equ  sams.pool.edb + sams.pool.size ; End of used idx-page memory
 ;-------------------------------------------------------------------------------
+; File control block (FCB) table       SAMS page >1f
+;-------------------------------------------------------------------------------
+; One 256-byte slot per open file (up to 10), holding the snapshot of the
+; resident editor state for that file plus its SAMS page-run bookkeeping.
+; The table lives on the unused system page >1f (outside the pool, which
+; starts at >20). Slot i is at >1f + 8 + i*256; slot i is buffer #(i+1)
+; (decision Q10). Numbers are runtime-only - SAMS is volatile.
+;
+; The table is initialized lazily on first access (magic-marked header) and
+; reached through a temporary window remap (edb.table.map/unmap) - no window
+; is free, and all consumers are flow-level, never per-keystroke.
+;
+; Header (8 bytes):
+;   +0  magic   >5a73 once initialized
+;   +2  count   slots in use
+;   +4  cur     active slot index (>ffff = none)
+;-------------------------------------------------------------------------------
+edb.table.page      equ  >1f                ; SAMS page holding the table
+edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
+edb.table.magic.val equ  >5a73              ; Header magic once initialized
+edb.table.max       equ  10                 ; Slots
+; Header offsets, from edb.table.win (NOT CPU addresses - the table is a
+; SAMS page reached through the >b000 window, so fields are window-relative):
+edb.tbl.hdr.magic   equ  0                  ; >5a73 once initialized
+edb.tbl.hdr.count   equ  2                  ; Slots in use
+edb.tbl.hdr.cur     equ  4                  ; Active slot index (>ffff none)
+; Absolute (window-based) addresses of the header fields, for direct access
+; while the table is mapped at edb.table.win:
+edb.tbl.magic       equ  edb.table.win + edb.tbl.hdr.magic
+edb.tbl.count       equ  edb.table.win + edb.tbl.hdr.count
+edb.tbl.cur         equ  edb.table.win + edb.tbl.hdr.cur
+; Slot layout: slot i at edb.table.win + edb.tbl.slot0 + i*edb.table.slotsize
+edb.table.slot0     equ  8                  ; Offset of slot 0 (after header)
+edb.table.slotsize  equ  256                ; Bytes per FCB slot
+; FCB field offsets (slot-relative):
+edb.fcb.edb         equ  0                  ; edb.struct snapshot (222 bytes)
+edb.fcb.edbsize     equ  222                ; Snapshot byte count
+; Note: edb.dirty (+6), edb.special.file (+34) and edb.locked (+218) live
+; inside the snapshot - read them at slot+offset, no separate mirror fields.
+edb.fcb.nfpge       equ  222                ; next_free text page (absolute)
+edb.fcb.nfoff       equ  224                ; next_free offset within page
+edb.fcb.idxlo       equ  226                ; idx.sams.lopage
+edb.fcb.idxhi       equ  228                ; idx.sams.hipage
+edb.fcb.idxpg       equ  230                ; idx.sams.page (current)
+edb.fcb.topline     equ  232                ; fb.topline (view)
+edb.fcb.column      equ  234                ; fb.column (view)
+edb.fcb.vwco        equ  236                ; fb.vwco (view)
+edb.fcb.txstart     equ  238                ; text run start page
+edb.fcb.txlen       equ  240                ; text run length (pages)
+edb.fcb.txend       equ  242                ; text block end page (bound)
+edb.fcb.ixstart     equ  244                ; index run start page
+edb.fcb.ixlen       equ  246                ; index run length (pages)
+edb.fcb.state       equ  248                ; slot state (>ffff in use)
+; Resident mirror of the active slot's number (1-10) for the top status line
+; and messages, so they never touch the SAMS table per redraw. Free pool:
+; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one
+; IS a CPU address (resident RAM), unlike the table fields above.
+edb.slot.num        equ  >ada4              ; Active slot number (resident)
+;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------
 cmdb.struct       equ  >a700             ; Command Buffer structure

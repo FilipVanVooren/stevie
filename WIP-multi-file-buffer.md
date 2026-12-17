@@ -897,3 +897,44 @@ fragment the pool and fail an *extend* that a compactor would satisfy;
 B3 (GC/compaction) is the eventual answer, and reload/close are the v1
 mitigations. (iii) The resident bound checks eat into the same 76 B
 budget — measured, not assumed (bank report after step 3).
+
+### 11.3 M1 step 2 — FCB table foundation: LANDED (branch `multi-file-buffer`)
+
+`edb.table.asm` (bank 8, vector slots 2-5) — the per-file file-control-block
+table the multi-file buffer snapshots into (design §3.2). Dead code until
+step 4 wires the activate/load rework; it lands green as an isolated piece,
+per the work-breakdown rule (each step ends with the suite green × 4 modes).
+
+**Layout.** SAMS page `>1f` (outside the pool, which starts at `>20`): an
+8-byte header (magic `>5a73` / count / cur) + 10 × 256-byte slots; slot *i*
+is buffer #(i+1) (Q10), runtime-only. Each slot: a 222-byte byte image of
+`edb.struct` (carries `next_free`, `sams.page/lopage/hipage`, `dirty`,
+`locked`, `special.file`, the inline filename buffer), plus `idx.sams.*`
+(3 words), the fb view state (`topline/column/vwco`), the text-block end
+(`txend`, for step 3's bound check), and page-run bookkeeping (`txstart/
+txlen`, `ixstart/ixlen`, written once at open). dirty/locked/special are
+*not* mirrored — they live inside the snapshot (read them at slot+offset).
+
+**Access discipline.** The table is a SAMS page, so its fields are
+window-relative offsets from `>b000`, not CPU addresses (the first equate
+draft got this wrong — the assembler caught it). Every entry remaps the
+`>b000` index window to `>1f` (`_edb.table.enter`), operates, then restores
+`>b000` from the `tv.sams.b000` shadow (`_edb.table.exit`) — the reorg
+window discipline. The header is lazily magic-initialized (no boot-order
+coupling, no bank-1 change). Table ops are flow-level and must not run
+under a SAMS dialog (a remap + shadow restore would clobber the dialog's
+`>b000`); M1 callers satisfy this, and the M2 switcher must close before
+it switches.
+
+**Routines.** `alloc` (first-free, dense numbering; marks state, bumps
+count), `free` (clears state, decrements, deactivates `cur` if it was the
+active slot), `save` (resident → slot: the 222 B image + idx/view/txend),
+`load` (slot → resident, sets `cur` and the resident slot-number word
+`edb.slot.num` at `>ada4`). The enter/exit helpers save r11 around their
+`xsams.page.set` calls (a bare BL would clobber the caller's return address).
+
+**State.** Full suite 145/145 × 4 modes — dead code, no behavior change
+(the 3 skips outside 3080 are the known picker-layout cases). `gen_vectors`
+check passes. Bank 8 grew ~610 B (7132 B spare). Stubs + callers land with
+step 4; the reference docs (memory-map `>1f`, function-table slots) follow
+with step 6, once the table is live.
