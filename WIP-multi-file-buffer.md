@@ -1,8 +1,11 @@
 # WIP — multiple files in the editor buffer (up to 10)
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
-Status: **plan — no code written.** This file captures the design analysis and
-the staging plan so the work can be reviewed and resumed.
+Status: **plan — no code written. The nine open questions are settled:**
+the user adopted the plan's recommendations for Q1-Q9 (§9); the Q1
+sequencing decision is recorded in wip-sams-scaling.md §9.8. This file
+captures the design analysis and the staging plan so the work can be
+resumed later.
 
 Goal (user request): keep **up to 10 files in memory at the same time** — open
 several DV80 files, switch between them without reloading, each with its own
@@ -44,9 +47,12 @@ multi-file, B2 undo, B3 GC) → D (large cards).** Multi-file is B1, i.e. it was
 sequenced *after* the allocator and the index redesign.
 
 This plan therefore treats the allocator as a **hard prerequisite (stage M0)**
-and designs multi-file on top of it. Section 10 discusses the one sequencing
-question this raises (does B1 really have to wait for I1?) with a
-recommendation; it is a user decision.
+and designs multi-file on top of it. The sequencing question this raises —
+does B1 really have to wait for I1? — is **settled by decision Q1 (§9):**
+the order becomes **A → B1 → I1 → B2 → B3 → D**. B1's surface is
+index-format-agnostic as long as the FCB keeps per-file index state opaque
+(§3.1), and B2 (undo — the phase with real rework exposure) still lands
+after I1. The decision is recorded in wip-sams-scaling.md §9.8.
 
 ------------------------------------------------------------------------
 
@@ -62,6 +68,8 @@ recommendation; it is a user decision.
 - **Open / close / new** as first-class operations; opening a file that is
   already open switches to its buffer (dedupe by name).
 - **Reclaim on close**: a closed file's SAMS pages go back to the pool.
+- **Reload from disk** (decision Q6) as a manual reclaim action: drop a
+  buffer's runs and re-load its file — prompt first, it discards edits.
 - Graceful **memory exhaustion**: "SAMS full" on load/grow instead of a crash.
 - Integration with the existing file features: history, RESUME, favorites,
   catalog picker, file preview, delete, save-as, quit.
@@ -70,15 +78,17 @@ recommendation; it is a user decision.
 
 ### Out of scope (v1)
 
-- **Undo** (B2) and **compaction/GC** (B3) — later phases; their interaction
-  with multi-file is noted where relevant (§4, §8).
+- **Undo** (B2) and **compaction/GC** (B3) — later phases (decision Q8 keeps
+  B3 after B1); their interaction with multi-file is noted where relevant
+  (§4, §8).
 - **>1 MB addressing** (D1: word-addressed mapper, 2-word index slots). Until
   D1, text pages are still 8-bit index-addressable (≤ page `>ff`), so larger
   cards do not add capacity for multi-file — see §3.7.
 - Cross-buffer cut/paste/block operations (clipboard stays buffer-independent
   as today; block ops stay within the active buffer).
-- Multi-file **session resume** (restoring several open files at boot). RESUME
-  keeps its current meaning: open the most recent history file.
+- Multi-file **session resume** (restoring several open files at boot) —
+  decision Q7: a later feature. RESUME keeps its current meaning (decision
+  Q7): open the most recent history file.
 - Swapping buffers to/from disk (SAMS is the only backing store; a buffer is
   either in memory or closed).
 - Per-file search-result caches (the shared results index is invalidated on
@@ -333,8 +343,8 @@ does not shrink it):
 - **COW orphans**: as today, a grown line is appended and the old version is
   orphaned. **Nothing reclaims orphans until B3 (GC)** — with 10 files,
   orphan pressure arrives sooner than with one. v1 mitigations: close (full
-  reclaim), and a possible "reload file from disk" action (drop the buffer's
-  run, re-load — discards edits; UX decision, §9 Q6). Flagged in §8.
+  reclaim), and the "reload file from disk" action (decision Q6 — drop the
+  buffer's run, re-load; discards edits). Flagged in §8.
 - **Close**: `sams.free` both runs (coalescing per §6.5), clear the slot.
 - Allocation policy: first-fit over the run list (§6.5); runs stay small
   (tens) because allocations are large and few.
@@ -362,10 +372,10 @@ destroyed — this is the main UX win over today's "dirty blocks load". Prompts
 stay on: close-with-edits, quit-with-edits, reload, and save-as over a
 different name (existing flows).
 
-**New file / first open optimization**: if the active buffer is an untouched
-"New file" (no run allocated, not dirty), reuse its slot instead of adding one
-(matches today's "load replaces the empty buffer" expectation); otherwise take
-a free slot. (UX decision §9 Q4.)
+**New file / first open optimization** (decision Q4): if the active buffer is
+an untouched "New file" (no run allocated, not dirty), reuse its slot instead
+of adding one — both for the first open (matches today's "load replaces the
+empty buffer" expectation) and for ^N; otherwise take a free slot.
 
 **`idx.init` caveat**: today `idx.init` derives `idx.sams.lopage` from
 `tv.sams.b000` — correct only because the load flow resets windows to the boot
@@ -397,11 +407,20 @@ stub it if needed).
 - `fm.savefile` / save-as: operate on the active slot; save-as writes under a
   new name and updates the slot's filename (history records it; the old name's
   buffer, if any, is unaffected).
-- `fm.newfile`: on the active slot — free its runs (if any), alloc fresh,
-  `tv.reset` (with the explicit-lopage fix), "New file".
+- `fm.newfile` (decision Q4): if the active slot is an untouched "New file",
+  reuse it (view reset only); otherwise free its runs (if any) and alloc
+  fresh into a new slot — `tv.reset` (with the explicit-lopage fix),
+  "New file".
 - **Close** (new): dirty → prompt (save / discard / cancel); free runs; clear
   slot; activate a remaining slot (most-recently-used; if none left, an empty
   "New file" buffer).
+- **Reload** (new, decision Q6): re-load the active buffer's disk file —
+  free its runs, re-allocate, re-load; prompt first (discards edits). The
+  manual reclaim path while B3 (GC) is out of scope.
+- **File delete** (`dialog.file.delete` / `fm.delfile`, decision Q3): refuse
+  to delete a file that is open in a buffer — check the table first, message
+  points at the open buffers. "Allow and keep the in-memory copy" is a later
+  option.
 - **Quit**: walk the table (one temporary map), collect dirty slots; if any,
   a "N files have unsaved changes" confirmation (new dialog strings) before
   `tv.quit`. Verify the current single-file quit behavior during M3 and keep
@@ -434,16 +453,18 @@ stub it if needed).
 
 ### 3.8 UI sketch (detail in stage M2)
 
-- **Buffer list dialog** (new, bank 3 with the other dialogs): up to 10 rows —
+- **Buffer list dialog** (new, bank 3 with the other dialogs — decision Q5):
+  up to 10 rows —
   name, dirty marker (`*`), lock marker, line count; keys: ENTER switch,
   F6/close, F9 back; footer shows free SAMS pages. Data comes from one
   temporary table map (§3.2).
-- **File menu**: new "Files"/"Switch" entry (menu line already has room?
-  verify — `txt.info.file` is 65 chars used of 80); the Open/Hist/Favs/Cat
-  flows gain the dedupe behavior.
-- **Keyboard**: direct switch (e.g. F-keys or Alt+1..0 — decide in M2 against
-  the existing keymap; banks 1 keymap tables are tight — a new action goes
-  through `data.keymap.actions` + dispatcher, watch bank 1's 2 B).
+- **File menu**: new "Files"/"Switch" entry + "Reload" entry (decision Q6)
+  (menu line already has room? verify — `txt.info.file` is 65 chars used of
+  80); the Open/Hist/Favs/Cat flows gain the dedupe behavior.
+- **Keyboard**: direct switch keys (e.g. F-keys or Alt+1..0) remain an
+  optional M2 refinement on top of the dialog (Q5 settles the dialog as the
+  primary mechanism); banks 1 keymap tables are tight — a new action goes
+  through `data.keymap.actions` + dispatcher, watch bank 1's 2 B.
 - **Status line**: `pane.topline` already shows the active filename + modified
   marker — unchanged (reads resident structs).
 - **Quit**: §3.6.
@@ -455,12 +476,12 @@ stub it if needed).
 | Feature | Interaction | v1 behavior |
 | --- | --- | --- |
 | HISTORY | records successful load/save/insert per filename | unchanged; opening from the history picker dedupes (switch if already open) |
-| RESUME | opens most recent history file at boot | unchanged — becomes "opens it as a slot"; multi-file session restore is out of scope (§9 Q7) |
+| RESUME | opens most recent history file at boot | unchanged — becomes "opens it as a slot"; multi-file session restore is out of scope (decision Q7) |
 | Favorites | picker opens files | unchanged + dedupe |
 | Catalog browser / `dialog.file.open` | typed/filename open | unchanged + dedupe; dirty buffer no longer blocks opening a *second* file |
 | File preview (`task.file.preview`, `fh.file.read.mem` → RAM) | independent of buffers | unchanged; note: preview shows the *disk* version, possibly stale vs an open buffer — acceptable, noted |
-| File delete (`fh.file.delete`) | deleting a file open in a buffer | §9 Q3 (recommend: refuse or warn-then-allow; buffer keeps its in-memory copy either way) |
-| TI-Basic programs (`edb.special.file`, uncrunch) | special-file buffer mode | §9 Q2 (recommend: special file occupies a slot, flagged, hidden from the switcher; TI-Basic session flows unchanged) |
+| File delete (`fh.file.delete`) | deleting a file open in a buffer | decision Q3: refuse while open (v1); "allow + keep in-memory copy" is a later option |
+| TI-Basic programs (`edb.special.file`, uncrunch) | special-file buffer mode | decision Q2: special file occupies a slot, flagged, hidden from the switcher; TI-Basic session flows unchanged |
 | External programs / EA5 run | windows remapped, SAMS contents survive; return via `tv.sams` shadow | unchanged — shadow holds the active slot's mapping; buffers persist across sessions |
 | TI-Basic session dumps | hardcoded `>f3`->`>ff` at top of card | unchanged in v1; **verification item** (§8) + §6.4 already plans pool-relative dumps — coordinate with M0 |
 | Clipboard / block ops | buffer-independent / within active buffer | unchanged; cross-buffer paste out of scope |
@@ -505,16 +526,21 @@ confirmation; `idx.init` explicit-lopage cleanup. Accept: a user can open,
 switch, close and quit through the menus alone; suite green.
 
 **M3 — integration & edge flows.** History/favorites/catalog dedupe paths;
-preview-vs-buffer note; delete interaction (§9 Q3); special-file/TI-Basic
-decision (§9 Q2) implemented; external-program/TI-Basic round-trips with
-buffers open; save-as; insert/append unchanged-behavior verification.
+preview-vs-buffer note; delete refusal (decision Q3); special-file slot
+approach (decision Q2) implemented; external-program/TI-Basic round-trips
+with buffers open; save-as; insert/append unchanged-behavior verification.
 Accept: integration cases green; suite green.
 
 **M4 — hardening.** Memory-exhaustion behavior (load fail, grow fail,
-switcher shows pressure); "reload file" action if §9 Q6 says yes; stress:
+switcher shows pressure); "reload file" action (decision Q6); stress:
 10 mixed-size files, big file + small files, orphan pressure observation;
-final docs + version bump decision. Accept: full suite × 4 modes, new
+final docs; version bump to 2.3.0 + multi-file section in the user manual
+(decision Q9, via the user-manual skill). Accept: full suite × 4 modes, new
 multi-file case file green, bank report clean.
+
+Per decision Q1, the build order around this feature is **A (M0) → B1
+(M1-M4) → I1 → B2 → B3** — the index redesign follows multi-file; undo and GC
+still land on the new index (wip-sams-scaling.md §9.8 update note).
 
 ------------------------------------------------------------------------
 
@@ -586,8 +612,8 @@ every load).
    a missed per-file field leaks across files. Mitigation: §3.3 inventory as
    the checklist + the cross-contamination test (case 2).
 3. **Orphan pressure without GC.** Ten COW-editing buffers grow monotonically
-   until the pool dries; B3 (GC) is out of scope. Mitigations: close/reload
-   reclaim, freecnt display, and a decision on pulling B3 forward (§9 Q8).
+   until the pool dries; B3 (GC) stays out of scope (decision Q8). Mitigations:
+   close + reload reclaim (decision Q6), freecnt display.
 4. **TI-Basic dump pages vs editor range.** Dumps are hardcoded `>f3`->`>ff`,
    which overlaps the editor range `>40`->`>ff` *on paper*; how today's Stevie
    avoids the collision is unverified (dumps may only exist while a session is
@@ -607,43 +633,27 @@ every load).
    ordering regresses — the explicit-lopage change (M2) removes the hidden
    coupling; until then it is a tested invariant.
 8. **Special-file/TI-Basic flows** are the least-understood corner (§4) —
-   isolated in M3, decision §9 Q2 before implementation.
+   isolated in M3; decision Q2 (slot, flagged, hidden) settled.
 
 ------------------------------------------------------------------------
 
-## 9. Open questions (for the user)
+## 9. Decisions (user)
 
-- **Q1 — Sequencing vs Order X.** Order X puts I1 (chunked index, 2-word
-  slots) before B1 (multi-file). Analysis: B1's surface (table, swap, runs,
-  UI) is largely index-format-agnostic — the FCB keeps index state as an
-  opaque per-file blob + run bookkeeping, so I1 changing the index internals
-  does not rework the B1 machinery (the reorg window and capacity checks are
-  the only coupling points, and both survive I1). **Recommendation: A2 → B1 →
-  I1** (features sooner, small rework risk contained by the opaque-blob
-  discipline); conservative alternative: strict Order X (A2 → I1 → B1).
-- **Q2 — Special files (TI-Basic programs).** Slot in the table with a
-  "special" flag, hidden from the switcher (recommended — uniform machinery),
-  vs transient active-buffer mode with save/restore around the session (keeps
-  today's behavior exactly, adds hidden state).
-- **Q3 — Deleting a file that is open in a buffer.** Refuse while open
-  (recommended for v1 — simplest, safest) vs allow (buffer keeps its
-  in-memory copy; save-as becomes the way to persist).
-- **Q4 — "New file" (^N) UX.** Reuse the active slot when it is an untouched
-  "New file" (recommended — no slot consumption) vs always create a new slot.
-- **Q5 — Switcher UI.** Buffer-list dialog (recommended — matches the existing
-  dialog idiom, shows dirty/lock/lines/free pages) vs top-row tab strip vs
-  key cycling (Alt+n). Screen real estate differs per VDP mode (24-60 rows).
-- **Q6 — "Reload file from disk"** as a manual reclaim action (drops edits —
-  prompt required)? Recommended yes for v1 if GC (B3) stays out of scope.
-- **Q7 — RESUME scope.** v1: most recent file only (as today, recommended).
-  Multi-file session restore (persist open slots across boots) would need a
-  session file + run re-allocation at boot — a later feature.
-- **Q8 — GC (B3) pull-forward.** With 10 buffers, orphans accumulate faster.
-  Keep B3 after B1 (recommended, matches the plan) or pull a minimal
-  per-file compaction forward if real usage shows pressure quickly?
-- **Q9 — Version/release.** This is a feature-sized change: 2.3.0 on merge,
-  and the user manual gets a multi-file section (the user-manual skill
-  applies). Confirm when the time comes.
+The nine questions below were put to the user, who **adopted the plan's
+recommendations for all of them**. Recorded here so this document stands alone;
+Q1 is additionally written back into wip-sams-scaling.md §9.8.
+
+| # | Question | Decision | Lands in |
+| --- | --- | --- | --- |
+| Q1 | Sequencing vs Order X | **A2 → B1 → I1 → B2 → B3 → D** — multi-file follows the allocator directly; the index redesign (I1) follows B1; undo (B2) — the phase with real rework exposure — still lands after I1. B1 stays index-agnostic by keeping per-file index state opaque (§3.1). | §0, §5, wip-sams-scaling.md §9.8 |
+| Q2 | Special files (TI-Basic programs) | **Table slot with a "special" flag, hidden from the switcher** — uniform machinery; TI-Basic session flows unchanged. | §3.2, §4, M3 |
+| Q3 | Deleting a file open in a buffer | **Refuse while open** (v1) — `dialog.file.delete`/`fm.delfile` check the table first; "allow + keep in-memory copy" is a later option. | §3.6, §4, M3 |
+| Q4 | "New file" (^N) UX | **Reuse the active slot when it is an untouched "New file"** (no run allocated, not dirty); otherwise take a free slot. | §3.5, §3.6, M1 |
+| Q5 | Switcher UI | **Buffer-list dialog** (name, dirty/lock markers, line count, free SAMS pages) — matches the existing dialog idiom across all VDP modes; direct switch keys remain an optional refinement. | §3.8, M2 |
+| Q6 | "Reload file from disk" | **Yes, in v1** — manual reclaim of a buffer's runs while B3 (GC) is out; prompt first (discards edits). | §1, §3.6, §3.8, M4 |
+| Q7 | RESUME scope | **Most recent file only (as today)** — multi-file session restore (session file + run re-allocation at boot) is a later feature. | §1, §4 |
+| Q8 | GC (B3) pull-forward | **No — B3 stays after B1**, as planned; orphan pressure is mitigated by close + reload (Q6) and the freecnt display. | §1, §8 |
+| Q9 | Version/release | **2.3.0 on merge**, plus a **multi-file section in the user manual** (user-manual skill) at M4. | §5 M4 |
 
 ------------------------------------------------------------------------
 
@@ -654,5 +664,6 @@ implementation depth, plus the M0 prerequisite (A2, §13.3-13.4) and the
 integration analysis the scaling doc did not cover (RESUME/HISTORY/favorites/
 preview/TI-Basic/quit). Where the two documents touch the same ground
 (allocator design, ordering), wip-sams-scaling.md remains the source of truth
-for the allocator itself; this file owns multi-file. Decisions taken here
-(Q1-Q9) should be written back into wip-sams-scaling.md §9 when made.
+for the allocator itself; this file owns multi-file. The Q1 sequencing
+decision is recorded there (§9.8 update note); Q2-Q9 are multi-file-local and
+live in §9 above.

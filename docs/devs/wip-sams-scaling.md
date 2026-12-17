@@ -775,6 +775,16 @@ be rebuilt when I1 lands. Two orders:
 features; the review's rework concern is thereby avoided. Build order:
 **Phase 0 → A → I1 → B → D.**
 
+> **Update (multi-file-buffer branch — Q1 decision, revises Order X for B1):**
+> planning multiple in-memory files (WIP-multi-file-buffer.md) re-examined the
+> rework exposure per phase: B1's surface (FCB table, activate-slot swap,
+> per-file page runs, UI) is index-format-agnostic as long as the FCB keeps
+> per-file index state opaque, while B2 (undo) is the phase that would truly
+> be rebuilt on the old shifting index. The user adopted the revised order
+> **Phase 0 → A → B1 → I1 → B2 → B3 → D**: multi-file lands straight after the
+> allocator, the index redesign follows it, and undo/GC still land on the new
+> index. Rationale: WIP-multi-file-buffer.md §9 (Q1).
+
 ### 9.9 Suggested first step
 
 **Phase 0 design spike** — resolve Q1–Q4 (especially Q1 index format and Q4 size
