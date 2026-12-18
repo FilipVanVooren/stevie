@@ -960,3 +960,99 @@ it there than rework it now.
 
 **State.** Suite 145/145 × 4 modes - behavior-preserving (the bound only
 fires at the pool edge; the huge-buffer cases confirm no premature firing).
+
+## 12. Step 4 — implementation plan (the coupled core)
+
+**Goal.** Up to 10 files open at once, each owning its own SAMS pages and
+switchable without losing edits. This is the biggest, most coupled change in
+the plan; it is staged as two suite-validated increments (4A, 4B) below.
+
+### 12.1 The run model
+
+The pool becomes the shared range `>20->f2` (211 pages; `>f3->ff` stays
+dump-reserved, `>1f` stays the FCB table). Each file owns two **contiguous**
+runs, recorded in its FCB slot (`txstart/txlen`, `ixstart/ixlen`): an **index
+run** and a **text run**. Both start via first-fit and grow by *contiguous
+extend* — the page immediately after the run's end, if free. Contiguity is
+hard-required: the resident bump advances `hipage` by 1, and the index resolves
+`page = lopage + line/2048`. Growth failure is graceful and per file
+("Index full." via `txt.memfull.load`, "Memory full" via the loader callback).
+New pool op: `sams.pool.extend` (give me `run_end` if free, else 0). `alloc`
+keeps first-fit; `free` gains the general coalesce walk (M0's prefix-merge was
+single-file-only).
+
+### 12.2 Boot + the New-file tangle (resolved)
+
+At boot the editor holds one empty line, and the boot window layout is
+`>b000<->20` (index), `>c000<->40` (text base). To preserve both the boot
+layout and the single-file capacity, **slot 0 (the New-file buffer) is seeded
+at boot with index run `{>20,1}` + text run `{>40,1}`**, and the pool is
+initialized with free runs `{>21->3f}` (31p) + `{>41->f2}` (178p). Slot 0's
+runs then grow into the adjacent free space exactly as today (index `>20->3f`,
+text `>40->f2`), so single-file behaviour and capacity are unchanged. This
+replaces the M0 resync-from-hipage init: **the pool struct is authoritative
+from boot** (no magic, no resync).
+
+### 12.3 Resync removal + resident bounds
+
+`sams.pool.sync` and `sams.pool.alloc`'s hipage side effect go away. Alloc /
+extend / free maintain the run list; the resident bump only ever consumes pages
+*inside* an allocated run, so it never touches the pool and the struct stays
+consistent. Two resident RAM words in the idx tail (`>a62c` text-block end,
+`>a62e` index-run end) cache the active file's bounds, refreshed by
+activate/load. `edb.hipage.alloc` (step 3) bounds against the cached text end
+instead of the constant pool end; `_idx.samspage.get` gains the matching
+index-run-end check (the deferred step-3 bound) → graceful "Index full.".
+
+### 12.4 `idx.init` explicit lopage
+
+`idx.init` derives `idx.sams.lopage` from `tv.sams.b000` — only correct because
+the load flow resets to the boot layout first. Step 4 gives `idx.init` /
+`sams.idx.clear` the active file's index-run start as an explicit lopage
+(bank 0/7 are tight — stub the clear helper via bank 6 if the bytes do not fit).
+Activate must establish the mapping *before* any per-file clear runs.
+
+### 12.5 Open vs switch (increment 4B)
+
+- **First open** reuses the untouched New-file slot 0 (Q4): it is already the
+  active resident state, so load-into-slot-0 (runs grow from `{>20}`/`{>40}`)
+  then save. No remap needed — the boot layout already matches slot 0.
+- **Later open** takes a free slot, `activate`s it (snapshot A → load B's fresh
+  state → remap `>b000`/`>c000` to B's current pages → redraw), then loads +
+  saves. Dedupe first: if the file is already open, just activate that slot.
+- **Switch** between open files is pure `edb.file.activate` (bank 8/9) — no
+  reload, no dirty prompt (an inactive dirty buffer is preserved, not lost).
+  Prompts stay on close / quit / reload / save-as-over.
+
+### 12.6 Loader + clear rework
+
+`fh.file.read.edb`: capacity check becomes per-run (allocator exhaustion →
+the memfull callback); `fh.sams.page/hipage` seed from the slot's text run; the
+exit `mem.sams.setup.stevie` boot-layout restore becomes an activate-style
+restore to the active slot's mapping. `edb.clear.sams` frees the file's actual
+runs (text + index, via `sams.pool.free` with coalesce) instead of the pool
+prefix. `fm.newfile` applies Q4 (reuse an untouched New-file slot; else free
+runs + fresh slot).
+
+### 12.7 Staging
+
+- **4A — single-file on runs:** pool reconfig (`>20->f2`) + boot init (pool +
+  slot-0 seeding) + run machinery (`extend`, alloc, coalescing free) + rewire
+  the single file onto slot 0's runs + resident bounds (text + index) +
+  `idx.init` lopage + resync removal + loader/clear rework. *Single-file
+  behaviour preserved — the full 145-case suite must stay green in all four
+  modes.* This is the delicate one; it is reviewed line-by-line before 4B.
+- **4B — multi-file:** `edb.file.activate`, `fm.loadfile`
+  dedupe→Q4-slot→runs→activate→load→save, `fm.newfile` Q4, close/dedup/quit
+  (step 5). *New behaviour — adds `multifile.test.cjs` cases (open two, edit
+  both, switch back and forth, verify every observable field per §3.3).*
+
+### 12.8 Risks
+
+(i) **Fragmentation / caps:** contiguous runs + first-fit can fail an extend a
+compactor would satisfy → per-file size caps (option A is the escape hatch).
+(ii) **Boot-init delicacy:** the pool + slot-0 seeding is new code everything
+runs on — gets the closest review. (iii) **Hot-path bounds:** the resident
+bump + index checks are exercised by every edit — the suite + js99er validate.
+(iv) **Window discipline:** activate remaps `>b000`/`>c000` and must keep the
+`tv.sams.*` shadow consistent (the FCB table's own remap restores from it).

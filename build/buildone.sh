@@ -24,7 +24,7 @@ binary="bin/stevie.bin"
 # Directories
 workdir="/workspace/stevie/src"
 include="../../spectra2/src/equates,../../spectra2/src/modules,"
-include+="../../spectra2/src,../src/modules/,../src,../build/.buildinfo"
+include+="../../spectra2/src,../src/modules/,../src,../build/.buildinfo,../src/assets/"
 
 export xas99_options="-D vdpmode=3080"
 
