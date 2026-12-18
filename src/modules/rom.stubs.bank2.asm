@@ -453,11 +453,21 @@ mem.run.ea5.exit:
         b     *r11                  ; Return to caller
 
 ***************************************************************
-* Stub for "sams.pool.alloc"
-* bank6 vec.26
+* Stub for "sams.pool.extend"
+* bank6 vec.29
 ********|*****|*********************|**************************
-sams.pool.alloc:
-        mov   @sams.pool.alloc.vector,@trmpvector
+sams.pool.extend:
+        mov   @sams.pool.extend.vector,@trmpvector
         jmp   _trampoline.bank6.ret ; Longjump
-sams.pool.alloc.vector:
-        data  vec.26
+sams.pool.extend.vector:
+        data  vec.29
+
+***************************************************************
+* Stub for "sams.pool.free"
+* bank6 vec.27
+********|*****|*********************|**************************
+sams.pool.free:
+        mov   @sams.pool.free.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+sams.pool.free.vector:
+        data  vec.27

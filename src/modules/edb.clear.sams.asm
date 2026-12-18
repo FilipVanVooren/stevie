@@ -46,25 +46,39 @@ edb.clear.sams.loop:
         jlt   edb.clear.sams.free   ; Yes, return pool pages
         jmp   edb.clear.sams.loop   ; No, next iteration
         ;------------------------------------------------------
-        ; Return the pool-managed pages (>41..hipage) to the SAMS
-        ; page pool (bank 6, sams.pool.asm). Page >40 is the
-        ; buffer's fixed base page and stays with the buffer - the
-        ; reset below restarts at lopage. The pool coalesces the
-        ; prefix back into its free run, so the next allocations
-        ; reuse the pages.
+        ; Return the text pages to the SAMS page pool (bank 6,
+        ; sams.pool.asm): >41..hipage (the base page >40 stays
+        ; with the buffer). Consecutive loads accumulate pages -
+        ; this is the only place they are returned; the bitmap
+        ; has no run list, so adjacent freed ranges simply become
+        ; one longer zero stretch. The index range >20->3f stays
+        ; statically reserved in 4A (seeded allocated, never
+        ; freed - M0 semantics); per-file index runs arrive with
+        ; 4B.
         ;------------------------------------------------------
 edb.clear.sams.free:
         mov   @edb.sams.hipage,tmp0
-        ci    tmp0,sams.pool.base   ; Pages >41 allocated?
-        jlt   edb.clear.sams.reset  ; No - hipage is at the base page
-        li    tmp1,sams.pool.base
+        ci    tmp0,sams.tx.base     ; Text pages above the base?
+        jle   edb.clear.sams.free.bounds
+                                    ; No - hipage is at the base page
+        li    tmp1,sams.tx.base
+        inc   tmp1
         mov   tmp1,@parm1           ; Start = >41
-        li    tmp1,sams.pool.base
-        dec   tmp1                  ; >40
+        mov   @edb.sams.hipage,tmp0
+        li    tmp1,sams.tx.base
         s     tmp1,tmp0             ; tmp0 = hipage - >40 = page count
         mov   tmp0,@parm2
         bl    @sams.pool.free       ; \ i  @parm1 = start page
                                     ; /    i  @parm2 = page count
+        ;------------------------------------------------------
+        ; Reset the resident bounds to the boot runs:
+        ; text {>40,1}, index {>20,1}
+        ;------------------------------------------------------
+edb.clear.sams.free.bounds:
+        li    tmp1,sams.tx.base + 1
+        mov   tmp1,@edb.block.end
+        li    tmp1,sams.tx.base
+        mov   tmp1,@idx.run.end
         ;------------------------------------------------------
         ; Reset boundaries and current SAMS page
         ;------------------------------------------------------

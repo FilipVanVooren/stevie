@@ -961,6 +961,53 @@ it there than rework it now.
 **State.** Suite 145/145 × 4 modes - behavior-preserving (the bound only
 fires at the pool edge; the huge-buffer cases confirm no premature firing).
 
+### 11.5 M1 step 4A — single-file on the bitmap pool: LANDED
+
+The M0 run-list allocator is replaced by the byte-per-page free bitmap
+(§12.1). `sams.pool.asm` (bank 6) now exposes `alloc` / `free` / `extend`
+(new, vector slot 29) / `freecnt` / `init` (new) over a 211-byte bitmap at
+`>a60a`; the run list, its sorted-run invariant and the `runmax` ceiling are
+gone. `sams.pool.init` seeds the boot state from `sams.idx.clear`'s
+first-call-after-power-on branch (same bank - a direct `bl`, no stub): the
+index range `>20->3f` stays **statically reserved** (32 pages, M0 semantics)
+and slot 0's text base `>40` is allocated, leaving `free.cnt = 178` (the M0
+`POOL_FULL`). `sams.pool.free` counts only pages that were actually marked,
+so `free.cnt` stays exact even though the resident bump consumes pages
+without marking them (4A single-file model - nothing else allocates them).
+The loader (`fh.file.read.edb`) grows the text run through `sams.pool.extend`
+instead of `alloc`; a new `_fh.file.read.edb.abort` helper returns the partial
+pages on the memory-full / interrupt / I/O-error paths. `edb.clear.sams`
+frees the whole text run and resets the resident bound words. The resident
+segment is **unchanged** (see the bin-packing constraint below), so per-bank
+ROM headroom is untouched.
+
+**Two loader bugs found and fixed during validation** (both in the new abort
+helper, both caught by the suite): (1) the helper was inserted into the EOF
+callback's fall-through path, so a successful load ran it and then `b *r11`
+looped forever - the editor froze after every load; (2) the helper relied on
+`r11` surviving its `bl @mem.sams.setup.stevie`, but `bl` reloads `r11`, so
+the abort paths looped on themselves - fixed with a proper `r11` save/restore
+frame. The helper now lives at the end of the module, out of the fall-through.
+
+**Bank-0 8K bin-packing constraint (critical for any future resident code).**
+Bank 0's 8K cartridge image holds `[boot stub: 226 B][xorg >2000 resident
+segment][vectors @>7F8A + data$ + vdpmodes: ~174 B]`; the resident segment
+must therefore end at or below **>3E70** or it overwrites the vector table in
+the image (the cart then crashes at boot with a corrupt `vec.N`). The committed
+build sits at exactly **>3E70 - zero headroom**. The `.ifge $, >4000` assert
+in `stevie_b0.asm` checks the wrong limit. This is why 4A keeps the resident
+segment byte-identical: per-page bitmap marking in the resident bump /
+`_idx.samspage.get` does **not** fit, and is deferred to 4B (where the bitmap
+is rebuilt from the FCB run table on activate - bank 8/9 code, no resident
+cost). The `edb.block.end` / `idx.run.end` bound words are seeded and reset
+but not yet read in 4A.
+
+**State.** Suite 146/146 × 3080, 145 pass + 1 known skip × 2480/4880/6080
+(the pool cases were rewritten for the bitmap: boot seed, load marks the run,
+new file restores 178 free, reload reuses pages, and a bump-grown buffer is
+handled exactly by the next free). Bank 0 / bank 1 binaries byte-identical to
+before; banks 2/5/6 carry the change.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and
@@ -977,9 +1024,22 @@ extend* — the page immediately after the run's end, if free. Contiguity is
 hard-required: the resident bump advances `hipage` by 1, and the index resolves
 `page = lopage + line/2048`. Growth failure is graceful and per file
 ("Index full." via `txt.memfull.load`, "Memory full" via the loader callback).
-New pool op: `sams.pool.extend` (give me `run_end` if free, else 0). `alloc`
-keeps first-fit; `free` gains the general coalesce walk (M0's prefix-merge was
-single-file-only).
+New pool op: `sams.pool.extend` (give me `run_end` if free, else 0).
+
+**Pool representation (revised during 4A): byte-per-page free bitmap.** The
+run-list free pool from M0 is replaced by one RAM byte per pool page over the
+shared range `>20->f2` (211 bytes at `>a60a`): `0` = free, `>0` = allocated.
+`alloc(N)` scans for N consecutive zero bytes and marks them; `free` clears a
+range; `extend` checks the single page above a run. This removes the run list,
+the sorted-run invariant, the 4-case coalescing walk *and* the `runmax` ceiling
+entirely - the bitmap absorbs fragmentation inherently, so ten open files can
+never overflow the free-list bookkeeping (the run list's `runmax=8` would).
+`free.cnt` is still maintained for the O(1) "SAMS: N free" display. SOC/SZCB
+(the 990 set/clear-bit ops) are available if a packed form is ever wanted, but
+byte-per-page keeps alloc/free as plain byte loops - no bit-index arithmetic,
+which is where subtle off-by-ones hide. The per-file *contiguous runs* recorded
+in each FCB slot are unchanged; only the pool's internal free-page tracking
+changed.
 
 ### 12.2 Boot + the New-file tangle (resolved)
 
@@ -993,6 +1053,18 @@ text `>40->f2`), so single-file behaviour and capacity are unchanged. This
 replaces the M0 resync-from-hipage init: **the pool struct is authoritative
 from boot** (no magic, no resync).
 
+**4A revision (as built).** Seeding `{>20,1}` + `{>40,1}` with the index run
+growing page-by-page would require `_idx.samspage.get` (resident) to mark
+each index page it activates - resident code that does not fit (the §11.5
+bin-packing constraint). 4A therefore seeds the **whole index range `>20->3f`
+as statically reserved** (32 pages marked, M0 semantics) plus the text base
+`>40`, giving `free.cnt = 178`. The text run still grows page-by-page via the
+loader's `extend` (bank 2/6 code - free to mark). Per-file index runs and
+per-page index marking move to 4B, where the bitmap is **rebuilt from the FCB
+run table on activate** (bank 8/9 code) instead of marked incrementally from
+resident code. Single-file capacity and behaviour are unchanged either way
+(the index still spans `>20->3f` = 65536 lines).
+
 ### 12.3 Resync removal + resident bounds
 
 `sams.pool.sync` and `sams.pool.alloc`'s hipage side effect go away. Alloc /
@@ -1003,6 +1075,17 @@ consistent. Two resident RAM words in the idx tail (`>a62c` text-block end,
 activate/load. `edb.hipage.alloc` (step 3) bounds against the cached text end
 instead of the constant pool end; `_idx.samspage.get` gains the matching
 index-run-end check (the deferred step-3 bound) → graceful "Index full.".
+
+**4A revision (as built).** The two bound words (`edb.block.end >a6de`,
+`idx.run.end >a6e0`) are seeded by `sams.pool.init` and reset by
+`edb.clear.sams`, but **not yet read** in 4A: the resident bump keeps bounding
+against the constant pool end (`sams.pool.last`), and the index-run-end check
+is deferred with the per-page index marking (same bin-packing constraint,
+§11.5). The resident bump and `_idx.samspage.get` do **not** mark the bitmap
+in 4A - that is safe because the single-file model has no other allocator, and
+`sams.pool.free` counting only marked pages keeps `free.cnt` exact. 4B makes
+the bounds live (activate refreshes them from the FCB) and rebuilds the bitmap
+from the run table, at which point the resident marking becomes unnecessary.
 
 ### 12.4 `idx.init` explicit lopage
 
@@ -1046,6 +1129,25 @@ runs + fresh slot).
   dedupe→Q4-slot→runs→activate→load→save, `fm.newfile` Q4, close/dedup/quit
   (step 5). *New behaviour — adds `multifile.test.cjs` cases (open two, edit
   both, switch back and forth, verify every observable field per §3.3).*
+
+**4B addendum (bitmap rebuild, from the §11.5 constraint).** 4A seeds the
+index range as statically reserved and leaves the resident bump / index path
+unmarked, because per-page marking would need resident code that does not fit
+in bank 0's 8K bin. 4B therefore does **not** add resident marking either. Instead:
+
+- `sams.pool.init` also writes slot 0's FCB run record (`txstart/txlen`,
+  `ixstart/ixlen`) so the boot buffer is a first-class slot.
+- `edb.file.activate` (bank 8/9) **rebuilds the bitmap from the FCB run table**
+  of all open slots (clear the 211 bytes, mark each slot's text + index run,
+  recompute `free.cnt`) and refreshes the resident bound words from the active
+  slot. The bitmap becomes a derived cache of the run table, so the resident
+  bump / `_idx.samspage.get` never need to mark it - they stay byte-identical.
+- The index range stops being statically reserved: each slot owns an `ixstart`
+  run that grows via `extend`, and `_idx.samspage.get`'s bound becomes the
+  active slot's index-run end (graceful "Index full.").
+- `edb.clear.sams` frees the active slot's text **and** index runs (the index
+  run is no longer reserved), and `fm.newfile` applies Q4 (reuse an untouched
+  New-file slot; else free its runs + fresh slot).
 
 ### 12.8 Risks
 

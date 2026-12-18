@@ -371,6 +371,14 @@ _sams.idx.clear.full:
         li    tmp2,idx.pages        ; All 32 pages
         li    tmp0,>1234
         mov   tmp0,@idx.booted      ; Remember: boot clear done
+        ;------------------------------------------------------
+        ; First call after power-on: seed the SAMS page pool
+        ; bitmap with the boot state as well (WIP-multi-file-
+        ; buffer.md §12.2). Same bank - a direct call, and
+        ; pushregs/popregs inside the seed keep tmp0-tmp3
+        ; (the clear loop's page counter) intact.
+        ;------------------------------------------------------
+        bl    @sams.pool.init       ; Seed bitmap + bounds + free.cnt
 _sams.idx.clear.count:
         ;------------------------------------------------------
         ; Clear tmp2 pages one at a time through >b000

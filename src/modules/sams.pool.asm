@@ -1,160 +1,124 @@
 ***************************************************************
 * FILE......: sams.pool.asm
-* Purpose...: SAMS page pool - run-list free-page allocator
+* Purpose...: SAMS page pool - byte-per-page free bitmap
 ***************************************************************
-* The editor buffer and (from M1 on) the per-file index/text
-* runs need SAMS pages from a managed pool instead of the static
-* partition and the bare bump pointer (edb.hipage.alloc). This
-* module is the allocator core (wip-sams-scaling.md §6/§13.3,
-* WIP-multi-file-buffer.md stage M0): a sorted run list of free
-* (start, len) pairs with first-fit allocation, run splitting and
-* coalescing on free. Page numbers are 16-bit words from day one
-* (decision D4) even though the M0 pool lives inside the 1 MB
-* index-addressable range (>41->f2).
+* The editor buffer and the per-file index/text runs need SAMS
+* pages from a managed pool instead of the static partition and
+* the bare bump pointer (edb.hipage.alloc). This module is the
+* allocator core (wip-sams-scaling.md §6/§13.3, WIP-multi-file-
+* buffer.md stage M0/M1 §12).
 *
-* M0/M1 geometry - one pool instance, the editor range:
-*   base  >41   first pool page. Page >40 is the editor buffer's
-*               fixed base page: mem.sams.setup.stevie maps it at
-*               boot and the loader/pack paths write into it
-*               without allocating, so it is never pool-managed.
+* M1 step 4 representation - byte-per-page free bitmap:
+*   base  >20   first pool page. The pool is the shared editor
+*               range >20->f2; every open file owns a contiguous
+*               index run + text run carved out of it.
 *   last  >f3   one past the last pool page (>f2). Pages >f3->ff
-*               are reserved for the TI-Basic dump region (session
-*               dumps >f3->fe + scratchpad >ff), so the pool never
-*               hands them to the editor (M1 step 1).
-* The index range >20->3f stays statically reserved for the index
-* in M0; M1 reconfigures this pool for the shared range >20->ff
-* with per-file runs.
+*               stay reserved for the TI-Basic dump region.
+*   count >d3   211 pool pages (sams.pool.count).
 *
-* M0 consistency model - resync: the editor buffer is a single
-* contiguous range >40..@edb.sams.hipage, grown by the resident
-* bump path (edb.hipage.alloc, RAM) that does not touch the pool.
-* Every public entry therefore resyncs first (_sams.pool.sync):
-* the free run is re-derived from the current buffer top, so the
-* pool reflects reality no matter which path grew the buffer.
-* sams.pool.alloc also advances @edb.sams.hipage to the allocated
-* page - in the single-file model allocating a page grows the
-* buffer, and the buffer top is the pool's source of truth for
-* the next sync. M1 drops the resync adapter and the hipage side
-* effect when per-file runs make the struct authoritative.
+* The free state is one RAM byte per pool page in sams.pool.bitmap
+* (>a60a, 211 bytes): 0 = free, >0 = allocated. bitmap[page->20]
+* is the byte for `page`. There is NO run list, NO sorted-run
+* invariant and NO runmax ceiling: alloc scans for N consecutive
+* zero bytes, free clears a range, extend checks the single page
+* above a run. Fragmentation is absorbed inherently, so ten open
+* files cannot overflow the bookkeeping (the M0 run list's
+* runmax=8 would). free.cnt is still maintained for the O(1)
+* "SAMS: N free" display.
 *
-* The run list itself is M1-ready: runcnt/runs[] hold a general
-* sorted run list; M0 entries specialize on the single-run state
-* sync produces (free run == runs[0]) and crash on invariant
-* violations instead of silently mis-managing pages. M1 generalizes
-* the walk and the multi-run coalesce.
+* Consistency model - the struct is authoritative: no resync, no
+* edb.sams.hipage side effect. sams.pool.init (called from the
+* first-boot branch of sams.idx.clear) seeds the bitmap: the
+* index range >20->3f and slot 0's text base >40 allocated (33
+* pages), everything else free, free.cnt = 178. Run-level growth
+* goes through extend; edb.clear.sams returns whole text runs
+* through free, which counts only marked pages - the resident
+* bump consumes pages without marking them (4A), and that keeps
+* free.cnt exact across the load/clear cycle.
+*
+* TMS9900 MOVB note: a byte operand in a register is its HIGH
+* byte. Byte loads therefore go through a scratch register that is
+* cleared first (so the untouched byte stays 0 and `ci tmp,0` is a
+* valid "is the byte zero?" test); a stored 1 is >0100.
 *
 * Calling convention: parameters in @parm1.., results in
 * @outparm1 (the farjump contract - RAM survives bank switches).
-* Only tmp0-tmp3 are used (.pushregs 3), the convention every
-* caller of a bank-6 driver keeps.
+* These routines use tmp0-tmp4 (.pushregs 4); callers keep
+* tmp0-tmp4 live across the call, which .pushregs 4 guarantees.
 ***************************************************************
-***************************************************************
-* _sams.pool.sync
-* Rebuild the run list from the current editor buffer state
-***************************************************************
-*  bl  @_sams.pool.sync         (private - bank 6 callers only)
-*--------------------------------------------------------------
-* INPUT
-* none - reads @edb.sams.hipage
-*--------------------------------------------------------------
-* OUTPUT
-* Rebuilds the pool struct as a single free run:
-*   start = max(sams.pool.base, @edb.sams.hipage + 1)
-*   len   = sams.pool.last - start   (0 when exhausted)
-*   runcnt = 1, freecnt = len
-*--------------------------------------------------------------
-* Remarks
-* Cheap (~15 instructions) and runs before every public entry,
-* so the pool never depends on callers updating it - the buffer
-* top is the single source of truth in M0.
-********|*****|*********************|**************************
-_sams.pool.sync:
-        .pushregs 2
-        mov   @edb.sams.hipage,tmp0         ; Buffer top
-        inc   tmp0                          ; Candidate start = top + 1
-        li    tmp1,sams.pool.base           ; >41
-        c     tmp0,tmp1
-        jgt   _sams.pool.sync.start         ; top+1 > base -> use top+1
-        mov   tmp1,tmp0                     ; Start = base
-_sams.pool.sync.start:
-        li    tmp1,sams.pool.last           ; >100 (one past >ff)
-        c     tmp1,tmp0
-        jlt   _sams.pool.sync.empty         ; start >= last -> exhausted
-        s     tmp0,tmp1                     ; tmp1 = last - start = free len
-        b     @_sams.pool.sync.store
-_sams.pool.sync.empty:
-        clr   tmp1                          ; Len 0 - pool full
-_sams.pool.sync.store:
-        mov   tmp1,@sams.pool.free.cnt
-        mov   tmp0,@sams.pool.runs          ; runs[0].start
-        mov   tmp1,@sams.pool.runs+2        ; runs[0].len
-        li    tmp1,1
-        mov   tmp1,@sams.pool.runcnt
-        .popregs 2
 ***************************************************************
 * sams.pool.alloc
-* Allocate N pool pages, first fit (M0: single run)
+* Allocate a contiguous run of N free SAMS pages
 ***************************************************************
 *  bl  @sams.pool.alloc         (called via rom.farjump: bank 6, slot 26)
 *--------------------------------------------------------------
 * INPUT
-* @parm1    = Number of pages to allocate
+* @parm1    = Number of pages to allocate (1..255)
 *--------------------------------------------------------------
 * OUTPUT
-* @outparm1 = Start page of the allocation, or 0 when the pool
-*            cannot satisfy the request
+* @outparm1 = Start page of the allocated run, or 0 when the
+*             pool cannot satisfy the request
 *--------------------------------------------------------------
 * Remarks
-* Side effect: on success @edb.sams.hipage advances to the
-* allocated page (allocating a page grows the editor buffer -
-* see the module header). A partial allocation splits the free
-* run; consuming the whole run leaves a zero-length run that the
-* next sync rebuilds.
+* First-fit scan over the bitmap for N consecutive zero bytes.
+* The matched pages are marked allocated (>0), free.cnt drops by
+* N, and the run's start page is returned. No hipage side effect -
+* the caller records the allocation in its own FCB run.
 ********|*****|*********************|**************************
 sams.pool.alloc:
-        .pushregs 3
-        bl    @_sams.pool.sync
-        mov   @parm1,tmp0                   ; Count
-        jeq   sams.pool.alloc.none          ; Count 0 -> nothing to do
-        mov   @sams.pool.runs,tmp1          ; Start = runs[0].start
-        mov   @sams.pool.runs+2,tmp2        ; Len = runs[0].len
-        c     tmp2,tmp0                     ; Len vs count
-        jlt   sams.pool.alloc.none          ; No fit
-        mov   tmp1,@outparm1                ; Result = start
-        mov   tmp1,@edb.sams.hipage         ; Buffer top = allocated page
-        c     tmp2,tmp0                     ; Len vs count (flags refreshed)
-        jeq   sams.pool.alloc.consume       ; Full consumption
-        ;------------------------------------------------------
-        ; Partial: run = (start + count, len - count)
-        ;------------------------------------------------------
-        mov   tmp0,tmp3
-        a     tmp3,tmp1                     ; tmp1 = start + count
-        mov   tmp1,@sams.pool.runs
-        s     tmp0,tmp2                     ; tmp2 = len - count
-        mov   tmp2,@sams.pool.runs+2
-        ; freecnt -= count
-        mov   @sams.pool.free.cnt,tmp3
-        s     tmp0,tmp3
-        mov   tmp3,@sams.pool.free.cnt
-        b     @sams.pool.alloc.exit
-sams.pool.alloc.consume:
-        ;------------------------------------------------------
-        ; Whole run taken: keep the list shape (start = last,
-        ; len = 0); the next sync rebuilds from the new buffer top
-        ;------------------------------------------------------
-        li    tmp1,sams.pool.last
-        mov   tmp1,@sams.pool.runs
-        clr   tmp1
-        mov   tmp1,@sams.pool.runs+2
+        .pushregs 4
+        mov   @parm1,tmp0                   ; tmp0 = N
+        jeq   sams.pool.alloc.none          ; N == 0 -> fail
+        clr   tmp1                          ; tmp1 = consecutive-free count
+        li    tmp2,sams.pool.bitmap         ; tmp2 = scan pointer
+        clr   tmp4                          ; tmp4 = byte scratch (both bytes 0)
+sams.pool.alloc.loop:
+        ci    tmp2,sams.pool.bitmap + sams.pool.count ; pointer past the end?
+        jhe   sams.pool.alloc.none          ; yes -> no fit
+        movb  *tmp2,tmp4                    ; tmp4 = byte (low byte stays 0)
+        ci    tmp4,0                        ; page free?
+        jne   sams.pool.alloc.reset         ; allocated -> restart the run
+        ;---- free byte ----
+        ci    tmp1,0                        ; first byte of a new run?
+        jne   sams.pool.alloc.cont
+        mov   tmp2,tmp3                     ; yes -> remember run start
+sams.pool.alloc.cont:
+        inc   tmp1
+        c     tmp1,tmp0                     ; count >= N?
+        jhe   sams.pool.alloc.found         ; yes -> allocate it
+        inc   tmp2
+        b     @sams.pool.alloc.loop
+sams.pool.alloc.reset:
+        clr   tmp1                          ; run broken: count = 0
+        inc   tmp2
+        b     @sams.pool.alloc.loop
+sams.pool.alloc.found:
+        ; tmp3 = run start pointer, tmp0 = N
+        ; result page = sams.pool.base + (run_start - sams.pool.bitmap)
+        mov   tmp3,tmp1
+        li    tmp4,sams.pool.bitmap
+        s     tmp4,tmp1                     ; tmp1 = index = run_start - bitmap
+        li    tmp4,sams.pool.base
+        a     tmp4,tmp1                     ; tmp1 = page
+        mov   tmp1,@outparm1                ; result = start page
+        ; free.cnt -= N
+        mov   @sams.pool.free.cnt,tmp1
+        s     tmp0,tmp1
         mov   tmp1,@sams.pool.free.cnt
-sams.pool.alloc.exit:
-        .popregs 3
+        ; mark the N pages allocated: store >0100 (high byte = 1)
+        li    tmp4,>0100
+sams.pool.alloc.mark:
+        movb  tmp4,*tmp3
+        inc   tmp3
+        dec   tmp0
+        jne   sams.pool.alloc.mark
+        .popregs 4
 sams.pool.alloc.none:
         clr   @outparm1
-        .popregs 3
+        .popregs 4
 ***************************************************************
 * sams.pool.free
-* Return pool pages to the pool (M0: base-prefix coalesce)
+* Return a contiguous range of SAMS pages to the pool
 ***************************************************************
 *  bl  @sams.pool.free          (called via rom.farjump: bank 6, slot 27)
 *--------------------------------------------------------------
@@ -166,54 +130,97 @@ sams.pool.alloc.none:
 * none
 *--------------------------------------------------------------
 * Remarks
-* M0 invariant: the freed range is the editor buffer's allocated
-* prefix - it starts at sams.pool.base and ends exactly where
-* the free run starts (@parm1 + @parm2 == runs[0].start). The
-* merge then extends the free run down over the prefix. Anything
-* else (gap, overlap, wrong base) violates the single-run model
-* and crashes instead of mis-managing pages. M1 replaces this
-* with the general coalesce walk.
-*
-* The caller resets the buffer top after freeing (edb.clear.sams
-* does: lopage..hipage are cleared and the buffer restarts at
-* its base page).
+* Clears the bitmap bytes for [fstart, fstart+flen) back to 0.
+* free.cnt rises only by the pages that were actually marked:
+* the resident bump consumes pages without marking them (4A),
+* so a freed range may contain unmarked bytes - counting only
+* the marked ones keeps free.cnt exact across the load/clear
+* cycle instead of inflating it. No coalescing needed - the
+* bitmap has no run list to merge; adjacent freed ranges simply
+* become one longer zero stretch automatically.
 ********|*****|*********************|**************************
 sams.pool.free:
-        .pushregs 3
-        bl    @_sams.pool.sync
-        mov   @parm2,tmp0                   ; flen
-        jeq   sams.pool.free.exit           ; Count 0 -> nothing to free
-        mov   @parm1,tmp1                   ; fstart
-        ;------------------------------------------------------
-        ; Invariant 1: fstart == sams.pool.base
-        ;------------------------------------------------------
-        li    tmp2,sams.pool.base
-        c     tmp2,tmp1
-        jne   sams.pool.free.crash
-        ;------------------------------------------------------
-        ; Invariant 2: fstart + flen == runs[0].start (adjacent)
-        ;------------------------------------------------------
-        mov   tmp1,tmp2
-        a     tmp0,tmp2                     ; tmp2 = fstart + flen
-        mov   @sams.pool.runs,tmp3          ; rstart
-        c     tmp2,tmp3
-        jne   sams.pool.free.crash
-        ;------------------------------------------------------
-        ; Merge: run = (fstart, flen + rlen)
-        ;------------------------------------------------------
-        mov   @sams.pool.runs+2,tmp3        ; rlen
-        a     tmp0,tmp3                     ; tmp3 = flen + rlen
-        mov   tmp1,@sams.pool.runs          ; runs[0].start = fstart
-        mov   tmp3,@sams.pool.runs+2        ; runs[0].len = flen + rlen
-        ; freecnt += flen
-        mov   @sams.pool.free.cnt,tmp1
-        a     tmp0,tmp1
-        mov   tmp1,@sams.pool.free.cnt
+        .pushregs 4
+        mov   @parm2,tmp1                   ; tmp1 = flen
+        jeq   sams.pool.free.exit           ; flen == 0 -> nothing
+        mov   @parm1,tmp0                   ; tmp0 = fstart
+        ; addr = sams.pool.bitmap + (fstart - sams.pool.base)
+        mov   tmp0,tmp3
+        li    tmp4,sams.pool.base
+        s     tmp4,tmp3                     ; tmp3 = index
+        li    tmp4,sams.pool.bitmap
+        a     tmp4,tmp3                     ; tmp3 = &bitmap[index]
+        clr   tmp0                          ; tmp0 = byte scratch (low 0)
+        clr   tmp2                          ; tmp2 = marked count
+        clr   tmp4                          ; tmp4 = clear value (0)
+sams.pool.free.clear:
+        movb  *tmp3,tmp0                    ; tmp0 high = current byte
+        ci    tmp0,0
+        jeq   sams.pool.free.next           ; unmarked -> not counted
+        inc   tmp2                          ; marked -> count it
+sams.pool.free.next:
+        movb  tmp4,*tmp3+                   ; back to free (0)
+        dec   tmp1
+        jne   sams.pool.free.clear
+        ; free.cnt += marked count
+        mov   @sams.pool.free.cnt,tmp0
+        a     tmp2,tmp0
+        mov   tmp0,@sams.pool.free.cnt
 sams.pool.free.exit:
-        .popregs 3
-sams.pool.free.crash:
-        mov   r11,@>ffce                    ; \ Save caller address
-        bl    @cpu.crash                    ; / Crash and halt system
+        .popregs 4
+***************************************************************
+* sams.pool.extend
+* Try to grow a run by one page (take the page above it if free)
+***************************************************************
+*  bl  @sams.pool.extend        (called via rom.farjump: bank 6, slot 29)
+*--------------------------------------------------------------
+* INPUT
+* @parm1    = Start page of the existing run
+* @parm2    = Length of the existing run
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = 1 if the next page (start+len) was free and is now
+*             taken (caller grows its run by one), 0 if that page
+*             is not free (nothing changed)
+*--------------------------------------------------------------
+* Remarks
+* Target page = start + len. If its bitmap byte is 0 (free), mark
+* it allocated, drop free.cnt by 1 and return 1; else return 0.
+* Used by the editor bump path to grow a file's text run page by
+* page without a full alloc.
+********|*****|*********************|**************************
+sams.pool.extend:
+        .pushregs 4
+        mov   @parm1,tmp0                   ; tmp0 = run start
+        mov   @parm2,tmp1                   ; tmp1 = run len
+        a     tmp1,tmp0                     ; tmp0 = target = start + len
+        ; Hard pool bound: the target must be a real pool page.
+        ; Without this, an over-long run would compute a bitmap index
+        ; past the array and mark unrelated RAM.
+        ci    tmp0,sams.pool.last           ; target past the last page?
+        jhe   sams.pool.extend.fail         ; yes -> nothing to take
+        ; addr = sams.pool.bitmap + (target - sams.pool.base)
+        li    tmp1,sams.pool.base
+        s     tmp1,tmp0                     ; tmp0 = index
+        li    tmp1,sams.pool.bitmap
+        a     tmp1,tmp0                     ; tmp0 = &bitmap[index]
+        ; is the target page free?
+        clr   tmp2                          ; tmp2 = byte scratch
+        movb  *tmp0,tmp2                    ; tmp2 = byte
+        ci    tmp2,0
+        jne   sams.pool.extend.fail         ; allocated -> cannot extend
+        ; take the page: mark allocated (>0100), free.cnt -= 1
+        li    tmp3,>0100
+        movb  tmp3,*tmp0
+        mov   @sams.pool.free.cnt,tmp2
+        dec   tmp2
+        mov   tmp2,@sams.pool.free.cnt
+        li    tmp2,1
+        mov   tmp2,@outparm1                ; result = 1 (extended)
+        .popregs 4
+sams.pool.extend.fail:
+        clr   @outparm1
+        .popregs 4
 ***************************************************************
 * sams.pool.freecnt
 * Free page count (for the "SAMS: N free" display)
@@ -227,13 +234,89 @@ sams.pool.free.crash:
 * @outparm1 = Free pages in the pool
 *--------------------------------------------------------------
 * Remarks
-* Resyncs first, so the value is always fresh - callers (M2
-* switcher dialog, tests) never need to know which path grew the
-* buffer last.
+* free.cnt is maintained by alloc/free/extend, so this is a plain
+* read - no resync (the M0 resync adapter is gone).
 ********|*****|*********************|**************************
 sams.pool.freecnt:
         .pushregs 0
-        bl    @_sams.pool.sync
         mov   @sams.pool.free.cnt,tmp0
         mov   tmp0,@outparm1
         .popregs 0
+***************************************************************
+* sams.pool.init
+* Seed the pool struct with the boot state
+***************************************************************
+*  bl  @sams.pool.init         (direct call: lives in bank 6)
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Remarks
+* Called from the first-call-after-power-on branch of
+* sams.idx.clear (bank 6, same bank - a direct bl, no stub):
+* that routine already detects boot via @idx.booted, and bank 1
+* - the only bank that runs before any load - has no bytes left
+* for a call + stub of its own. The seed lands at power-on and
+* on the corrupted-state full-clear fallback; the loader's abort
+* paths free their partial pages instead (fh.file.read.edb).
+* It seeds the bitmap with the boot state:
+*   - every pool page >20->f2 free,
+*   - the index range >20->3f (32 pages) statically reserved
+*     (M0 semantics; per-file index runs arrive with 4B's
+*     rebuild-from-runs bitmap),
+*   - slot 0's text base page >40 allocated,
+*   - free.cnt = count - 33 = 178 (the M0 POOL_FULL),
+*   - resident bounds reset: edb.block.end = >41 (text run {>40,1}),
+*     idx.run.end = >40 (index run {>20,1}).
+* No magic, no resync: after this the struct is authoritative.
+* The FCB table's slot-0 run record arrives with M1 step 4B
+* (edb.file.activate); 4A keeps the boot state resident-only.
+********|*****|*********************|**************************
+sams.pool.init:
+        .pushregs 2
+        ;------------------------------------------------------
+        ; Clear the whole bitmap (every page free)
+        ;------------------------------------------------------
+        li    tmp0,sams.pool.count          ; 211 pages
+        li    tmp1,sams.pool.bitmap
+        clr   tmp2
+sams.pool.init.clear:
+        movb  tmp2,*tmp1+
+        dec   tmp0
+        jne   sams.pool.init.clear
+        ;------------------------------------------------------
+        ; Reserve the index range >20->3f (32 pages): the index
+        ; stays statically reserved in 4A (M0 semantics). A
+        ; stored 1 is >0100 (byte in the register's HIGH byte).
+        ;------------------------------------------------------
+        li    tmp0,32
+        li    tmp1,sams.pool.bitmap
+        li    tmp2,>0100
+sams.pool.init.ix:
+        movb  tmp2,*tmp1+
+        dec   tmp0
+        jne   sams.pool.init.ix
+        ;------------------------------------------------------
+        ; Mark slot 0's text base page >40 = bitmap[32]
+        ;------------------------------------------------------
+        movb  tmp2,*tmp1                    ; >20 + 32 = >40
+        ;------------------------------------------------------
+        ; free.cnt = count - 33 = 178 (32 index + 1 text base)
+        ;------------------------------------------------------
+        li    tmp1,sams.pool.count - 33
+        mov   tmp1,@sams.pool.free.cnt
+        ;------------------------------------------------------
+        ; Resident bounds: text run {>40,1}, index run {>20,1}
+        ;------------------------------------------------------
+        li    tmp1,sams.tx.base + 1
+        mov   tmp1,@edb.block.end
+        li    tmp1,sams.tx.base
+        mov   tmp1,@idx.run.end
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+sams.pool.init.exit:
+        .popregs 2

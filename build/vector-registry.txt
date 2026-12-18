@@ -254,10 +254,10 @@ slot 22 pane.filebrowser.preview  Preview pane chrome
 slot 23 sams.idx.shift.up  Multi-pass index shift up (insert), bank 6
 slot 24 sams.idx.shift.down  Multi-pass index shift down (delete), bank 6
 slot 25 sams.idx.clear  Clear index pages (boot-full / lazy), bank 6
-slot 26 sams.pool.alloc  Allocate SAMS pool pages (first fit), bank 6
-slot 27 sams.pool.free  Return SAMS pool pages (coalesce), bank 6
+slot 26 sams.pool.alloc  Allocate SAMS pool pages (first fit over the free bitmap), bank 6
+slot 27 sams.pool.free  Return SAMS pool pages to the free bitmap, bank 6
 slot 28 sams.pool.freecnt  Free SAMS pool page count, bank 6
-slot 29 TRAP
+slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank 6
 slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
@@ -745,7 +745,8 @@ stub tv.set.font bank6 vec.7 inline variant=exitlabel
 stub cfg.fav.toggle bank6 vec.12 lean form=jmp comment="Flag or unflag a favorite"
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub mem.run.ea5 bank7 vec.6 inline variant=exitlabel
-stub sams.pool.alloc bank6 vec.26 lean form=jmp
+stub sams.pool.extend bank6 vec.29 lean form=jmp
+stub sams.pool.free bank6 vec.27 lean form=jmp
 
 @stubs bank3
 helper bank1

@@ -453,55 +453,85 @@ idx.booted        equ  idx.struct + 6  ; Index cleared in full at least once
                                        ;  lopage..hipage, the pages the
                                        ;  previous buffer actually used)
 ;-------------------------------------------------------------------------------
-; SAMS page pool                      @>a608->a62b                    (36 bytes)
+; SAMS page pool                      @>a608->a6e3
 ;-------------------------------------------------------------------------------
-; Run-list free-page pool (wip-sams-scaling.md §13.3; WIP-multi-file-buffer.md
-; stage M0). The core routines live in bank 6 (sams.pool.asm); callers in
-; bank 2 (file loader) and bank 5 (edb.clear.sams) reach them through stubs.
+; Byte-per-page free bitmap (WIP-multi-file-buffer.md §12, M1 step 4).
+; The core routines live in bank 6 (sams.pool.asm); callers in bank 2
+; (file loader), bank 5 (edb.clear.sams) and bank 7 (mem.sams.set.boot)
+; reach them through stubs.
 ;
-; M0/M1 geometry - one pool instance, the editor range >41->f2 (178 pages):
-;   page >40 is the editor buffer's fixed base page (mem.sams.setup.stevie
-;   maps it at boot; the loader and the resident pack path write into it
-;   without allocating). Pages >f3->ff are reserved for the TI-Basic dump
-;   region (session dumps >f3->fe + scratchpad >ff) so the pool can never
-;   hand them to the editor - that collision is M1 step 1 (WIP-multi-file-
-;   buffer.md §11.2). The index range >20->3f stays statically reserved
-;   for the index in M0; per-file index/text runs arrive with M1, which
-;   reconfigures this pool for the shared range >20->f2.
+; M1 geometry - one pool instance, the shared editor range >20->f2
+; (211 pages): every open file owns a contiguous index run + text run
+; carved out of it. Page >40 is the editor buffer's fixed base page
+; (sams.tx.base, slot 0's text-run start; mem.sams.setup.stevie maps
+; it at boot). Pages >f3->ff stay reserved for the TI-Basic dump
+; region (session dumps >f3->fe + scratchpad >ff) so the pool can
+; never hand them to the editor.
 ;
-; M0 consistency model: the editor buffer is a single contiguous range
-; >40->@edb.sams.hipage, grown by the resident bump path (edb.hipage.alloc)
-; that does not touch the pool. Every bank-6 pool operation therefore
-; resyncs the run list from the current buffer state first (_sams.pool.sync),
-; so the pool always reflects reality no matter which path grew the buffer.
-; M1 drops the resync adapter when per-file runs make the struct
-; authoritative.
+; M1 consistency model: the struct is authoritative from boot -
+; sams.pool.init (called from the first-call-after-power-on branch
+; of sams.idx.clear, bank 6) seeds the bitmap with the boot state:
+; everything free except the statically reserved index range
+; >20->3f (32 pages, M0 semantics) and slot 0's text base page
+; >40, free.cnt = 178 (the M0 POOL_FULL). There is no resync and
+; no magic. Run-level growth goes through sams.pool.extend (the
+; loader) and edb.clear.sams returns whole text runs through
+; sams.pool.free, which counts only marked pages - the resident
+; bump consumes pages without marking them (4A single-file model:
+; nothing else allocates them), and counting marked pages only
+; keeps free.cnt exact across the load/clear cycle instead of
+; inflating it. Consecutive loads accumulate pages (only
+; edb.clear.sams frees them) - the documented M0 behaviour,
+; preserved. Per-file runs and bitmap marking of bumped/index
+; pages arrive with 4B, where the bitmap is rebuilt from the FCB
+; run table on activate (bank 8/9 code - the resident segment is
+; at its 8K bank-0 bin limit and cannot grow in 4A).
 ;
-; Struct layout (36 bytes), word-aligned:
-;   +0   runcnt    number of active free runs
-;   +2   free.cnt  total free pages (maintained; O(1) for the display)
-;   +4   runs[]    (start:word, len:word) x 8, sorted by start
+; Struct layout, word-aligned:
+;   +0   free.cnt   free pages (maintained; O(1) for the display)
+;   +2   bitmap     1 byte per pool page (>20->f2): 0 = free, >0 =
+;                   allocated. A stored 1 is >0100 (TMS9900 MOVB:
+;                   the byte operand lives in the register's HIGH
+;                   byte; loads go through a pre-cleared scratch so
+;                   `ci tmp,0` is a valid zero test).
+;   +213 pad byte (>a6dd)
+;   +214 edb.block.end  active text-run end (excl.), resident bound
+;   +216 idx.run.end    active index-run end (excl.), resident bound
+;   +218 idx.free       end of used idx.struct memory (marker)
 ;
-; There is no init/valid marker: every pool operation resyncs first, so
-; the struct is rebuilt from the buffer state before it is ever read -
-; its content before the first operation is simply irrelevant.
-;
-; The struct sits in the idx.struct tail (>a608->, unused; verified by grep).
-; idx.free marks the new end of used idx-page memory. Free tail >a62c->a6ff
-; (212 bytes) is M1 headroom (a wider runs array for multi-file runs).
+; The struct sits in the idx.struct tail (>a608->, unused; verified
+; by grep). Free tail >a6e4->a6ff is M1 headroom.
 ;-------------------------------------------------------------------------------
-sams.pool.edb        equ  >a608           ; Editor pool struct
-sams.pool.runcnt     equ  sams.pool.edb       ; Active free runs
-sams.pool.free.cnt   equ  sams.pool.edb + 2   ; Free pages
-sams.pool.runs       equ  sams.pool.edb + 4   ; First free run (start, len)
-sams.pool.runsize    equ  4               ; Bytes per run entry (start, len)
-sams.pool.runmax     equ  8               ; Run slots per pool
-sams.pool.size       equ  36              ; Total struct size
-sams.pool.base       equ  >41             ; First pool page (base >40 is fixed)
+sams.pool.edb        equ  >a608           ; Editor pool region
+sams.pool.free.cnt   equ  sams.pool.edb       ; Free pages (maintained, O(1))
+sams.pool.bitmap     equ  sams.pool.edb + 2   ; Free-page bitmap: 1 byte/page
+sams.tx.base         equ  >40             ; Editor buffer base page: slot 0's
+                                         ;   text-run start. The loader and
+                                         ;   the resident bump grow the text
+                                         ;   run from here; edb.clear.sams
+                                         ;   keeps it when freeing runs.
+sams.pool.base       equ  >20             ; First pool page. M1 step 4 makes the
+                                         ;   pool the shared range >20->f2: the
+                                         ;   index range is no longer statically
+                                         ;   reserved (per-file index runs), and
+                                         ;   >40 is no longer a fixed base.
 sams.pool.last       equ  >f3             ; One past the last pool page (>f2;
                                          ;   >f3->ff reserved for TI-Basic dumps)
-sams.pool.count      equ  sams.pool.last - sams.pool.base ; Pages in the pool
-idx.free          equ  sams.pool.edb + sams.pool.size ; End of used idx-page memory
+sams.pool.count      equ  sams.pool.last - sams.pool.base ; Pages in the pool (211)
+; The bitmap occupies sams.pool.bitmap .. +count-1 (>a60a->a6dc), one byte per
+; page (>20->f2): 0 = free, >0 = allocated. No run list, no runmax - the bitmap
+; absorbs fragmentation inherently, so ten open files cannot overflow the free
+; bookkeeping. The resident bound words sit just past it, word-aligned (>a6dd
+; is a pad byte). idx.free marks the new end of used idx-page memory.
+; NOTE: the offsets below are spelled as BASE + literal because
+; build/tools/check_structs.py only parses those forms (sams.pool.count is a
+; derived expression it cannot resolve). 212 = sams.pool.count + 1
+; (211 pages + 1 pad byte); keep in sync if the pool geometry changes.
+edb.block.end        equ  sams.pool.bitmap + 212 ; >a6de text-block end (excl.)
+idx.run.end          equ  edb.block.end + 2     ; >a6e0 index-run end (excl.)
+; The marker is spelled against idx.struct because check_structs.py compares
+; a marker's literal offset against its group's fields: >a6e2 - >a600 = 226.
+idx.free             equ  idx.struct + 226      ; >a6e2 end of used idx memory
 ;-------------------------------------------------------------------------------
 ; File control block (FCB) table       SAMS page >1f
 ;-------------------------------------------------------------------------------
