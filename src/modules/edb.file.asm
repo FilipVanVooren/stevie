@@ -18,13 +18,13 @@
 *      current index page at >b000, keeping the tv.sams.*
 *      shadows in sync (the next table access restores >b000
 *      from the shadow, so it must name the new index page).
+*   5. Redraw the framebuffer for the new file.
 *
-* The framebuffer redraw (fb.restore) is the CALLER's job, not
-* part of activate: fb.restore lives in bank 4 and bank 8 has
-* no stub for it yet (the generated stub files for banks 8-f
-* are empty and the registry only emits stubs for banks 1-7).
-* The open/switch flows that call activate refresh the frame
-* buffer themselves; step 4B.2 wires those up.
+* The redraw (fb.restore) lives in bank 4; a bank-8 stub
+* (rom.stubs.bank8.asm, registry @stubs bank8) trampolines to it
+* through the shared bank-4 tail-jump helper, so activate stays
+* self-contained. @parm1 carries the cursor position - RAM that
+* survives the farjump.
 *
 * Activation walks the FCB table, so it is a flow-level
 * operation (open/close/switch) - never per keystroke - and
@@ -42,9 +42,8 @@
 * @parm1 = Target slot index (0-9)
 *--------------------------------------------------------------
 * OUTPUT
-* Resident editor state, the >b000/>c000 windows and the pool
-* bitmap all describe the target file. The framebuffer is NOT
-* refreshed - the caller must redraw (see file header).
+* Resident editor state, the >b000/>c000 windows, the pool
+* bitmap and the framebuffer all describe the target file.
 *--------------------------------------------------------------
 * Register usage
 * tmp0-tmp4 (.pushregs 4). The target slot is held in tmp4,
@@ -91,7 +90,16 @@ edb.file.activate:
         li    tmp1,>c000
         bl    @xsams.page.set
         ;------------------------------------------------------
-        ; Exit - the caller redraws the framebuffer
+        ; 5. Redraw for the new file. fb.restore is bank 4 - the
+        ;    bank-8 stub trampolines to it. @parm1 carries the
+        ;    cursor YX (RAM survives the farjump); @wyx is global
+        ;    in v1 (not part of the FCB snapshot) so it carries
+        ;    over unchanged.
+        ;------------------------------------------------------
+        mov   @wyx,@parm1                   ; @parm1 = cursor YX
+        bl    @fb.restore                   ; Redraw the framebuffer
+        ;------------------------------------------------------
+        ; Exit
         ;------------------------------------------------------
         .popregs 4
 ***************************************************************

@@ -1042,30 +1042,36 @@ and a 0 would mark a bogus range. **4B.2 replaces the 32-page index
 reservation with a per-file run** and shrinks these (and `sams.pool.init`'s
 seed) to match.
 
-**Redraw deferred to 4B.2.** `fb.restore` lives in bank 4 and bank 8 has no
-stub for it: the generated stub files for banks 8-f are empty and the registry
-only emits stubs for banks 1-7 (`rom.stubs.bankx.asm` is the hand-written
-exception, guarded by `.ifgt bankid`). Setting up a bank-8 → bank-4 trampoline
-is build plumbing, so activate stops after the window remap and the caller
-(open/switch flow) refreshes the framebuffer; `mem.sams.dialogs.off` shows the
-window-restore-without-redraw split is already the house pattern. Resolving
-this lands with the 4B.2 wiring.
+**Redraw via a bank-8 stub — 4B.2a LANDED.** `fb.restore` lives in bank 4.
+The generator only emitted stubs for banks 1-7 (the 8-f stub files were empty
+placeholders), so `STUB_BANKS` now includes bank 8 and a new `@stubs bank8`
+registry section generates `rom.stubs.bank8.asm` (which `stevie_b8.asm` now
+copies in place of the shared empty `banka.asm`): a `fb.restore` stub plus the
+shared bank-4 tail-jump helper. `edb.file.activate` therefore completes the
+full §3.5 sequence — after the window remap it sets `@parm1` to the cursor
+(RAM survives the farjump) and `bl @fb.restore`, so activate is self-contained.
+Banks 9-f keep the empty `banka.asm`/`bank<X>.asm` placeholders until they
+need stubs.
 
-**State.** Everything is dormant — nothing calls `activate` (no stub, no
-caller) and the lazy-init seed only fires on the first table access, which
-never happens yet. Suite green × 4 with zero behaviour change: 146/146 × 3080,
-145 pass + 1 known skip × 2480/4880/6080. `gen_vectors check` +
-`check_structs` green; `vec.6` resolves to `edb.file.activate` (>63BA in the
-3080 build). Bank 8 free space 6682 B (was 7130; the new module + larger seed
-cost ~448 B); banks 0/1/2/4/7 unchanged (66/2/124/24/142).
+**State.** Still dormant — nothing calls `activate` (vec.6 is registered but
+no flow jumps to it) and the lazy-init seed only fires on the first table
+access, which never happens yet. Suite green × 4 with zero behaviour change:
+146/146 × 3080, 145 pass + 1 known skip × 2480/4880/6080. `gen_vectors check`
++ `check_structs` green; `vec.6` resolves to `edb.file.activate` and activate's
+`bl @fb.restore` resolves to the bank-8 stub (>6542 in the 3080 build). Bank 8
+free space 6642 B (was 7130 at 4A; the module, the larger seed and the stub
+cost ~490 B); banks 0/1/2/4/7 unchanged (66/2/124/24/142).
 
-**Next — 4B.2 (the vertical slice).** Wire `fm.loadfile`
-(dedupe → Q4 slot → run alloc → activate → load → save), resolve the redraw
-(caller-driven or a bank-8 stub), switch the index to per-file runs (shrink
-slot 0's `ixlen` and `sams.pool.init`'s seed; `_idx.samspage.get` bound → the
-active slot's index-run end with a graceful "Index full."), `fm.newfile` Q4,
-`edb.clear.sams` freeing text **and** index runs, close/dedup/quit (step 5),
-and `tests/cases/multifile.test.cjs`.
+**Next — 4B.2b (the vertical-slice wiring).** Wire `fm.loadfile`
+(dedupe → Q4 slot → run alloc → activate → load → save). That needs bank-2
+stubs for `edb.file.activate` / `edb.table.*` (registry `@stubs bank2`) and
+the bank-2 delta kept inside its 124 B (the slot-prepare logic belongs in
+bank 8/9). Switch the index to per-file runs (shrink slot 0's `ixlen` and
+`sams.pool.init`'s seed; `_idx.samspage.get`'s bound → the active slot's
+index-run end with a graceful "Index full." - via a resident word activate
+writes, not resident code growth, per the §11.5 bin-packing constraint).
+`fm.newfile` Q4, `edb.clear.sams` freeing text **and** index runs,
+close/dedup/quit (step 5), and `tests/cases/multifile.test.cjs`.
 
 ## 12. Step 4 — implementation plan (the coupled core)
 

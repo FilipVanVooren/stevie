@@ -5,7 +5,7 @@
 #
 # Single source of truth for:
 #   vector slots -> src/modules/rom.vectors.bank[1-f].asm
-#   stub blocks  -> src/modules/rom.stubs.bank[1-7].asm
+#   stub blocks  -> src/modules/rom.stubs.bank[1-8].asm
 # Block order within a @stubs section is significant: it fixes the
 # address of every stub and trampoline helper in the ROM image.
 #
@@ -882,3 +882,7 @@ stub fb.refresh bank4 vec.7 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
 helper bank6
+
+@stubs bank8
+helper bank4
+stub fb.restore bank4 vec.6 lean form=bindirect
