@@ -78,11 +78,9 @@ _edb.table.enter:
         mov   @edb.tbl.magic,tmp3
         ci    tmp3,edb.table.magic.val
         jeq   _edb.table.enter.exit         ; Already initialized
-        clr   tmp3
-        mov   tmp3,@edb.tbl.count           ; count = 0
-        li    tmp3,>ffff
-        mov   tmp3,@edb.tbl.cur             ; cur = >ffff (none active)
+        ;------------------------------------------------------
         ; Zero every slot's state field (slot+edb.fcb.state)
+        ;------------------------------------------------------
         li    tmp1,edb.table.max            ; 10 slots
         li    tmp0,edb.table.win + edb.table.slot0 + edb.fcb.state
 _edb.table.enter.zero:
@@ -90,6 +88,50 @@ _edb.table.enter.zero:
         ai    tmp0,edb.table.slotsize
         dec   tmp1
         jne   _edb.table.enter.zero
+        ;------------------------------------------------------
+        ; Seed slot 0 as the boot buffer (M1 step 4B). It owns
+        ; the text base page and the statically reserved index
+        ; range >20->3f that sams.pool.init marks at power-on,
+        ; so these run records mirror that seed and
+        ; _edb.file.rebuild reproduces it exactly. The used
+        ; extents (txend, idxhi) are seeded too: rebuild reads
+        ; them, and an uninitialised 0 would mark a bogus range.
+        ; Step 4B.2 replaces the 32-page index reservation with
+        ; a per-file run and shrinks these to match.
+        ;------------------------------------------------------
+        li    tmp0,edb.table.win + edb.table.slot0   ; tmp0 = &slot 0
+        li    tmp3,>ffff                         ; state = in use
+        mov   tmp0,tmp1
+        ai    tmp1,edb.fcb.state
+        mov   tmp3,*tmp1
+        li    tmp3,sams.tx.base                  ; >40
+        mov   tmp0,tmp1
+        ai    tmp1,edb.fcb.txstart
+        mov   tmp3,*tmp1                         ; txstart = >40
+        mov   tmp0,tmp1
+        ai    tmp1,edb.fcb.txend
+        mov   tmp3,*tmp1                         ; txend = >40 (base page)
+        li    tmp3,1
+        mov   tmp0,tmp1
+        ai    tmp1,edb.fcb.txlen
+        mov   tmp3,*tmp1                         ; txlen = 1
+        li    tmp3,sams.pool.base                ; >20
+        mov   tmp0,tmp1
+        ai    tmp1,edb.fcb.ixstart
+        mov   tmp3,*tmp1                         ; ixstart = >20
+        li    tmp3,32                            ; 4A index reservation
+        mov   tmp0,tmp1
+        ai    tmp1,edb.fcb.ixlen
+        mov   tmp3,*tmp1                         ; ixlen = 32
+        li    tmp3,sams.pool.base                ; >20
+        mov   tmp0,tmp1
+        ai    tmp1,edb.fcb.idxhi
+        mov   tmp3,*tmp1                         ; idxhi = >20 (1 page)
+        ; count = 1, cur = 0 (slot 0 is the active boot buffer)
+        li    tmp3,1
+        mov   tmp3,@edb.tbl.count
+        clr   tmp3
+        mov   tmp3,@edb.tbl.cur
         ; Stamp the magic so this runs once
         li    tmp3,edb.table.magic.val
         mov   tmp3,@edb.tbl.magic

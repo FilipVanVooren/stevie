@@ -10,7 +10,7 @@ vec.2   data  edb.table.alloc       ; Allocate FCB slot (first free), bank 8
 vec.3   data  edb.table.free        ; Release FCB slot, bank 8
 vec.4   data  edb.table.save        ; Snapshot resident state into FCB slot, bank 8
 vec.5   data  edb.table.load        ; Restore FCB slot into resident state, bank 8
-vec.6   data  0                     ;
+vec.6   data  edb.file.activate     ; Switch editor to another open file (FCB slot), bank 8
 vec.7   data  0                     ;
 vec.8   data  0                     ;
 vec.9   data  0                     ;

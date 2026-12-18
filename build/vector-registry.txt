@@ -302,7 +302,7 @@ slot  2 edb.table.alloc  Allocate FCB slot (first free), bank 8
 slot  3 edb.table.free  Release FCB slot, bank 8
 slot  4 edb.table.save  Snapshot resident state into FCB slot, bank 8
 slot  5 edb.table.load  Restore FCB slot into resident state, bank 8
-slot  6 TRAP
+slot  6 edb.file.activate  Switch editor to another open file (FCB slot), bank 8
 slot  7 TRAP
 slot  8 TRAP
 slot  7 TRAP

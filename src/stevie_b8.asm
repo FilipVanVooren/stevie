@@ -67,6 +67,7 @@ main:
         bl    @cpu.crash            ; Should never get here
         copy  "edk.key.repeat.asm"  ; Frame-paced keyboard autorepeat
         copy  "edb.table.asm"       ; FCB table - per-file editor state (slots 2-5)
+        copy  "edb.file.asm"        ; File activation + pool bitmap rebuild (slot 6)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

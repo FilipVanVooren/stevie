@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261218-1828050
+0002               * BUILD: 261218-1931150
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -10651,470 +10651,883 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6116 B000     
 0079 6118 0287  22         ci    tmp3,edb.table.magic.val
      611A 5A73     
-0080 611C 1314  14         jeq   _edb.table.enter.exit         ; Already initialized
-0081 611E 04C7  14         clr   tmp3
-0082 6120 C807  38         mov   tmp3,@edb.tbl.count           ; count = 0
-     6122 B002     
-0083 6124 0207  20         li    tmp3,>ffff
-     6126 FFFF     
-0084 6128 C807  38         mov   tmp3,@edb.tbl.cur             ; cur = >ffff (none active)
-     612A B004     
-0085                       ; Zero every slot's state field (slot+edb.fcb.state)
-0086 612C 0205  20         li    tmp1,edb.table.max            ; 10 slots
-     612E 000A     
-0087 6130 0204  20         li    tmp0,edb.table.win + edb.table.slot0 + edb.fcb.state
-     6132 B100     
-0088               _edb.table.enter.zero:
-0089 6134 04D4  26         clr   *tmp0                         ; state = 0 (free)
-0090 6136 0224  22         ai    tmp0,edb.table.slotsize
-     6138 0100     
-0091 613A 0605  14         dec   tmp1
-0092 613C 16FB  14         jne   _edb.table.enter.zero
-0093                       ; Stamp the magic so this runs once
-0094 613E 0207  20         li    tmp3,edb.table.magic.val
-     6140 5A73     
-0095 6142 C807  38         mov   tmp3,@edb.tbl.magic
-     6144 B000     
-0096               _edb.table.enter.exit:
-0097 6146 C2F9  30         mov   *stack+,r11                   ; Restore return address
-0098 6148 045B  20         b     *r11                          ; Return to caller
-0099               ***************************************************************
-0100               * _edb.table.exit
-0101               * Restore >b000 from the tv.sams.b000 shadow
-0102               ***************************************************************
-0103               *  bl  @_edb.table.exit         (private - bank 8 callers only)
-0104               *--------------------------------------------------------------
-0105               * INPUT
-0106               * none
-0107               *--------------------------------------------------------------
-0108               * OUTPUT
-0109               * >b000 is re-mapped to whatever the shadow says it should hold
-0110               * (the index page), undoing the enter remap.
-0111               ********|*****|*********************|**************************
-0112               _edb.table.exit:
-0113 614A 0649  14         dect  stack
-0114 614C C64B  30         mov   r11,*stack                    ; Save return address
-0115 614E C120  34         mov   @tv.sams.b000,tmp0
-     6150 A206     
-0116 6152 0205  20         li    tmp1,edb.table.win
-     6154 B000     
-0117 6156 06A0  32         bl    @xsams.page.set               ; Restore index window
-     6158 25D6     
-0118 615A C2F9  30         mov   *stack+,r11                   ; Restore return address
-0119 615C 045B  20         b     *r11                          ; Return to caller
-0120               ***************************************************************
-0121               * edb.table.alloc
-0122               * Allocate a free FCB slot (dense numbering, decision Q10)
-0123               ***************************************************************
-0124               *  bl  @edb.table.alloc         (called via rom.farjump: bank 8, slot 2)
-0125               *--------------------------------------------------------------
-0126               * INPUT
-0127               * none
-0128               *--------------------------------------------------------------
-0129               * OUTPUT
-0130               * @outparm1 = Slot index (0-9) of the first free slot, or >ffff
-0131               *            when the table is full. The slot is marked in use
-0132               *            (state = >ffff) and the header count is bumped; its
-0133               *            contents stay undefined until edb.table.save.
-0134               ********|*****|*********************|**************************
-0135               edb.table.alloc:
-0136                       .pushregs 3
+0080 611C 133E  14         jeq   _edb.table.enter.exit         ; Already initialized
+0081                       ;------------------------------------------------------
+0082                       ; Zero every slot's state field (slot+edb.fcb.state)
+0083                       ;------------------------------------------------------
+0084 611E 0205  20         li    tmp1,edb.table.max            ; 10 slots
+     6120 000A     
+0085 6122 0204  20         li    tmp0,edb.table.win + edb.table.slot0 + edb.fcb.state
+     6124 B100     
+0086               _edb.table.enter.zero:
+0087 6126 04D4  26         clr   *tmp0                         ; state = 0 (free)
+0088 6128 0224  22         ai    tmp0,edb.table.slotsize
+     612A 0100     
+0089 612C 0605  14         dec   tmp1
+0090 612E 16FB  14         jne   _edb.table.enter.zero
+0091                       ;------------------------------------------------------
+0092                       ; Seed slot 0 as the boot buffer (M1 step 4B). It owns
+0093                       ; the text base page and the statically reserved index
+0094                       ; range >20->3f that sams.pool.init marks at power-on,
+0095                       ; so these run records mirror that seed and
+0096                       ; _edb.file.rebuild reproduces it exactly. The used
+0097                       ; extents (txend, idxhi) are seeded too: rebuild reads
+0098                       ; them, and an uninitialised 0 would mark a bogus range.
+0099                       ; Step 4B.2 replaces the 32-page index reservation with
+0100                       ; a per-file run and shrinks these to match.
+0101                       ;------------------------------------------------------
+0102 6130 0204  20         li    tmp0,edb.table.win + edb.table.slot0   ; tmp0 = &slot 0
+     6132 B008     
+0103 6134 0207  20         li    tmp3,>ffff                         ; state = in use
+     6136 FFFF     
+0104 6138 C144  18         mov   tmp0,tmp1
+0105 613A 0225  22         ai    tmp1,edb.fcb.state
+     613C 00F8     
+0106 613E C547  30         mov   tmp3,*tmp1
+0107 6140 0207  20         li    tmp3,sams.tx.base                  ; >40
+     6142 0040     
+0108 6144 C144  18         mov   tmp0,tmp1
+0109 6146 0225  22         ai    tmp1,edb.fcb.txstart
+     6148 00EE     
+0110 614A C547  30         mov   tmp3,*tmp1                         ; txstart = >40
+0111 614C C144  18         mov   tmp0,tmp1
+0112 614E 0225  22         ai    tmp1,edb.fcb.txend
+     6150 00F2     
+0113 6152 C547  30         mov   tmp3,*tmp1                         ; txend = >40 (base page)
+0114 6154 0207  20         li    tmp3,1
+     6156 0001     
+0115 6158 C144  18         mov   tmp0,tmp1
+0116 615A 0225  22         ai    tmp1,edb.fcb.txlen
+     615C 00F0     
+0117 615E C547  30         mov   tmp3,*tmp1                         ; txlen = 1
+0118 6160 0207  20         li    tmp3,sams.pool.base                ; >20
+     6162 0020     
+0119 6164 C144  18         mov   tmp0,tmp1
+0120 6166 0225  22         ai    tmp1,edb.fcb.ixstart
+     6168 00F4     
+0121 616A C547  30         mov   tmp3,*tmp1                         ; ixstart = >20
+0122 616C 0207  20         li    tmp3,32                            ; 4A index reservation
+     616E 0020     
+0123 6170 C144  18         mov   tmp0,tmp1
+0124 6172 0225  22         ai    tmp1,edb.fcb.ixlen
+     6174 00F6     
+0125 6176 C547  30         mov   tmp3,*tmp1                         ; ixlen = 32
+0126 6178 0207  20         li    tmp3,sams.pool.base                ; >20
+     617A 0020     
+0127 617C C144  18         mov   tmp0,tmp1
+0128 617E 0225  22         ai    tmp1,edb.fcb.idxhi
+     6180 00E4     
+0129 6182 C547  30         mov   tmp3,*tmp1                         ; idxhi = >20 (1 page)
+0130                       ; count = 1, cur = 0 (slot 0 is the active boot buffer)
+0131 6184 0207  20         li    tmp3,1
+     6186 0001     
+0132 6188 C807  38         mov   tmp3,@edb.tbl.count
+     618A B002     
+0133 618C 04C7  14         clr   tmp3
+0134 618E C807  38         mov   tmp3,@edb.tbl.cur
+     6190 B004     
+0135                       ; Stamp the magic so this runs once
+0136 6192 0207  20         li    tmp3,edb.table.magic.val
+     6194 5A73     
+0137 6196 C807  38         mov   tmp3,@edb.tbl.magic
+     6198 B000     
+0138               _edb.table.enter.exit:
+0139 619A C2F9  30         mov   *stack+,r11                   ; Restore return address
+0140 619C 045B  20         b     *r11                          ; Return to caller
+0141               ***************************************************************
+0142               * _edb.table.exit
+0143               * Restore >b000 from the tv.sams.b000 shadow
+0144               ***************************************************************
+0145               *  bl  @_edb.table.exit         (private - bank 8 callers only)
+0146               *--------------------------------------------------------------
+0147               * INPUT
+0148               * none
+0149               *--------------------------------------------------------------
+0150               * OUTPUT
+0151               * >b000 is re-mapped to whatever the shadow says it should hold
+0152               * (the index page), undoing the enter remap.
+0153               ********|*****|*********************|**************************
+0154               _edb.table.exit:
+0155 619E 0649  14         dect  stack
+0156 61A0 C64B  30         mov   r11,*stack                    ; Save return address
+0157 61A2 C120  34         mov   @tv.sams.b000,tmp0
+     61A4 A206     
+0158 61A6 0205  20         li    tmp1,edb.table.win
+     61A8 B000     
+0159 61AA 06A0  32         bl    @xsams.page.set               ; Restore index window
+     61AC 25D6     
+0160 61AE C2F9  30         mov   *stack+,r11                   ; Restore return address
+0161 61B0 045B  20         b     *r11                          ; Return to caller
+0162               ***************************************************************
+0163               * edb.table.alloc
+0164               * Allocate a free FCB slot (dense numbering, decision Q10)
+0165               ***************************************************************
+0166               *  bl  @edb.table.alloc         (called via rom.farjump: bank 8, slot 2)
+0167               *--------------------------------------------------------------
+0168               * INPUT
+0169               * none
+0170               *--------------------------------------------------------------
+0171               * OUTPUT
+0172               * @outparm1 = Slot index (0-9) of the first free slot, or >ffff
+0173               *            when the table is full. The slot is marked in use
+0174               *            (state = >ffff) and the header count is bumped; its
+0175               *            contents stay undefined until edb.table.save.
+0176               ********|*****|*********************|**************************
+0177               edb.table.alloc:
+0178                       .pushregs 3
      **** ****     > PUSHREGS
-0001 615E 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
-     6160 FFF6     
-0006 6162 CE47  34         mov   tmp3,*stack+          ; Push tmp3
-0009 6164 CE46  34         mov   tmp2,*stack+          ; Push tmp2
-0012 6166 CE45  34         mov   tmp1,*stack+          ; Push tmp1
-0015 6168 CE44  34         mov   tmp0,*stack+          ; Push tmp0
-0017 616A C64B  30         mov   r11,*stack            ; Push return address
-0018 616C 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
-     616E FFF8     
+0001 61B2 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
+     61B4 FFF6     
+0006 61B6 CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 61B8 CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 61BA CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 61BC CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 61BE C64B  30         mov   r11,*stack            ; Push return address
+0018 61C0 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
+     61C2 FFF8     
                    < edb.table.asm
-0137 6170 06A0  32         bl    @_edb.table.enter
-     6172 6104     
-0138                       ;------------------------------------------------------
-0139                       ; Walk slots 0..9, first with state == 0 wins. tmp0 =
-0140                       ; running slot address, tmp1 = countdown (10..1); the
-0141                       ; index of the hit is edb.table.max - tmp1.
-0142                       ;------------------------------------------------------
-0143 6174 0205  20         li    tmp1,edb.table.max
-     6176 000A     
-0144 6178 0204  20         li    tmp0,edb.table.win + edb.table.slot0
-     617A B008     
-0145               _edb.table.alloc.loop:
-0146 617C C184  18         mov   tmp0,tmp2
-0147 617E 0226  22         ai    tmp2,edb.fcb.state            ; &slot.state
-     6180 00F8     
-0148 6182 C1D6  26         mov   *tmp2,tmp3
-0149 6184 0287  22         ci    tmp3,0
-     6186 0000     
-0150 6188 1308  14         jeq   _edb.table.alloc.found        ; Free slot
-0151 618A 0224  22         ai    tmp0,edb.table.slotsize
-     618C 0100     
-0152 618E 0605  14         dec   tmp1
-0153 6190 16F5  14         jne   _edb.table.alloc.loop
-0154 6192 0207  20         li    tmp3,>ffff                    ; Table full
-     6194 FFFF     
-0155 6196 0460  28         b     @_edb.table.alloc.out
-     6198 61B0     
-0156               _edb.table.alloc.found:
-0157 619A 0207  20         li    tmp3,>ffff
-     619C FFFF     
-0158 619E C587  30         mov   tmp3,*tmp2                    ; state = in use
-0159 61A0 C1E0  34         mov   @edb.tbl.count,tmp3
-     61A2 B002     
-0160 61A4 0587  14         inc   tmp3
-0161 61A6 C807  38         mov   tmp3,@edb.tbl.count           ; count++
-     61A8 B002     
-0162 61AA 0207  20         li    tmp3,edb.table.max
-     61AC 000A     
-0163 61AE 61C5  18         s     tmp1,tmp3                     ; index = max - countdown
-0164               _edb.table.alloc.out:
-0165 61B0 C807  38         mov   tmp3,@outparm1
-     61B2 A018     
-0166 61B4 06A0  32         bl    @_edb.table.exit
-     61B6 614A     
-0167                       .popregs 3
-     **** ****     > POPREGS
-0005 61B8 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
-0008 61BA C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
-0011 61BC C179  30         mov   *stack+,tmp1          ; Pop tmp1
-0014 61BE C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 61C0 C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 61C2 045B  20         b     *r11                  ; Return
-                   < edb.table.asm
-0168               ***************************************************************
-0169               * edb.table.free
-0170               * Release an FCB slot
-0171               ***************************************************************
-0172               *  bl  @edb.table.free          (called via rom.farjump: bank 8, slot 3)
-0173               *--------------------------------------------------------------
-0174               * INPUT
-0175               * @parm1    = Slot index (0-9)
-0176               *--------------------------------------------------------------
-0177               * OUTPUT
-0178               * none
-0179               *--------------------------------------------------------------
-0180               * Remarks
-0181               * Clears the slot state and decrements the header count. When the
-0182               * freed slot was the active one, cur is reset to >ffff; the close
-0183               * path is then responsible for activating another slot (which sets
-0184               * cur and edb.slot.num via edb.table.load).
-0185               ********|*****|*********************|**************************
-0186               edb.table.free:
-0187                       .pushregs 3
-     **** ****     > PUSHREGS
-0001 61C4 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
-     61C6 FFF6     
-0006 61C8 CE47  34         mov   tmp3,*stack+          ; Push tmp3
-0009 61CA CE46  34         mov   tmp2,*stack+          ; Push tmp2
-0012 61CC CE45  34         mov   tmp1,*stack+          ; Push tmp1
-0015 61CE CE44  34         mov   tmp0,*stack+          ; Push tmp0
-0017 61D0 C64B  30         mov   r11,*stack            ; Push return address
-0018 61D2 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
-     61D4 FFF8     
-                   < edb.table.asm
-0188 61D6 06A0  32         bl    @_edb.table.enter
-     61D8 6104     
-0189 61DA C160  34         mov   @parm1,tmp1                   ; i
-     61DC A016     
-0190 61DE 0204  20         li    tmp0,edb.table.win + edb.table.slot0
-     61E0 B008     
-0191 61E2 C185  18         mov   tmp1,tmp2
-0192 61E4 1304  14         jeq   _edb.table.free.skip          ; i == 0 -> slot 0
-0193               _edb.table.free.loop:
-0194 61E6 0224  22         ai    tmp0,edb.table.slotsize
-     61E8 0100     
-0195 61EA 0606  14         dec   tmp2
-0196 61EC 16FC  14         jne   _edb.table.free.loop
-0197               _edb.table.free.skip:
-0198                       ; tmp0 = slot address; clear state
-0199 61EE 0224  22         ai    tmp0,edb.fcb.state
-     61F0 00F8     
-0200 61F2 04D4  26         clr   *tmp0                         ; state = 0 (free)
-0201                       ; count--
-0202 61F4 C1E0  34         mov   @edb.tbl.count,tmp3
+0179 61C4 06A0  32         bl    @_edb.table.enter
+     61C6 6104     
+0180                       ;------------------------------------------------------
+0181                       ; Walk slots 0..9, first with state == 0 wins. tmp0 =
+0182                       ; running slot address, tmp1 = countdown (10..1); the
+0183                       ; index of the hit is edb.table.max - tmp1.
+0184                       ;------------------------------------------------------
+0185 61C8 0205  20         li    tmp1,edb.table.max
+     61CA 000A     
+0186 61CC 0204  20         li    tmp0,edb.table.win + edb.table.slot0
+     61CE B008     
+0187               _edb.table.alloc.loop:
+0188 61D0 C184  18         mov   tmp0,tmp2
+0189 61D2 0226  22         ai    tmp2,edb.fcb.state            ; &slot.state
+     61D4 00F8     
+0190 61D6 C1D6  26         mov   *tmp2,tmp3
+0191 61D8 0287  22         ci    tmp3,0
+     61DA 0000     
+0192 61DC 1308  14         jeq   _edb.table.alloc.found        ; Free slot
+0193 61DE 0224  22         ai    tmp0,edb.table.slotsize
+     61E0 0100     
+0194 61E2 0605  14         dec   tmp1
+0195 61E4 16F5  14         jne   _edb.table.alloc.loop
+0196 61E6 0207  20         li    tmp3,>ffff                    ; Table full
+     61E8 FFFF     
+0197 61EA 0460  28         b     @_edb.table.alloc.out
+     61EC 6204     
+0198               _edb.table.alloc.found:
+0199 61EE 0207  20         li    tmp3,>ffff
+     61F0 FFFF     
+0200 61F2 C587  30         mov   tmp3,*tmp2                    ; state = in use
+0201 61F4 C1E0  34         mov   @edb.tbl.count,tmp3
      61F6 B002     
-0203 61F8 0607  14         dec   tmp3
-0204 61FA C807  38         mov   tmp3,@edb.tbl.count
+0202 61F8 0587  14         inc   tmp3
+0203 61FA C807  38         mov   tmp3,@edb.tbl.count           ; count++
      61FC B002     
-0205                       ; If cur == i, deactivate
-0206 61FE C1A0  34         mov   @edb.tbl.cur,tmp2
-     6200 B004     
-0207 6202 C1E0  34         mov   @parm1,tmp3
-     6204 A016     
-0208 6206 81C6  18         c     tmp2,tmp3
-0209 6208 1604  14         jne   _edb.table.free.exit
-0210 620A 0206  20         li    tmp2,>ffff
-     620C FFFF     
-0211 620E C806  38         mov   tmp2,@edb.tbl.cur             ; cur = >ffff (none active)
-     6210 B004     
-0212               _edb.table.free.exit:
-0213 6212 06A0  32         bl    @_edb.table.exit
-     6214 614A     
-0214                       .popregs 3
+0204 61FE 0207  20         li    tmp3,edb.table.max
+     6200 000A     
+0205 6202 61C5  18         s     tmp1,tmp3                     ; index = max - countdown
+0206               _edb.table.alloc.out:
+0207 6204 C807  38         mov   tmp3,@outparm1
+     6206 A018     
+0208 6208 06A0  32         bl    @_edb.table.exit
+     620A 619E     
+0209                       .popregs 3
      **** ****     > POPREGS
-0005 6216 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
-0008 6218 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
-0011 621A C179  30         mov   *stack+,tmp1          ; Pop tmp1
-0014 621C C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 621E C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 6220 045B  20         b     *r11                  ; Return
+0005 620C C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 620E C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 6210 C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 6212 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 6214 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 6216 045B  20         b     *r11                  ; Return
                    < edb.table.asm
-0215               ***************************************************************
-0216               * edb.table.save
-0217               * Snapshot resident editor state into an FCB slot
-0218               ***************************************************************
-0219               *  bl  @edb.table.save          (called via rom.farjump: bank 8, slot 4)
-0220               *--------------------------------------------------------------
-0221               * INPUT
-0222               * @parm1    = Slot index (0-9)
-0223               *--------------------------------------------------------------
-0224               * OUTPUT
-0225               * none
-0226               *--------------------------------------------------------------
-0227               * Remarks
-0228               * Copies the 222-byte edb.struct image (which carries next_free,
-0229               * sams.page/lopage/hipage, dirty, locked, special.file and the
-0230               * inline filename), plus the idx.sams.* and fb view state that
-0231               * live outside the edb struct, plus the text-block end (txend) for
-0232               * the resident bound check. The page-run fields (txstart/txlen/
-0233               * ixstart/ixlen) are written once at open and are NOT touched
-0234               * here. nfpge/nfoff are redundant with the snapshot and left to
-0235               * the run bookkeeping.
-0236               ********|*****|*********************|**************************
-0237               edb.table.save:
-0238                       .pushregs 3
+0210               ***************************************************************
+0211               * edb.table.free
+0212               * Release an FCB slot
+0213               ***************************************************************
+0214               *  bl  @edb.table.free          (called via rom.farjump: bank 8, slot 3)
+0215               *--------------------------------------------------------------
+0216               * INPUT
+0217               * @parm1    = Slot index (0-9)
+0218               *--------------------------------------------------------------
+0219               * OUTPUT
+0220               * none
+0221               *--------------------------------------------------------------
+0222               * Remarks
+0223               * Clears the slot state and decrements the header count. When the
+0224               * freed slot was the active one, cur is reset to >ffff; the close
+0225               * path is then responsible for activating another slot (which sets
+0226               * cur and edb.slot.num via edb.table.load).
+0227               ********|*****|*********************|**************************
+0228               edb.table.free:
+0229                       .pushregs 3
      **** ****     > PUSHREGS
-0001 6222 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
-     6224 FFF6     
-0006 6226 CE47  34         mov   tmp3,*stack+          ; Push tmp3
-0009 6228 CE46  34         mov   tmp2,*stack+          ; Push tmp2
-0012 622A CE45  34         mov   tmp1,*stack+          ; Push tmp1
-0015 622C CE44  34         mov   tmp0,*stack+          ; Push tmp0
-0017 622E C64B  30         mov   r11,*stack            ; Push return address
-0018 6230 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
-     6232 FFF8     
+0001 6218 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
+     621A FFF6     
+0006 621C CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 621E CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 6220 CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 6222 CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 6224 C64B  30         mov   r11,*stack            ; Push return address
+0018 6226 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
+     6228 FFF8     
                    < edb.table.asm
-0239 6234 06A0  32         bl    @_edb.table.enter
-     6236 6104     
-0240 6238 C160  34         mov   @parm1,tmp1                   ; i
-     623A A016     
-0241 623C 0204  20         li    tmp0,edb.table.win + edb.table.slot0
-     623E B008     
-0242 6240 C185  18         mov   tmp1,tmp2
-0243 6242 1304  14         jeq   _edb.table.save.skip          ; i == 0 -> slot 0
-0244               _edb.table.save.loop:
-0245 6244 0224  22         ai    tmp0,edb.table.slotsize
-     6246 0100     
-0246 6248 0606  14         dec   tmp2
-0247 624A 16FC  14         jne   _edb.table.save.loop
-0248               _edb.table.save.skip:
-0249 624C C1C4  18         mov   tmp0,tmp3                     ; tmp3 = slot base (keep)
-0250                       ;------------------------------------------------------
-0251                       ; edb.struct image: RAM >a500 -> window slot+0
-0252                       ;------------------------------------------------------
-0253 624E 0205  20         li    tmp1,edb.struct
-     6250 A500     
-0254 6252 0206  20         li    tmp2,edb.fcb.edbsize
-     6254 00DE     
-0255               _edb.table.save.copy:
-0256 6256 D535  40         movb  *tmp1+, *tmp0
-0257 6258 0584  14         inc   tmp0
-0258 625A 0606  14         dec   tmp2
-0259 625C 16FC  14         jne   _edb.table.save.copy
-0260                       ;------------------------------------------------------
-0261                       ; idx.sams.* (outside the edb struct) -> slot+226/228/230
-0262                       ;------------------------------------------------------
-0263 625E C147  18         mov   tmp3,tmp1
-0264 6260 0225  22         ai    tmp1,edb.fcb.idxlo
-     6262 00E2     
-0265 6264 C1A0  34         mov   @idx.sams.lopage,tmp2
-     6266 A602     
-0266 6268 C546  30         mov   tmp2,*tmp1
-0267 626A C147  18         mov   tmp3,tmp1
-0268 626C 0225  22         ai    tmp1,edb.fcb.idxhi
-     626E 00E4     
-0269 6270 C1A0  34         mov   @idx.sams.hipage,tmp2
-     6272 A604     
-0270 6274 C546  30         mov   tmp2,*tmp1
-0271 6276 C147  18         mov   tmp3,tmp1
-0272 6278 0225  22         ai    tmp1,edb.fcb.idxpg
-     627A 00E6     
-0273 627C C1A0  34         mov   @idx.sams.page,tmp2
-     627E A600     
-0274 6280 C546  30         mov   tmp2,*tmp1
-0275                       ;------------------------------------------------------
-0276                       ; fb view state -> slot+232/234/236
-0277                       ;------------------------------------------------------
-0278 6282 C147  18         mov   tmp3,tmp1
-0279 6284 0225  22         ai    tmp1,edb.fcb.topline
-     6286 00E8     
-0280 6288 C1A0  34         mov   @fb.topline,tmp2
-     628A A304     
-0281 628C C546  30         mov   tmp2,*tmp1
-0282 628E C147  18         mov   tmp3,tmp1
-0283 6290 0225  22         ai    tmp1,edb.fcb.column
-     6292 00EA     
-0284 6294 C1A0  34         mov   @fb.column,tmp2
-     6296 A30C     
-0285 6298 C546  30         mov   tmp2,*tmp1
-0286 629A C147  18         mov   tmp3,tmp1
-0287 629C 0225  22         ai    tmp1,edb.fcb.vwco
-     629E 00EC     
-0288 62A0 C1A0  34         mov   @fb.vwco,tmp2
-     62A2 A310     
-0289 62A4 C546  30         mov   tmp2,*tmp1
-0290                       ;------------------------------------------------------
-0291                       ; Text-block end for the resident bound check -> slot+242
+0230 622A 06A0  32         bl    @_edb.table.enter
+     622C 6104     
+0231 622E C160  34         mov   @parm1,tmp1                   ; i
+     6230 A016     
+0232 6232 0204  20         li    tmp0,edb.table.win + edb.table.slot0
+     6234 B008     
+0233 6236 C185  18         mov   tmp1,tmp2
+0234 6238 1304  14         jeq   _edb.table.free.skip          ; i == 0 -> slot 0
+0235               _edb.table.free.loop:
+0236 623A 0224  22         ai    tmp0,edb.table.slotsize
+     623C 0100     
+0237 623E 0606  14         dec   tmp2
+0238 6240 16FC  14         jne   _edb.table.free.loop
+0239               _edb.table.free.skip:
+0240                       ; tmp0 = slot address; clear state
+0241 6242 0224  22         ai    tmp0,edb.fcb.state
+     6244 00F8     
+0242 6246 04D4  26         clr   *tmp0                         ; state = 0 (free)
+0243                       ; count--
+0244 6248 C1E0  34         mov   @edb.tbl.count,tmp3
+     624A B002     
+0245 624C 0607  14         dec   tmp3
+0246 624E C807  38         mov   tmp3,@edb.tbl.count
+     6250 B002     
+0247                       ; If cur == i, deactivate
+0248 6252 C1A0  34         mov   @edb.tbl.cur,tmp2
+     6254 B004     
+0249 6256 C1E0  34         mov   @parm1,tmp3
+     6258 A016     
+0250 625A 81C6  18         c     tmp2,tmp3
+0251 625C 1604  14         jne   _edb.table.free.exit
+0252 625E 0206  20         li    tmp2,>ffff
+     6260 FFFF     
+0253 6262 C806  38         mov   tmp2,@edb.tbl.cur             ; cur = >ffff (none active)
+     6264 B004     
+0254               _edb.table.free.exit:
+0255 6266 06A0  32         bl    @_edb.table.exit
+     6268 619E     
+0256                       .popregs 3
+     **** ****     > POPREGS
+0005 626A C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 626C C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 626E C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 6270 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 6272 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 6274 045B  20         b     *r11                  ; Return
+                   < edb.table.asm
+0257               ***************************************************************
+0258               * edb.table.save
+0259               * Snapshot resident editor state into an FCB slot
+0260               ***************************************************************
+0261               *  bl  @edb.table.save          (called via rom.farjump: bank 8, slot 4)
+0262               *--------------------------------------------------------------
+0263               * INPUT
+0264               * @parm1    = Slot index (0-9)
+0265               *--------------------------------------------------------------
+0266               * OUTPUT
+0267               * none
+0268               *--------------------------------------------------------------
+0269               * Remarks
+0270               * Copies the 222-byte edb.struct image (which carries next_free,
+0271               * sams.page/lopage/hipage, dirty, locked, special.file and the
+0272               * inline filename), plus the idx.sams.* and fb view state that
+0273               * live outside the edb struct, plus the text-block end (txend) for
+0274               * the resident bound check. The page-run fields (txstart/txlen/
+0275               * ixstart/ixlen) are written once at open and are NOT touched
+0276               * here. nfpge/nfoff are redundant with the snapshot and left to
+0277               * the run bookkeeping.
+0278               ********|*****|*********************|**************************
+0279               edb.table.save:
+0280                       .pushregs 3
+     **** ****     > PUSHREGS
+0001 6276 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
+     6278 FFF6     
+0006 627A CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 627C CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 627E CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 6280 CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 6282 C64B  30         mov   r11,*stack            ; Push return address
+0018 6284 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
+     6286 FFF8     
+                   < edb.table.asm
+0281 6288 06A0  32         bl    @_edb.table.enter
+     628A 6104     
+0282 628C C160  34         mov   @parm1,tmp1                   ; i
+     628E A016     
+0283 6290 0204  20         li    tmp0,edb.table.win + edb.table.slot0
+     6292 B008     
+0284 6294 C185  18         mov   tmp1,tmp2
+0285 6296 1304  14         jeq   _edb.table.save.skip          ; i == 0 -> slot 0
+0286               _edb.table.save.loop:
+0287 6298 0224  22         ai    tmp0,edb.table.slotsize
+     629A 0100     
+0288 629C 0606  14         dec   tmp2
+0289 629E 16FC  14         jne   _edb.table.save.loop
+0290               _edb.table.save.skip:
+0291 62A0 C1C4  18         mov   tmp0,tmp3                     ; tmp3 = slot base (keep)
 0292                       ;------------------------------------------------------
-0293 62A6 C147  18         mov   tmp3,tmp1
-0294 62A8 0225  22         ai    tmp1,edb.fcb.txend
-     62AA 00F2     
-0295 62AC C1A0  34         mov   @edb.sams.hipage,tmp2
-     62AE A51C     
-0296 62B0 C546  30         mov   tmp2,*tmp1
-0297 62B2 06A0  32         bl    @_edb.table.exit
-     62B4 614A     
-0298                       .popregs 3
+0293                       ; edb.struct image: RAM >a500 -> window slot+0
+0294                       ;------------------------------------------------------
+0295 62A2 0205  20         li    tmp1,edb.struct
+     62A4 A500     
+0296 62A6 0206  20         li    tmp2,edb.fcb.edbsize
+     62A8 00DE     
+0297               _edb.table.save.copy:
+0298 62AA D535  40         movb  *tmp1+, *tmp0
+0299 62AC 0584  14         inc   tmp0
+0300 62AE 0606  14         dec   tmp2
+0301 62B0 16FC  14         jne   _edb.table.save.copy
+0302                       ;------------------------------------------------------
+0303                       ; idx.sams.* (outside the edb struct) -> slot+226/228/230
+0304                       ;------------------------------------------------------
+0305 62B2 C147  18         mov   tmp3,tmp1
+0306 62B4 0225  22         ai    tmp1,edb.fcb.idxlo
+     62B6 00E2     
+0307 62B8 C1A0  34         mov   @idx.sams.lopage,tmp2
+     62BA A602     
+0308 62BC C546  30         mov   tmp2,*tmp1
+0309 62BE C147  18         mov   tmp3,tmp1
+0310 62C0 0225  22         ai    tmp1,edb.fcb.idxhi
+     62C2 00E4     
+0311 62C4 C1A0  34         mov   @idx.sams.hipage,tmp2
+     62C6 A604     
+0312 62C8 C546  30         mov   tmp2,*tmp1
+0313 62CA C147  18         mov   tmp3,tmp1
+0314 62CC 0225  22         ai    tmp1,edb.fcb.idxpg
+     62CE 00E6     
+0315 62D0 C1A0  34         mov   @idx.sams.page,tmp2
+     62D2 A600     
+0316 62D4 C546  30         mov   tmp2,*tmp1
+0317                       ;------------------------------------------------------
+0318                       ; fb view state -> slot+232/234/236
+0319                       ;------------------------------------------------------
+0320 62D6 C147  18         mov   tmp3,tmp1
+0321 62D8 0225  22         ai    tmp1,edb.fcb.topline
+     62DA 00E8     
+0322 62DC C1A0  34         mov   @fb.topline,tmp2
+     62DE A304     
+0323 62E0 C546  30         mov   tmp2,*tmp1
+0324 62E2 C147  18         mov   tmp3,tmp1
+0325 62E4 0225  22         ai    tmp1,edb.fcb.column
+     62E6 00EA     
+0326 62E8 C1A0  34         mov   @fb.column,tmp2
+     62EA A30C     
+0327 62EC C546  30         mov   tmp2,*tmp1
+0328 62EE C147  18         mov   tmp3,tmp1
+0329 62F0 0225  22         ai    tmp1,edb.fcb.vwco
+     62F2 00EC     
+0330 62F4 C1A0  34         mov   @fb.vwco,tmp2
+     62F6 A310     
+0331 62F8 C546  30         mov   tmp2,*tmp1
+0332                       ;------------------------------------------------------
+0333                       ; Text-block end for the resident bound check -> slot+242
+0334                       ;------------------------------------------------------
+0335 62FA C147  18         mov   tmp3,tmp1
+0336 62FC 0225  22         ai    tmp1,edb.fcb.txend
+     62FE 00F2     
+0337 6300 C1A0  34         mov   @edb.sams.hipage,tmp2
+     6302 A51C     
+0338 6304 C546  30         mov   tmp2,*tmp1
+0339 6306 06A0  32         bl    @_edb.table.exit
+     6308 619E     
+0340                       .popregs 3
      **** ****     > POPREGS
-0005 62B6 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
-0008 62B8 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
-0011 62BA C179  30         mov   *stack+,tmp1          ; Pop tmp1
-0014 62BC C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 62BE C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 62C0 045B  20         b     *r11                  ; Return
+0005 630A C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 630C C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 630E C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 6310 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 6312 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 6314 045B  20         b     *r11                  ; Return
                    < edb.table.asm
-0299               ***************************************************************
-0300               * edb.table.load
-0301               * Restore resident editor state from an FCB slot
-0302               ***************************************************************
-0303               *  bl  @edb.table.load          (called via rom.farjump: bank 8, slot 5)
-0304               *--------------------------------------------------------------
-0305               * INPUT
-0306               * @parm1    = Slot index (0-9)
-0307               *--------------------------------------------------------------
-0308               * OUTPUT
-0309               * none
-0310               *--------------------------------------------------------------
-0311               * Remarks
-0312               * Restores the edb.struct image, idx.sams.* and fb view state, and
-0313               * marks the slot active (cur = i, edb.slot.num = i+1). It does NOT
-0314               * map the text/index windows - the activate sequence (M1 step 4)
-0315               * maps the file's text page at edb.sams.page into >c000 and the
-0316               * index run into >b000 after this, then redraws the framebuffer.
-0317               * next_free.ptr and edb.sams.* come back from the snapshot as the
-0318               * file's own values; they are valid once the windows are mapped.
-0319               ********|*****|*********************|**************************
-0320               edb.table.load:
-0321                       .pushregs 3
+0341               ***************************************************************
+0342               * edb.table.load
+0343               * Restore resident editor state from an FCB slot
+0344               ***************************************************************
+0345               *  bl  @edb.table.load          (called via rom.farjump: bank 8, slot 5)
+0346               *--------------------------------------------------------------
+0347               * INPUT
+0348               * @parm1    = Slot index (0-9)
+0349               *--------------------------------------------------------------
+0350               * OUTPUT
+0351               * none
+0352               *--------------------------------------------------------------
+0353               * Remarks
+0354               * Restores the edb.struct image, idx.sams.* and fb view state, and
+0355               * marks the slot active (cur = i, edb.slot.num = i+1). It does NOT
+0356               * map the text/index windows - the activate sequence (M1 step 4)
+0357               * maps the file's text page at edb.sams.page into >c000 and the
+0358               * index run into >b000 after this, then redraws the framebuffer.
+0359               * next_free.ptr and edb.sams.* come back from the snapshot as the
+0360               * file's own values; they are valid once the windows are mapped.
+0361               ********|*****|*********************|**************************
+0362               edb.table.load:
+0363                       .pushregs 3
      **** ****     > PUSHREGS
-0001 62C2 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
-     62C4 FFF6     
-0006 62C6 CE47  34         mov   tmp3,*stack+          ; Push tmp3
-0009 62C8 CE46  34         mov   tmp2,*stack+          ; Push tmp2
-0012 62CA CE45  34         mov   tmp1,*stack+          ; Push tmp1
-0015 62CC CE44  34         mov   tmp0,*stack+          ; Push tmp0
-0017 62CE C64B  30         mov   r11,*stack            ; Push return address
-0018 62D0 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
-     62D2 FFF8     
+0001 6316 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
+     6318 FFF6     
+0006 631A CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 631C CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 631E CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 6320 CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 6322 C64B  30         mov   r11,*stack            ; Push return address
+0018 6324 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
+     6326 FFF8     
                    < edb.table.asm
-0322 62D4 06A0  32         bl    @_edb.table.enter
-     62D6 6104     
-0323 62D8 C160  34         mov   @parm1,tmp1                   ; i
-     62DA A016     
-0324 62DC 0204  20         li    tmp0,edb.table.win + edb.table.slot0
-     62DE B008     
-0325 62E0 C185  18         mov   tmp1,tmp2
-0326 62E2 1304  14         jeq   _edb.table.load.skip          ; i == 0 -> slot 0
-0327               _edb.table.load.loop:
-0328 62E4 0224  22         ai    tmp0,edb.table.slotsize
-     62E6 0100     
-0329 62E8 0606  14         dec   tmp2
-0330 62EA 16FC  14         jne   _edb.table.load.loop
-0331               _edb.table.load.skip:
-0332 62EC C1C4  18         mov   tmp0,tmp3                     ; tmp3 = slot base (keep)
-0333                       ;------------------------------------------------------
-0334                       ; edb.struct image: window slot+0 -> RAM >a500
-0335                       ;------------------------------------------------------
-0336 62EE C147  18         mov   tmp3,tmp1                     ; src runner (slot base)
-0337 62F0 0204  20         li    tmp0,edb.struct               ; dst runner
-     62F2 A500     
-0338 62F4 0206  20         li    tmp2,edb.fcb.edbsize
-     62F6 00DE     
-0339               _edb.table.load.copy:
-0340 62F8 D535  40         movb  *tmp1+, *tmp0
-0341 62FA 0584  14         inc   tmp0
-0342 62FC 0606  14         dec   tmp2
-0343 62FE 16FC  14         jne   _edb.table.load.copy
-0344                       ;------------------------------------------------------
-0345                       ; idx.sams.* <- slot+226/228/230
-0346                       ;------------------------------------------------------
-0347 6300 C147  18         mov   tmp3,tmp1
-0348 6302 0225  22         ai    tmp1,edb.fcb.idxlo
-     6304 00E2     
-0349 6306 C195  26         mov   *tmp1,tmp2
-0350 6308 C806  38         mov   tmp2,@idx.sams.lopage
-     630A A602     
-0351 630C C147  18         mov   tmp3,tmp1
-0352 630E 0225  22         ai    tmp1,edb.fcb.idxhi
-     6310 00E4     
-0353 6312 C195  26         mov   *tmp1,tmp2
-0354 6314 C806  38         mov   tmp2,@idx.sams.hipage
-     6316 A604     
-0355 6318 C147  18         mov   tmp3,tmp1
-0356 631A 0225  22         ai    tmp1,edb.fcb.idxpg
-     631C 00E6     
-0357 631E C195  26         mov   *tmp1,tmp2
-0358 6320 C806  38         mov   tmp2,@idx.sams.page
-     6322 A600     
-0359                       ;------------------------------------------------------
-0360                       ; fb view state <- slot+232/234/236
-0361                       ;------------------------------------------------------
-0362 6324 C147  18         mov   tmp3,tmp1
-0363 6326 0225  22         ai    tmp1,edb.fcb.topline
-     6328 00E8     
-0364 632A C195  26         mov   *tmp1,tmp2
-0365 632C C806  38         mov   tmp2,@fb.topline
-     632E A304     
-0366 6330 C147  18         mov   tmp3,tmp1
-0367 6332 0225  22         ai    tmp1,edb.fcb.column
-     6334 00EA     
-0368 6336 C195  26         mov   *tmp1,tmp2
-0369 6338 C806  38         mov   tmp2,@fb.column
-     633A A30C     
-0370 633C C147  18         mov   tmp3,tmp1
-0371 633E 0225  22         ai    tmp1,edb.fcb.vwco
-     6340 00EC     
-0372 6342 C195  26         mov   *tmp1,tmp2
-0373 6344 C806  38         mov   tmp2,@fb.vwco
-     6346 A310     
-0374                       ;------------------------------------------------------
-0375                       ; Mark active: cur = i, resident slot number = i+1
-0376                       ;------------------------------------------------------
-0377 6348 C1A0  34         mov   @parm1,tmp2
-     634A A016     
-0378 634C C806  38         mov   tmp2,@edb.tbl.cur
-     634E B004     
-0379 6350 0586  14         inc   tmp2
-0380 6352 C806  38         mov   tmp2,@edb.slot.num
-     6354 ADA4     
-0381 6356 06A0  32         bl    @_edb.table.exit
-     6358 614A     
-0382                       .popregs 3
+0364 6328 06A0  32         bl    @_edb.table.enter
+     632A 6104     
+0365 632C C160  34         mov   @parm1,tmp1                   ; i
+     632E A016     
+0366 6330 0204  20         li    tmp0,edb.table.win + edb.table.slot0
+     6332 B008     
+0367 6334 C185  18         mov   tmp1,tmp2
+0368 6336 1304  14         jeq   _edb.table.load.skip          ; i == 0 -> slot 0
+0369               _edb.table.load.loop:
+0370 6338 0224  22         ai    tmp0,edb.table.slotsize
+     633A 0100     
+0371 633C 0606  14         dec   tmp2
+0372 633E 16FC  14         jne   _edb.table.load.loop
+0373               _edb.table.load.skip:
+0374 6340 C1C4  18         mov   tmp0,tmp3                     ; tmp3 = slot base (keep)
+0375                       ;------------------------------------------------------
+0376                       ; edb.struct image: window slot+0 -> RAM >a500
+0377                       ;------------------------------------------------------
+0378 6342 C147  18         mov   tmp3,tmp1                     ; src runner (slot base)
+0379 6344 0204  20         li    tmp0,edb.struct               ; dst runner
+     6346 A500     
+0380 6348 0206  20         li    tmp2,edb.fcb.edbsize
+     634A 00DE     
+0381               _edb.table.load.copy:
+0382 634C D535  40         movb  *tmp1+, *tmp0
+0383 634E 0584  14         inc   tmp0
+0384 6350 0606  14         dec   tmp2
+0385 6352 16FC  14         jne   _edb.table.load.copy
+0386                       ;------------------------------------------------------
+0387                       ; idx.sams.* <- slot+226/228/230
+0388                       ;------------------------------------------------------
+0389 6354 C147  18         mov   tmp3,tmp1
+0390 6356 0225  22         ai    tmp1,edb.fcb.idxlo
+     6358 00E2     
+0391 635A C195  26         mov   *tmp1,tmp2
+0392 635C C806  38         mov   tmp2,@idx.sams.lopage
+     635E A602     
+0393 6360 C147  18         mov   tmp3,tmp1
+0394 6362 0225  22         ai    tmp1,edb.fcb.idxhi
+     6364 00E4     
+0395 6366 C195  26         mov   *tmp1,tmp2
+0396 6368 C806  38         mov   tmp2,@idx.sams.hipage
+     636A A604     
+0397 636C C147  18         mov   tmp3,tmp1
+0398 636E 0225  22         ai    tmp1,edb.fcb.idxpg
+     6370 00E6     
+0399 6372 C195  26         mov   *tmp1,tmp2
+0400 6374 C806  38         mov   tmp2,@idx.sams.page
+     6376 A600     
+0401                       ;------------------------------------------------------
+0402                       ; fb view state <- slot+232/234/236
+0403                       ;------------------------------------------------------
+0404 6378 C147  18         mov   tmp3,tmp1
+0405 637A 0225  22         ai    tmp1,edb.fcb.topline
+     637C 00E8     
+0406 637E C195  26         mov   *tmp1,tmp2
+0407 6380 C806  38         mov   tmp2,@fb.topline
+     6382 A304     
+0408 6384 C147  18         mov   tmp3,tmp1
+0409 6386 0225  22         ai    tmp1,edb.fcb.column
+     6388 00EA     
+0410 638A C195  26         mov   *tmp1,tmp2
+0411 638C C806  38         mov   tmp2,@fb.column
+     638E A30C     
+0412 6390 C147  18         mov   tmp3,tmp1
+0413 6392 0225  22         ai    tmp1,edb.fcb.vwco
+     6394 00EC     
+0414 6396 C195  26         mov   *tmp1,tmp2
+0415 6398 C806  38         mov   tmp2,@fb.vwco
+     639A A310     
+0416                       ;------------------------------------------------------
+0417                       ; Mark active: cur = i, resident slot number = i+1
+0418                       ;------------------------------------------------------
+0419 639C C1A0  34         mov   @parm1,tmp2
+     639E A016     
+0420 63A0 C806  38         mov   tmp2,@edb.tbl.cur
+     63A2 B004     
+0421 63A4 0586  14         inc   tmp2
+0422 63A6 C806  38         mov   tmp2,@edb.slot.num
+     63A8 ADA4     
+0423 63AA 06A0  32         bl    @_edb.table.exit
+     63AC 619E     
+0424                       .popregs 3
      **** ****     > POPREGS
-0005 635A C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
-0008 635C C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
-0011 635E C179  30         mov   *stack+,tmp1          ; Pop tmp1
-0014 6360 C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 6362 C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 6364 045B  20         b     *r11                  ; Return
+0005 63AE C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 63B0 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 63B2 C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 63B4 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 63B6 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 63B8 045B  20         b     *r11                  ; Return
                    < edb.table.asm
                    < stevie_b8.asm
-0070                       ;-----------------------------------------------------------------------
-0071                       ; Stubs
-0072                       ;-----------------------------------------------------------------------
-0073                       copy  "rom.stubs.banka.asm" ; Bank specific stubs
+0070                       copy  "edb.file.asm"        ; File activation + pool bitmap rebuild (slot 6)
+     **** ****     > edb.file.asm
+0001               ***************************************************************
+0002               * FILE......: edb.file.asm
+0003               * Purpose...: Multi-file buffer management - file activation
+0004               ***************************************************************
+0005               * M1 step 4B (WIP-multi-file-buffer.md §3.5): switching the
+0006               * editor between up to ten open files. Each open file owns an
+0007               * FCB slot (edb.table.asm) holding a snapshot of the resident
+0008               * editor state plus its text/index page runs. Activation swaps
+0009               * one file for another:
+0010               *
+0011               *   1. Snapshot the resident (active) file into its slot.
+0012               *   2. Restore the target slot into the resident state.
+0013               *   3. Rebuild the SAMS page pool bitmap from the FCB run table
+0014               *      (§12.7 4B addendum): the bitmap becomes a derived cache
+0015               *      of the run records, so the resident bump and
+0016               *      _idx.samspage.get never have to mark pages themselves.
+0017               *   4. Map the target's current text page at >c000 and its
+0018               *      current index page at >b000, keeping the tv.sams.*
+0019               *      shadows in sync (the next table access restores >b000
+0020               *      from the shadow, so it must name the new index page).
+0021               *
+0022               * The framebuffer redraw (fb.restore) is the CALLER's job, not
+0023               * part of activate: fb.restore lives in bank 4 and bank 8 has
+0024               * no stub for it yet (the generated stub files for banks 8-f
+0025               * are empty and the registry only emits stubs for banks 1-7).
+0026               * The open/switch flows that call activate refresh the frame
+0027               * buffer themselves; step 4B.2 wires those up.
+0028               *
+0029               * Activation walks the FCB table, so it is a flow-level
+0030               * operation (open/close/switch) - never per keystroke - and
+0031               * must not run while a SAMS dialog is mapped (§3.2: dialogs.on
+0032               * points >b000 at the dialog page without updating the shadow,
+0033               * which a table remap + shadow restore would clobber).
+0034               ***************************************************************
+0035               ***************************************************************
+0036               * edb.file.activate
+0037               * Switch the editor to another open file (FCB slot)
+0038               ***************************************************************
+0039               *  bl  @edb.file.activate       (called via rom.farjump: bank 8, slot 6)
+0040               *--------------------------------------------------------------
+0041               * INPUT
+0042               * @parm1 = Target slot index (0-9)
+0043               *--------------------------------------------------------------
+0044               * OUTPUT
+0045               * Resident editor state, the >b000/>c000 windows and the pool
+0046               * bitmap all describe the target file. The framebuffer is NOT
+0047               * refreshed - the caller must redraw (see file header).
+0048               *--------------------------------------------------------------
+0049               * Register usage
+0050               * tmp0-tmp4 (.pushregs 4). The target slot is held in tmp4,
+0051               * which _edb.table.enter/exit and edb.table.save/load leave
+0052               * untouched (they only clobber tmp0-tmp3); the active slot
+0053               * index travels through @parm1 (RAM) across the enter/exit
+0054               * pair, since enter clobbers the tmp registers.
+0055               ***************************************************************
+0056               edb.file.activate:
+0057                       .pushregs 4
+     **** ****     > PUSHREGS
+0001 63BA 0229  22         ai    stack,-(4 * 2 + 4)   ; Make room on stack for registers
+     63BC FFF4     
+0003 63BE CE48  34         mov   tmp4,*stack+          ; Push tmp4
+0006 63C0 CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 63C2 CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 63C4 CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 63C6 CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 63C8 C64B  30         mov   r11,*stack            ; Push return address
+0018 63CA 0229  22         ai    stack,-(4 * 2 + 2)   ; Set stack pointer back to original position
+     63CC FFF6     
+                   < edb.file.asm
+0058 63CE C220  34         mov   @parm1,tmp4                   ; tmp4 = target slot (survives)
+     63D0 A016     
+0059                       ;------------------------------------------------------
+0060                       ; Read the active slot index from the table header.
+0061                       ; enter also lazily seeds slot 0 on first access.
+0062                       ;------------------------------------------------------
+0063 63D2 06A0  32         bl    @_edb.table.enter
+     63D4 6104     
+0064 63D6 C820  54         mov   @edb.tbl.cur,@parm1           ; @parm1 = active slot (RAM)
+     63D8 B004     
+     63DA A016     
+0065 63DC 06A0  32         bl    @_edb.table.exit
+     63DE 619E     
+0066                       ;------------------------------------------------------
+0067                       ; 1. Snapshot the resident file into its own slot,
+0068                       ;    2. restore the target slot into the resident state.
+0069                       ;------------------------------------------------------
+0070 63E0 06A0  32         bl    @edb.table.save               ; save(@parm1 = active slot)
+     63E2 6276     
+0071 63E4 C808  38         mov   tmp4,@parm1                   ; @parm1 = target slot
+     63E6 A016     
+0072 63E8 06A0  32         bl    @edb.table.load               ; load(target)
+     63EA 6316     
+0073                       ;------------------------------------------------------
+0074                       ; 3. Rebuild the pool bitmap from the FCB run table so
+0075                       ;    it matches the runs every open file owns.
+0076                       ;------------------------------------------------------
+0077 63EC 06A0  32         bl    @_edb.file.rebuild
+     63EE 641E     
+0078                       ;------------------------------------------------------
+0079                       ; 4. Map the target's windows. >b000 shows the current
+0080                       ;    index page, >c000 the current text page. The
+0081                       ;    shadows must follow or the next _edb.table.exit
+0082                       ;    would restore the previous file's index page.
+0083                       ;------------------------------------------------------
+0084 63F0 C120  34         mov   @idx.sams.page,tmp0
+     63F2 A600     
+0085 63F4 C804  38         mov   tmp0,@tv.sams.b000            ; Sync index window shadow
+     63F6 A206     
+0086 63F8 0205  20         li    tmp1,>b000
+     63FA B000     
+0087 63FC 06A0  32         bl    @xsams.page.set               ; \ i  tmp0 = SAMS page
+     63FE 25D6     
+0088                                                   ; / i  tmp1 = Memory window
+0089 6400 C120  34         mov   @edb.sams.page,tmp0
+     6402 A518     
+0090 6404 C804  38         mov   tmp0,@tv.sams.c000            ; Sync text window shadow
+     6406 A208     
+0091 6408 0205  20         li    tmp1,>c000
+     640A C000     
+0092 640C 06A0  32         bl    @xsams.page.set
+     640E 25D6     
+0093                       ;------------------------------------------------------
+0094                       ; Exit - the caller redraws the framebuffer
+0095                       ;------------------------------------------------------
+0096                       .popregs 4
+     **** ****     > POPREGS
+0002 6410 C239  30         mov   *stack+,tmp4          ; Pop tmp4
+0005 6412 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 6414 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 6416 C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 6418 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 641A C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 641C 045B  20         b     *r11                  ; Return
+                   < edb.file.asm
+0097               ***************************************************************
+0098               * _edb.file.rebuild
+0099               * Rebuild the SAMS page pool bitmap from the FCB run table
+0100               ***************************************************************
+0101               *  bl  @_edb.file.rebuild       (private - bank 8 callers only)
+0102               *--------------------------------------------------------------
+0103               * INPUT
+0104               * none (reads the FCB table through the >b000 window)
+0105               *--------------------------------------------------------------
+0106               * OUTPUT
+0107               * The bitmap marks exactly the pages the in-use slots own:
+0108               * each slot's text run [txstart, txstart+txlen-1] plus its used
+0109               * extent [txstart, txend], and its index run [ixstart,
+0110               * ixstart+ixlen-1] plus [ixstart, idxhi]. free.cnt is
+0111               * recomputed as count - marked. After a rebuild the bitmap
+0112               * agrees with the run records by construction, so neither the
+0113               * resident bump nor _idx.samspage.get has to mark pages
+0114               * themselves (§12.7 4B addendum).
+0115               *--------------------------------------------------------------
+0116               * Register usage
+0117               * tmp0-tmp4 (.pushregs 4). The slot pointer lives on the stack
+0118               * across the _edb.file.mark calls, which clobber every tmp.
+0119               *--------------------------------------------------------------
+0120               * Remarks
+0121               * A slot is marked in-use by a non-zero state word (>ffff set
+0122               * by edb.table.alloc / the slot-0 seed). Free slots (state 0)
+0123               * are skipped, so their uninitialised run fields are never
+0124               * read. The used extents (txend, idxhi) are only meaningful
+0125               * once a slot has been saved or seeded; slot 0's seed sets
+0126               * them, and every other in-use slot has been through
+0127               * edb.table.save at least once before activate rebuilds.
+0128               ***************************************************************
+0129               _edb.file.rebuild:
+0130                       .pushregs 4
+     **** ****     > PUSHREGS
+0001 641E 0229  22         ai    stack,-(4 * 2 + 4)   ; Make room on stack for registers
+     6420 FFF4     
+0003 6422 CE48  34         mov   tmp4,*stack+          ; Push tmp4
+0006 6424 CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 6426 CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 6428 CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 642A CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 642C C64B  30         mov   r11,*stack            ; Push return address
+0018 642E 0229  22         ai    stack,-(4 * 2 + 2)   ; Set stack pointer back to original position
+     6430 FFF6     
+                   < edb.file.asm
+0131 6432 06A0  32         bl    @_edb.table.enter             ; Map table -> >b000
+     6434 6104     
+0132                       ;------------------------------------------------------
+0133                       ; Clear the bitmap (every page free)
+0134                       ;------------------------------------------------------
+0135 6436 0204  20         li    tmp0,sams.pool.count          ; 211 pool pages
+     6438 00D3     
+0136 643A 0205  20         li    tmp1,sams.pool.bitmap
+     643C A60A     
+0137 643E 04C6  14         clr   tmp2
+0138               _edb.file.rebuild.clear:
+0139 6440 DD46  32         movb  tmp2,*tmp1+                   ; Stored byte = high byte = 0
+0140 6442 0604  14         dec   tmp0
+0141 6444 16FD  14         jne   _edb.file.rebuild.clear
+0142                       ;------------------------------------------------------
+0143                       ; Walk the ten slots, marking the runs of in-use slots.
+0144                       ; The slot pointer lives on the stack because
+0145                       ; _edb.file.mark clobbers tmp0-tmp4.
+0146                       ;------------------------------------------------------
+0147 6446 0204  20         li    tmp0,edb.table.win + edb.table.slot0
+     6448 B008     
+0148 644A 0649  14         dect  stack
+0149 644C C644  30         mov   tmp0,*stack                   ; [&slot]
+0150               _edb.file.rebuild.slot:
+0151 644E C159  26         mov   *stack,tmp1                   ; tmp1 = &slot
+0152                       ; Past the last slot? (slot0 + max*slotsize = +2560)
+0153 6450 0285  22         ci    tmp1,edb.table.win + edb.table.slot0 + 2560
+     6452 BA08     
+0154 6454 1439  14         jhe   _edb.file.rebuild.count       ; Yes -> recompute free.cnt
+0155                       ; Is the slot in use? (state word: >ffff in use, 0 free)
+0156 6456 C105  18         mov   tmp1,tmp0
+0157 6458 0224  22         ai    tmp0,edb.fcb.state
+     645A 00F8     
+0158 645C C114  26         mov   *tmp0,tmp0
+0159 645E 0284  22         ci    tmp0,0
+     6460 0000     
+0160 6462 132C  14         jeq   _edb.file.rebuild.next        ; Free slot -> skip
+0161                       ;---- Text run [txstart, txstart+txlen-1] ----
+0162 6464 C159  26         mov   *stack,tmp1
+0163 6466 C105  18         mov   tmp1,tmp0
+0164 6468 0224  22         ai    tmp0,edb.fcb.txstart
+     646A 00EE     
+0165 646C C114  26         mov   *tmp0,tmp0                    ; tmp0 = txstart
+0166 646E 0225  22         ai    tmp1,edb.fcb.txlen
+     6470 00F0     
+0167 6472 C155  26         mov   *tmp1,tmp1                    ; tmp1 = txlen
+0168 6474 0605  14         dec   tmp1
+0169 6476 A144  18         a     tmp0,tmp1                     ; tmp1 = txstart+txlen-1
+0170 6478 06A0  32         bl    @_edb.file.mark
+     647A 6504     
+0171                       ;---- Text used extent [txstart, txend] ----
+0172 647C C159  26         mov   *stack,tmp1
+0173 647E C105  18         mov   tmp1,tmp0
+0174 6480 0224  22         ai    tmp0,edb.fcb.txstart
+     6482 00EE     
+0175 6484 C114  26         mov   *tmp0,tmp0                    ; tmp0 = txstart
+0176 6486 0225  22         ai    tmp1,edb.fcb.txend
+     6488 00F2     
+0177 648A C155  26         mov   *tmp1,tmp1                    ; tmp1 = txend
+0178 648C 06A0  32         bl    @_edb.file.mark
+     648E 6504     
+0179                       ;---- Index run [ixstart, ixstart+ixlen-1] ----
+0180 6490 C159  26         mov   *stack,tmp1
+0181 6492 C105  18         mov   tmp1,tmp0
+0182 6494 0224  22         ai    tmp0,edb.fcb.ixstart
+     6496 00F4     
+0183 6498 C114  26         mov   *tmp0,tmp0                    ; tmp0 = ixstart
+0184 649A 0225  22         ai    tmp1,edb.fcb.ixlen
+     649C 00F6     
+0185 649E C155  26         mov   *tmp1,tmp1                    ; tmp1 = ixlen
+0186 64A0 0605  14         dec   tmp1
+0187 64A2 A144  18         a     tmp0,tmp1                     ; tmp1 = ixstart+ixlen-1
+0188 64A4 06A0  32         bl    @_edb.file.mark
+     64A6 6504     
+0189                       ;---- Index used extent [ixstart, idxhi] ----
+0190 64A8 C159  26         mov   *stack,tmp1
+0191 64AA C105  18         mov   tmp1,tmp0
+0192 64AC 0224  22         ai    tmp0,edb.fcb.ixstart
+     64AE 00F4     
+0193 64B0 C114  26         mov   *tmp0,tmp0                    ; tmp0 = ixstart
+0194 64B2 0225  22         ai    tmp1,edb.fcb.idxhi
+     64B4 00E4     
+0195 64B6 C155  26         mov   *tmp1,tmp1                    ; tmp1 = idxhi
+0196 64B8 06A0  32         bl    @_edb.file.mark
+     64BA 6504     
+0197               _edb.file.rebuild.next:
+0198 64BC C159  26         mov   *stack,tmp1
+0199 64BE 0225  22         ai    tmp1,edb.table.slotsize
+     64C0 0100     
+0200 64C2 C645  30         mov   tmp1,*stack                   ; &slot += slotsize
+0201 64C4 0460  28         b     @_edb.file.rebuild.slot
+     64C6 644E     
+0202                       ;------------------------------------------------------
+0203                       ; free.cnt = count - marked pages
+0204                       ;------------------------------------------------------
+0205               _edb.file.rebuild.count:
+0206 64C8 06A0  32         bl    @_edb.table.exit              ; Restore >b000 from shadow
+     64CA 619E     
+0207 64CC 0204  20         li    tmp0,sams.pool.count
+     64CE 00D3     
+0208 64D0 0205  20         li    tmp1,sams.pool.bitmap
+     64D2 A60A     
+0209 64D4 04C6  14         clr   tmp2                          ; Marked count
+0210 64D6 04C7  14         clr   tmp3                          ; Byte scratch (low byte 0)
+0211               _edb.file.rebuild.scan:
+0212 64D8 D1D5  26         movb  *tmp1,tmp3                    ; tmp3 high byte = bitmap byte
+0213 64DA 0287  22         ci    tmp3,0
+     64DC 0000     
+0214 64DE 1301  14         jeq   _edb.file.rebuild.scan.free
+0215 64E0 0586  14         inc   tmp2                          ; Marked -> count it
+0216               _edb.file.rebuild.scan.free:
+0217 64E2 0585  14         inc   tmp1
+0218 64E4 0604  14         dec   tmp0
+0219 64E6 16F8  14         jne   _edb.file.rebuild.scan
+0220 64E8 0205  20         li    tmp1,sams.pool.count
+     64EA 00D3     
+0221 64EC 6146  18         s     tmp2,tmp1                     ; tmp1 = count - marked
+0222 64EE C805  38         mov   tmp1,@sams.pool.free.cnt
+     64F0 A608     
+0223 64F2 0229  22         ai    stack,2                       ; Pop [&slot]
+     64F4 0002     
+0224                       .popregs 4
+     **** ****     > POPREGS
+0002 64F6 C239  30         mov   *stack+,tmp4          ; Pop tmp4
+0005 64F8 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 64FA C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 64FC C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 64FE C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 6500 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 6502 045B  20         b     *r11                  ; Return
+                   < edb.file.asm
+0225               ***************************************************************
+0226               * _edb.file.mark
+0227               * Mark a range of pool pages allocated in the bitmap
+0228               ***************************************************************
+0229               *  bl  @_edb.file.mark          (private - bank 8 callers only)
+0230               *--------------------------------------------------------------
+0231               * INPUT
+0232               * tmp0 = First page, tmp1 = Last page (both inclusive)
+0233               *--------------------------------------------------------------
+0234               * OUTPUT
+0235               * none
+0236               *--------------------------------------------------------------
+0237               * Register usage
+0238               * Clobbers tmp0-tmp4
+0239               *--------------------------------------------------------------
+0240               * Remarks
+0241               * Stores >0100 (a 1 in the HIGH byte - the MOVB convention of
+0242               * sams.pool.asm) over bitmap[start-base .. end-base]. An empty
+0243               * or inverted range (end < start, e.g. an uninitialised used
+0244               * extent of 0) is skipped, so callers may pass the used extent
+0245               * unconditionally. Marking is idempotent - overlapping ranges
+0246               * (a run and its used extent) are harmless.
+0247               ***************************************************************
+0248               _edb.file.mark:
+0249 6504 8105  18         c     tmp1,tmp0                     ; end - start
+0250 6506 110E  14         jlt   _edb.file.mark.exit           ; end < start -> empty range
+0251 6508 C185  18         mov   tmp1,tmp2
+0252 650A 6184  18         s     tmp0,tmp2                     ; tmp2 = end - start
+0253 650C 0586  14         inc   tmp2                          ; tmp2 = page count (>= 1)
+0254 650E 0207  20         li    tmp3,sams.pool.base
+     6510 0020     
+0255 6512 6107  18         s     tmp3,tmp0                     ; tmp0 = start - base (index)
+0256 6514 0207  20         li    tmp3,sams.pool.bitmap
+     6516 A60A     
+0257 6518 A107  18         a     tmp3,tmp0                     ; tmp0 = &bitmap[index]
+0258 651A 0208  20         li    tmp4,>0100                    ; Allocated mark (byte = 1)
+     651C 0100     
+0259               _edb.file.mark.loop:
+0260 651E DD08  32         movb  tmp4,*tmp0+
+0261 6520 0606  14         dec   tmp2
+0262 6522 16FD  14         jne   _edb.file.mark.loop
+0263               _edb.file.mark.exit:
+0264 6524 045B  20         b     *r11
+                   < stevie_b8.asm
+0071                       ;-----------------------------------------------------------------------
+0072                       ; Stubs
+0073                       ;-----------------------------------------------------------------------
+0074                       copy  "rom.stubs.banka.asm" ; Bank specific stubs
      **** ****     > rom.stubs.banka.asm
 0001               * FILE......: rom.stubs.banka.asm
 0002               * Purpose...: Bank A stubs for functions in other banks
@@ -11126,7 +11539,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0008               * The build aborts on drift ('gen_vectors.py check'). Exception that
 0009               * stays hand-written: rom.stubs.bankx.asm (conditional SAMS stubs).
                    < stevie_b8.asm
-0074                       copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
+0075                       copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
      **** ****     > rom.stubs.bankx.asm
 0001               * FILE......: rom.stubs.bankx.asm
 0002               * Purpose...: Stubs to include in all banks (with exceptions)
@@ -11138,21 +11551,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * bank1 vec.1
 0010               ********|*****|*********************|**************************
 0011               mem.sams.setup.stevie:
-0012 6366 0649  14         dect  stack
-0013 6368 C64B  30         mov   r11,*stack            ; Save return address
+0012 6526 0649  14         dect  stack
+0013 6528 C64B  30         mov   r11,*stack            ; Save return address
 0014                       ;------------------------------------------------------
 0015                       ; Call function in bank 1
 0016                       ;------------------------------------------------------
-0017 636A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     636C 30EA     
-0018 636E 6002                   data bank1.rom        ; | i  p0 = bank address
-0019 6370 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0020 6372 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0017 652A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     652C 30EA     
+0018 652E 6002                   data bank1.rom        ; | i  p0 = bank address
+0019 6530 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0020 6532 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0021                       ;------------------------------------------------------
 0022                       ; Exit
 0023                       ;------------------------------------------------------
-0024 6374 C2F9  30         mov   *stack+,r11           ; Pop r11
-0025 6376 045B  20         b     *r11                  ; Return to caller
+0024 6534 C2F9  30         mov   *stack+,r11           ; Pop r11
+0025 6536 045B  20         b     *r11                  ; Return to caller
 0027               
 0028               
 0031               
@@ -11161,21 +11574,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034               * bank7 vec.1
 0035               ********|*****|*********************|**************************
 0036               mem.sams.set.legacy:
-0037 6378 0649  14         dect  stack
-0038 637A C64B  30         mov   r11,*stack            ; Save return address
+0037 6538 0649  14         dect  stack
+0038 653A C64B  30         mov   r11,*stack            ; Save return address
 0039                       ;------------------------------------------------------
 0040                       ; Dump VDP patterns
 0041                       ;------------------------------------------------------
-0042 637C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     637E 30EA     
-0043 6380 600E                   data bank7.rom        ; | i  p0 = bank address
-0044 6382 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0045 6384 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0042 653C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     653E 30EA     
+0043 6540 600E                   data bank7.rom        ; | i  p0 = bank address
+0044 6542 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0045 6544 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0046                       ;------------------------------------------------------
 0047                       ; Exit
 0048                       ;------------------------------------------------------
-0049 6386 C2F9  30         mov   *stack+,r11           ; Pop r11
-0050 6388 045B  20         b     *r11                  ; Return to caller
+0049 6546 C2F9  30         mov   *stack+,r11           ; Pop r11
+0050 6548 045B  20         b     *r11                  ; Return to caller
 0051               
 0052               
 0053               ***************************************************************
@@ -11184,21 +11597,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0056               * bank7 vec.2
 0057               ********|*****|*********************|**************************
 0058               mem.sams.set.boot:
-0059 638A 0649  14         dect  stack
-0060 638C C64B  30         mov   r11,*stack            ; Save return address
+0059 654A 0649  14         dect  stack
+0060 654C C64B  30         mov   r11,*stack            ; Save return address
 0061                       ;------------------------------------------------------
 0062                       ; Dump VDP patterns
 0063                       ;------------------------------------------------------
-0064 638E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6390 30EA     
-0065 6392 600E                   data bank7.rom        ; | i  p0 = bank address
-0066 6394 7F8A                   data vec.2            ; | i  p1 = Vector with target address
-0067 6396 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0064 654E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6550 30EA     
+0065 6552 600E                   data bank7.rom        ; | i  p0 = bank address
+0066 6554 7F8A                   data vec.2            ; | i  p1 = Vector with target address
+0067 6556 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0068                       ;------------------------------------------------------
 0069                       ; Exit
 0070                       ;------------------------------------------------------
-0071 6398 C2F9  30         mov   *stack+,r11           ; Pop r11
-0072 639A 045B  20         b     *r11                  ; Return to caller
+0071 6558 C2F9  30         mov   *stack+,r11           ; Pop r11
+0072 655A 045B  20         b     *r11                  ; Return to caller
 0073               
 0074               
 0075               ***************************************************************
@@ -11206,34 +11619,34 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0077               * bank7 vec.3
 0078               ********|*****|*********************|**************************
 0079               mem.sams.set.stevie:
-0080 639C 0649  14         dect  stack
-0081 639E C64B  30         mov   r11,*stack            ; Save return address
+0080 655C 0649  14         dect  stack
+0081 655E C64B  30         mov   r11,*stack            ; Save return address
 0082                       ;------------------------------------------------------
 0083                       ; Dump VDP patterns
 0084                       ;------------------------------------------------------
-0085 63A0 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     63A2 30EA     
-0086 63A4 600E                   data bank7.rom        ; | i  p0 = bank address
-0087 63A6 7F8C                   data vec.3            ; | i  p1 = Vector with target address
-0088 63A8 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0085 6560 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6562 30EA     
+0086 6564 600E                   data bank7.rom        ; | i  p0 = bank address
+0087 6566 7F8C                   data vec.3            ; | i  p1 = Vector with target address
+0088 6568 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0089                       ;------------------------------------------------------
 0090                       ; Exit
 0091                       ;------------------------------------------------------
-0092 63AA C2F9  30         mov   *stack+,r11           ; Pop r11
-0093 63AC 045B  20         b     *r11                  ; Return to caller
+0092 656A C2F9  30         mov   *stack+,r11           ; Pop r11
+0093 656C 045B  20         b     *r11                  ; Return to caller
 0094               
                    < stevie_b8.asm
-0075                       ;-----------------------------------------------------------------------
-0076                       ; Program data
-0077                       ;-----------------------------------------------------------------------
-0078                       ; copy  "data.bank8.asm"    ; Data for bank 8
-0079                       ;-----------------------------------------------------------------------
-0080                       ; Bank full check
-0081                       ;-----------------------------------------------------------------------
-0085                       ;-----------------------------------------------------------------------
-0086                       ; Show ROM bank in CPU crash screen
-0087                       ;-----------------------------------------------------------------------
-0088                       copy  "rom.crash.asm"
+0076                       ;-----------------------------------------------------------------------
+0077                       ; Program data
+0078                       ;-----------------------------------------------------------------------
+0079                       ; copy  "data.bank8.asm"    ; Data for bank 8
+0080                       ;-----------------------------------------------------------------------
+0081                       ; Bank full check
+0082                       ;-----------------------------------------------------------------------
+0086                       ;-----------------------------------------------------------------------
+0087                       ; Show ROM bank in CPU crash screen
+0088                       ;-----------------------------------------------------------------------
+0089                       copy  "rom.crash.asm"
      **** ****     > rom.crash.asm
 0001               * FILE......: rom.crash.asm
 0002               * Purpose...: Show ROM bank number on CPU crash
@@ -11252,10 +11665,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FFA 26EE     
 0014 7FFC 10FF  14         jmp   $
                    < stevie_b8.asm
-0089                       ;-----------------------------------------------------------------------
-0090                       ; Table for VDP modes
-0091                       ;-----------------------------------------------------------------------
-0092                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
+0090                       ;-----------------------------------------------------------------------
+0091                       ; Table for VDP modes
+0092                       ;-----------------------------------------------------------------------
+0093                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
      **** ****     > data.vdpmodes.asm
 0001               * FILE......: data.vdp.modes.asm
 0002               * Purpose...: VDP modes tables
@@ -11365,10 +11778,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0105               * ; VDP#6 SPT (Sprite pattern table)     at >0000  (>00 * >800)
 0106               * ; VDP#7 Set screen background color
                    < stevie_b8.asm
-0093                       ;-----------------------------------------------------------------------
-0094                       ; Vector table
-0095                       ;-----------------------------------------------------------------------
-0096                       copy  "rom.vectors.bank8.asm"
+0094                       ;-----------------------------------------------------------------------
+0095                       ; Vector table
+0096                       ;-----------------------------------------------------------------------
+0097                       copy  "rom.vectors.bank8.asm"
      **** ****     > rom.vectors.bank8.asm
 0001               * FILE......: rom.vectors.bank8.asm
 0002               * Purpose...: Bank 8 vectors for trampoline function
@@ -11378,11 +11791,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0006               *--------------------------------------------------------------
 0007                       aorg  bankx.vectab
 0008 7F88 6004     vec.1   data  edkey.key.repeat      ; Update keyboard autorepeat
-0009 7F8A 615E     vec.2   data  edb.table.alloc       ; Allocate FCB slot (first free), bank 8
-0010 7F8C 61C4     vec.3   data  edb.table.free        ; Release FCB slot, bank 8
-0011 7F8E 6222     vec.4   data  edb.table.save        ; Snapshot resident state into FCB slot, bank 8
-0012 7F90 62C2     vec.5   data  edb.table.load        ; Restore FCB slot into resident state, bank 8
-0013 7F92 0000     vec.6   data  0                     ;
+0009 7F8A 61B2     vec.2   data  edb.table.alloc       ; Allocate FCB slot (first free), bank 8
+0010 7F8C 6218     vec.3   data  edb.table.free        ; Release FCB slot, bank 8
+0011 7F8E 6276     vec.4   data  edb.table.save        ; Snapshot resident state into FCB slot, bank 8
+0012 7F90 6316     vec.5   data  edb.table.load        ; Restore FCB slot into resident state, bank 8
+0013 7F92 63BA     vec.6   data  edb.file.activate     ; Switch editor to another open file (FCB slot), bank 8
 0014 7F94 0000     vec.7   data  0                     ;
 0015 7F96 0000     vec.8   data  0                     ;
 0016 7F98 0000     vec.9   data  0                     ;
@@ -11419,7 +11832,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FEC 4F4D     
      7FEE 2338     
                    < stevie_b8.asm
-0097                                                   ; Vector table bank 8
+0098                                                   ; Vector table bank 8
     anykey.............. >200a :     
     at.................. >2726 :     
     bank0.ram........... >6800 :     
@@ -11792,6 +12205,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.fcb.txlen....... >00f0 :     
     edb.fcb.txstart..... >00ee :     
     edb.fcb.vwco........ >00ec :     
+    edb.file.activate... >63ba :     
     edb.filename........ >a526 :     
     edb.filename.ptr.... >a514 :     
     edb.filetype.ptr.... >a516 :     
@@ -11852,13 +12266,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.srch.stru....... >ad4c :     
     edb.srch.worklen.... >a5cc :     
     edb.struct.......... >a500 :     
-    edb.table.alloc..... >615e :     
-    edb.table.free...... >61c4 :     
-    edb.table.load...... >62c2 :     
+    edb.table.alloc..... >61b2 :     
+    edb.table.free...... >6218 :     
+    edb.table.load...... >6316 :     
     edb.table.magic.val. >5a73 :     
     edb.table.max....... >000a :     
     edb.table.page...... >001f :     
-    edb.table.save...... >6222 :     
+    edb.table.save...... >6276 :     
     edb.table.slot0..... >0008 :     
     edb.table.slotsize.. >0100 :     
     edb.table.win....... >b000 :     
@@ -12366,10 +12780,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
-    mem.sams.set.boot... >638a :     
-    mem.sams.set.legacy. >6378 :     
-    mem.sams.set.stevie. >639c :     
-    mem.sams.setup.stevie >6366 :     
+    mem.sams.set.boot... >654a :     
+    mem.sams.set.legacy. >6538 :     
+    mem.sams.set.stevie. >655c :     
+    mem.sams.setup.stevie >6526 :     
     mkhex............... >29c8 :     
     mkhex1.............. >29e0 :     
     mkhex1.digit09...... >29f6 :     
@@ -12986,22 +13400,32 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     yx2pxx_c80.......... >2788 :     
     yx2pxx_normal....... >276c :     
     yx2pxx_y_calc....... >2770 :     
-    _edb.table.alloc.found >619a :     
-    _edb.table.alloc.loop >617c :     
-    _edb.table.alloc.out >61b0 :     
+    _edb.file.mark...... >6504 :     
+    _edb.file.mark.exit. >6524 :     
+    _edb.file.mark.loop. >651e :     
+    _edb.file.rebuild... >641e :     
+    _edb.file.rebuild.clear >6440 :     
+    _edb.file.rebuild.count >64c8 :     
+    _edb.file.rebuild.next >64bc :     
+    _edb.file.rebuild.scan >64d8 :     
+    _edb.file.rebuild.scan.free >64e2 :     
+    _edb.file.rebuild.slot >644e :     
+    _edb.table.alloc.found >61ee :     
+    _edb.table.alloc.loop >61d0 :     
+    _edb.table.alloc.out >6204 :     
     _edb.table.enter.... >6104 :     
-    _edb.table.enter.exit >6146 :     
-    _edb.table.enter.zero >6134 :     
-    _edb.table.exit..... >614a :     
-    _edb.table.free.exit >6212 :     
-    _edb.table.free.loop >61e6 :     
-    _edb.table.free.skip >61ee :     
-    _edb.table.load.copy >62f8 :     
-    _edb.table.load.loop >62e4 :     
-    _edb.table.load.skip >62ec :     
-    _edb.table.save.copy >6256 :     
-    _edb.table.save.loop >6244 :     
-    _edb.table.save.skip >624c :     
+    _edb.table.enter.exit >619a :     
+    _edb.table.enter.zero >6126 :     
+    _edb.table.exit..... >619e :     
+    _edb.table.free.exit >6266 :     
+    _edb.table.free.loop >623a :     
+    _edb.table.free.skip >6242 :     
+    _edb.table.load.copy >634c :     
+    _edb.table.load.loop >6338 :     
+    _edb.table.load.skip >6340 :     
+    _edb.table.save.copy >62aa :     
+    _edb.table.save.loop >6298 :     
+    _edb.table.save.skip >62a0 :     
     _file.record.fop.... >2e86 :     
     _file.record.fop.exit >2ee6 :     
     _file.record.fop.optimized >2ebc :     

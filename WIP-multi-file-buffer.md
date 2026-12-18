@@ -1008,6 +1008,65 @@ new file restores 178 free, reload reuses pages, and a bump-grown buffer is
 handled exactly by the next free). Bank 0 / bank 1 binaries byte-identical to
 before; banks 2/5/6 carry the change.
 
+### 11.6 M1 step 4B.1 — activate machinery + bitmap rebuild: LANDED (dormant)
+
+The bank-8 half of 4B lands as a **dormant prerequisite**: the machinery is
+built, linked and vector-registered, but no flow calls it yet, so single-file
+behaviour is byte-for-byte unchanged. New module `edb.file.asm` (bank 8) adds:
+
+- `edb.file.activate` (bank 8 **vector slot 6**) — the §3.5 swap minus the
+  redraw: `edb.table.save(cur)` → `edb.table.load(target)` →
+  `_edb.file.rebuild` → window remap (`>b000` ← `idx.sams.page`, `>c000` ←
+  `edb.sams.page`, both shadows synced so the next `_edb.table.exit` restores
+  the *new* index page). The target slot rides in `tmp4` (which
+  `_edb.table.enter/exit` and `save/load` never touch — they clobber only
+  tmp0-3) and the active index travels through `@parm1` (RAM) across the
+  enter/exit pair.
+- `_edb.file.rebuild` — clears the 211-byte bitmap, walks the ten slots, and
+  marks each in-use slot's text run `[txstart, txstart+txlen-1]` + used extent
+  `[txstart, txend]` and index run `[ixstart, ixstart+ixlen-1]` + used extent
+  `[ixstart, idxhi]`, then recomputes `free.cnt = count - marked`. The slot
+  pointer lives on the stack across `_edb.file.mark` (which clobbers every
+  tmp). Marking is idempotent and an inverted/empty range (`end < start`, e.g.
+  an uninitialised used extent of 0) is skipped, so the used extents may be
+  passed unconditionally.
+- `_edb.file.mark` — stores `>0100` over `bitmap[start-base .. end-base]`
+  (the sams.pool high-byte MOVB convention).
+
+`edb.table`'s lazy init now **seeds slot 0 as the boot buffer** so the table
+is not empty at first access: `state =>ffff`, `txstart =>40 / txlen 1 / txend
+=>40`, `ixstart =>20 / ixlen 32 / idxhi =>20`, `count 1`, `cur 0`. The records
+mirror the 4A bitmap seed exactly, so a rebuild reproduces the 33-page state
+(`free.cnt = 178`); `txend`/`idxhi` are seeded too because rebuild reads them
+and a 0 would mark a bogus range. **4B.2 replaces the 32-page index
+reservation with a per-file run** and shrinks these (and `sams.pool.init`'s
+seed) to match.
+
+**Redraw deferred to 4B.2.** `fb.restore` lives in bank 4 and bank 8 has no
+stub for it: the generated stub files for banks 8-f are empty and the registry
+only emits stubs for banks 1-7 (`rom.stubs.bankx.asm` is the hand-written
+exception, guarded by `.ifgt bankid`). Setting up a bank-8 → bank-4 trampoline
+is build plumbing, so activate stops after the window remap and the caller
+(open/switch flow) refreshes the framebuffer; `mem.sams.dialogs.off` shows the
+window-restore-without-redraw split is already the house pattern. Resolving
+this lands with the 4B.2 wiring.
+
+**State.** Everything is dormant — nothing calls `activate` (no stub, no
+caller) and the lazy-init seed only fires on the first table access, which
+never happens yet. Suite green × 4 with zero behaviour change: 146/146 × 3080,
+145 pass + 1 known skip × 2480/4880/6080. `gen_vectors check` +
+`check_structs` green; `vec.6` resolves to `edb.file.activate` (>63BA in the
+3080 build). Bank 8 free space 6682 B (was 7130; the new module + larger seed
+cost ~448 B); banks 0/1/2/4/7 unchanged (66/2/124/24/142).
+
+**Next — 4B.2 (the vertical slice).** Wire `fm.loadfile`
+(dedupe → Q4 slot → run alloc → activate → load → save), resolve the redraw
+(caller-driven or a bank-8 stub), switch the index to per-file runs (shrink
+slot 0's `ixlen` and `sams.pool.init`'s seed; `_idx.samspage.get` bound → the
+active slot's index-run end with a graceful "Index full."), `fm.newfile` Q4,
+`edb.clear.sams` freeing text **and** index runs, close/dedup/quit (step 5),
+and `tests/cases/multifile.test.cjs`.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and
