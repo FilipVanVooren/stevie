@@ -90,14 +90,14 @@ _edb.table.enter.zero:
         jne   _edb.table.enter.zero
         ;------------------------------------------------------
         ; Seed slot 0 as the boot buffer (M1 step 4B). It owns
-        ; the text base page and the statically reserved index
-        ; range >20->3f that sams.pool.init marks at power-on,
-        ; so these run records mirror that seed and
-        ; _edb.file.rebuild reproduces it exactly. The used
-        ; extents (txend, idxhi) are seeded too: rebuild reads
-        ; them, and an uninitialised 0 would mark a bogus range.
-        ; Step 4B.2 replaces the 32-page index reservation with
-        ; a per-file run and shrinks these to match.
+        ; the text base page >40 and the index base page >20
+        ; that sams.pool.init marks at power-on, so these run
+        ; records mirror that seed and _edb.file.rebuild
+        ; reproduces it exactly. Each run starts at a single
+        ; page and grows through extend (4B per-file model).
+        ; The used extents (txend, idxhi) are seeded too:
+        ; rebuild reads them, and an uninitialised 0 would mark
+        ; a bogus range.
         ;------------------------------------------------------
         li    tmp0,edb.table.win + edb.table.slot0   ; tmp0 = &slot 0
         li    tmp3,>ffff                         ; state = in use
@@ -119,10 +119,10 @@ _edb.table.enter.zero:
         mov   tmp0,tmp1
         ai    tmp1,edb.fcb.ixstart
         mov   tmp3,*tmp1                         ; ixstart = >20
-        li    tmp3,32                            ; 4A index reservation
+        li    tmp3,1                             ; per-file index run (4B)
         mov   tmp0,tmp1
         ai    tmp1,edb.fcb.ixlen
-        mov   tmp3,*tmp1                         ; ixlen = 32
+        mov   tmp3,*tmp1                         ; ixlen = 1
         li    tmp3,sams.pool.base                ; >20
         mov   tmp0,tmp1
         ai    tmp1,edb.fcb.idxhi

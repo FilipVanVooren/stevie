@@ -1073,6 +1073,33 @@ writes, not resident code growth, per the §11.5 bin-packing constraint).
 `fm.newfile` Q4, `edb.clear.sams` freeing text **and** index runs,
 close/dedup/quit (step 5), and `tests/cases/multifile.test.cjs`.
 
+### 11.7 M1 step 4B.2b-1 — per-file index seed: LANDED
+
+First increment of the 4B.2b wiring: the boot state moves from the 4A
+static index reservation to the per-file run model (§12.5 / §12.7).
+`sams.pool.init` now marks just two pages - slot 0's index base `>20`
+(bitmap[0]) and text base `>40` (bitmap[32]) - leaving `free.cnt = 209`
+(was 178). Slot 0's FCB run record follows: `ixlen` 32 → 1, so a rebuild
+reproduces the two-page seed exactly. The index range `>21->3f` is no
+longer reserved; in single-file it stays safe because nothing calls
+`sams.pool.alloc` (the loader grows the text run through `extend`, which
+only ever takes pages above `>40`, and there is no `sams.pool.alloc`
+stub in any bank). `edb.clear.sams` needs no change yet - it frees text
+`>41..hipage` and keeps the base, which stays consistent with the
+two-page seed; freeing per-file *index* runs (§12.6) arrives with the
+multi-file wiring. `pool.test.cjs` follows the new numbers
+(`POOL_FULL = 209`, `IX_LAST = >20`). Suite green × 4: 146/146 × 3080,
+145 pass + 1 known skip × 2480/4880/6080. Bank 6 free 3340 B (the seed
+code shrank); banks 0/1/2/8 unchanged.
+
+**4B.2b remaining** (one coupled effort, committed at green boundaries):
+the bank-8 slot-prepare helper (dedupe → Q4 slot → `sams.pool.alloc` text
++ index runs → init → activate) and its stubs; index-run *growth* (the
+loader `extend`s the index run and maintains `ixlen`) plus the resident
+bound via `idx.run.end`; the `fm.loadfile` rewire; `fm.newfile` Q4;
+`edb.clear.sams` freeing text **and** index runs; and
+`multifile.test.cjs`.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

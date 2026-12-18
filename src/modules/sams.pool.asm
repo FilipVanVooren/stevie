@@ -28,13 +28,14 @@
 *
 * Consistency model - the struct is authoritative: no resync, no
 * edb.sams.hipage side effect. sams.pool.init (called from the
-* first-boot branch of sams.idx.clear) seeds the bitmap: the
-* index range >20->3f and slot 0's text base >40 allocated (33
-* pages), everything else free, free.cnt = 178. Run-level growth
-* goes through extend; edb.clear.sams returns whole text runs
-* through free, which counts only marked pages - the resident
-* bump consumes pages without marking them (4A), and that keeps
-* free.cnt exact across the load/clear cycle.
+* first-boot branch of sams.idx.clear) seeds the bitmap for the
+* 4B per-file model: slot 0's index base >20 and text base >40
+* allocated (2 pages), everything else free, free.cnt = 209.
+* Each file's runs start at one page and grow through extend -
+* the index range is no longer statically reserved. edb.clear.sams
+* returns the text run through free, which counts only marked
+* pages - the resident bump consumes pages without marking them,
+* and that keeps free.cnt exact across the load/clear cycle.
 *
 * TMS9900 MOVB note: a byte operand in a register is its HIGH
 * byte. Byte loads therefore go through a scratch register that is
@@ -262,13 +263,13 @@ sams.pool.freecnt:
 * for a call + stub of its own. The seed lands at power-on and
 * on the corrupted-state full-clear fallback; the loader's abort
 * paths free their partial pages instead (fh.file.read.edb).
-* It seeds the bitmap with the boot state:
+* It seeds the bitmap with the 4B boot state:
 *   - every pool page >20->f2 free,
-*   - the index range >20->3f (32 pages) statically reserved
-*     (M0 semantics; per-file index runs arrive with 4B's
-*     rebuild-from-runs bitmap),
+*   - slot 0's index base page >20 allocated (the index run
+*     starts at one page and grows through extend - the 4A
+*     static >20->3f reservation is gone, §12.7),
 *   - slot 0's text base page >40 allocated,
-*   - free.cnt = count - 33 = 178 (the M0 POOL_FULL),
+*   - free.cnt = count - 2 = 209,
 *   - resident bounds reset: edb.block.end = >41 (text run {>40,1}),
 *     idx.run.end = >40 (index run {>20,1}).
 * No magic, no resync: after this the struct is authoritative.
@@ -288,25 +289,23 @@ sams.pool.init.clear:
         dec   tmp0
         jne   sams.pool.init.clear
         ;------------------------------------------------------
-        ; Reserve the index range >20->3f (32 pages): the index
-        ; stays statically reserved in 4A (M0 semantics). A
-        ; stored 1 is >0100 (byte in the register's HIGH byte).
+        ; Mark the two boot pages (4B per-file model, §12.5 /
+        ; §12.7): slot 0's index base >20 (bitmap[0]) and text
+        ; base >40 (bitmap[>40 - >20] = bitmap[32]). Each run
+        ; starts at a single page and grows through extend -
+        ; the index range is no longer statically reserved (the
+        ; 4A M0 semantics are gone). A stored 1 is >0100 (byte
+        ; in the register's HIGH byte).
         ;------------------------------------------------------
-        li    tmp0,32
-        li    tmp1,sams.pool.bitmap
         li    tmp2,>0100
-sams.pool.init.ix:
-        movb  tmp2,*tmp1+
-        dec   tmp0
-        jne   sams.pool.init.ix
+        li    tmp1,sams.pool.bitmap
+        movb  tmp2,*tmp1                    ; bitmap[0]  = index base >20
+        li    tmp1,sams.pool.bitmap + 32
+        movb  tmp2,*tmp1                    ; bitmap[32] = text base >40
         ;------------------------------------------------------
-        ; Mark slot 0's text base page >40 = bitmap[32]
+        ; free.cnt = count - 2 = 209 (index base + text base)
         ;------------------------------------------------------
-        movb  tmp2,*tmp1                    ; >20 + 32 = >40
-        ;------------------------------------------------------
-        ; free.cnt = count - 33 = 178 (32 index + 1 text base)
-        ;------------------------------------------------------
-        li    tmp1,sams.pool.count - 33
+        li    tmp1,sams.pool.count - 2
         mov   tmp1,@sams.pool.free.cnt
         ;------------------------------------------------------
         ; Resident bounds: text run {>40,1}, index run {>20,1}

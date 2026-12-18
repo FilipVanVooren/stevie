@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261218-1956300
+0002               * BUILD: 261218-2026020
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -10667,14 +10667,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0090 612E 16FB  14         jne   _edb.table.enter.zero
 0091                       ;------------------------------------------------------
 0092                       ; Seed slot 0 as the boot buffer (M1 step 4B). It owns
-0093                       ; the text base page and the statically reserved index
-0094                       ; range >20->3f that sams.pool.init marks at power-on,
-0095                       ; so these run records mirror that seed and
-0096                       ; _edb.file.rebuild reproduces it exactly. The used
-0097                       ; extents (txend, idxhi) are seeded too: rebuild reads
-0098                       ; them, and an uninitialised 0 would mark a bogus range.
-0099                       ; Step 4B.2 replaces the 32-page index reservation with
-0100                       ; a per-file run and shrinks these to match.
+0093                       ; the text base page >40 and the index base page >20
+0094                       ; that sams.pool.init marks at power-on, so these run
+0095                       ; records mirror that seed and _edb.file.rebuild
+0096                       ; reproduces it exactly. Each run starts at a single
+0097                       ; page and grows through extend (4B per-file model).
+0098                       ; The used extents (txend, idxhi) are seeded too:
+0099                       ; rebuild reads them, and an uninitialised 0 would mark
+0100                       ; a bogus range.
 0101                       ;------------------------------------------------------
 0102 6130 0204  20         li    tmp0,edb.table.win + edb.table.slot0   ; tmp0 = &slot 0
      6132 B008     
@@ -10706,12 +10706,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0120 6166 0225  22         ai    tmp1,edb.fcb.ixstart
      6168 00F4     
 0121 616A C547  30         mov   tmp3,*tmp1                         ; ixstart = >20
-0122 616C 0207  20         li    tmp3,32                            ; 4A index reservation
-     616E 0020     
+0122 616C 0207  20         li    tmp3,1                             ; per-file index run (4B)
+     616E 0001     
 0123 6170 C144  18         mov   tmp0,tmp1
 0124 6172 0225  22         ai    tmp1,edb.fcb.ixlen
      6174 00F6     
-0125 6176 C547  30         mov   tmp3,*tmp1                         ; ixlen = 32
+0125 6176 C547  30         mov   tmp3,*tmp1                         ; ixlen = 1
 0126 6178 0207  20         li    tmp3,sams.pool.base                ; >20
      617A 0020     
 0127 617C C144  18         mov   tmp0,tmp1

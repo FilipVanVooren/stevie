@@ -3,10 +3,11 @@
 // pages with a byte-per-page bitmap in the idx.struct tail (>a60a): one
 // RAM byte per pool page over the shared range >20->f2 (211 pages),
 // 0 = free, >0 = allocated. sams.pool.init seeds the boot state at
-// power-on (from sams.idx.clear's first-call branch): the index range
-// >20->3f stays statically reserved (32 pages, M0 semantics) and slot
-// 0's text base page >40 is allocated, leaving 178 free (the M0
-// POOL_FULL). The file loader grows the text run page by page through
+// power-on (from sams.idx.clear's first-call branch): slot 0's index
+// base page >20 and text base page >40 are allocated, leaving 209
+// free (POOL_FULL). Each run starts at one page and grows through
+// extend (4B per-file model - the 4A static >20->3f index reservation
+// is gone). The file loader grows the text run page by page through
 // sams.pool.extend (which marks the bitmap); edb.clear.sams (new file)
 // returns the whole text run through sams.pool.free, which counts only
 // the pages that were actually marked.
@@ -48,8 +49,8 @@ const EDB_HIPAGE   = 0xa51c;
 const POOL_BASE    = 0x20;    // sams.pool.base - first pool page
 const POOL_COUNT   = 211;     // sams.pool.count - pages in the pool (>20->f2)
 const TX_BASE      = 0x40;    // sams.tx.base - slot 0's text base page
-const POOL_FULL    = 178;     // freecnt at boot / after new file (211 - 33)
-const IX_LAST      = 0x3f;    // last statically reserved index page
+const POOL_FULL    = 209;     // freecnt at boot / after new file (211 - 2)
+const IX_LAST      = 0x20;    // index base - the only reserved index page (4B)
 
 /** Bitmap byte for a SAMS page (0 = free, >0 = allocated). */
 function bitmapByte(machine, page) {
@@ -79,7 +80,7 @@ function poolState(machine) {
  * The M1 bitmap invariants, which must hold after every pool operation:
  *  - free.cnt equals the pool size minus the number of marked pages
  *    (the ledger is exact: extend marks, free unmarks only marked pages),
- *  - the index range >20->3f stays statically reserved (always marked),
+ *  - slot 0's index base page >20 stays reserved,
  *  - slot 0's text base page >40 stays allocated.
  */
 function assertPoolInvariants(machine, what) {
@@ -106,11 +107,11 @@ function newFile(machine) {
     machine.waitForText(/New file/, {timeout: 500}); // top line after the reset
 }
 
-test('boot seeds the bitmap: index range and text base reserved, 178 free', () => {
+test('boot seeds the bitmap: index base and text base reserved, 209 free', () => {
     const machine = boot();
     const p = assertPoolInvariants(machine, 'at boot');
     assert.equal(p.freecnt, POOL_FULL,
-                 'the pool must boot with 178 free pages');
+                 'the pool must boot with 209 free pages');
     assert.equal(p.hipage, TX_BASE,
                  'the buffer must start at its base page');
     // Page >41 (the first growable text page) must be free at boot.
@@ -147,7 +148,7 @@ test('new file returns the text run and restores the full pool', () => {
     assert.ok(!isMarked(machine, TX_BASE + 1),
               'the first growable text page must be free after new file');
     assert.ok(isMarked(machine, IX_LAST),
-              'the reserved index range must survive new file');
+              'the reserved index base must survive new file');
 });
 
 test('reloading after new file reuses the same pool pages', () => {
