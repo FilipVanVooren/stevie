@@ -37,3 +37,54 @@ fb.restore:
         b     @_trampoline.bank4.ret ; Longjump
 fb.restore.vector:
         data  vec.6
+
+***************************************************************
+* Trampoline bank 6 with return
+********|*****|*********************|**************************
+_trampoline.bank6.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "sams.pool.alloc"
+* bank6 vec.26
+********|*****|*********************|**************************
+sams.pool.alloc:
+        mov   @sams.pool.alloc.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
+sams.pool.alloc.vector:
+        data  vec.26
+
+***************************************************************
+* Stub for "tv.reset"
+* bank7 vec.7
+********|*****|*********************|**************************
+tv.reset:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 7
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank7.rom        ; | i  p0 = bank address
+              data vec.7            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+tv.reset.exit:
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller

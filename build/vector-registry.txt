@@ -886,3 +886,6 @@ helper bank6
 @stubs bank8
 helper bank4
 stub fb.restore bank4 vec.6 lean form=bindirect
+helper bank6
+stub sams.pool.alloc bank6 vec.26 lean form=jmp comment="edb.file.prepare: carve a file's text/index runs"
+stub tv.reset bank7 vec.7 inline variant=exitlabel comment="edb.file.prepare: fresh editor reset for a new slot"

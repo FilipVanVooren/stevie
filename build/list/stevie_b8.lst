@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261219-1029240
+0002               * BUILD: 261219-1215380
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11781,6 +11781,61 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6626 660C     
 0038               fb.restore.vector:
 0039 6628 7F92             data  vec.6
+0040               
+0041               ***************************************************************
+0042               * Trampoline bank 6 with return
+0043               ********|*****|*********************|**************************
+0044               _trampoline.bank6.ret:
+0045 662A 0649  14         dect  stack
+0046 662C C64B  30         mov   r11,*stack            ; Save return address
+0047                       ;------------------------------------------------------
+0048                       ; Call routine in bank 6
+0049                       ;------------------------------------------------------
+0050 662E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6630 30EA     
+0051 6632 600C                   data bank6.rom        ; | i  p0 = bank address
+0052 6634 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0053                                                   ; |         (deref @trmpvector)
+0054 6636 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0055                       ;------------------------------------------------------
+0056                       ; Exit
+0057                       ;------------------------------------------------------
+0058 6638 C2F9  30         mov   *stack+,r11           ; Pop r11
+0059 663A 045B  20         b     *r11                  ; Return to caller
+0060               
+0061               ***************************************************************
+0062               * Stub for "sams.pool.alloc"
+0063               * bank6 vec.26
+0064               ********|*****|*********************|**************************
+0065               sams.pool.alloc:
+0066 663C C820  54         mov   @sams.pool.alloc.vector,@trmpvector
+     663E 6644     
+     6640 A034     
+0067 6642 10F3  14         jmp   _trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
+0068               sams.pool.alloc.vector:
+0069 6644 7FBA             data  vec.26
+0070               
+0071               ***************************************************************
+0072               * Stub for "tv.reset"
+0073               * bank7 vec.7
+0074               ********|*****|*********************|**************************
+0075               tv.reset:
+0076 6646 0649  14         dect  stack
+0077 6648 C64B  30         mov   r11,*stack            ; Save return address
+0078                       ;------------------------------------------------------
+0079                       ; Call function in bank 7
+0080                       ;------------------------------------------------------
+0081 664A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     664C 30EA     
+0082 664E 600E                   data bank7.rom        ; | i  p0 = bank address
+0083 6650 7F94                   data vec.7            ; | i  p1 = Vector with target address
+0084 6652 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0085                       ;------------------------------------------------------
+0086                       ; Exit
+0087                       ;------------------------------------------------------
+0088               tv.reset.exit:
+0089 6654 C2F9  30         mov   *stack+,r11           ; Pop r11
+0090 6656 045B  20         b     *r11                  ; Return to caller
                    < stevie_b8.asm
 0075                       copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
      **** ****     > rom.stubs.bankx.asm
@@ -11794,21 +11849,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * bank1 vec.1
 0010               ********|*****|*********************|**************************
 0011               mem.sams.setup.stevie:
-0012 662A 0649  14         dect  stack
-0013 662C C64B  30         mov   r11,*stack            ; Save return address
+0012 6658 0649  14         dect  stack
+0013 665A C64B  30         mov   r11,*stack            ; Save return address
 0014                       ;------------------------------------------------------
 0015                       ; Call function in bank 1
 0016                       ;------------------------------------------------------
-0017 662E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6630 30EA     
-0018 6632 6002                   data bank1.rom        ; | i  p0 = bank address
-0019 6634 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0020 6636 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0017 665C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     665E 30EA     
+0018 6660 6002                   data bank1.rom        ; | i  p0 = bank address
+0019 6662 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0020 6664 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0021                       ;------------------------------------------------------
 0022                       ; Exit
 0023                       ;------------------------------------------------------
-0024 6638 C2F9  30         mov   *stack+,r11           ; Pop r11
-0025 663A 045B  20         b     *r11                  ; Return to caller
+0024 6666 C2F9  30         mov   *stack+,r11           ; Pop r11
+0025 6668 045B  20         b     *r11                  ; Return to caller
 0027               
 0028               
 0031               
@@ -11817,21 +11872,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034               * bank7 vec.1
 0035               ********|*****|*********************|**************************
 0036               mem.sams.set.legacy:
-0037 663C 0649  14         dect  stack
-0038 663E C64B  30         mov   r11,*stack            ; Save return address
+0037 666A 0649  14         dect  stack
+0038 666C C64B  30         mov   r11,*stack            ; Save return address
 0039                       ;------------------------------------------------------
 0040                       ; Dump VDP patterns
 0041                       ;------------------------------------------------------
-0042 6640 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6642 30EA     
-0043 6644 600E                   data bank7.rom        ; | i  p0 = bank address
-0044 6646 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0045 6648 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0042 666E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6670 30EA     
+0043 6672 600E                   data bank7.rom        ; | i  p0 = bank address
+0044 6674 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0045 6676 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0046                       ;------------------------------------------------------
 0047                       ; Exit
 0048                       ;------------------------------------------------------
-0049 664A C2F9  30         mov   *stack+,r11           ; Pop r11
-0050 664C 045B  20         b     *r11                  ; Return to caller
+0049 6678 C2F9  30         mov   *stack+,r11           ; Pop r11
+0050 667A 045B  20         b     *r11                  ; Return to caller
 0051               
 0052               
 0053               ***************************************************************
@@ -11840,21 +11895,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0056               * bank7 vec.2
 0057               ********|*****|*********************|**************************
 0058               mem.sams.set.boot:
-0059 664E 0649  14         dect  stack
-0060 6650 C64B  30         mov   r11,*stack            ; Save return address
+0059 667C 0649  14         dect  stack
+0060 667E C64B  30         mov   r11,*stack            ; Save return address
 0061                       ;------------------------------------------------------
 0062                       ; Dump VDP patterns
 0063                       ;------------------------------------------------------
-0064 6652 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6654 30EA     
-0065 6656 600E                   data bank7.rom        ; | i  p0 = bank address
-0066 6658 7F8A                   data vec.2            ; | i  p1 = Vector with target address
-0067 665A 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0064 6680 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6682 30EA     
+0065 6684 600E                   data bank7.rom        ; | i  p0 = bank address
+0066 6686 7F8A                   data vec.2            ; | i  p1 = Vector with target address
+0067 6688 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0068                       ;------------------------------------------------------
 0069                       ; Exit
 0070                       ;------------------------------------------------------
-0071 665C C2F9  30         mov   *stack+,r11           ; Pop r11
-0072 665E 045B  20         b     *r11                  ; Return to caller
+0071 668A C2F9  30         mov   *stack+,r11           ; Pop r11
+0072 668C 045B  20         b     *r11                  ; Return to caller
 0073               
 0074               
 0075               ***************************************************************
@@ -11862,21 +11917,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0077               * bank7 vec.3
 0078               ********|*****|*********************|**************************
 0079               mem.sams.set.stevie:
-0080 6660 0649  14         dect  stack
-0081 6662 C64B  30         mov   r11,*stack            ; Save return address
+0080 668E 0649  14         dect  stack
+0081 6690 C64B  30         mov   r11,*stack            ; Save return address
 0082                       ;------------------------------------------------------
 0083                       ; Dump VDP patterns
 0084                       ;------------------------------------------------------
-0085 6664 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     6666 30EA     
-0086 6668 600E                   data bank7.rom        ; | i  p0 = bank address
-0087 666A 7F8C                   data vec.3            ; | i  p1 = Vector with target address
-0088 666C 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0085 6692 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     6694 30EA     
+0086 6696 600E                   data bank7.rom        ; | i  p0 = bank address
+0087 6698 7F8C                   data vec.3            ; | i  p1 = Vector with target address
+0088 669A 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0089                       ;------------------------------------------------------
 0090                       ; Exit
 0091                       ;------------------------------------------------------
-0092 666E C2F9  30         mov   *stack+,r11           ; Pop r11
-0093 6670 045B  20         b     *r11                  ; Return to caller
+0092 669C C2F9  30         mov   *stack+,r11           ; Pop r11
+0093 669E 045B  20         b     *r11                  ; Return to caller
 0094               
                    < stevie_b8.asm
 0076                       ;-----------------------------------------------------------------------
@@ -13028,10 +13083,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
-    mem.sams.set.boot... >664e :     
-    mem.sams.set.legacy. >663c :     
-    mem.sams.set.stevie. >6660 :     
-    mem.sams.setup.stevie >662a :     
+    mem.sams.set.boot... >667c :     
+    mem.sams.set.legacy. >666a :     
+    mem.sams.set.stevie. >668e :     
+    mem.sams.setup.stevie >6658 :     
     mkhex............... >29c8 :     
     mkhex1.............. >29e0 :     
     mkhex1.digit09...... >29f6 :     
@@ -13207,6 +13262,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     sams.page.set....... >25d2 :     
     sams.page.set.exit.. >2626 :     
     sams.page.set.switch_page >2616 :     
+    sams.pool.alloc..... >663c :     
+    sams.pool.alloc.vector >6644 :     
     sams.pool.base...... >0020 :     
     sams.pool.bitmap.... >a60a :     
     sams.pool.count..... >00d3 :     
@@ -13399,6 +13456,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.pane.focus....... >a22a :     
     tv.printer.fname.... >f7f0 :     
     tv.quit............. >3452 :     
+    tv.reset............ >6646 :     
+    tv.reset.exit....... >6654 :     
     tv.ruler.visible.... >a210 :     
     tv.rulercolor....... >a222 :     
     tv.sams.2000........ >a200 :     
@@ -13698,3 +13757,4 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     _idx.samspage.get... >32a8 :     
     _idx.samspage.get.exit >32ee :     
     _trampoline.bank4.ret >660c :     
+    _trampoline.bank6.ret >662a :     
