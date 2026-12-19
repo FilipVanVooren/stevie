@@ -698,7 +698,16 @@ def load_registry(slot_limit=SLOT_MAX, normalize=True):
                     slot = int(m.group(1))
                     if not 1 <= slot <= slot_limit:
                         raise ValueError(f"slot {slot} outside 1-{slot_limit}")
-                    vectors[list(vectors)[-1]][slot] = (
+                    bank = list(vectors)[-1]
+                    if slot in vectors[bank]:
+                        sys.exit(
+                            f"error: registry line {lineno}: bank{bank} slot"
+                            f" {slot} listed twice (first:"
+                            f" {vectors[bank][slot][0]!r}, again:"
+                            f" {m.group(2)!r}) - remove the duplicate; the"
+                            f" generator keeps the last line, which silently"
+                            f" zeroes the earlier entry")
+                    vectors[bank][slot] = (
                         m.group(2), (m.group(3) or "").strip())
                 elif line.startswith(("stub ", "raw ", "helper ")):
                     assert section == "s", line

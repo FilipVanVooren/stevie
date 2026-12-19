@@ -471,3 +471,33 @@ sams.pool.free:
         jmp   _trampoline.bank6.ret ; Longjump
 sams.pool.free.vector:
         data  vec.27
+
+***************************************************************
+* Trampoline bank 8 with return
+********|*****|*********************|**************************
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edb.file.ixensure"
+* bank8 vec.8
+********|*****|*********************|**************************
+edb.file.ixensure:
+        mov   @edb.file.ixensure.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Index run growth at page boundaries (loader)
+edb.file.ixensure.vector:
+        data  vec.8

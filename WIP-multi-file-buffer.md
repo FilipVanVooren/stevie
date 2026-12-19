@@ -1253,6 +1253,82 @@ then the `fm.loadfile` rewire, `fm.newfile` Q4 + `edb.clear.sams`
 index-free + the block-end rebuild noted above, and
 `multifile.test.cjs`.
 
+### 11.10 M1 step 4B.2b-7 — index-run growth: LANDED (single-file behavior preserved)
+
+The index side of the run model, so a second file's index run can be
+carved anywhere in the pool without the resident index path walking into
+a neighbor:
+
+- **`edb.file.ixensure`** (bank 8, vec.8; bank-2 stub + `helper bank8`):
+  the loader calls it at every 2048-line boundary (`fh.line & >07ff == 0`,
+  first record included). Needed pages = `line/2048 + 2` — the page
+  holding the line plus **one margin page**: the reorg drivers shift one
+  slot past the last line and can touch the page above the last used one
+  when the line count is an exact multiple of 2048 (sams.idx.clear's +1
+  margin, per file). Growth is `sams.pool.extend` page by page (the bank-8
+  stub for vec.29 joins the registry this step), `ixlen` is committed to
+  the FCB slot — the run record stays the authority the rebuild marks
+  from. Pool exhausted → `@outparm1 = 0` → the loader's memfull path
+  ("Index full."). The DIV uses _idx.samspage.get's proven pattern
+  (quotient in tmp1).
+- **`edb.file.ixfree`** (bank 8, vec.9; bank-5 stub): `edb.clear.sams`
+  calls it on both paths after the text free — the index run shrinks to
+  its base page (`ixlen = 1` in the FCB), mirroring the boot seed so the
+  rebuild reproduces it. Without it the pool tests caught a leaked margin
+  page after ^N (208 !== 209); with it the ledger is exact again.
+- **Loader call site** (bank 2, `checkempty`): boundary check + ixensure
+  + memfull branch, ~28 B — bank 2 now 72 B spare (the rewire still
+  fits; watch it).
+
+**Three register-clobber bugs of the same class, found by audit before
+they shipped** (the WIP's recurring hazard — table helpers, the pool
+stubs and film clobber tmp0-tmp3; only tmp4 and stack/ RAM are safe
+across them):
+
+1. `ixensure` computed `needed` (tmp1) *before* `_edb.table.enter`, which
+clobbers it — the growth loop then compared against garbage and extended
+the index run until the pool was exhausted (every load died with "Index
+full."; the suite caught it immediately: 40 fails).
+2. `ixensure` kept the `&ixlen` field pointer in tmp3, which the loop's
+extend result clobbered — the commit would have written `ixlen` through a
+garbage address. Both now ride the stack (`[needed]`, `[&ixlen]`).
+3. `edb.file.prepare` used txstart/ixstart (tmp1/tmp2) *after*
+`ixclear`'s film loop had clobbered them — dormant (nothing calls
+prepare yet) but fatal the moment the rewire lands. Fixed by reordering:
+the window/shadow/edb.sams setup now runs **before** the index zeroing
+(shared `_edb.file.prepare.windows` tail for both the new-slot and Q4
+paths) — the shadows must name the new pages before tv.reset anyway, and
+the skip-path window restore re-points >b000 after ixclear left it on the
+last cleared page.
+
+**The duplicate-slot registry trap (twice-burned, now impossible).**
+`edb.file.ixfree`'s first runtime exercise crashed the machine: the crash
+screen decoded to `rom.farjump.bankswitch.failed1` (resident >3144) — the
+null-vector assert — because bank 8's `vec.9` was **0**: the registry had
+*two* slot-9 lines (`ixfree` + a leftover `TRAP`) and the generator keeps
+the last — while `gen_vectors.py check` passed, because registry and src
+were "consistently" wrong. A bank-2 slot-20 duplicate (harmless, both
+TRAP) was found by the same scan and removed. **`load_registry` now
+exits on duplicate slot lines** — the check that would have caught both
+the old session's slot 7/8 duplication and this one.
+
+Crash-screen decoding note (useful next time): "System crashed near" =
+@>fff6 = r11 at crash; "Caller address near" = @>ffce = the saved r11 the
+crashing path stored; `ROM#N` = the bank mapped at crash time. Bank 8's
+code ends >6AAC, so a ">7870" caller was bank 5 (clear.sams' stub
+trampoline), not bank 8.
+
+**State.** Suite green × 4 — 146/146 × 3080, 145 pass + 1 known skip ×
+2480/4880/6080. Banks: 2 130→72 (ixensure stub + call site), 5 350→322
+(ixfree stub + call), 8 5446→5340 (ixfree); 0/1/4/6/7 unchanged. gen_vectors
+generate + check (now duplicate-aware) + check_structs green.
+
+**4B.2b remaining** (updated): the `fm.loadfile` rewire (prepare stub +
+post-load `edb.table.save`, inside bank 2's 72 B), `fm.newfile` Q4 +
+`edb.clear.sams`'s multi-file block-end rebuild (the >f3 reset is
+single-file-correct only), close/dedup-on-open wiring for the fm flows,
+and `multifile.test.cjs`.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

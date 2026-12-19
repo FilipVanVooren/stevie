@@ -79,6 +79,14 @@ edb.clear.sams.free:
         ; into another file's run).
         ;------------------------------------------------------
 edb.clear.sams.free.bounds:
+        ;------------------------------------------------------
+        ; Return the index run above its base page too (bank 8
+        ; helper): the run shrinks to ixlen = 1, mirroring the
+        ; boot seed - the rebuild reproduces it exactly. Runs
+        ; on both paths (text freed above, or hipage already at
+        ; the base).
+        ;------------------------------------------------------
+        bl    @edb.file.ixfree
         li    tmp1,sams.pool.last
         mov   tmp1,@edb.block.end
         li    tmp1,sams.tx.base

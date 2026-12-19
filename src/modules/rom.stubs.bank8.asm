@@ -98,3 +98,13 @@ tv.reset:
 tv.reset.exit:
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "sams.pool.extend"
+* bank6 vec.29
+********|*****|*********************|**************************
+sams.pool.extend:
+        mov   @sams.pool.extend.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
+sams.pool.extend.vector:
+        data  vec.29

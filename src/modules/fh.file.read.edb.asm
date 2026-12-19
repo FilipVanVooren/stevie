@@ -216,6 +216,24 @@ fh.file.read.edb.record:
         ; 2d: Empty line? The record is otherwise in the buffer
         ;------------------------------------------------------
 fh.file.read.edb.checkempty:
+        ;------------------------------------------------------
+        ; Index run growth (M1 step 4B): the record at line L
+        ; writes an index slot on page L/2048 - at a page
+        ; boundary, ensure the active slot's index run covers
+        ; that page plus the reorg margin page (bank 8 helper:
+        ; sams.pool.extend + ixlen maintenance in the FCB).
+        ; Pool exhausted -> the "Index full." path below.
+        ;------------------------------------------------------
+        mov   @fh.line,tmp0
+        andi  tmp0,>07ff
+        jne   fh.file.read.edb.checkempty.cont
+        mov   @fh.line,@parm1
+        bl    @edb.file.ixensure     ; \ i  @parm1 = line number
+                                    ; /    o  @outparm1 = 1 ok, 0 = pool full
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jeq   fh.file.read.edb.memfull
+fh.file.read.edb.checkempty.cont:
         mov   @edb.next_free.ptr,@parm2      ; Needed in step 4b (index update)
         mov   @fh.reclen,tmp2
         jeq   fh.file.read.edb.prepindex.emptyline
