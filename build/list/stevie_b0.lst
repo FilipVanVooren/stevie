@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261218-2026020
+0002               * BUILD: 261219-0936560
 0003               ***************************************************************
                    < stevie_b0.asm
 0025                       ;-----------------------------------------------------------------------
@@ -1431,10 +1431,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0108               ***************************************************************
 0109               * Step 4: Start SP2 kernel (runs in low MEMEXP)
 0110               ********|*****|*********************|**************************
-0111 609C 0460  28         b     @runlib               ; \ Start spectra2 library
-     609E 3032     
-0112                                                   ; | "main" in low MEMEXP is automatically
-0113                                                   ; / called by SP2 runlib.
+0111 609C 0460  28         b     @ext.trampoline       ; \ Hand off to the extended boot
+     609E 3E70     
+0112                                                   ; | trampoline (runs in RAM): it maps
+0113                                                   ; / bank 9, which starts the kernel.
 0114                       ;------------------------------------------------------
 0115                       ; Assert. Should not get here!
 0116                       ;------------------------------------------------------
@@ -10568,17 +10568,31 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0146 7F4E 0460  28         b     @kickstart.code2      ; Jump to entry routine
      7F50 6000     
 0147                       ;------------------------------------------------------
-0148                       ; Memory full check
-0149                       ;------------------------------------------------------
-0153 7F52 3E70                   data $                ; Bank 0 ROM size OK.
-0155                       ;-----------------------------------------------------------------------
-0156                       ; Show ROM bank in CPU crash screen
-0157                       ;-----------------------------------------------------------------------
-0158      7FF0     cpu.crash.showbank  equ  bankx.crash.showbank
-0159                       ;-----------------------------------------------------------------------
-0160                       ; Table for VDP modes
-0161                       ;-----------------------------------------------------------------------
-0162                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
+0148                       ; Extended boot trampoline (relocated to RAM, sits just above main)
+0149                       ; Entered from the bank 0 boot stub right after the resident copy.
+0150                       ; It must execute from RAM: mapping bank 9 unmapped bank 0, so the
+0151                       ; branch that follows is fetched from RAM, not from bank 0's ROM.
+0152                       ; r11 carries the runlib entry address across the bank switch.
+0153                       ;------------------------------------------------------
+0154               ext.trampoline:
+0155 7F52 020B  20         li    r11,runlib            ; r11 = runlib RAM entry address
+     7F54 3032     
+0156 7F56 04E0  34         clr   @bank9.rom            ; Activate bank 9 "Q" (unmaps bank 0)
+     7F58 6012     
+0157 7F5A 0460  28         b     @kickstart.code2      ; Jump to bank 9's extended boot stub
+     7F5C 6000     
+0158                       ;------------------------------------------------------
+0159                       ; Memory full check
+0160                       ;------------------------------------------------------
+0164 7F5E 3E7C                   data $                ; Bank 0 ROM size OK.
+0166                       ;-----------------------------------------------------------------------
+0167                       ; Show ROM bank in CPU crash screen
+0168                       ;-----------------------------------------------------------------------
+0169      7FF0     cpu.crash.showbank  equ  bankx.crash.showbank
+0170                       ;-----------------------------------------------------------------------
+0171                       ; Table for VDP modes
+0172                       ;-----------------------------------------------------------------------
+0173                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
      **** ****     > data.vdpmodes.asm
 0001               * FILE......: data.vdp.modes.asm
 0002               * Purpose...: VDP modes tables
@@ -10688,10 +10702,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0105               * ; VDP#6 SPT (Sprite pattern table)     at >0000  (>00 * >800)
 0106               * ; VDP#7 Set screen background color
                    < stevie_b0.asm
-0163                       ;-----------------------------------------------------------------------
-0164                       ; Vector table
-0165                       ;-----------------------------------------------------------------------
-0166                       copy  "rom.vectors.bank0.asm"
+0174                       ;-----------------------------------------------------------------------
+0175                       ; Vector table
+0176                       ;-----------------------------------------------------------------------
+0177                       copy  "rom.vectors.bank0.asm"
      **** ****     > rom.vectors.bank0.asm
 0001               * FILE......: rom.vectors.bank0.asm
 0002               * Purpose...: Bank 0 "dummy" vectors for trampoline function
@@ -10777,7 +10791,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FEC 4F4D     
      7FEE 2330     
                    < stevie_b0.asm
-0167                                                   ; Vector table bank 0
+0178                                                   ; Vector table bank 0
     anykey.............. >200a :     
     at.................. >2726 :     
     bank0.ram........... >6800 :     
@@ -11229,6 +11243,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     eol................. >ffff :     
     errpane.exit........ >33d0 :     
     errpane.init........ >33aa :     
+    ext.trampoline...... >3e70 :     
     f18chk.............. >27b4 :     
     f18chk_exit......... >27f2 :     
     f18chk_gpu.......... >27fe :     
