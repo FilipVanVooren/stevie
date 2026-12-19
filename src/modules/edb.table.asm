@@ -3,8 +3,8 @@
 * Purpose...: File control block (FCB) table - per-file editor
 *              state snapshot on SAMS page >1f          (bank 8)
 ***************************************************************
-* The multi-file buffer keeps up to edb.table.max (10) files
-* open simultaneously. Each open file gets one 256-byte FCB slot
+* The multi-file buffer keeps up to edb.table.limit files open at once
+* (boot default 10, maximum edb.table.max). Each open file gets one 256-byte FCB slot
 * in the table: a 222-byte byte image of edb.struct (including
 * the inline filename buffer at edb.filename), the per-file index
 * state (idx.sams.*), the view state (fb.topline/column/vwco) and
@@ -81,7 +81,7 @@ _edb.table.enter:
         ;------------------------------------------------------
         ; Zero every slot's state field (slot+edb.fcb.state)
         ;------------------------------------------------------
-        li    tmp1,edb.table.max            ; 10 slots
+        li    tmp1,edb.table.max            ; all physical slots (not the cap)
         li    tmp0,edb.table.win + edb.table.slot0 + edb.fcb.state
 _edb.table.enter.zero:
         clr   *tmp0                         ; state = 0 (free)
@@ -180,9 +180,9 @@ edb.table.alloc:
         ;------------------------------------------------------
         ; Walk slots 0..9, first with state == 0 wins. tmp0 =
         ; running slot address, tmp1 = countdown (10..1); the
-        ; index of the hit is edb.table.max - tmp1.
+        ; index of the hit is edb.table.limit - tmp1.
         ;------------------------------------------------------
-        li    tmp1,edb.table.max
+        mov   @edb.table.limit,tmp1         ; countdown = open-file cap (limit)
         li    tmp0,edb.table.win + edb.table.slot0
 _edb.table.alloc.loop:
         mov   tmp0,tmp2
@@ -201,8 +201,8 @@ _edb.table.alloc.found:
         mov   @edb.tbl.count,tmp3
         inc   tmp3
         mov   tmp3,@edb.tbl.count           ; count++
-        li    tmp3,edb.table.max
-        s     tmp1,tmp3                     ; index = max - countdown
+        mov   @edb.table.limit,tmp3
+        s     tmp1,tmp3                     ; index = limit - countdown
 _edb.table.alloc.out:
         mov   tmp3,@outparm1
         bl    @_edb.table.exit

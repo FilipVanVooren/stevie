@@ -553,7 +553,12 @@ idx.free             equ  idx.struct + 226      ; >a6e2 end of used idx memory
 edb.table.page      equ  >1f                ; SAMS page holding the table
 edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
 edb.table.magic.val equ  >5a73              ; Header magic once initialized
-edb.table.max       equ  10                 ; Slots
+; edb.table.max is the PHYSICAL slot count the table is sized for: the
+; FiLEBUFFERS setting can raise the runtime cap (edb.table.limit) up to this,
+; and the table must hold that many slots on its single 4K page (15 * 256 + 8
+; = 3848 bytes). The runtime cap on open files is edb.table.limit (a resident
+; word, boot default edb.table.limit.def); the slot-walk loops read the word.
+edb.table.max       equ  15                 ; Physical FCB slots
 ; Header offsets, from edb.table.win (NOT CPU addresses - the table is a
 ; SAMS page reached through the >b000 window, so fields are window-relative):
 edb.tbl.hdr.magic   equ  0                  ; >5a73 once initialized
@@ -567,6 +572,7 @@ edb.tbl.cur         equ  edb.table.win + edb.tbl.hdr.cur
 ; Slot layout: slot i at edb.table.win + edb.tbl.slot0 + i*edb.table.slotsize
 edb.table.slot0     equ  8                  ; Offset of slot 0 (after header)
 edb.table.slotsize  equ  256                ; Bytes per FCB slot
+edb.table.size      equ  edb.table.max * edb.table.slotsize ; Bytes of slots (walk bound)
 ; FCB field offsets (slot-relative):
 edb.fcb.edb         equ  0                  ; edb.struct snapshot (222 bytes)
 edb.fcb.edbsize     equ  222                ; Snapshot byte count
@@ -591,6 +597,13 @@ edb.fcb.state       equ  248                ; slot state (>ffff in use)
 ; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one
 ; IS a CPU address (resident RAM), unlike the table fields above.
 edb.slot.num        equ  >ada4              ; Active slot number (resident)
+; edb.table.limit - runtime cap on simultaneously open files (the FiLEBUFFERS
+; setting). A resident RAM word in the free pool tail (>a6e4, M1 headroom),
+; seeded to edb.table.limit.def at boot by sams.pool.init and clamped
+; 1..edb.table.max when config sets it. Spelled as an absolute >ADDR so
+; check_structs.py does not read it as an idx.struct-tail field.
+edb.table.limit     equ  >a6e4              ; Open-file cap (resident RAM word)
+edb.table.limit.def equ  10                 ; Boot default (FiLEBUFFERS overrides)
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

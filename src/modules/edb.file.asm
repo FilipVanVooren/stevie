@@ -157,8 +157,8 @@ _edb.file.rebuild.clear:
         mov   tmp0,*stack                   ; [&slot]
 _edb.file.rebuild.slot:
         mov   *stack,tmp1                   ; tmp1 = &slot
-        ; Past the last slot? (slot0 + max*slotsize = +2560)
-        ci    tmp1,edb.table.win + edb.table.slot0 + 2560
+        ; Past the last slot? (slot0 + edb.table.size = +3840)
+        ci    tmp1,edb.table.win + edb.table.slot0 + edb.table.size
         jhe   _edb.file.rebuild.count       ; Yes -> recompute free.cnt
         ; Is the slot in use? (state word: >ffff in use, 0 free)
         mov   tmp1,tmp0
