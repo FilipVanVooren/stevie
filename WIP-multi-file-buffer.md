@@ -1329,6 +1329,47 @@ post-load `edb.table.save`, inside bank 2's 72 B), `fm.newfile` Q4 +
 single-file-correct only), close/dedup-on-open wiring for the fm flows,
 and `multifile.test.cjs`.
 
+### 11.11 The fm.loadfile rewire — design notes (not started)
+
+The increment where multi-file goes live for opening. Bank 2 is the
+crunch: **72 B spare**, and the rewire needs ~40 B net. Design settled
+here so the code lands without re-exploration:
+
+- **New flow** (fm.loadfile): `bl @edb.file.prepare` → `@outparm1`:
+  `>fffe` = failed (show the memory-full message, exit), `>ffff` =
+  already open and activated (exit, no load), else = the prepared slot →
+  screen clear + colorscheme + filename copy + `fh.file.read.edb` as
+  today. The dirty early-exit goes away (prepare step 1 preserves the
+  outgoing buffer). The caller-side dirty gates (`edk.fb.file.load`'s
+  dialog.unsaved) stay for now — M3 integration removes them; note today's
+  cmdb LOAD on a dirty buffer is a *silent* no-op (the early exit, ignored
+  by the caller) — the rewire incidentally fixes that (prepare proceeds).
+- **The slot across the load**: no register/stack juggling —
+  `edb.slot.num` (resident, = cur+1, set by prepare's `table.load`) gives
+  the slot after the load: `mov @edb.slot.num,tmp0 / dec tmp0`.
+- **Two more single-file-oriented exits in `fh.file.read.edb`** (§12.6,
+  found while budgeting this): the EOF path and the abort helper both end
+  with `bl @mem.sams.setup.stevie` — the *boot layout* restore
+  (>b000<->>20, >c000<->>40). Wrong once a second file loads at txstart
+  ≠ >40: the exit would point >c000 at slot 0's base. Fix: one bank-8
+  helper (`edb.file.loaddone`: restore the windows to the active slot's
+  mapping from the resident idx.sams.page/edb.sams.page + shadows, then
+  `table.save(cur)` so the loaded state lands in the FCB — the switcher
+  (M2) and activate (save→load) both need an up-to-date FCB; without the
+  save, activating a loaded-but-never-saved slot would load its
+  prepare-time fresh state). Bank 2: replace the existing
+  `mem.sams.setup.stevie` call sites with the new stub — same bl size,
+  stub ~10 B each. The abort path gets the window restore but *not* the
+  save (the aborted slot's FCB is the prepare-time state — consistent,
+  zombie-but-coherent; reclaim rides with close/reload).
+- **Budget**: prepare stub+call+handlers ~40 B, loaddone stubs ~20 B,
+  dirty-gate removal ~-14 B → net ~+46 B → bank 2 lands ~26 B spare.
+  If it overflows: the rebalancing playbook (move a cohesive cluster to
+  bank 9, 8000 B free) — or move the failure handler into prepare.
+- **Accept**: two files openable+switchable (via a temporary hook or the
+  cmdb LOAD path — the picker still has the dirty gate), edits preserved
+  across a switch, `multifile.test.cjs` first cases green, suite × 4.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and
