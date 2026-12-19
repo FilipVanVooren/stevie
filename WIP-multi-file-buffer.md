@@ -1323,12 +1323,6 @@ trampoline), not bank 8.
 (ixfree stub + call), 8 5446→5340 (ixfree); 0/1/4/6/7 unchanged. gen_vectors
 generate + check (now duplicate-aware) + check_structs green.
 
-**4B.2b remaining** (updated): the `fm.loadfile` rewire (prepare stub +
-post-load `edb.table.save`, inside bank 2's 72 B), `fm.newfile` Q4 +
-`edb.clear.sams`'s multi-file block-end rebuild (the >f3 reset is
-single-file-correct only), close/dedup-on-open wiring for the fm flows,
-and `multifile.test.cjs`.
-
 ### 11.11 The fm.loadfile rewire — design notes (not started)
 
 The increment where multi-file goes live for opening. Bank 2 is the
@@ -1369,6 +1363,51 @@ here so the code lands without re-exploration:
 - **Accept**: two files openable+switchable (via a temporary hook or the
   cmdb LOAD path — the picker still has the dirty gate), edits preserved
   across a switch, `multifile.test.cjs` first cases green, suite × 4.
+
+### 11.12 The run-adjacency flaw and `sams.pool.allocix` — LANDED (dormant)
+
+Tracing the first real multi-file open through the allocator (§12.1's
+"both start via first-fit and grow by contiguous extend") exposed a flaw
+the plan did not anticipate: **first-fit packs runs tight, and both run
+types grow UPWARD through extend**. A second file's index run lands
+directly above its text run (the natural first-fit result), so the
+loader's first text extend targets a marked page → memfull → **a second
+file longer than one page can never load**. The "further first-fit run"
+fallback in §11.2 decision B cannot rescue it either: contiguity is
+hard-required (§12.1 — the bump advances hipage by 1, the index resolves
+`lopage + line/2048`).
+
+**Fix — `sams.pool.allocix`** (bank 6, vec.30; bank-8 stub; prepare's
+index allocation switched to it): descending first-fit, one page — the
+mirror image of `alloc`. Index runs cluster at the **top** of the pool
+while text runs ascend from the **bottom**; a text run's upward growth
+meets free pages until the pool nearly fills, and the two families meet
+only at graceful exhaustion (the per-file caps the plan already accepts
+as risk (i), with option A as the escape). Interactions checked:
+
+- `edb.block.end` (the bump bound, §11.9) = the first marked page above
+  the active text top — typically a top-allocated index run: the bump
+grows freely up to it and no farther. Correct by construction.
+- `ixensure` grows a top-allocated index run upward through extend,
+  bounded by the pool edge (>f3) → graceful "Index full." once the top
+  space runs out. v1 consequence: a >2048-line file opened when the pool
+  top is crowded fails gracefully — the bigidx-multi-file case (§7 case
+  7) may need a fuller strategy (e.g. per-run growth reservations); noted
+  for M4.
+- Slot 0's seed and every single-file flow are untouched: allocix is
+  called only from prepare, which stays dormant until the rewire.
+- The fail path is unchanged: allocix returns 0 → the text run goes back
+  (`sams.pool.free`) → the slot is released → >fffe.
+
+**State.** Suite green × 4 (dormant — no behavior change: 146/146 ×
+3080, 145 + 1 skip × 2480/4880/6080). Bank 6 1738→1626, bank 8
+5340→5338 (the prepare switch). gen_vectors + check_structs green.
+
+**4B.2b remaining** (updated): the `fm.loadfile` rewire (§11.11 design:
+prepare call + dirty-gate removal + `loaddone`/`winrestore` replacing the
+boot-layout exits in `fh.file.read.edb`, bank 2 ~26 B spare after) — the
+increment where multi-file goes live — then `fm.newfile` Q4,
+close/dedup-on-open wiring, and `multifile.test.cjs`.
 
 ## 12. Step 4 — implementation plan (the coupled core)
 

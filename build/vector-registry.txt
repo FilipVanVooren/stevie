@@ -257,7 +257,7 @@ slot 26 sams.pool.alloc  Allocate SAMS pool pages (first fit over the free bitma
 slot 27 sams.pool.free  Return SAMS pool pages to the free bitmap, bank 6
 slot 28 sams.pool.freecnt  Free SAMS pool page count, bank 6
 slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank 6
-slot 30 TRAP
+slot 30 sams.pool.allocix Allocate one SAMS page from the pool top (index runs), bank 6
 slot 31 TRAP
 slot 32 TRAP
 
@@ -892,3 +892,4 @@ stub sams.pool.alloc bank6 vec.26 lean form=jmp comment="edb.file.prepare: carve
 stub sams.pool.free bank6 vec.27 lean form=jmp comment="edb.file.prepare: return the text run if the index alloc fails"
 stub tv.reset bank7 vec.7 inline variant=exitlabel comment="edb.file.prepare: fresh editor reset for a new slot"
 stub sams.pool.extend bank6 vec.29 lean form=jmp comment="edb.file.ixensure: grow the index run one page"
+stub sams.pool.allocix bank6 vec.30 lean form=jmp comment="edb.file.prepare: index run from the pool top"

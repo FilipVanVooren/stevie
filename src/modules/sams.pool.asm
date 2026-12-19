@@ -244,6 +244,64 @@ sams.pool.freecnt:
         mov   tmp0,@outparm1
         .popregs 0
 ***************************************************************
+* sams.pool.allocix
+* Allocate one free SAMS page from the TOP of the pool
+***************************************************************
+*  bl  @sams.pool.allocix       (called via rom.farjump: bank 6, slot 30)
+*--------------------------------------------------------------
+* INPUT
+* none (one page only - the index-run open allocation)
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = Start page of the allocated page, or 0 when the
+*             pool cannot satisfy the request
+*--------------------------------------------------------------
+* Remarks
+* Descending first-fit: the scan runs from the pool's last page
+* down, the mirror image of sams.pool.alloc. Index runs use it
+* so they cluster at the top of the pool while text runs ascend
+* from the bottom: both run types grow UPWARD through extend, so
+* a run allocated directly above another's growth path would cap
+* it at one page (first-fit packs runs tight - the adjacency the
+* plain alloc creates between a file's own text and index runs).
+* With index runs at the top, a text run's upward growth meets
+* free pages until the pool nearly fills - the graceful
+* exhaustion the multi-file plan accepts (risk (i)). When the
+* top pages are all allocated the scan returns 0 and the caller
+* fails gracefully. free.cnt drops by one.
+********|*****|*********************|**************************
+sams.pool.allocix:
+        .pushregs 4
+        ;---- scan from the last pool page down ----
+        li      tmp0,sams.pool.count          ; pages to examine
+        li      tmp1,sams.pool.bitmap
+        a       tmp1,tmp0                     ; one past the last byte
+        dec     tmp1                          ; &bitmap[count-1] (last page)
+        clr     tmp4                          ; byte scratch (both bytes 0)
+_sams.pool.allocix.loop:
+        movb    *tmp1,tmp4                    ; byte (high half)
+        ci      tmp4,0
+        jeq     _sams.pool.allocix.found      ; free -> take it
+        dec     tmp1                          ; next byte down
+        dec     tmp0
+        jne     _sams.pool.allocix.loop
+        clr     @outparm1                     ; no free page
+        .popregs 4
+_sams.pool.allocix.found:
+        ; tmp1 = &bitmap[index]; page = base + index
+        li      tmp2,sams.pool.bitmap
+        s       tmp2,tmp1                     ; index
+        li      tmp2,sams.pool.base
+        a       tmp2,tmp1                     ; page = base + index
+        mov     tmp2,@outparm1                ; result = start page
+        ; mark allocated (>0100), free.cnt -= 1
+        li      tmp3,>0100
+        movb    tmp3,*tmp1
+        mov     @sams.pool.free.cnt,tmp3
+        dec     tmp3
+        mov     tmp3,@sams.pool.free.cnt
+        .popregs 4
+***************************************************************
 * sams.pool.init
 * Seed the pool struct with the boot state
 ***************************************************************

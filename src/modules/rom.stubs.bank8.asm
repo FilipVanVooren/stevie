@@ -108,3 +108,13 @@ sams.pool.extend:
         jmp   _trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
 sams.pool.extend.vector:
         data  vec.29
+
+***************************************************************
+* Stub for "sams.pool.allocix"
+* bank6 vec.30
+********|*****|*********************|**************************
+sams.pool.allocix:
+        mov   @sams.pool.allocix.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
+sams.pool.allocix.vector:
+        data  vec.30

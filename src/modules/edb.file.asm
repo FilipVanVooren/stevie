@@ -145,11 +145,12 @@ edb.file.activate:
 *      "[New file]" pointer edb.init stores - is reused; its
 *      boot runs {>20}/{>40} grow into the new file. Otherwise
 *      take a free slot (edb.table.alloc).
-*   4. Carve a 1-page text run + a 1-page index run out of the
-*      pool (sams.pool.alloc, first fit) and record them in the
-*      slot (the run record is written once at open; edb.table.
-*      save never touches it). If the index run fails, the text
-*      run goes back (sams.pool.free) and the slot is released.
+*   4. Carve a 1-page text run (ascending first fit) + a 1-page
+*      index run (sams.pool.allocix - from the pool top, clear of
+*      the text growth path) and record them in the slot (the run
+*      record is written once at open; edb.table.save never
+*      touches it). If the index run fails, the text run goes back
+*      (sams.pool.free) and the slot is released.
 *   5. Point the resident state at the new slot's runs (>b000/
 *      >c000 windows, tv.sams shadows, edb.sams.*), then zero
 *      the slot's index run through >b000 - the per-file
@@ -275,7 +276,10 @@ _edb.file.prepare.newslot:
         .popregs 4
 _edb.file.prepare.newslot.ok:
         ;------------------------------------------------------
-        ; 4. Carve the runs: 1-page text, then 1-page index.
+        ; 4. Carve the runs: 1-page text (ascending first fit),
+        ;    then 1-page index (allocix - from the pool TOP, so
+        ;    the index run never sits directly above the text
+        ;    run's growth path; see sams.pool.allocix).
         ;------------------------------------------------------
         li      tmp0,1
         mov     tmp0,@parm1                  ; N = 1
@@ -283,9 +287,7 @@ _edb.file.prepare.newslot.ok:
         mov     @outparm1,tmp1               ; tmp1 = txstart
         ci      tmp1,0
         jeq     _edb.file.prepare.fail.tx    ; Pool exhausted
-        li      tmp0,1
-        mov     tmp0,@parm1
-        bl      @sams.pool.alloc
+        bl      @sams.pool.allocix           ; @outparm1 = page / 0
         mov     @outparm1,tmp2               ; tmp2 = ixstart
         ci      tmp2,0
         jeq     _edb.file.prepare.fail.ix    ; Return the text run

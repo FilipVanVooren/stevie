@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261219-1458000
+0002               * BUILD: 261219-1530100
 0003               ***************************************************************
                    < stevie_b3.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11204,12 +11204,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B57E 3A20     
 0197                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 B580 3236                        text '261219-1458000'
+0001 B580 3236                        text '261219-1530100'
      B582 3132     
      B584 3139     
      B586 2D31     
-     B588 3435     
-     B58A 3830     
+     B588 3533     
+     B58A 3031     
      B58C 3030     
                    < data.dialogs.asm
 0198 B58E 202D                        text ' - Stevie 2.2.13 - (c)2018-2026 Filip Van Vooren '

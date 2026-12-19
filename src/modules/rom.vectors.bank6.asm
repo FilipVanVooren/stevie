@@ -34,7 +34,7 @@ vec.26  data  sams.pool.alloc       ; Allocate SAMS pool pages (first fit over t
 vec.27  data  sams.pool.free        ; Return SAMS pool pages to the free bitmap, bank 6
 vec.28  data  sams.pool.freecnt     ; Free SAMS pool page count, bank 6
 vec.29  data  sams.pool.extend      ; Grow a run by one page if the page above is free, bank 6
-vec.30  data  cpu.crash             ;
+vec.30  data  sams.pool.allocix     ; Allocate one SAMS page from the pool top (index runs), bank 6
 vec.31  data  cpu.crash             ;
 vec.32  data  cpu.crash             ;
 
