@@ -69,6 +69,16 @@ sams.pool.alloc.vector:
         data  vec.26
 
 ***************************************************************
+* Stub for "sams.pool.free"
+* bank6 vec.27
+********|*****|*********************|**************************
+sams.pool.free:
+        mov   @sams.pool.free.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; edb.file.prepare: return the text run if the index alloc fails
+sams.pool.free.vector:
+        data  vec.27
+
+***************************************************************
 * Stub for "tv.reset"
 * bank7 vec.7
 ********|*****|*********************|**************************

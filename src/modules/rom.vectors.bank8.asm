@@ -11,7 +11,7 @@ vec.3   data  edb.table.free        ; Release FCB slot, bank 8
 vec.4   data  edb.table.save        ; Snapshot resident state into FCB slot, bank 8
 vec.5   data  edb.table.load        ; Restore FCB slot into resident state, bank 8
 vec.6   data  edb.file.activate     ; Switch editor to another open file (FCB slot), bank 8
-vec.7   data  0                     ;
+vec.7   data  edb.file.prepare      ; Prepare a slot for opening a file (dedupe/Q4/runs), bank 8
 vec.8   data  0                     ;
 vec.9   data  0                     ;
 vec.10  data  0                     ;

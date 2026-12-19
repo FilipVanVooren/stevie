@@ -354,6 +354,23 @@ sams.idx.clear:
         li    tmp3,>1234
         c     tmp0,tmp3             ; Booted before?
         jne   _sams.idx.clear.full
+        ;------------------------------------------------------
+        ; M1 step 4B: one-shot skip flag (edb.file.prepare).
+        ; Index runs are per-file now: prepare zeroes the new
+        ; slot's run itself (exact range) and sets the flag
+        ; before tv.reset, so the single-file range below must
+        ; not run - it could wipe other open files' index runs
+        ; or leave the new run uncleared. The tracker was reset
+        ; above; jump to the window restore. The boot full
+        ; clear never sees the flag (RAM garbage after power-on
+        ; must not skip it); sams.pool.init seeds it to 0.
+        ;------------------------------------------------------
+        mov   @idx.clear.skip,tmp0
+        ci    tmp0,0
+        jeq   _sams.idx.clear.sanity
+        clr   @idx.clear.skip           ; Consume the flag
+        b     @_sams.idx.clear.restore
+_sams.idx.clear.sanity:
         c     tmp2,tmp1             ; Sanity: hipage >= lopage?
         jlt   _sams.idx.clear.full  ; No (garbage) -> full clear
         ;------------------------------------------------------
@@ -407,6 +424,7 @@ _sams.idx.clear.loop:
         ;------------------------------------------------------
         ; Put the index and editor windows back
         ;------------------------------------------------------
+_sams.idx.clear.restore:
         mov   @tv.sams.b000,tmp0
         li    tmp1,>b000
         bl    @xsams.page.set       ; Index window

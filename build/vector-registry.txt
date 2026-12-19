@@ -296,16 +296,14 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank8   # 5/48 slots used
+@vectors bank8   # 6/48 slots used
 slot  1 edkey.key.repeat  Update keyboard autorepeat
 slot  2 edb.table.alloc  Allocate FCB slot (first free), bank 8
 slot  3 edb.table.free  Release FCB slot, bank 8
 slot  4 edb.table.save  Snapshot resident state into FCB slot, bank 8
 slot  5 edb.table.load  Restore FCB slot into resident state, bank 8
 slot  6 edb.file.activate  Switch editor to another open file (FCB slot), bank 8
-slot  7 TRAP
-slot  8 TRAP
-slot  7 TRAP
+slot  7 edb.file.prepare  Prepare a slot for opening a file (dedupe/Q4/runs), bank 8
 slot  8 TRAP
 slot  9 TRAP
 slot 10 TRAP
@@ -888,4 +886,5 @@ helper bank4
 stub fb.restore bank4 vec.6 lean form=bindirect
 helper bank6
 stub sams.pool.alloc bank6 vec.26 lean form=jmp comment="edb.file.prepare: carve a file's text/index runs"
+stub sams.pool.free bank6 vec.27 lean form=jmp comment="edb.file.prepare: return the text run if the index alloc fails"
 stub tv.reset bank7 vec.7 inline variant=exitlabel comment="edb.file.prepare: fresh editor reset for a new slot"

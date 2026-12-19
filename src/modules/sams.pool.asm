@@ -326,6 +326,15 @@ sams.pool.init.clear:
         li    tmp1,edb.table.limit.def
         mov   tmp1,@edb.table.limit
         ;------------------------------------------------------
+        ; idx.clear.skip: 0 at boot. sams.idx.clear only reads
+        ; the flag after the booted test (the power-on full
+        ; clear must never be skipped), but the first post-boot
+        ; lazy clear would - seed it so RAM garbage cannot skip
+        ; a legitimate clear. edb.file.prepare sets it as a
+        ; one-shot before tv.reset (M1 step 4B).
+        ;------------------------------------------------------
+        clr   @idx.clear.skip
+        ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
 sams.pool.init.exit:

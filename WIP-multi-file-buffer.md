@@ -1100,6 +1100,104 @@ bound via `idx.run.end`; the `fm.loadfile` rewire; `fm.newfile` Q4;
 `edb.clear.sams` freeing text **and** index runs; and
 `multifile.test.cjs`.
 
+### 11.8 M1 step 4B.2b-2..5 — the prepare machinery: LANDED (dormant)
+
+Increments 2-4 landed first (their commit messages carry the detail):
+the FiLEBUFFERS runtime cap (`edb.table.limit`, boot default 10, the
+table sized for `edb.table.max` = 15 slots), the dedupe lookup building
+blocks (`_edb.file.eqname` / `_edb.file.find`, bank 8), and the bank-8
+stubs `edb.file.prepare` needs (`sams.pool.alloc` vec.26, `sams.pool.free`
+vec.27, `tv.reset` vec.7 — the `@stubs bank8` registry section generates
+`rom.stubs.bank8.asm`; the generator's STUB_BANKS grew bank 8 in 4B.2a).
+
+**4B.2b-5 — `edb.file.prepare` (bank 8, vector slot 7): the open flow's
+slot-prepare half (§12.5), dormant until the `fm.loadfile` rewire.**
+INPUT `@parm1` = the length-prefixed filename descriptor; OUTPUT
+`@outparm1` = the prepared slot (the caller loads into it), `>ffff`
+(already open — its slot is activated, the caller skips the load), `>fffe`
+(failed — table full or pool exhausted, nothing allocated).
+
+Sequence:
+
+1. Snapshot the outgoing buffer into its slot (`cur = >ffff` → skip) —
+   its edits are preserved, not destroyed.
+1b. Rebuild the pool bitmap **before any allocation**: save(cur) refreshed
+   the active slot's `txend`/`idxhi` to the true tops, and the resident
+   bump and `_idx.samspage.get` consume pages without marking them (the 4A
+   model) — the rebuild is what keeps a later `pool.alloc` from handing out
+   pages the active buffer already grew into.
+2. Dedupe via `_edb.file.find`; a hit activates that slot
+   (`edb.file.activate` — full switch incl. redraw) and reports "skip the
+   load".
+3. Q4: reuse slot 0 when it is the table's only slot, the resident is not
+   dirty and `edb.filename.ptr` still points at `txt.newfile` (edb.init's
+   New-file pointer — a loaded buffer repoints it at the inline name
+   buffer). Otherwise `edb.table.alloc`.
+4. Carve the runs: `sams.pool.alloc` 1 page for text, 1 for index; record
+   `txstart/txlen=1/txend`, `ixstart/ixlen=1/idxhi` in the slot (the run
+   record is written once at open; `table.save` never touches it). Index-
+   alloc failure returns the text run (`sams.pool.free` — the stub that
+   was the last uncommitted piece when the previous session died) and
+   releases the slot.
+5. Zero the new index run through >b000 (`_edb.file.prepare.ixclear`, the
+   loop discipline of `sams.idx.clear`'s lazy path) — the per-file
+   replacement for the single-file clear range.
+6. Point the resident at the new runs **before** `tv.reset`: shadows
+   `tv.sams.b000/c000` = ixstart/txstart, windows mapped, `edb.sams.*` =
+   txstart (idx.init derives lopage from the shadow — §12.4's explicit-
+   lopage problem dodged by ordering), then the `idx.clear.skip` one-shot
+   and `tv.reset`. The fresh buffer is cleared dirty/autoinsert (edb.init
+   leaves them; prepare may run with the outgoing buffer dirty).
+7. `edb.table.save(slot)` + `edb.table.load(slot)` (mark active) +
+   `_edb.file.rebuild` again — this time marking the new slot's run
+   records, so the caller's load `extend`s from a marked base and
+   `free.cnt` stays exact (the bitmap stays a derived cache of the FCB run
+   records).
+
+Supporting changes (all behavior-preserving — the suite is the evidence):
+
+- **`idx.clear.skip`** (`>a6e6`, free idx tail past `edb.table.limit`): a
+  one-shot that makes `sams.idx.clear` skip its page loop **after** the
+  booted test (the power-on full clear never sees it — RAM garbage after
+  power-on must not skip it; `sams.pool.init` seeds it to 0). The
+  single-file `lopage..hipage+1` range would wipe other open files' index
+  runs (or leave the new run uncleared) once runs are per-file; prepare
+  zeroes the new run itself (exact range — no margin page, which could
+  belong to another file, and no full-clear fallback) and sets the flag.
+  The skip path still resets `idx.sams.hipage` and restores the windows
+  from the shadows (`_sams.idx.clear.restore`).
+- **`edb.table`'s lazy init zeroes slot 0's edb image** (film, 222 B)
+  before seeding it: `_edb.file.find` compares every in-use slot's inline
+  filename, and an uninitialised image could "match" on garbage — a
+  zeroed length byte never matches a real filename.
+- Register discipline prepare needs: tmp4 carries the slot across every
+  call (the table helpers, the pool stubs and film clobber only tmp0-
+  tmp3); the caller's descriptor rides the stack and is restored at exit
+  (the pool stubs use `@parm1` as scratch).
+
+**State.** Suite green × 4 — 146/146 × 3080, 145 pass + 1 known skip ×
+2480/4880/6080. Still dormant: no flow calls prepare yet (the fm.loadfile
+rewire is next); the skip flag is seeded 0 and no existing flow touches
+the table. Bank impact: bank 8 6368 → 5744 B spare (prepare + ixclear +
+the film zeroing), bank 6 1760 → 1738 (skip check + seed); banks 0/1/2/4/
+7 unchanged. `gen_vectors check` + `check_structs` green; vec.7 resolves
+to `edb.file.prepare`.
+
+Two assembler gotchas hit on the way (xas99 3.6.5): **two label-only
+lines in a row are invalid** ("Invalid continuation for label" — a
+label-only line defers to the next statement, so the ixclear entry and
+its loop head merged into one label), and **`b`/`bl` take `@symbol`
+targets only** (a bare symbol parses as a register — "Invalid register";
+`jcc`/`jmp` accept bare symbols).
+
+**4B.2b remaining** (updated): the `fm.loadfile` rewire (the bank-2 stub
+for `edb.file.prepare` + the post-load `edb.table.save`, inside bank 2's
+126 B; the caller-side dirty gates — `edk.fb.file.load`'s dialog.unsaved
+— come with the M3 integration), index-run growth (the loader extends the
+index run and maintains `ixlen`) + the resident bound via `idx.run.end`,
+`fm.newfile` Q4, `edb.clear.sams` freeing text **and** index runs, and
+`multifile.test.cjs`.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

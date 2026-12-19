@@ -604,6 +604,15 @@ edb.slot.num        equ  >ada4              ; Active slot number (resident)
 ; check_structs.py does not read it as an idx.struct-tail field.
 edb.table.limit     equ  >a6e4              ; Open-file cap (resident RAM word)
 edb.table.limit.def equ  10                 ; Boot default (FiLEBUFFERS overrides)
+; idx.clear.skip - one-shot skip flag for the index-page clear inside
+; tv.reset (M1 step 4B). edb.file.prepare zeroes the new slot's index
+; run itself (exact per-file range) and sets this word before calling
+; tv.reset; sams.idx.clear (bank 6) consumes it after the booted test
+; (the power-on full clear must never be skipped) - the single-file
+; lopage..hipage+1 range would otherwise wipe other open files' index
+; runs or leave the new run uncleared. Seeded to 0 by sams.pool.init.
+; Free pool: >a6e6 (M1 headroom, past edb.table.limit).
+idx.clear.skip      equ  >a6e6              ; One-shot skip (resident RAM word)
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

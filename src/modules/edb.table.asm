@@ -79,6 +79,17 @@ _edb.table.enter:
         ci    tmp3,edb.table.magic.val
         jeq   _edb.table.enter.exit         ; Already initialized
         ;------------------------------------------------------
+        ; Zero slot 0's edb image first: the seed below marks
+        ; slot 0 in use, and _edb.file.find compares every
+        ; in-use slot's inline filename against the open target
+        ; - an uninitialised image could "match" on garbage.
+        ; A zeroed length byte (0) never matches a real
+        ; filename. film clobbers tmp0-tmp3; the seeding below
+        ; re-loads them. (M1 step 4B, edb.file.prepare.)
+        ;------------------------------------------------------
+        bl    @film
+              data edb.table.win + edb.table.slot0,>00,edb.fcb.edbsize
+        ;------------------------------------------------------
         ; Zero every slot's state field (slot+edb.fcb.state)
         ;------------------------------------------------------
         li    tmp1,edb.table.max            ; all physical slots (not the cap)
