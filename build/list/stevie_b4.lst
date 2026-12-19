@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261219-1355450
+0002               * BUILD: 261219-1415380
 0003               ***************************************************************
                    < stevie_b4.asm
 0025                       ;-----------------------------------------------------------------------
@@ -9108,55 +9108,59 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0037 3816 05A0  34         inc   @edb.sams.hipage      ; Set highest SAMS page
      3818 A51C     
 0038                       ;------------------------------------------------------
-0039                       ; M1 step 3: bound the resident bump to the editor range.
-0040                       ; The buffer must never grow past the last text page (>f2)
-0041                       ; into the TI-Basic dump region (>f3->ff, reserved in M1
-0042                       ; step 1). In the single-file model the "block" is the whole
-0043                       ; editor range, so the bound is the pool end (sams.pool.last
-0044                       ; = >f3, one past the last page); step 4 caches a per-file
-0045                       ; block end in a resident word and bounds against that
-0046                       ; instead. Exhaustion takes the crash path below - today's
-0047                       ; behavior for a pathological buffer, just caught at the pool
-0048                       ; edge instead of silently corrupting the dumps (or crashing
-0049                       ; past >ff). The check sits before any BL in this call, so
-0050                       ; r11 still holds the caller address the crash path saves.
-0051                       ;------------------------------------------------------
-0052 381A C120  34         mov   @edb.sams.hipage,tmp0
+0039                       ; M1 step 3/4B: bound the resident bump. The buffer must
+0040                       ; never grow into the TI-Basic dump region (>f3->ff,
+0041                       ; reserved in M1 step 1) nor into pages another open file
+0042                       ; owns. edb.block.end carries the bound: the first pool
+0043                       ; page marked above the active file's saved text top
+0044                       ; (another file's run), or the pool end when nothing is
+0045                       ; marked above - _edb.file.rebuild computes it on every
+0046                       ; activate/prepare; sams.pool.init and edb.clear.sams
+0047                       ; seed the pool end. Single-file the bound is the pool
+0048                       ; end, so behaviour is unchanged. The C workspace form
+0049                       ; is the same 4 bytes as the CI immediate it replaces -
+0050                       ; the resident segment sits at its 8K bin limit and
+0051                       ; cannot grow. Exhaustion takes the crash path below -
+0052                       ; today's behavior for a pathological buffer. The check
+0053                       ; sits before any BL in this call, so r11 still holds
+0054                       ; the caller address the crash path saves.
+0055                       ;------------------------------------------------------
+0056 381A C120  34         mov   @edb.sams.hipage,tmp0
      381C A51C     
-0053 381E 0284  22         ci    tmp0,sams.pool.last   ; Grew past the last text page?
-     3820 00F3     
-0054 3822 140A  14         jhe   edb.hipage.alloc.crash
-0055 3824 C820  54         mov   @edb.top.ptr,@edb.next_free.ptr
+0057 381E 8804  34         c     tmp0,@edb.block.end   ; Grew past the block's end?
+     3820 A6DE     
+0058 3822 140A  14         jhe   edb.hipage.alloc.crash
+0059 3824 C820  54         mov   @edb.top.ptr,@edb.next_free.ptr
      3826 A500     
      3828 A508     
-0056                                                   ; Start at top of SAMS page again
-0057                       ;------------------------------------------------------
-0058                       ; 1c. Switch to SAMS page and exit
-0059                       ;------------------------------------------------------
-0060               edb.hipage.alloc.setpage:
-0061 382A C120  34         mov   @edb.sams.hipage,tmp0
+0060                                                   ; Start at top of SAMS page again
+0061                       ;------------------------------------------------------
+0062                       ; 1c. Switch to SAMS page and exit
+0063                       ;------------------------------------------------------
+0064               edb.hipage.alloc.setpage:
+0065 382A C120  34         mov   @edb.sams.hipage,tmp0
      382C A51C     
-0062 382E C160  34         mov   @edb.top.ptr,tmp1
+0066 382E C160  34         mov   @edb.top.ptr,tmp1
      3830 A500     
-0063 3832 06A0  32         bl    @xsams.page.set       ; Set SAMS page
+0067 3832 06A0  32         bl    @xsams.page.set       ; Set SAMS page
      3834 25D6     
-0064                                                   ; \ i  tmp0 = SAMS page number
-0065                                                   ; / i  tmp1 = Memory address
-0066               
-0067 3836 1004  14         jmp   edb.hipage.alloc.exit
-0068                       ;------------------------------------------------------
-0069                       ; Check failed, crash CPU!
-0070                       ;------------------------------------------------------
-0071               edb.hipage.alloc.crash:
-0072 3838 C80B  38         mov   r11,@>ffce            ; \ Save caller address
-     383A FFCE     
-0073 383C 06A0  32         bl    @cpu.crash            ; / Crash and halt system
-     383E 2026     
+0068                                                   ; \ i  tmp0 = SAMS page number
+0069                                                   ; / i  tmp1 = Memory address
+0070               
+0071 3836 1004  14         jmp   edb.hipage.alloc.exit
+0072                       ;------------------------------------------------------
+0073                       ; Check failed, crash CPU!
 0074                       ;------------------------------------------------------
-0075                       ; Exit
-0076                       ;------------------------------------------------------
-0077               edb.hipage.alloc.exit:
-0078                       .popregs 1                  ; Pop registers and return to caller
+0075               edb.hipage.alloc.crash:
+0076 3838 C80B  38         mov   r11,@>ffce            ; \ Save caller address
+     383A FFCE     
+0077 383C 06A0  32         bl    @cpu.crash            ; / Crash and halt system
+     383E 2026     
+0078                       ;------------------------------------------------------
+0079                       ; Exit
+0080                       ;------------------------------------------------------
+0081               edb.hipage.alloc.exit:
+0082                       .popregs 1                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0011 3840 C179  30         mov   *stack+,tmp1          ; Pop tmp1
 0014 3842 C139  30         mov   *stack+,tmp0          ; Pop tmp0

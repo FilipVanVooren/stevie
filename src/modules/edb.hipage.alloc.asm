@@ -36,21 +36,25 @@ edb.hipage.alloc.check_setpage:
         ;------------------------------------------------------
         inc   @edb.sams.hipage      ; Set highest SAMS page
         ;------------------------------------------------------
-        ; M1 step 3: bound the resident bump to the editor range.
-        ; The buffer must never grow past the last text page (>f2)
-        ; into the TI-Basic dump region (>f3->ff, reserved in M1
-        ; step 1). In the single-file model the "block" is the whole
-        ; editor range, so the bound is the pool end (sams.pool.last
-        ; = >f3, one past the last page); step 4 caches a per-file
-        ; block end in a resident word and bounds against that
-        ; instead. Exhaustion takes the crash path below - today's
-        ; behavior for a pathological buffer, just caught at the pool
-        ; edge instead of silently corrupting the dumps (or crashing
-        ; past >ff). The check sits before any BL in this call, so
-        ; r11 still holds the caller address the crash path saves.
+        ; M1 step 3/4B: bound the resident bump. The buffer must
+        ; never grow into the TI-Basic dump region (>f3->ff,
+        ; reserved in M1 step 1) nor into pages another open file
+        ; owns. edb.block.end carries the bound: the first pool
+        ; page marked above the active file's saved text top
+        ; (another file's run), or the pool end when nothing is
+        ; marked above - _edb.file.rebuild computes it on every
+        ; activate/prepare; sams.pool.init and edb.clear.sams
+        ; seed the pool end. Single-file the bound is the pool
+        ; end, so behaviour is unchanged. The C workspace form
+        ; is the same 4 bytes as the CI immediate it replaces -
+        ; the resident segment sits at its 8K bin limit and
+        ; cannot grow. Exhaustion takes the crash path below -
+        ; today's behavior for a pathological buffer. The check
+        ; sits before any BL in this call, so r11 still holds
+        ; the caller address the crash path saves.
         ;------------------------------------------------------
         mov   @edb.sams.hipage,tmp0
-        ci    tmp0,sams.pool.last   ; Grew past the last text page?
+        c     tmp0,@edb.block.end   ; Grew past the block's end?
         jhe   edb.hipage.alloc.crash
         mov   @edb.top.ptr,@edb.next_free.ptr
                                     ; Start at top of SAMS page again

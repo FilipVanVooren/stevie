@@ -308,11 +308,17 @@ sams.pool.init.clear:
         li    tmp1,sams.pool.count - 2
         mov   tmp1,@sams.pool.free.cnt
         ;------------------------------------------------------
-        ; Resident bounds: text run {>40,1}, index run {>20,1}
+        ; Resident bounds: edb.block.end = the pool end - the
+        ; bump is unbounded above the boot buffer up to the pool
+        ; edge (single-file semantics; _edb.file.rebuild narrows
+        ; it to the first marked page above the active top once
+        ; files are switched/prepared). idx.run.end: index run
+        ; {>20,1}, end exclusive = >21 (not read yet - the
+        ; index-run bound arrives with the ixensure wiring).
         ;------------------------------------------------------
-        li    tmp1,sams.tx.base + 1
+        li    tmp1,sams.pool.last
         mov   tmp1,@edb.block.end
-        li    tmp1,sams.tx.base
+        li    tmp1,sams.pool.base + 1
         mov   tmp1,@idx.run.end
         ;------------------------------------------------------
         ; FCB table buffer cap (FiLEBUFFERS): seed the runtime

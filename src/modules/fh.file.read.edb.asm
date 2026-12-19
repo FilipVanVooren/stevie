@@ -120,20 +120,23 @@ fh.file.read.pagof:
         ;------------------------------------------------------
         ; 1a2: Grow the text run by one page (bank 6,
         ; sams.pool.asm). The run grows contiguously from the
-        ; buffer base >40: extend takes the page directly above
-        ; the current top if it is free, so a full pool aborts
-        ; the load gracefully via the "Memory full" callback
-        ; instead of crashing. The loader tracks the top itself
+        ; buffer's base page: extend takes the page directly
+        ; above the current top if it is free, so a full pool
+        ; aborts the load gracefully via the "Memory full"
+        ; callback instead of crashing. The base is the
+        ; buffer's lowest page (edb.sams.lopage - >40 in the
+        ; single-file model, the slot's txstart once multi-file
+        ; loads run); the loader tracks the top itself
         ; (@fh.sams.hipage); the pool's resident bound
         ; @edb.block.end grows with the run.
         ;------------------------------------------------------
         mov   @fh.sams.hipage,tmp0
-        li    tmp1,sams.tx.base
-        dec   tmp1                  ; >3f
-        s     tmp1,tmp0             ; tmp0 = hipage - >3f = run length
+        mov   @edb.sams.lopage,tmp1     ; Run base = lowest buffer page
+        dec   tmp1
+        s     tmp1,tmp0             ; tmp0 = hipage - (base-1) = run length
         mov   tmp0,@parm2           ; parm2 = run length
-        li    tmp0,sams.tx.base
-        mov   tmp0,@parm1           ; parm1 = run start (>40)
+        mov   @edb.sams.lopage,tmp0
+        mov   tmp0,@parm1           ; parm1 = run start
         bl    @sams.pool.extend     ; \ i  @parm1 = run start
                                     ; /    i  @parm2 = run length
                                     ; /    o  @outparm1 = 1 taken, 0 = none
@@ -393,28 +396,28 @@ fh.file.read.edb.exit:
 * The load is aborted (memory full, FCTN-4 interrupt or I/O
 * error) and mem.sams.setup.stevie restores the boot layout -
 * the buffer is (or becomes) empty, so every page above the
-* base page (>41..@fh.sams.hipage, including whatever the
-* previous buffer left behind) is orphaned and goes back to
-* the pool. The successful EOF path does NOT use this: its
-* pages stay allocated for the loaded file. This helper lives
-* at the end of the module so the EOF callback's fall-through
-* reaches prexit untouched. It saves r11 on entry because the
-* mem.sams.setup.stevie call below would otherwise overwrite
-* the caller's return address (bl always reloads r11).
+* base page is orphaned and goes back to the pool. The base is
+* the buffer's lowest page (edb.sams.lopage). The successful
+* EOF path does NOT use this: its pages stay allocated for the
+* loaded file. This helper lives at the end of the module so
+* the EOF callback's fall-through reaches prexit untouched. It
+* saves r11 on entry because the mem.sams.setup.stevie call
+* below would otherwise overwrite the caller's return address
+* (bl always reloads r11).
 ********|*****|*********************|**************************
 _fh.file.read.edb.abort:
         dect  stack
         mov   r11,*stack            ; Save the caller's return address
         mov   @fh.sams.hipage,tmp0
-        ci    tmp0,sams.tx.base     ; Anything above the base page?
+        mov   @edb.sams.lopage,tmp1 ; Base = lowest buffer page
+        c     tmp0,tmp1             ; Anything above the base page?
         jle   _fh.file.read.edb.abort.nofree
                                     ; No - the load died on its first page
-        li    tmp1,sams.tx.base
         inc   tmp1
-        mov   tmp1,@parm1           ; Start = >41
+        mov   tmp1,@parm1           ; Start = base+1
         mov   @fh.sams.hipage,tmp0
-        li    tmp1,sams.tx.base
-        s     tmp1,tmp0             ; Count = hipage - >40
+        dec   tmp1
+        s     tmp1,tmp0             ; Count = hipage - base
         mov   tmp0,@parm2
         bl    @sams.pool.free       ; \ i  @parm1 = start page
                                     ; /    i  @parm2 = page count

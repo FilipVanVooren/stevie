@@ -485,10 +485,12 @@ _edb.file.prepare.ixclear:
 * each slot's text run [txstart, txstart+txlen-1] plus its used
 * extent [txstart, txend], and its index run [ixstart,
 * ixstart+ixlen-1] plus [ixstart, idxhi]. free.cnt is
-* recomputed as count - marked. After a rebuild the bitmap
-* agrees with the run records by construction, so neither the
-* resident bump nor _idx.samspage.get has to mark pages
-* themselves (§12.7 4B addendum).
+* recomputed as count - marked. edb.block.end is recomputed as
+* the first marked page above the active slot's txend (the
+* resident bump's growth limit), or the pool end. After a
+* rebuild the bitmap agrees with the run records by construction,
+* so neither the resident bump nor _idx.samspage.get has to mark
+* pages themselves (§12.7 4B addendum).
 *--------------------------------------------------------------
 * Register usage
 * tmp0-tmp4 (.pushregs 4). The slot pointer lives on the stack
@@ -528,7 +530,7 @@ _edb.file.rebuild.slot:
         mov   *stack,tmp1                   ; tmp1 = &slot
         ; Past the last slot? (slot0 + edb.table.size = +3840)
         ci    tmp1,edb.table.win + edb.table.slot0 + edb.table.size
-        jhe   _edb.file.rebuild.count       ; Yes -> recompute free.cnt
+        jhe   _edb.file.rebuild.block       ; Yes -> block end + free.cnt
         ; Is the slot in use? (state word: >ffff in use, 0 free)
         mov   tmp1,tmp0
         ai    tmp0,edb.fcb.state
@@ -577,10 +579,64 @@ _edb.file.rebuild.next:
         mov   tmp1,*stack                   ; &slot += slotsize
         b     @_edb.file.rebuild.slot
         ;------------------------------------------------------
+        ; edb.block.end: the highest page the active file's
+        ; resident bump may grow into (exclusive). The bump is
+        ; bounded by the first pool page marked above the active
+        ; slot's saved text top - another open file's run - or
+        ; the pool end when nothing is marked above. The pages
+        ; the bump itself consumed stay unmarked (the 4A model);
+        ; the next save+rebuild pair captures them (save
+        ; refreshes txend to edb.sams.hipage), and every
+        ; pool.alloc is preceded by exactly that pair (edb.file.
+        ; prepare steps 1/1b), so an alloc can never hand out a
+        ; bumped page. cur = >ffff (no active slot) -> the pool
+        ; end, today's bound.
+        ;------------------------------------------------------
+_edb.file.rebuild.block:
+        mov     @edb.tbl.cur,tmp1           ; Active slot (>ffff = none)
+        ci      tmp1,>ffff
+        jeq     _edb.file.rebuild.blocknone
+        mov     tmp1,tmp0
+        sla     tmp0,8                      ; slot * 256
+        li      tmp2,edb.table.win + edb.table.slot0
+        a       tmp2,tmp0                   ; tmp2 = &slot
+        ai      tmp2,edb.fcb.txend
+        mov     *tmp2,tmp4                  ; tmp4 = active txend
+        bl      @_edb.table.exit            ; (clobbers tmp0-1 only)
+        inc     tmp4                        ; first candidate = txend+1
+        li      tmp2,sams.pool.base
+        s       tmp2,tmp4                   ; tmp4 = bitmap index
+        li      tmp1,sams.pool.bitmap
+        a       tmp1,tmp4                   ; tmp1 = &bitmap[index]
+        li      tmp0,sams.pool.count
+        s       tmp4,tmp0                   ; tmp0 = pages left to scan
+        jeq     _edb.file.rebuild.blocklast ; txend at the pool edge
+_edb.file.rebuild.blockscan:
+        movb    *tmp1,tmp2                  ; byte (high half)
+        ci      tmp2,0
+        jne     _edb.file.rebuild.blockfound
+        inc     tmp1
+        dec     tmp0
+        jne     _edb.file.rebuild.blockscan
+_edb.file.rebuild.blocklast:
+        li      tmp1,sams.pool.last         ; nothing marked above
+        b       @_edb.file.rebuild.blockend
+_edb.file.rebuild.blockfound:
+        li      tmp2,sams.pool.bitmap
+        s       tmp2,tmp1                   ; index
+        li      tmp2,sams.pool.base
+        a       tmp2,tmp1                   ; page = base + index
+_edb.file.rebuild.blockend:
+        mov     tmp1,@edb.block.end
+        b       @_edb.file.rebuild.count
+_edb.file.rebuild.blocknone:
+        bl      @_edb.table.exit
+        li      tmp1,sams.pool.last
+        mov     tmp1,@edb.block.end
+        ;------------------------------------------------------
         ; free.cnt = count - marked pages
         ;------------------------------------------------------
 _edb.file.rebuild.count:
-        bl    @_edb.table.exit              ; Restore >b000 from shadow
         li    tmp0,sams.pool.count
         li    tmp1,sams.pool.bitmap
         clr   tmp2                          ; Marked count

@@ -1198,6 +1198,61 @@ index run and maintains `ixlen`) + the resident bound via `idx.run.end`,
 `fm.newfile` Q4, `edb.clear.sams` freeing text **and** index runs, and
 `multifile.test.cjs`.
 
+### 11.9 M1 step 4B.2b-6 — per-file text mechanics: LANDED (single-file behavior preserved)
+
+The text side of the run model, ahead of the `fm.loadfile` rewire so the
+loader can place a second file's text anywhere in the pool:
+
+- **Text base per file**: the loader's grow (`check_setpage` →
+  `sams.pool.extend`) and abort (`_fh.file.read.edb.abort`), and
+  `edb.clear.sams`'s free, take the base from `@edb.sams.lopage` instead
+  of the `sams.tx.base` constant — >40 in the single-file model (the
+  suite is the evidence), the slot's `txstart` once multi-file loads run.
+  LI→MOV @ is 4→4 bytes, so bank 2 barely moved (126 → 130 B spare).
+- **The resident text bound is live**: `edb.hipage.alloc` now bounds the
+  bump against `@edb.block.end` instead of the `sams.pool.last` constant.
+  The swap is CI-immediate → C-workspace — both 4 bytes — which matters:
+  the resident segment sits at its 8K bank-0 bin limit (>3E70, zero
+  headroom, §11.5) and cannot grow. Verified in the b0 listing: every
+  address identical, the only object-code change is `0284`→`8804` at the
+  bound site. (`CI` in xas99 takes register+immediate only — the
+  workspace compare is `C`; `c tmp0,@edb.lines` proves the 4-byte form.)
+- **`edb.block.end` meaning** (M1 4B): the highest page the active file's
+  bump may grow into (exclusive) = the first pool page **marked** above
+  the active slot's saved text top (`txend`) — i.e. the next open file's
+  run — or the pool end when nothing is marked above. `_edb.file.rebuild`
+  computes it for the active slot after every marking pass (activate,
+  both prepare rebuilds); `sams.pool.init` and `edb.clear.sams` seed the
+  pool end (single-file semantics). The pages the bump itself consumed
+  stay unmarked (4A model) — the next save+rebuild pair captures them
+  (save refreshes `txend` to `edb.sams.hipage`), and every `pool.alloc`
+  is preceded by exactly that pair (prepare steps 1/1b), so an alloc can
+  never hand out a bumped page and the bump can never reach another
+  file's run. `cur = >ffff` (no active slot) → pool end.
+- `idx.run.end` seed fixed to the index-run end exclusive (>21) — still
+  unread; the index bound arrives with the ixensure wiring.
+
+**Known gap, deferred deliberately**: `edb.clear.sams`'s block-end reset
+to the pool end is single-file-correct only — once multi-file runs are
+live, a ^N with other files open must rebuild the bound from the run
+table instead (a stale >f3 would let the bump grow into a neighbor).
+That fix rides with the `fm.newfile` Q4 / `edb.clear.sams` index-free
+increment, which reworks that path anyway.
+
+**State.** Suite green × 4 — 146/146 × 3080, 145 pass + 1 known skip ×
+2480/4880/6080. Banks: 2 126→130, 8 5744→5642 (the rebuild's block-end
+computation); 0/1/4/6/7 unchanged; b0 resident segment byte-layout
+identical. gen_vectors check + check_structs green.
+
+**4B.2b remaining** (updated): index-run growth — the loader ensures the
+active slot's index run covers each line's page as the line count crosses
+boundaries (a bank-8 `edb.file.ixensure` helper: extend + `ixlen`
+maintenance, failure → the loader's memfull/"Index full." path; the
+reorg's one-slot-past margin needs the run to carry +1 slack page) —
+then the `fm.loadfile` rewire, `fm.newfile` Q4 + `edb.clear.sams`
+index-free + the block-end rebuild noted above, and
+`multifile.test.cjs`.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and
