@@ -1515,6 +1515,65 @@ green.
 **Remaining**: close/dedup-on-open wiring for the other fm flows and
 `multifile.test.cjs` (§3.3 observables).
 
+### 11.15 multifile.test.cjs + the edit-preservation blocker — PARTIAL (slots/dedupe verified; dirty-switch deferred)
+
+`multifile.test.cjs` lands the first end-to-end checks of the live multi-file
+model. Two pass:
+
+- **each open file activates its own slot** - ALPHA/BETA/GAMMA open into three
+  distinct slots, observed through the resident `edb.slot.num` (>ada4); the FCB
+  table itself is in a SAMS window the harness cannot peek at rest.
+- **re-opening an open file activates its slot instead of duplicating it** -
+  open ALPHA, open BETA, re-open ALPHA and `edb.slot.num` returns to ALPHA's
+  slot (the dedupe check in `edb.file.prepare`), with no new pool pages.
+
+The two dirty-buffer cases are **skipped**, and the reason is the important
+part of this increment.
+
+**The dirty prompt contradicts the design - but removing it is not safe yet.**
+§3.5/§3.6 say opening a file from a dirty buffer should switch without a
+prompt, because `edb.file.prepare` snapshots the outgoing buffer ("the
+unsaved-changes dialog remains for the destructive operations only"). But
+`dialog.open` (bank 3) still checks `edb.dirty` and raises `dialog.unsaved`
+before the open dialog is ever shown - a single-file gate the 4B.2b-8 rewire
+missed (it removed the gate from `fm.loadfile` and the bank-1 raw stub, but
+not this dialog-layer copy). Deleting that check was implemented and tested
+(the "switching from an edited buffer does not prompt" case passed with it
+gone) - **and then reverted**, because of the finding below.
+
+**Edits do not survive a switch.** A probe (open ALPHA, type a marker, open
+BETA, re-open ALPHA) shows the buffer reverts to its on-disk content:
+
+    open ALPHA   -> slot=1 free=208 line1="ALPHA LINE ONE"
+    type MARKER  -> slot=1 free=208 line1="MARKERXYZALPHA LINE ONE"
+    open BETA    -> slot=2 free=207
+    open ALPHA   -> slot=1 free=207 line1="ALPHA LINE ONE"   <- edit gone
+
+Dedupe and the slot bookkeeping are correct (the slot returns to 1, the pool
+free count is unchanged, `hipage` is restored) and there is no disk reload (no
+"Load completed", no new pages) - the edited text simply is not where the
+activate path restores from. This is the resident-bump tension §11.2 flagged:
+the FCB snapshot carries the run pointers and view state, but the edited text
+is not preserved across the switch.
+
+**Sequencing.** With preservation broken, `dialog.open`'s prompt is the safety
+net that stops a dirty switch from silently destroying edits. Removing the
+prompt before preservation works would turn "dirty blocks load" into silent
+edit loss - worse than the single-file behaviour. So the prompt stays, and the
+two skipped cases are the regression tests for the day the prompt is removed
+*together with* the preservation fix. The preservation bug is the blocker for
+the §3.5 UX win and the next multi-file increment to tackle.
+
+**State.** Suite green × 4 - 151 tests: 149 + 2 skip × 3080, 148 + 3 skip ×
+2480/4880/6080 (the two skips are the deferred dirty-buffer cases; the third
+in the non-3080 modes is the pre-existing known skip). No bank moved (the
+dialog.open change was reverted; bank 3 back at 998). gen_vectors +
+check_structs green.
+
+**Remaining**: the edit-preservation bug (blocker), close/dedup-on-open wiring
+for the other fm flows, and finishing `multifile.test.cjs` once preservation
+lands.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and
