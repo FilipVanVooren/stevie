@@ -554,7 +554,7 @@ edb.table.page      equ  >1f                ; SAMS page holding the table
 edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
 edb.table.magic.val equ  >5a73              ; Header magic once initialized
 ; edb.table.max is the PHYSICAL slot count the table is sized for: the
-; FiLEBUFFERS setting can raise the runtime cap (edb.table.limit) up to this,
+; FILES setting can raise the runtime cap (edb.table.limit) up to this,
 ; and the table must hold that many slots on its single 4K page (15 * 256 + 8
 ; = 3848 bytes). The runtime cap on open files is edb.table.limit (a resident
 ; word, boot default edb.table.limit.def); the slot-walk loops read the word.
@@ -597,13 +597,13 @@ edb.fcb.state       equ  248                ; slot state (>ffff in use)
 ; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one
 ; IS a CPU address (resident RAM), unlike the table fields above.
 edb.slot.num        equ  >ada4              ; Active slot number (resident)
-; edb.table.limit - runtime cap on simultaneously open files (the FiLEBUFFERS
+; edb.table.limit - runtime cap on simultaneously open files (the FILES
 ; setting). A resident RAM word in the free pool tail (>a6e4, M1 headroom),
 ; seeded to edb.table.limit.def at boot by sams.pool.init and clamped
 ; 1..edb.table.max when config sets it. Spelled as an absolute >ADDR so
 ; check_structs.py does not read it as an idx.struct-tail field.
 edb.table.limit     equ  >a6e4              ; Open-file cap (resident RAM word)
-edb.table.limit.def equ  10                 ; Boot default (FiLEBUFFERS overrides)
+edb.table.limit.def equ  10                 ; Boot default (FILES overrides)
 ; idx.clear.skip - one-shot skip flag for the index-page clear inside
 ; tv.reset (M1 step 4B). edb.file.prepare zeroes the new slot's index
 ; run itself (exact per-file range) and sets this word before calling

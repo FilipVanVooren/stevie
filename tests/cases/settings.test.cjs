@@ -45,7 +45,7 @@ function bootWithoutSettings(options = {}) {
 const DEFAULTS = {
     autoinsert: false, lineLength: false, clock: false, ruler: false,
     autoUnpack: false, autoLock: false, lineNum: false, resume: false,
-    font: 1, colorScheme: 1, lineTerm: 0x000d,
+    font: 1, colorScheme: 1, lineTerm: 0x000d, files: 10,
     device: 'TIPI.', clipboard: 'DSK1.CLIP', printer: 'PI.PIO',
     history: true, histFile: 'DSK1.STEVHIST'
 };
@@ -139,6 +139,26 @@ test('a hand-edited file is read tolerantly and junk is skipped', () => {
     assertions.screenContains(machine, '[New file]');
 });
 
+test('FILES sets the open-file cap, clamped to 1-15', () => {
+    // edb.table.limit: the runtime cap on simultaneously open files. Seeded to
+    // edb.table.limit.def (10) at boot by sams.pool.init; the FILES option in
+    // STEVCFG overrides it, clamped by cfg.apply.number to 1..edb.table.max.
+    const raised = bootWithSettings(['files = 12']);
+    assert.equal(raised.option('files'), 12,
+                 'FILES = 12 should raise the open-file cap to 12.');
+
+    const top = bootWithSettings(['files = 15']);   // edb.table.max itself
+    assert.equal(top.option('files'), 15, 'FILES = 15 (the maximum) is accepted.');
+
+    const above = bootWithSettings(['files = 20']); // above edb.table.max
+    assert.equal(above.option('files'), DEFAULTS.files,
+                 'FILES above edb.table.max keeps the default cap.');
+
+    const below = bootWithSettings(['files = 0']);  // below one
+    assert.equal(below.option('files'), DEFAULTS.files,
+                 'FILES below one keeps the default cap.');
+});
+
 test('AUTOLOCK = ON loads a file read-only', () => {
     const machine = bootWithFiles(['autolock = on'], {AAA: ['FIRST LINE']});
 
@@ -224,7 +244,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     // instead of the padded key column, so their line reads "KEY = VALUE".
     const REMARK_COLUMN = 25;                       // cfg.rem.width in equ.asm
     const short = ['AUTOINSERT', 'LINELEN', 'CLOCK', 'RULER', 'LINENUM', 'AUTOUNPACK', 'AUTOLOCK',
-                   'HISTORY', 'RESUME', 'PREVIEW', 'FONT', 'COLORSCHEME', 'LINETERM'];
+                   'HISTORY', 'RESUME', 'PREVIEW', 'FONT', 'COLORSCHEME', 'LINETERM', 'FILES'];
     const long = ['DEVICE', 'CLIPBOARD', 'PRINTER', 'HISTFILE', 'FAVORITES'];
 
     const optionLines = saved.filter((line) => /^[A-Z]+ +=/.test(line));
@@ -264,6 +284,7 @@ test('menu Options writes the options back to DSK1.STEVCFG', () => {
     for (const [key, value] of [['AUTOINSERT', 'OFF'], ['LINELEN', 'ON'], ['CLOCK', 'OFF'],
                                 ['RULER', 'OFF'], ['AUTOUNPACK', 'OFF'], ['AUTOLOCK', 'ON'],
                                 ['FONT', '2'], ['COLORSCHEME', '4'], ['LINETERM', '10'],
+                                ['FILES', '10'],
                                 ['DEVICE', 'DSK2.'], ['CLIPBOARD', 'DSK1.CLIP'],
                                 ['PRINTER', 'PGM2'], ['HISTORY', 'ON'], ['RESUME', 'OFF'],
                                 ['HISTFILE', 'DSK1.STEVHIST'],

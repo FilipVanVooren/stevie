@@ -90,6 +90,9 @@ cfg.settings:
         data  cfg.key.colorscheme, tv.colorscheme, cfg.kind.number
         data  tv.colorscheme.entries, cfg.rem.colorscheme
                                             ; Color scheme 1-12 (^Z shows it)
+
+        data  cfg.key.files, edb.table.limit, cfg.kind.number
+        data  edb.table.max, cfg.rem.files  ; Files open at once 1-15
         ;------------------------------------------------------
         ; Line termination
         ;------------------------------------------------------
@@ -138,6 +141,8 @@ cfg.key.font         stri 'FONT'
                      even
 cfg.key.colorscheme  stri 'COLORSCHEME'
                      even
+cfg.key.files        stri 'FILES'
+                     even
 cfg.key.lineterm     stri 'LINETERM'
                      even
 cfg.key.device       stri 'DEVICE'
@@ -176,6 +181,8 @@ cfg.rem.autolock     stri 'LOCK THE EDITOR AFTER A FILE IS LOADED'
 cfg.rem.font         stri 'FONT 1-2'
                      even
 cfg.rem.colorscheme  stri 'COLOR SCHEME 1-12, SAME NUMBER AS ^Z SHOWS'
+                     even
+cfg.rem.files        stri 'NUMBER OF FILES OPEN AT ONCE, 1-15'
                      even
 cfg.rem.lineterm     stri 'ASCII CODE OF LINE TERMINATOR, OR OFF'
                      even

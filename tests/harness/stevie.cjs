@@ -52,6 +52,7 @@ const OPTIONS = {
     autoLock:    {symbol: 'edb.autolock',     address: 0xa5dc, kind: 'flag'},
     font:        {symbol: 'tv.fontidx',       address: 0xa048, kind: 'number'},
     colorScheme: {symbol: 'tv.colorscheme',   address: 0xa212, kind: 'number'},
+    files:       {symbol: 'edb.table.limit',  address: 0xa6e4, kind: 'number'},
     lineTerm:    {symbol: 'tv.lineterm',      address: 0xa23c, kind: 'number'},
     device:      {symbol: 'tv.devpath',       address: 0xa294, kind: 'text'},
     clipboard:   {symbol: 'tv.clip.fname',    address: 0xf840, kind: 'text'},

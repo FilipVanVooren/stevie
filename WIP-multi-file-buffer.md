@@ -1103,7 +1103,7 @@ bound via `idx.run.end`; the `fm.loadfile` rewire; `fm.newfile` Q4;
 ### 11.8 M1 step 4B.2b-2..5 — the prepare machinery: LANDED (dormant)
 
 Increments 2-4 landed first (their commit messages carry the detail):
-the FiLEBUFFERS runtime cap (`edb.table.limit`, boot default 10, the
+the FILES runtime cap (`edb.table.limit`, boot default 10, the
 table sized for `edb.table.max` = 15 slots), the dedupe lookup building
 blocks (`_edb.file.eqname` / `_edb.file.find`, bank 8), and the bank-8
 stubs `edb.file.prepare` needs (`sams.pool.alloc` vec.26, `sams.pool.free`
@@ -1458,7 +1458,7 @@ reclamation fixes the live suite demanded before it could land green:
 - **A visible table-full refusal**: prepare's table-full path returned
   >fffe silently; it now routes through `fail.out` (the resource-full
   message). The 11-file history test cannot open an eleventh file (the
-  runtime cap is 10 and FiLEBUFFERS parsing is a deferred follow-up), so
+  runtime cap is 10 and FILES parsing was still a deferred follow-up), so
   it seeds ten entries through STEVHIST and opens the eleventh — the list
   still trims to ten, preserving the push-out coverage.
 
@@ -1468,9 +1468,52 @@ name revert is the tightest); bank 8 = 5032 absorbed the reseed helper;
 bank 9 (8000 free) remains the rebalancing reservoir. gen_vectors +
 check_structs green.
 
-**4B.2b remaining**: close/dedup-on-open wiring for the other fm flows,
-`multifile.test.cjs` (§3.3 observables), and the FiLEBUFFERS config
-parsing that would lift the open-file cap past 10.
+**4B.2b remaining**: close/dedup-on-open wiring for the other fm flows
+and `multifile.test.cjs` (§3.3 observables).
+
+### 11.14 The FILES config option — LANDED (the open-file cap becomes user-settable)
+
+The runtime cap on simultaneously open files (`edb.table.limit`, seeded to
+`edb.table.limit.def` = 10 at boot) is now a settings-file option, **FILES**
+(the name for the parameter earlier notes spelled FiLEBUFFERS). One table
+entry in `data.cfg.asm` does the work:
+
+    data  cfg.key.files, edb.table.limit, cfg.kind.number
+    data  edb.table.max, cfg.rem.files  ; Files open at once 1-15
+
+`cfg.kind.number` with max = `edb.table.max` (15) buys the range clamp for
+free: `cfg.apply.number` rejects anything below 1 or above the maximum and
+keeps the current setting, so FILES is accepted in 1..15 and an out-of-range
+value leaves the boot default of 10 standing.
+
+**Boot ordering is what makes the override stick.** `main.asm` runs
+`mem.sams.setup.stevie` → `tv.init` → `tv.reset` → `cfg.load`. `tv.reset`
+reaches `sams.idx.clear`, whose power-on branch calls `sams.pool.init` — the
+established "seed resident multi-file state" point — which seeds
+`edb.table.limit` to 10. `cfg.load` runs *after* that, so a FILES line
+overrides the seed; nothing re-seeds afterwards (`sams.pool.init` only runs on
+the power-on branch, never on a later `tv.reset`). The ordering trap the
+AUTOLOCK comment in `main.asm` warns about (a boot routine clearing the option
+variable after the config read) does not bite here, because the seed precedes
+the config read.
+
+**Test.** `settings.test.cjs` gains "FILES sets the open-file cap, clamped to
+1-15" (FILES = 12 → 12, = 15 → 15, = 20 → default 10, = 0 → default 10),
+`DEFAULTS.files = 10`, and the Options round-trip classifies FILES among the
+short options (its remark shares the value line, padding to `cfg.rem.width`).
+The harness `OPTIONS` map gains `files` at `edb.table.limit` (>a6e4); the
+address-guard test ties that to the listing.
+
+**Rename.** The `FiLEBUFFERS` comments in `sams.pool.asm` and `equ.asm` now
+say FILES; the cap they describe is unchanged.
+
+**State.** Suite green × 4 — 147/147 × 3080, 146 + 1 skip ×
+2480/4880/6080. Bank 5, where `data.cfg.asm` assembles, went 308 → 256 spare
+for the new entry; banks 1/2/4 stay LOW as before. gen_vectors + check_structs
+green.
+
+**Remaining**: close/dedup-on-open wiring for the other fm flows and
+`multifile.test.cjs` (§3.3 observables).
 
 ## 12. Step 4 — implementation plan (the coupled core)
 

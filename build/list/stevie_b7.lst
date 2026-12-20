@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261220-1333340
+0002               * BUILD: 261220-1444370
 0003               ***************************************************************
                    < stevie_b7.asm
 0025                       ;-----------------------------------------------------------------------
@@ -757,7 +757,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0554      B000     edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
 0555      5A73     edb.table.magic.val equ  >5a73              ; Header magic once initialized
 0556               ; edb.table.max is the PHYSICAL slot count the table is sized for: the
-0557               ; FiLEBUFFERS setting can raise the runtime cap (edb.table.limit) up to this,
+0557               ; FILES setting can raise the runtime cap (edb.table.limit) up to this,
 0558               ; and the table must hold that many slots on its single 4K page (15 * 256 + 8
 0559               ; = 3848 bytes). The runtime cap on open files is edb.table.limit (a resident
 0560               ; word, boot default edb.table.limit.def); the slot-walk loops read the word.
@@ -800,13 +800,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0597               ; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one
 0598               ; IS a CPU address (resident RAM), unlike the table fields above.
 0599      ADA4     edb.slot.num        equ  >ada4              ; Active slot number (resident)
-0600               ; edb.table.limit - runtime cap on simultaneously open files (the FiLEBUFFERS
+0600               ; edb.table.limit - runtime cap on simultaneously open files (the FILES
 0601               ; setting). A resident RAM word in the free pool tail (>a6e4, M1 headroom),
 0602               ; seeded to edb.table.limit.def at boot by sams.pool.init and clamped
 0603               ; 1..edb.table.max when config sets it. Spelled as an absolute >ADDR so
 0604               ; check_structs.py does not read it as an idx.struct-tail field.
 0605      A6E4     edb.table.limit     equ  >a6e4              ; Open-file cap (resident RAM word)
-0606      000A     edb.table.limit.def equ  10                 ; Boot default (FiLEBUFFERS overrides)
+0606      000A     edb.table.limit.def equ  10                 ; Boot default (FILES overrides)
 0607               ; idx.clear.skip - one-shot skip flag for the index-page clear inside
 0608               ; tv.reset (M1 step 4B). edb.file.prepare zeroes the new slot's index
 0609               ; run itself (exact per-file range) and sets this word before calling

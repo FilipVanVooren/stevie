@@ -383,13 +383,12 @@ sams.pool.init.clear:
         li    tmp1,sams.pool.base + 1
         mov   tmp1,@idx.run.end
         ;------------------------------------------------------
-        ; FCB table buffer cap (FiLEBUFFERS): seed the runtime
-        ; limit to its boot default. sams.pool.init is the
-        ; established "seed resident multi-file state at boot"
-        ; point (it seeds the bound words above); the slot-walk
-        ; loops read edb.table.limit. FiLEBUFFERS=X config
-        ; parsing (deferred follow-up) overrides this word,
-        ; clamped 1..edb.table.max.
+        ; FCB table buffer cap (FILES): seed the runtime limit
+        ; to its boot default. sams.pool.init is the established
+        ; "seed resident multi-file state at boot" point (it
+        ; seeds the bound words above); the slot-walk loops read
+        ; edb.table.limit. The FILES=X config option (data.cfg.asm)
+        ; overrides this word at boot, clamped 1..edb.table.max.
         ;------------------------------------------------------
         li    tmp1,edb.table.limit.def
         mov   tmp1,@edb.table.limit
