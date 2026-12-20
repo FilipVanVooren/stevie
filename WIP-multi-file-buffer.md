@@ -1515,7 +1515,14 @@ green.
 **Remaining**: close/dedup-on-open wiring for the other fm flows and
 `multifile.test.cjs` (§3.3 observables).
 
-### 11.15 multifile.test.cjs + the edit-preservation blocker — PARTIAL (slots/dedupe verified; dirty-switch deferred)
+### 11.15 multifile.test.cjs + the edit-preservation blocker — RESOLVED by §11.16
+
+> **Resolved** (§11.16): the loss was the uncommitted framebuffer row —
+> `fb.insert.char` edits only the framebuffer and the switch flow never
+> packed it, so `fb.restore`'s redraw overwrote the edit. `_edb.file.flushrow`
+> now packs it before the snapshot, the `dialog.open` gate is removed, and
+> both deferred cases are un-skipped and green × 4. The investigation below
+> is kept as the record of how the root cause was found.
 
 `multifile.test.cjs` lands the first end-to-end checks of the live multi-file
 model. Two pass:
@@ -1570,9 +1577,10 @@ in the non-3080 modes is the pre-existing known skip). No bank moved (the
 dialog.open change was reverted; bank 3 back at 998). gen_vectors +
 check_structs green.
 
-**Remaining**: the edit-preservation bug (blocker), close/dedup-on-open wiring
-for the other fm flows, and finishing `multifile.test.cjs` once preservation
-lands.
+**Remaining** (as of the checkpoint): the edit-preservation bug (blocker —
+landed as §11.16), close/dedup-on-open wiring for the other fm flows, and
+finishing `multifile.test.cjs` once preservation lands (the two deferred
+cases are now un-skipped and green).
 
 **Resume state (checkpoint before the OS-update reboot).** Branch
 `multi-file-buffer`, tree clean apart from the intentionally untracked
@@ -1601,6 +1609,59 @@ restores (`_edb.file.prepare.windows` maps >c000 from the slot's `txstart`;
 `edb.file.loaddone` finalises a load) - to find why the edited page state
 does not survive. The fix then re-removes the `dialog.open` prompt, and the
 probes + the two skipped multifile cases verify it.
+
+### 11.16 The edit-preservation fix — LANDED (branch `multi-file-buffer`)
+
+**Root cause — the dirty framebuffer row.** The typed text never reaches the
+SAMS text run until the current row is *packed*. `fb.insert.char` edits only
+the framebuffer and sets `fb.row.dirty`; `edb.line.pack.fb` is the only
+framebuffer → text path, and it runs when the cursor leaves the row
+(`fb.cursor.*`, `edk.fb.goto`, `edk.fb.mod`, `fb.hscroll`, `fb.insert.line`)
+or when a save/print/find flow packs first. The switch flow never packed:
+`edb.table.save` snapshots the edb image, `idx.sams.*`, the view state and
+`txend` — pointers and bounds, not the row — and the target's `fb.restore` →
+`fb.refresh` rebuilds the framebuffer from the target's text, overwriting the
+uncommitted row. That is why the §11.15 probe showed correct slot/pool/hipage
+bookkeeping, no disk reload, and still lost the edit: the edit died in the
+framebuffer, never in the run. It is the same class of miss as the
+`dialog.open` gate 4B.2b-8 left behind — a single-file-era flow assumption
+the rewire did not carry over.
+
+**Fix (two parts).**
+
+1. **`_edb.file.flushrow`** (`edb.file.asm`, bank 8): if `fb.row.dirty` is
+   set, call `edb.line.pack.fb` and clear the flag — the same code path any
+   cursor-leave pack uses. The window state at call time is the outgoing
+   buffer's (the open dialogs map their SAMS pages only while building the
+   pane and restore from the shadow before returning — the edb.table
+   "open-after-dialog-close" contract), and `edb.hipage.alloc` inside the
+   pack is the same bounded resident bump typing already uses. Called at the
+   top of `edb.file.prepare` (before the snapshot) and at the top of
+   `edb.file.activate` (covers future direct callers, e.g. the M2
+   buffer-list dialog; the second flush is a no-op). New bank-8 stub for
+   `edb.line.pack.fb` (bank1 vec.3) via the vector registry (`helper bank1`
+   + `stub ... lean form=jmp`); bank 8 spare 5030 → 4972.
+2. **`dialog.open`'s "Unsaved changes" gate removed** — the reverted 4-line
+   removal from §11.15. With preservation in place a dirty switch is safe by
+   design (§3.5/§3.6: the dialog remains for the destructive operations
+   only). Bank 3 spare 998 → 1008.
+
+**Verification.** `probe-type3` (the §11.15 tracker) now shows the edit
+surviving the round trip — `open ALPHA#2 -> slot=1 free=207 hipage=64
+line1="MARKERXYZALPHA LINE ONE"` — and `probe-type2` confirms end-to-end;
+the probes run as-is now that the prompt is gone. The two deferred
+`multifile.test.cjs` cases are un-skipped and pass. Suite green × 4 — 151
+tests: 151 pass × 3080, 150 + 1 skip (the pre-existing known skip) ×
+2480/4880/6080. gen_vectors + check_structs green; bank report unchanged
+elsewhere (banks 0/1/2/4/7 tight as before).
+
+**Still open.** The other open flows still gate on `edb.dirty` and would
+prompt before switching: `dialog.fav`, `dialog.hist` (both re-run their
+choice via `cmdb.action.ptr`, so proceeding after the prompt is now lossless)
+and `edk.act.fb.load.file` (direct load). With preservation landed those
+gates are redundant caution rather than a safety net — removing them rides
+with the close/dedup-on-open wiring for the other fm flows. The quit
+all-buffers check stays M3 (§2.4/§3.8).
 
 ## 12. Step 4 — implementation plan (the coupled core)
 

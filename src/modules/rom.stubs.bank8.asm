@@ -128,3 +128,33 @@ error.display:
         jmp   _trampoline.bank4.ret ; edb.file.prepare: resource-full message
 error.display.vector:
         data  bankx.exttab+4
+
+***************************************************************
+* Trampoline bank 1 with return
+********|*****|*********************|**************************
+_trampoline.bank1.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 1
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank1.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edb.line.pack.fb"
+* bank1 vec.3
+********|*****|*********************|**************************
+edb.line.pack.fb:
+        mov   @edb.line.pack.fb.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
+edb.line.pack.fb.vector:
+        data  vec.3

@@ -57,6 +57,14 @@ edb.file.activate:
         .pushregs 4
         mov   @parm1,tmp4                   ; tmp4 = target slot (survives)
         ;------------------------------------------------------
+        ; 0. Flush the uncommitted framebuffer row into the SAMS
+        ;    text run before anything snapshots (see
+        ;    _edb.file.flushrow). prepare flushes too - this copy
+        ;    covers direct callers (the M2 buffer-list dialog);
+        ;    the second flush is a no-op.
+        ;------------------------------------------------------
+        bl      @_edb.file.flushrow
+        ;------------------------------------------------------
         ; Read the active slot index from the table header.
         ; enter also lazily seeds slot 0 on first access.
         ;------------------------------------------------------
@@ -135,8 +143,12 @@ edb.file.activate:
 * The open flow of WIP-multi-file-buffer.md §12.5, minus the
 * load itself (the caller does it):
 *
-*   1. Snapshot the outgoing buffer into its slot - its edits
-*      are preserved, not destroyed (the point of multi-file).
+*   1. Flush the uncommitted framebuffer row into the text run,
+*      then snapshot the outgoing buffer into its slot - its edits
+*      are preserved, not destroyed (the point of multi-file; the
+*      row flush is what makes the snapshot complete - without it
+*      the typed-but-unpacked row dies with the framebuffer,
+*      WIP §11.15).
 *   2. Dedupe: an already-open file is activated instead
 *      (_edb.file.find + edb.file.activate); the caller then
 *      skips the load.
@@ -177,6 +189,15 @@ edb.file.prepare:
         .pushregs 4
         dect  stack
         mov   @parm1,*stack                  ; [descriptor] - restore at exit
+        ;------------------------------------------------------
+        ; 0. Flush the uncommitted framebuffer row into the SAMS
+        ;    text run before the snapshot: the FCB carries
+        ;    pointers, view state and bounds - not the row - and
+        ;    the target's fb.restore redraw rebuilds the
+        ;    framebuffer from the target's text, so an unflushed
+        ;    row would be silently lost (WIP §11.15).
+        ;------------------------------------------------------
+        bl      @_edb.file.flushrow
         ;------------------------------------------------------
         ; 1. Snapshot the outgoing buffer into its slot (its
         ;    edits are preserved). cur = >ffff (no active slot)
@@ -839,6 +860,46 @@ edb.file.loaddone:
 _edb.file.loaddone.exit:
         bl      @_edb.table.exit
         .popregs 3
+***************************************************************
+* _edb.file.flushrow
+* Pack the uncommitted framebuffer row into the SAMS text run
+***************************************************************
+*  bl  @_edb.file.flushrow       (private - bank 8 callers only)
+*--------------------------------------------------------------
+* INPUT
+* none (reads fb.row.dirty and the live framebuffer view state)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Remarks
+* fb.insert.char edits only the framebuffer and marks the row
+* dirty (fb.row.dirty = >ffff); the row reaches the SAMS text run
+* through edb.line.pack.fb when the cursor leaves it (or a
+* save/print/find flow packs it first). A buffer switch must do
+* the same before edb.table.save: the FCB snapshot carries the
+* edb image, the index state and the view state - not the row -
+* and the activated slot's fb.restore -> fb.refresh rebuilds the
+* framebuffer from the target's text, overwriting the uncommitted
+* row (the edit-preservation blocker, WIP §11.15).
+*
+* The pack runs against the outgoing buffer's live state: the
+* windows still show its text/index pages (the open dialogs
+* restore them from the shadow before fm.loadfile runs), and
+* edb.hipage.alloc inside pack.fb is the same bounded resident
+* bump any cursor-leave pack uses. pack.fb does not clear the
+* flag - every caller does, and so does this helper.
+********|*****|*********************|**************************
+_edb.file.flushrow:
+        dect  stack
+        mov   r11,*stack                    ; Save return address
+        c     @fb.row.dirty,@w$ffff         ; Uncommitted row?
+        jne   _edb.file.flushrow.exit       ; No, nothing to flush
+        bl    @edb.line.pack.fb             ; Pack row into the text run
+        clr   @fb.row.dirty                 ; Row no longer dirty
+_edb.file.flushrow.exit:
+        mov   *stack+,r11                   ; Restore return address
+        b     *r11                          ; Return to caller
 ***************************************************************
 * _edb.file.rebuild
 * Rebuild the SAMS page pool bitmap from the FCB run table

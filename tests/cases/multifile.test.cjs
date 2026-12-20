@@ -6,9 +6,10 @@
 // open activates its slot instead of duplicating it (dedupe).
 //
 // The two dirty-buffer cases below (switching without a prompt; edits
-// surviving a switch) are skipped: edit-preservation across a switch is not
-// working yet (WIP §11.15), so dialog.open's "Unsaved changes" prompt is kept
-// as the safety net. They are the regression tests for that fix.
+// surviving a switch) are the regression tests for the edit-preservation
+// fix (WIP §11.15): edb.file.flushrow packs the uncommitted framebuffer
+// row into the SAMS text run before the FCB snapshot, and dialog.open's
+// "Unsaved changes" gate is gone - a dirty switch preserves the edits.
 //
 // The FCB table itself lives on a SAMS page mapped through the >b000 window,
 // which the harness cannot peek (at rest that window shows the index page, not
@@ -77,14 +78,12 @@ test('re-opening an open file activates its slot instead of duplicating it', () 
     assert.equal(a2, a1, 're-opening ALPHA should activate its original slot.');
 });
 
-// DEFERRED (WIP §11.15): the §3.5 goal is that opening a file from a dirty
-// buffer switches without a prompt, because edb.file.prepare snapshots the
-// outgoing buffer. Edit-preservation across a switch is not working yet (see
-// the test below), so dialog.open's "Unsaved changes" prompt is deliberately
-// kept as the safety net - removing it now would turn a dirty switch into
-// silent edit loss. This is the regression test for the day the prompt is
-// removed together with the preservation fix.
-test.skip('switching from an edited buffer does not prompt to save', () => {
+// Switching from a dirty buffer must not prompt: edb.file.prepare
+// flushes the uncommitted row and snapshots the outgoing buffer, so the
+// edits survive and the open switches straight through (WIP §3.5; the
+// dialog.open "Unsaved changes" gate is removed together with the
+// preservation fix).
+test('switching from an edited buffer does not prompt to save', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
 
@@ -93,25 +92,19 @@ test.skip('switching from an edited buffer does not prompt to save', () => {
     assert.notEqual(machine.peek16(symbolAddress('edb.dirty')), 0,
                     'typing should mark the buffer dirty');
 
-    // Goal: opening BETA from dirty ALPHA switches without prompting, so
-    // BETA loads directly (today dialog.open raises the "Unsaved changes"
-    // dialog here - kept until preservation works).
+    // Opening BETA from dirty ALPHA switches without prompting, so BETA
+    // loads directly (the old dialog.open "Unsaved changes" gate is gone).
     machine.openFile('DSK1.BETA');
     assertions.screenContains(machine, 'BETA');
 });
 
-// KNOWN BUG (WIP §11.15): edits do not survive a buffer switch. Type into a
-// file, switch to another and back, and the buffer reverts to its on-disk
-// content - the edited text is not preserved by the activate path, even though
-// dedupe re-activates the same slot (edb.slot.num returns to 1) and allocates
-// no new pages (the pool free count is unchanged). Probe evidence:
-//   open ALPHA  -> slot=1 free=208 line1="ALPHA LINE ONE"
-//   type MARKER -> slot=1 free=208 line1="MARKERXYZALPHA LINE ONE"
-//   open BETA   -> slot=2 free=207
-//   open ALPHA  -> slot=1 free=207 line1="ALPHA LINE ONE"   <- edit gone
-// Skipped until text-run preservation across activate is fixed; this is the
-// regression test for it.
-test.skip('edits survive switching away and back', () => {
+// Regression test for the edit-preservation fix (WIP §11.15): type into a
+// file, switch to another and back, and the edit must still be there. The
+// uncommitted framebuffer row is packed into the SAMS text run by
+// edb.file.flushrow before the FCB snapshot, so the activate path restores
+// it (before the fix the buffer reverted to its on-disk content while the
+// slot bookkeeping stayed correct).
+test('edits survive switching away and back', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
 
@@ -120,8 +113,8 @@ test.skip('edits survive switching away and back', () => {
     assertions.screenContains(machine, 'MARKERXYZ');
 
     // Switch to BETA, then back to ALPHA (dedupe activates ALPHA's slot).
-    // ALPHA's edit was snapshotted with its slot on the way out, so it must
-    // still be there on the way back.
+    // ALPHA's edited row was flushed into its text run before the snapshot,
+    // so it must still be there on the way back.
     machine.openFile('DSK1.BETA');
     machine.openFile('DSK1.ALPHA');
     assertions.screenContains(machine, 'MARKERXYZ');

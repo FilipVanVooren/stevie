@@ -898,3 +898,5 @@ stub tv.reset bank7 vec.7 inline variant=exitlabel comment="edb.file.prepare: fr
 stub sams.pool.extend bank6 vec.29 lean form=jmp comment="edb.file.ixensure: grow the index run one page"
 stub sams.pool.allocix bank6 vec.30 lean form=jmp comment="edb.file.prepare: index run from the pool top"
 stub error.display bank4 vec.35 lean form=jmp comment="edb.file.prepare: resource-full message"
+helper bank1
+stub edb.line.pack.fb bank1 vec.3 lean form=jmp comment="edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot"
