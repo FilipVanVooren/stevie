@@ -49,12 +49,13 @@ edk.act.right:
 * Cursor beginning of line
 *---------------------------------------------------------------
 edk.act.home:
+        .pushregs 0                 ; r11 frame (see edk.act.up)
         bl    @fb.cursor.home       ; Move cursor to beginning of line
         ;-------------------------------------------------------
         ; Exit
         ;-------------------------------------------------------
-        b     @edkey.keyscan.hook.debounce
-                                    ; Back to editor main
+        .popregs 0                  ; Return to the keymap dispatcher (r11 =
+                                    ; hookok) or to a cross-bank caller
 
 
 *---------------------------------------------------------------

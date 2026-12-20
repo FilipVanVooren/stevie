@@ -17,12 +17,12 @@ vec.9   data  edb.file.ixfree       ; Free the active slot's index run above its
 vec.10  data  edb.file.winrestore   ; Restore the editor windows to the active file's mapping, bank 8
 vec.11  data  edb.file.loaddone     ; Load epilogue: winrestore + FCB snapshot, bank 8
 vec.12  data  edb.file.reseed       ; Reset the active slot's FCB to a clean New file, bank 8
-vec.13  data  0                     ;
-vec.14  data  0                     ;
-vec.15  data  0                     ;
-vec.16  data  0                     ;
-vec.17  data  0                     ;
-vec.18  data  0                     ;
+vec.13  data  fm.delfile.guard      ; Delete a file, refusing when it is open in a buffer (Q3), bank 8
+vec.14  data  edk.act.del_char      ; Delete character at the cursor (moved from bank 1)
+vec.15  data  edk.act.del_eol       ; Delete to end of line (moved from bank 1)
+vec.16  data  edk.act.del_line      ; Delete the current line (moved from bank 1)
+vec.17  data  edk.act.pword         ; Move to the previous word (moved from bank 1)
+vec.18  data  edk.act.nword         ; Move to the next word (moved from bank 1)
 vec.19  data  0                     ;
 vec.20  data  0                     ;
 vec.21  data  0                     ;

@@ -24,14 +24,6 @@ fm.loadfile:
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
-        ; No "Unsaved changes" dialog here. In the multi-file model
-        ; (M1 4B) edb.file.prepare snapshots the outgoing buffer's
-        ; edits into its FCB slot before a new slot is allocated,
-        ; so opening never destroys unsaved changes. fm.loadfile's
-        ; @outparm1 is now a status (0 loaded / >ffff already open
-        ; and switched / >fffe table or pool full), not the old
-        ; dirty-flag - and prepare plus the loader report those
-        ; outcomes themselves.
 fm.loadfile.exit:
         .popregs 0                  ; Pop registers and return to caller
 
@@ -135,14 +127,84 @@ fm.browse.updir.vector:
         data  vec.10
 
 ***************************************************************
-* Stub for "fm.delfile"
-* bank2 vec.12
+* Trampoline bank 8 with return
 ********|*****|*********************|**************************
-fm.delfile:
-        mov   @fm.delfile.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.delfile.vector:
-        data  vec.12
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fm.delfile.guard"
+* bank8 vec.13
+********|*****|*********************|**************************
+fm.delfile.guard:
+        mov   @fm.delfile.guard.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; edk.act.cmdb.file.delete: refuse when the file is open in a buffer (Q3)
+fm.delfile.guard.vector:
+        data  vec.13
+
+***************************************************************
+* Stub for "edk.act.del_char"
+* bank8 vec.14
+********|*****|*********************|**************************
+edk.act.del_char:
+        mov   @edk.act.del_char.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: delete character (moved to bank 8)
+edk.act.del_char.vector:
+        data  vec.14
+
+***************************************************************
+* Stub for "edk.act.del_eol"
+* bank8 vec.15
+********|*****|*********************|**************************
+edk.act.del_eol:
+        mov   @edk.act.del_eol.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: delete to end of line (moved to bank 8)
+edk.act.del_eol.vector:
+        data  vec.15
+
+***************************************************************
+* Stub for "edk.act.del_line"
+* bank8 vec.16
+********|*****|*********************|**************************
+edk.act.del_line:
+        mov   @edk.act.del_line.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: delete line (moved to bank 8)
+edk.act.del_line.vector:
+        data  vec.16
+
+***************************************************************
+* Stub for "edk.act.pword"
+* bank8 vec.17
+********|*****|*********************|**************************
+edk.act.pword:
+        mov   @edk.act.pword.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: previous word (moved to bank 8)
+edk.act.pword.vector:
+        data  vec.17
+
+***************************************************************
+* Stub for "edk.act.nword"
+* bank8 vec.18
+********|*****|*********************|**************************
+edk.act.nword:
+        mov   @edk.act.nword.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: next word (moved to bank 8)
+edk.act.nword.vector:
+        data  vec.18
 
 ***************************************************************
 * Trampoline bank 2 with return

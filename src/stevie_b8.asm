@@ -68,6 +68,17 @@ main:
         copy  "edk.key.repeat.asm"  ; Frame-paced keyboard autorepeat
         copy  "edb.table.asm"       ; FCB table - per-file editor state (slots 2-5)
         copy  "edb.file.asm"        ; File activation + pool bitmap rebuild (slot 6)
+        ;------------------------------------------------------
+        ; Editor keyboard actions - moved from bank 1 (the
+        ; rebalancing playbook, function-bank-overview.md): bank 1
+        ; sits at the ceiling and the multi-file buffer-list
+        ; dialog needs keymap headroom. These two modules are
+        ; referenced from the bank 1 keymap only, through the
+        ; generated bank 1 stubs (bank 8 vec.14-18); their own
+        ; cross-bank references get stubs below.
+        ;------------------------------------------------------
+        copy  "edk.fb.mov.word.asm"       ; Move previous / next word (vec.17-18)
+        copy  "edk.fb.del.asm"            ; Delete characters or lines (vec.14-16)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

@@ -5,6 +5,9 @@
 * Cursor beginning of word or previous word
 *---------------------------------------------------------------
 edk.act.pword:
+        .pushregs 0                 ; r11 frame: the action returns via
+                                    ; .popregs, so the internal bl calls
+                                    ; below can clobber r11 freely
         seto  @fb.status.dirty      ; Trigger refresh of status lines
         mov   @fb.column,tmp0
         jeq   !                     ; column=0 ? Skip further processing
@@ -74,8 +77,12 @@ edk.act.pword.exit:
                                     ; | 
                                     ; / o   @fb.current  = Updated pointer
         clr   @fb.curtoggle         ; \ Turn cursor on
-        bl    @task.vdp.cursor      ; / Update VDP cursor shape
-!       b     @edkey.keyscan.hook.debounce ; Back to editor main
+        bl    @vdp.cursor.tat       ; / Update VDP cursor shape (bank 6 stub -
+                                    ;     not @task.vdp.cursor: that RAM-resident
+                                    ;     farjump carries a fixed bankid and a
+                                    ;     TMGR slotok exit, wrong for bank 8)
+!       .popregs 0                  ; Return to the keymap dispatcher (r11 =
+                                    ;  hookok) or to a cross-bank caller
 
 
 
@@ -83,6 +90,7 @@ edk.act.pword.exit:
 * Cursor next word
 *---------------------------------------------------------------
 edk.act.nword:
+        .pushregs 0                 ; r11 frame (see pword)
         seto  @fb.status.dirty      ; Trigger refresh of status lines
         clr   tmp4                  ; Reset multiple spaces mode
         mov   @fb.column,tmp0
@@ -167,6 +175,9 @@ edk.act.nword.exit:
                                     ; | 
                                     ; / o   @fb.current  = Updated pointer                                    
         clr   @fb.curtoggle         ; \ Turn cursor on
-        bl    @task.vdp.cursor      ; / Update VDP cursor shape
-
-!       b     @edkey.keyscan.hook.debounce ; Back to editor main
+        bl    @vdp.cursor.tat       ; / Update VDP cursor shape (bank 6 stub -
+                                    ;     not @task.vdp.cursor: that RAM-resident
+                                    ;     farjump carries a fixed bankid and a
+                                    ;     TMGR slotok exit, wrong for bank 8)
+!       .popregs 0                  ; Return to the keymap dispatcher (r11 =
+                                    ;  hookok) or to a cross-bank caller

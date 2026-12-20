@@ -17,8 +17,8 @@ vec.9   data  cpu.crash             ;
 vec.10  data  cpu.crash             ;
 vec.11  data  pane.errline.show     ;
 vec.12  data  edkey.keyscan.hook.debounce ; Keyboard scanning hook
-vec.13  data  cpu.crash             ;
-vec.14  data  cpu.crash             ;
+vec.13  data  edk.act.home          ; Move cursor to the start of the line (bank 9 calls it)
+vec.14  data  edk.act.up            ; Move cursor up one line (bank 9 calls it)
 vec.15  data  cpu.crash             ;
 vec.16  data  cpu.crash             ;
 vec.17  data  cpu.crash             ;

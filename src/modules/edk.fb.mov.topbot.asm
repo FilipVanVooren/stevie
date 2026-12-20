@@ -37,9 +37,12 @@ edk.act.botscr:
 * Cursor up
 *---------------------------------------------------------------
 edk.act.up: 
+        .pushregs 0                 ; r11 frame: the action returns via
+                                    ; .popregs, so edk.fb.del can call it
+                                    ; cross-bank (bl through the stub)
         bl    @fb.cursor.up         ; Move cursor up
-        b     @edkey.keyscan.hook.debounce
-                                    ; Back to editor main
+        .popregs 0                  ; Return to the keymap dispatcher (r11 =
+                                    ; hookok) or to a cross-bank caller
 
 *---------------------------------------------------------------
 * Cursor down

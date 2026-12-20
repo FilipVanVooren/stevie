@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261220-1859120
+0002               * BUILD: 261220-2016020
 0003               ***************************************************************
                    < stevie_b4.asm
 0025                       ;-----------------------------------------------------------------------
@@ -7809,19 +7809,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038                       ;------------------------------------------------------
 0039 340A 06A0  32         bl    @cpym2m
      340C 253A     
-0040 340E 3E14                   data def.printer.fname,tv.printer.fname,7
+0040 340E 3E2E                   data def.printer.fname,tv.printer.fname,7
      3410 F7F0     
      3412 0007     
 0041               
 0042 3414 06A0  32         bl    @cpym2m
      3416 253A     
-0043 3418 3E1B                   data def.clip.fname.a,tv.clip.fname,10
+0043 3418 3E35                   data def.clip.fname.a,tv.clip.fname,10
      341A F840     
      341C 000A     
 0044               
 0045 341E 06A0  32         bl    @cpym2m
      3420 253A     
-0046 3422 3E60                   data def.device,tv.devpath,6
+0046 3422 3E7A                   data def.device,tv.devpath,6
      3424 A294     
      3426 0006     
 0047               
@@ -10236,82 +10236,96 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      3D96 756C     
      3D98 6C2E     
 0134                                  even
-0135 3D9A 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
-     3D9C 6F70     
-     3D9E 792F     
-     3DA0 4D6F     
-     3DA2 7665     
-     3DA4 2074     
-     3DA6 6172     
-     3DA8 6765     
-     3DAA 7420     
-     3DAC 6D75     
-     3DAE 7374     
-     3DB0 2062     
-     3DB2 6520     
-     3DB4 6F75     
-     3DB6 7473     
-     3DB8 6964     
-     3DBA 6520     
-     3DBC 4D31     
-     3DBE 2D4D     
-     3DC0 3220     
-     3DC2 7261     
-     3DC4 6E67     
-     3DC6 65       
+0135 3D9A 1846     txt.err.openbuf    stri 'File is open in buffer #'
+     3D9C 696C     
+     3D9E 6520     
+     3DA0 6973     
+     3DA2 206F     
+     3DA4 7065     
+     3DA6 6E20     
+     3DA8 696E     
+     3DAA 2062     
+     3DAC 7566     
+     3DAE 6665     
+     3DB0 7220     
+     3DB2 23       
 0136                                  even
-0137 3DC8 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
-     3DCA 696C     
+0137 3DB4 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
+     3DB6 6F70     
+     3DB8 792F     
+     3DBA 4D6F     
+     3DBC 7665     
+     3DBE 2074     
+     3DC0 6172     
+     3DC2 6765     
+     3DC4 7420     
+     3DC6 6D75     
+     3DC8 7374     
+     3DCA 2062     
      3DCC 6520     
-     3DCE 6F70     
-     3DD0 6572     
-     3DD2 6174     
-     3DD4 696F     
-     3DD6 6E20     
-     3DD8 6162     
-     3DDA 6F72     
-     3DDC 7465     
-     3DDE 6420     
-     3DE0 6279     
-     3DE2 2075     
-     3DE4 7365     
-     3DE6 7220     
-     3DE8 2862     
-     3DEA 7265     
-     3DEC 616B     
-     3DEE 292E     
+     3DCE 6F75     
+     3DD0 7473     
+     3DD2 6964     
+     3DD4 6520     
+     3DD6 4D31     
+     3DD8 2D4D     
+     3DDA 3220     
+     3DDC 7261     
+     3DDE 6E67     
+     3DE0 65       
 0138                                  even
-0139 3DF0 0F49     txt.ioerr.code     stri 'I/O error code:'
-     3DF2 2F4F     
-     3DF4 2065     
-     3DF6 7272     
-     3DF8 6F72     
-     3DFA 2063     
-     3DFC 6F64     
-     3DFE 653A     
+0139 3DE2 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
+     3DE4 696C     
+     3DE6 6520     
+     3DE8 6F70     
+     3DEA 6572     
+     3DEC 6174     
+     3DEE 696F     
+     3DF0 6E20     
+     3DF2 6162     
+     3DF4 6F72     
+     3DF6 7465     
+     3DF8 6420     
+     3DFA 6279     
+     3DFC 2075     
+     3DFE 7365     
+     3E00 7220     
+     3E02 2862     
+     3E04 7265     
+     3E06 616B     
+     3E08 292E     
 0140                                  even
-0141               ;--------------------------------------------------------------
-0142               ; Strings for command buffer
+0141 3E0A 0F49     txt.ioerr.code     stri 'I/O error code:'
+     3E0C 2F4F     
+     3E0E 2065     
+     3E10 7272     
+     3E12 6F72     
+     3E14 2063     
+     3E16 6F64     
+     3E18 653A     
+0142                                  even
 0143               ;--------------------------------------------------------------
-0144 3E00 013E     txt.cmdb.prompt    stri '>'
-0145                                  even
-0146 3E02 0D43     txt.colorscheme    stri 'Color scheme:'
-     3E04 6F6C     
-     3E06 6F72     
-     3E08 2073     
-     3E0A 6368     
-     3E0C 656D     
-     3E0E 653A     
+0144               ; Strings for command buffer
+0145               ;--------------------------------------------------------------
+0146 3E1A 013E     txt.cmdb.prompt    stri '>'
 0147                                  even
-0148               ;--------------------------------------------------------------
-0149               ; Strings for command buffer
+0148 3E1C 0D43     txt.colorscheme    stri 'Color scheme:'
+     3E1E 6F6C     
+     3E20 6F72     
+     3E22 2073     
+     3E24 6368     
+     3E26 656D     
+     3E28 653A     
+0149                                  even
 0150               ;--------------------------------------------------------------
-0151 3E10 0102     txt.picker.icon1   byte 1,2
-0152                                  even
-0153 3E12 0103     txt.picker.icon2   byte 1,3
+0151               ; Strings for command buffer
+0152               ;--------------------------------------------------------------
+0153 3E2A 0102     txt.picker.icon1   byte 1,2
 0154                                  even
-0155               
-0156               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
+0155 3E2C 0103     txt.picker.icon2   byte 1,3
+0156                                  even
+0157               
+0158               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
                    < ram.resident.asm
 0058                       copy  "data.defaults.asm"           ; Default values (devices, ...)
      **** ****     > data.defaults.asm
@@ -10321,67 +10335,67 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                     Default values
 0006               ********|*****|*********************|**************************
-0007 3E14 0650     def.printer.fname   stri 'PI.PIO'
-     3E16 492E     
-     3E18 5049     
-     3E1A 4F       
-0008 3E1B   09     def.clip.fname.a    stri 'DSK1.CLIP'
-     3E1C 4453     
-     3E1E 4B31     
-     3E20 2E43     
-     3E22 4C49     
-     3E24 50       
+0007 3E2E 0650     def.printer.fname   stri 'PI.PIO'
+     3E30 492E     
+     3E32 5049     
+     3E34 4F       
+0008 3E35   09     def.clip.fname.a    stri 'DSK1.CLIP'
+     3E36 4453     
+     3E38 4B31     
+     3E3A 2E43     
+     3E3C 4C49     
+     3E3E 50       
 0009                                   even
-0010 3E26 0954     def.clip.fname.b    stri 'TIPI.CLIP'
-     3E28 4950     
-     3E2A 492E     
-     3E2C 434C     
-     3E2E 4950     
+0010 3E40 0954     def.clip.fname.b    stri 'TIPI.CLIP'
+     3E42 4950     
+     3E44 492E     
+     3E46 434C     
+     3E48 4950     
 0011                                   even
-0012 3E30 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
-     3E32 4453     
-     3E34 4B2C     
-     3E36 4844     
-     3E38 582C     
-     3E3A 4944     
-     3E3C 452C     
-     3E3E 5049     
-     3E40 2E2C     
-     3E42 5049     
-     3E44 4F2C     
-     3E46 5449     
-     3E48 5049     
-     3E4A 2E2C     
-     3E4C 5244     
-     3E4E 2C53     
-     3E50 4353     
-     3E52 2C53     
-     3E54 4444     
-     3E56 2C57     
-     3E58 4453     
-     3E5A 2C52     
-     3E5C 5332     
-     3E5E 3332     
+0012 3E4A 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
+     3E4C 4453     
+     3E4E 4B2C     
+     3E50 4844     
+     3E52 582C     
+     3E54 4944     
+     3E56 452C     
+     3E58 5049     
+     3E5A 2E2C     
+     3E5C 5049     
+     3E5E 4F2C     
+     3E60 5449     
+     3E62 5049     
+     3E64 2E2C     
+     3E66 5244     
+     3E68 2C53     
+     3E6A 4353     
+     3E6C 2C53     
+     3E6E 4444     
+     3E70 2C57     
+     3E72 4453     
+     3E74 2C52     
+     3E76 5332     
+     3E78 3332     
 0013                                   even
-0014 3E60 0554     def.device          stri 'TIPI.'
-     3E62 4950     
-     3E64 492E     
+0014 3E7A 0554     def.device          stri 'TIPI.'
+     3E7C 4950     
+     3E7E 492E     
 0015                                   even
-0016 3E66 0546     def.fg99.fname      stri 'FCMDC'
-     3E68 434D     
-     3E6A 4443     
+0016 3E80 0546     def.fg99.fname      stri 'FCMDC'
+     3E82 434D     
+     3E84 4443     
 0017                                   even
                    < ram.resident.asm
                    < stevie_b4.asm
 0052                       ;------------------------------------------------------
 0053                       ; Activate bank 1
 0054                       ;------------------------------------------------------
-0055 3E6C 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
-     3E6E 6002     
+0055 3E86 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
+     3E88 6002     
 0056               
 0060               
-0061 3E70 0460  28         b     @kickstart.code2      ; Jump to entry routine
-     3E72 6000     
+0061 3E8A 0460  28         b     @kickstart.code2      ; Jump to entry routine
+     3E8C 6000     
 0062               ***************************************************************
 0063               * Step 2: Include main editor modules
 0064               ********|*****|*********************|**************************
@@ -12993,7 +13007,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0063 691C 0585  14         inc   tmp1                  ; Skip length byte, will be set later
 0064               
 0065 691E 0207  20         li    tmp3,def.devices      ; Get string with valid devices
-     6920 3E30     
+     6920 3E4A     
 0066 6922 C217  26         mov   *tmp3,tmp4            ; \ Get length byte, skipping
 0067 6924 0988  32         srl   tmp4,8                ; / 1st following character
 0068 6926 A207  18         a     tmp3,tmp4             ; Calc end address of valid devices
@@ -16461,7 +16475,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0045 769A 06A0  32         bl    @putat
      769C 2442     
 0046 769E 0034                   byte 0,52
-0047 76A0 3E02                   data txt.colorscheme  ; Show color palette message
+0047 76A0 3E1C                   data txt.colorscheme  ; Show color palette message
 0048               
 0049 76A2 C820  42         mov   @waux1,@wyx           ; Restore cursor YX position
      76A4 833C     
@@ -17836,7 +17850,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0116                       ;------------------------------------------------------
 0117 7CAC 06A0  32         bl    @putstr
      7CAE 241E     
-0118 7CB0 3E10                   data txt.picker.icon1 ; Draw marker
+0118 7CB0 3E2A                   data txt.picker.icon1 ; Draw marker
 0119                                                   ; \ i @wyx   = Cursor position
 0120                                                   ; / i @parm1 = String to display
 0121                       ;------------------------------------------------------
@@ -17853,7 +17867,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0129                       ;------------------------------------------------------
 0130 7CBE 06A0  32         bl    @putstr
      7CC0 241E     
-0131 7CC2 3E12                   data txt.picker.icon2 ; Draw marker
+0131 7CC2 3E2C                   data txt.picker.icon2 ; Draw marker
 0132                                                   ; \ i @wyx   = Cursor position
 0133                                                   ; / i @parm1 = String to display
 0134                       ;------------------------------------------------------
@@ -19135,12 +19149,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cpyodd.............. >2594 :     
     cpyv2m.............. >2518 :     
     debug............... >0000 :     
-    def.clip.fname.a.... >3e1b :     
-    def.clip.fname.b.... >3e26 :     
-    def.device.......... >3e60 :     
-    def.devices......... >3e30 :     
-    def.fg99.fname...... >3e66 :     
-    def.printer.fname... >3e14 :     
+    def.clip.fname.a.... >3e35 :     
+    def.clip.fname.b.... >3e40 :     
+    def.device.......... >3e7a :     
+    def.devices......... >3e4a :     
+    def.fg99.fname...... >3e80 :     
+    def.printer.fname... >3e2e :     
     device.f18a......... >0001 :     
     device.fg99.mode.adv >0000 :     
     dofill.............. >2280 :     
@@ -20479,15 +20493,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.block.clip...... >39fe :     
     txt.block.copy...... >39c8 :     
     txt.block.del....... >39b4 :     
-    txt.block.inside.... >3d9a :     
+    txt.block.inside.... >3db4 :     
     txt.block.move...... >39da :     
     txt.block.print..... >3a18 :     
     txt.block.save...... >39ec :     
     txt.bottom.......... >748c :     
     txt.clearmem........ >3a2a :     
-    txt.cmdb.prompt..... >3e00 :     
+    txt.cmdb.prompt..... >3e1a :     
     txt.colon........... >748a :     
-    txt.colorscheme..... >3e02 :     
+    txt.colorscheme..... >3e1c :     
     txt.deleting........ >39a2 :     
     txt.done.append..... >3a74 :     
     txt.done.clipboard.. >3ac4 :     
@@ -20498,15 +20512,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.done.load....... >3a52 :     
     txt.done.print...... >3aa6 :     
     txt.done.save....... >3a86 :     
+    txt.err.openbuf..... >3d9a :     
     txt.filetype.dv80... >3b54 :     
     txt.filetype.none... >3cdc :     
     txt.find............ >71e8 :     
     txt.header.......... >7be6 :     
     txt.insert.......... >7498 :     
     txt.io.nofile....... >3d76 :     
-    txt.ioerr.break..... >3dc8 :     
+    txt.ioerr.break..... >3de2 :     
     txt.ioerr.clipboard. >3d58 :     
-    txt.ioerr.code...... >3df0 :     
+    txt.ioerr.code...... >3e0a :     
     txt.ioerr.delete.... >3d40 :     
     txt.ioerr.load...... >3cf8 :     
     txt.ioerr.print..... >3d24 :     
@@ -20531,8 +20546,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.newfile......... >3b1e :     
     txt.nodisk.......... >3ae2 :     
     txt.ovrwrite........ >7492 :     
-    txt.picker.icon1.... >3e10 :     
-    txt.picker.icon2.... >3e12 :     
+    txt.picker.icon1.... >3e2a :     
+    txt.picker.icon2.... >3e2c :     
     txt.printing........ >3986 :     
     txt.readdir......... >3a3e :     
     txt.replace.of...... >6f0e :     

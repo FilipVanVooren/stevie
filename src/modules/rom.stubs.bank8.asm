@@ -158,3 +158,103 @@ edb.line.pack.fb:
         jmp   _trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
 edb.line.pack.fb.vector:
         data  vec.3
+
+***************************************************************
+* Trampoline bank 2 with return
+********|*****|*********************|**************************
+_trampoline.bank2.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 2
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank2.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fm.delfile"
+* bank2 vec.12
+********|*****|*********************|**************************
+fm.delfile:
+        mov   @fm.delfile.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; fm.delfile.guard: proceed path - the file is not open, delete it
+fm.delfile.vector:
+        data  vec.12
+
+***************************************************************
+* Trampoline bank 5 with return
+********|*****|*********************|**************************
+_trampoline.bank5.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 5
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank5.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.home"
+* bank1 vec.13
+********|*****|*********************|**************************
+edk.act.home:
+        mov   @edk.act.home.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; edk.fb.del: cursor home after a line delete
+edk.act.home.vector:
+        data  vec.13
+
+***************************************************************
+* Stub for "edk.act.up"
+* bank1 vec.14
+********|*****|*********************|**************************
+edk.act.up:
+        mov   @edk.act.up.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; edk.fb.del: cursor up after a line delete
+edk.act.up.vector:
+        data  vec.14
+
+***************************************************************
+* Stub for "fb.refresh"
+* bank4 vec.7
+********|*****|*********************|**************************
+fb.refresh:
+        mov   @fb.refresh.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; edk.fb.del: refresh after deleting at end of buffer
+fb.refresh.vector:
+        data  vec.7
+
+***************************************************************
+* Stub for "edb.line.del"
+* bank5 vec.9
+********|*****|*********************|**************************
+edb.line.del:
+        mov   @edb.line.del.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; edk.fb.del: delete the line in the editor buffer
+edb.line.del.vector:
+        data  vec.9
+
+***************************************************************
+* Stub for "vdp.cursor.tat"
+* bank6 vec.5
+********|*****|*********************|**************************
+vdp.cursor.tat:
+        mov   @vdp.cursor.tat.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
+vdp.cursor.tat.vector:
+        data  vec.5

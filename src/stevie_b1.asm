@@ -84,12 +84,10 @@ main:
         ; Keyboard actions - Framebuffer (1)
         ;-----------------------------------------------------------------------
         copy  "edk.fb.mov.leftright.asm"  ; Move left / right / home / end
-        copy  "edk.fb.mov.word.asm"       ; Move previous / next word
         copy  "edk.fb.mov.hscroll.asm"    ; Scroll left / right
         copy  "edk.fb.mov.paging.asm"     ; Move page up / down
         copy  "edk.fb.mov.topbot.asm"     ; Move file top / bottom
         copy  "edk.fb.goto.asm"           ; Goto line in editor buffer
-        copy  "edk.fb.del.asm"            ; Delete characters or lines
         copy  "edk.fb.ins.asm"            ; Insert characters or lines
         copy  "edk.fb.mod.asm"            ; Actions for modifier keys
         copy  "edk.fb.ruler.asm"          ; Toggle ruler on/off

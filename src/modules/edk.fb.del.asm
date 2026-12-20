@@ -5,6 +5,9 @@
 * Delete character
 *---------------------------------------------------------------
 edk.act.del_char:
+        .pushregs 0                 ; r11 frame: the action returns via
+                                    ; .popregs, so the internal bl calls
+                                    ; below can clobber r11 freely
         ;-------------------------------------------------------
         ; Skip if editor buffer is locked
         ;-------------------------------------------------------
@@ -117,13 +120,15 @@ edk.act.del_char.save:
         ; Exit
         ;-------------------------------------------------------
 edk.act.del_char.exit:
-        b     @edkey.keyscan.hook.debounce ; Back to editor main
+        .popregs 0                  ; Return to the keymap dispatcher (r11 =
+                                    ; hookok) or to a cross-bank caller
 
 
 *---------------------------------------------------------------
 * Delete until end of line
 *---------------------------------------------------------------
 edk.act.del_eol:
+        .pushregs 0                 ; r11 frame (see del_char)
         ;-------------------------------------------------------
         ; Skip if editor buffer is locked
         ;-------------------------------------------------------
@@ -173,13 +178,14 @@ edk.act.del_eol_loop:
         ; Exit
         ;-------------------------------------------------------
 edk.act.del_eol.exit:
-        b     @edkey.keyscan.hook.debounce ; Back to editor main
+        .popregs 0                  ; Return (see del_char.exit)
 
 
 *---------------------------------------------------------------
 * Delete current line
 *---------------------------------------------------------------
 edk.act.del_line:
+        .pushregs 0                 ; r11 frame (see del_char)
         ;-------------------------------------------------------
         ; Skip if editor buffer is locked
         ;-------------------------------------------------------
@@ -216,7 +222,9 @@ edk.act.del_line:
         bl    @fb.refresh           ; Refresh frame buffer with EB content
                                     ; \ i  @parm1 = Line to start with
                                     ; /
-        b     @edk.act.up      ; Move cursor one line up
+        bl    @edk.act.up           ; Move cursor one line up (cross-bank:
+                                    ;  the stub returns, then we exit)
+        jmp   edk.act.del_line.exit2
         ;-------------------------------------------------------
         ; Delete line in editor buffer
         ;-------------------------------------------------------
@@ -254,11 +262,14 @@ edk.act.del_line.refresh:
         c     tmp0,@edb.lines       ; Was last line?
         jlt   edk.act.del_line.exit
 
-        b     @edk.act.up      ; Move cursor one line up        
+        bl    @edk.act.up           ; Move cursor one line up (cross-bank:
+                                    ;  the stub returns; skip the home below)
+        jmp   edk.act.del_line.exit2
         ;-------------------------------------------------------
         ; Exit
         ;-------------------------------------------------------
 edk.act.del_line.exit:
-        b     @edk.act.home           ; Move cursor to home and return
+        bl    @edk.act.home         ; Move cursor to home, then exit (the
+                                    ;  cross-bank stub returns here)
 edk.act.del_line.exit2:
-        b     @edkey.keyscan.hook.debounce ; Back to editor main
+        .popregs 0                  ; Return (see del_char.exit)

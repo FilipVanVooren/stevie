@@ -1655,13 +1655,125 @@ tests: 151 pass × 3080, 150 + 1 skip (the pre-existing known skip) ×
 2480/4880/6080. gen_vectors + check_structs green; bank report unchanged
 elsewhere (banks 0/1/2/4/7 tight as before).
 
-**Still open.** The other open flows still gate on `edb.dirty` and would
-prompt before switching: `dialog.fav`, `dialog.hist` (both re-run their
-choice via `cmdb.action.ptr`, so proceeding after the prompt is now lossless)
-and `edk.act.fb.load.file` (direct load). With preservation landed those
-gates are redundant caution rather than a safety net — removing them rides
-with the close/dedup-on-open wiring for the other fm flows. The quit
-all-buffers check stays M3 (§2.4/§3.8).
+**Still open** (updated after §11.17). The `dialog.fav` / `dialog.hist`
+gates are gone — the pickers open straight away from a dirty buffer and
+their ENTER goes through fm.loadfile, so dedupe + flushrow apply (§11.17's
+predecessor commit). `edk.act.fb.load.file` carries a stale gate but is
+dead code (no keymap/vector/source reference) — the M3 special-file work
+will deal with that flow. The quit all-buffers check stays M2.5 (§2.4/
+§3.8); mind that `edk.act.cmdb.proceed` clears edb.dirty (trap 4 in
+§11.17).
+
+### 11.17 M2/M3 kickoff — bank 1 rebalance + the delete guard (Q3): LANDED
+
+**Why the rebalance.** The M2 buffer-list dialog needs ~14 dialog-scope
+keymap entries (digits, ENTER, FE/X, F6) plus stubs — and the keymap lives
+in bank 1, co-resident with its dispatcher by design
+(function-bank-overview.md). Bank 1 had **26 B free**. The playbook answer:
+move a cohesive `edk.*` cluster to the overflow pool.
+
+**What moved.** `edk.fb.del.asm` (del_char/del_eol/del_line) and
+`edk.fb.mov.word.asm` (pword/nword) bank 1 → **bank 8** (vec.14-18). Both
+are referenced from the keymap and the repeat table only (both bank 1), so
+the move is transparent to callers through the generated bank-1 stubs.
+Bank 1: 26 → **432 B free**; bank 8: 4124 B free. (Bank 9 was the first
+choice, but banks 9-f carry empty stub placeholders by design —
+`STUB_BANKS = 1-8` in gen_vectors.py — so code with outbound calls must
+live in banks 1-8.)
+
+**The exit conversions — the hard part.** The moved actions ended with
+`b @edkey.keyscan.hook.debounce` (= `hookok` = `tmgr1`): a frameless tail
+jump that only works bank-1-local (keymap dispatch leaves r11 = hookok).
+Cross-bank dispatch (stub → trampoline) needs a proper return, so the
+actions now carry `.pushregs 0`/`.popregs 0` frames — r11 survives their
+internal `bl` calls. **Trap:** the first attempt used bare `b *r11` exits;
+the last internal `bl` clobbers r11 with its own return point, so `b *r11`
+jumped back into the action's tail — an infinite self-loop that froze the
+machine after up/del (23 suite failures caught it). `edk.act.home`/`up`
+(bank 1, now called cross-bank from del_line via `bl` + stub) got the same
+frames; their exits are `.popregs 0` — safe for every caller (keymap
+dispatch: r11 = hookok; bl callers: a proper return). del_line's tail
+calls to home/up became `bl` + fallthrough/`jmp exit2`.
+
+**The task.vdp.cursor trap.** pword/nword call `@task.vdp.cursor` — a
+hand-written RAM-resident farjump trampoline that passes `bankid` (the
+resident copy's FIXED bank identity) as the return bank and exits via
+TMGR's `slotok`. Called from bank 8, the farjump returns to the wrong
+bank → wild execution → blank screen. Fix: call the target directly —
+`@vdp.cursor.tat` (bank 6 vec.5) through the generated bank-8 stub (its
+trampoline passes the CALLER's bankid). The generated stub is the proven
+cross-bank mechanism, and slotok lands in the same TMGR loop as the
+standard action exit (hookok = tmgr1).
+
+**The delete guard (Q3).** `fm.delfile.guard` (bank 8, vec.13) checks the
+FCB table via `_edb.file.find` before any delete; on a hit it refuses with
+**"File is open in buffer #N"** (Q10 numbering) on the error line and
+returns >ffff. The descriptor rides the stack across the lookup because
+the table helpers clobber @parm1 (edb.file.prepare saves it the same way).
+`edk.act.cmdb.file.delete` now calls the guard; the old bank-1 fm.delfile
+stub was repurposed for it (net-zero bank-1 bytes). Message build: the
+RAM-resident prefix (data.strings lives in the resident runtime) + hand
+appended digits.
+
+**Traps recorded for M2/M3.**
+
+1. `error.display` copies `len` bytes TOTAL (length byte + len-1 chars) —
+   a dynamic message must set len = char count + 1. Corollary: `stri`
+   emits len = char count, so stri messages through error.display lose
+   their last character — pre-existing quirk, observed, not fixed.
+2. Characters are MSB-aligned; `movb` stores the high byte; `A op1,op2`
+   leaves the sum in **op2** (pack.fb's align16 relies on that). Building
+   '0'+N: `sla N,8` + `li '0'` + `a N<<8,'0'`.
+3. After a delete, the "File deleted" overlay is brief (~10-15 frames) and
+   the directory refresh that follows transiently blanks the screen and
+   reports **"No Device/Disk/Path"** (the catalog read comes back empty
+   after a delete — pre-existing delete-flow behaviour, reproduced with
+   the guard bypassed; the system recovers by ~frame 120). Tests must wait
+   for the editor redraw, not assert straight after.
+4. `edk.act.cmdb.proceed` (the unsaved dialog's proceed) clears edb.dirty
+   — legacy "accept the loss" semantics. Harmless for the open/picker
+   flows (gates gone), a hazard for the New/Run/quit reworks (M2.5/M3).
+5. `edk.act.fb.load.file` (bank 1) is dead code — no keymap, vector or
+   source reference — with a stale dirty gate; left untouched, the M3
+   special-file work will deal with that flow.
+6. `build.sh` exits 0 even when assembly fails ("Skipping to next mode") —
+   always confirm the binary mtime or the error line; a stale binary
+   silently runs old code (cost one confused test cycle).
+7. `gen_vectors.py extract` does not scan `data` references (the keymap
+   tables) — moving keymap-referenced code needs hand-written registry
+   records (vector slots + stubs).
+
+**Tests.** multifile.test.cjs +2: the delete refusal (numbered message,
+buffer intact) and the guard's proceed path ("File deleted", editor
+redrawn). Suite green ×4 — 153 tests: 153 pass × 3080, 152 + 1 skip
+(pre-existing) × 2480/4880/6080. gen_vectors + check_structs green.
+
+**M2/M3 plan (next up).** Each increment ends suite-green ×4.
+
+- **M2.1** status-line slot tag (§3.8: "DSK1.A (#2)" after the filename) —
+  pane.topline is bank 4 (20 B free): build the tag in a bank-8 driver or
+  find bank-4 headroom; placement vs the M1/M2 markers to confirm.
+- **M2.2** buffer-list dialog (§3.8/Q5): ten rows from the FCB table via a
+  bank-8 row driver, dirty/lock markers, line counts, free SAMS pages in
+  the footer; ENTER switches (edb.file.activate), digit keys jump (needs
+  the bank-1 keymap headroom the rebalance just created), F6 closes the
+  selected buffer, F9 back. Bank 3 (1032 B) or bank 8/9 with stubs.
+- **M2.4** close (programmatic, §3.6): dirty → prompt (save/discard/cancel
+  via the existing unsaved dialog + proceed mechanics), free both runs,
+  clear the slot, activate another (or an empty New file). The dialog's
+  F6 rides with M2.2.
+- **M2.3** File-menu entry ("Buffers", B — F is taken by Favs; the menu
+  string has room: 65→74 of 80) + the dialog keymap entries.
+- **M2.5** quit-with-N-dirty (§3.6): walk the table, confirmation listing
+  dirty buffers by slot number, then tv.quit — replaces the current
+  single-buffer gate; mind trap 4 (proceed's clr-dirty).
+- **M2.6** `idx.init` explicit lopage (§12.4) — small resident change.
+- **M3** integration: special-file slot + hidden from the switcher (Q2);
+  save-as updates the slot's filename; external-program/TI-Basic
+  round-trips with buffers open (tests); insert/append unchanged-behaviour
+  verification; preview-vs-buffer note (docs); the redundant dirty gates
+  in dialog.fav/hist are already gone (§11.16's note is stale on those two
+  — done); delete refusal LANDED here (§11.17).
 
 ## 12. Step 4 — implementation plan (the coupled core)
 

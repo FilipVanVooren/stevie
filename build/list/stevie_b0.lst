@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261220-1859120
+0002               * BUILD: 261220-2016020
 0003               ***************************************************************
                    < stevie_b0.asm
 0025                       ;-----------------------------------------------------------------------
@@ -1454,7 +1454,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0109               * Step 4: Start SP2 kernel (runs in low MEMEXP)
 0110               ********|*****|*********************|**************************
 0111 609C 0460  28         b     @ext.trampoline       ; \ Hand off to the extended boot
-     609E 3E74     
+     609E 3E8E     
 0112                                                   ; | trampoline (runs in RAM): it maps
 0113                                                   ; / bank 9, which starts the kernel.
 0114                       ;------------------------------------------------------
@@ -7012,7 +7012,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0396 71C4 0262  22 runlie  ori   config,>0040          ; Enable kernel thread (bit 9 on)
      71C6 0040     
 0397 71C8 0460  28         b     @main                 ; Give control to main program
-     71CA 3E6C     
+     71CA 3E86     
                    < stevie_b0.asm
 0135                       copy  "ram.resident.asm"    ; Resident modules relocated to RAM
      **** ****     > ram.resident.asm
@@ -8026,19 +8026,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038                       ;------------------------------------------------------
 0039 74EC 06A0  32         bl    @cpym2m
      74EE 253A     
-0040 74F0 3E14                   data def.printer.fname,tv.printer.fname,7
+0040 74F0 3E2E                   data def.printer.fname,tv.printer.fname,7
      74F2 F7F0     
      74F4 0007     
 0041               
 0042 74F6 06A0  32         bl    @cpym2m
      74F8 253A     
-0043 74FA 3E1B                   data def.clip.fname.a,tv.clip.fname,10
+0043 74FA 3E35                   data def.clip.fname.a,tv.clip.fname,10
      74FC F840     
      74FE 000A     
 0044               
 0045 7500 06A0  32         bl    @cpym2m
      7502 253A     
-0046 7504 3E60                   data def.device,tv.devpath,6
+0046 7504 3E7A                   data def.device,tv.devpath,6
      7506 A294     
      7508 0006     
 0047               
@@ -10453,82 +10453,96 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7E78 756C     
      7E7A 6C2E     
 0134                                  even
-0135 7E7C 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
-     7E7E 6F70     
-     7E80 792F     
-     7E82 4D6F     
-     7E84 7665     
-     7E86 2074     
-     7E88 6172     
-     7E8A 6765     
-     7E8C 7420     
-     7E8E 6D75     
-     7E90 7374     
-     7E92 2062     
-     7E94 6520     
-     7E96 6F75     
-     7E98 7473     
-     7E9A 6964     
-     7E9C 6520     
-     7E9E 4D31     
-     7EA0 2D4D     
-     7EA2 3220     
-     7EA4 7261     
-     7EA6 6E67     
-     7EA8 65       
+0135 7E7C 1846     txt.err.openbuf    stri 'File is open in buffer #'
+     7E7E 696C     
+     7E80 6520     
+     7E82 6973     
+     7E84 206F     
+     7E86 7065     
+     7E88 6E20     
+     7E8A 696E     
+     7E8C 2062     
+     7E8E 7566     
+     7E90 6665     
+     7E92 7220     
+     7E94 23       
 0136                                  even
-0137 7EAA 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
-     7EAC 696C     
+0137 7E96 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
+     7E98 6F70     
+     7E9A 792F     
+     7E9C 4D6F     
+     7E9E 7665     
+     7EA0 2074     
+     7EA2 6172     
+     7EA4 6765     
+     7EA6 7420     
+     7EA8 6D75     
+     7EAA 7374     
+     7EAC 2062     
      7EAE 6520     
-     7EB0 6F70     
-     7EB2 6572     
-     7EB4 6174     
-     7EB6 696F     
-     7EB8 6E20     
-     7EBA 6162     
-     7EBC 6F72     
-     7EBE 7465     
-     7EC0 6420     
-     7EC2 6279     
-     7EC4 2075     
-     7EC6 7365     
-     7EC8 7220     
-     7ECA 2862     
-     7ECC 7265     
-     7ECE 616B     
-     7ED0 292E     
+     7EB0 6F75     
+     7EB2 7473     
+     7EB4 6964     
+     7EB6 6520     
+     7EB8 4D31     
+     7EBA 2D4D     
+     7EBC 3220     
+     7EBE 7261     
+     7EC0 6E67     
+     7EC2 65       
 0138                                  even
-0139 7ED2 0F49     txt.ioerr.code     stri 'I/O error code:'
-     7ED4 2F4F     
-     7ED6 2065     
-     7ED8 7272     
-     7EDA 6F72     
-     7EDC 2063     
-     7EDE 6F64     
-     7EE0 653A     
+0139 7EC4 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
+     7EC6 696C     
+     7EC8 6520     
+     7ECA 6F70     
+     7ECC 6572     
+     7ECE 6174     
+     7ED0 696F     
+     7ED2 6E20     
+     7ED4 6162     
+     7ED6 6F72     
+     7ED8 7465     
+     7EDA 6420     
+     7EDC 6279     
+     7EDE 2075     
+     7EE0 7365     
+     7EE2 7220     
+     7EE4 2862     
+     7EE6 7265     
+     7EE8 616B     
+     7EEA 292E     
 0140                                  even
-0141               ;--------------------------------------------------------------
-0142               ; Strings for command buffer
+0141 7EEC 0F49     txt.ioerr.code     stri 'I/O error code:'
+     7EEE 2F4F     
+     7EF0 2065     
+     7EF2 7272     
+     7EF4 6F72     
+     7EF6 2063     
+     7EF8 6F64     
+     7EFA 653A     
+0142                                  even
 0143               ;--------------------------------------------------------------
-0144 7EE2 013E     txt.cmdb.prompt    stri '>'
-0145                                  even
-0146 7EE4 0D43     txt.colorscheme    stri 'Color scheme:'
-     7EE6 6F6C     
-     7EE8 6F72     
-     7EEA 2073     
-     7EEC 6368     
-     7EEE 656D     
-     7EF0 653A     
+0144               ; Strings for command buffer
+0145               ;--------------------------------------------------------------
+0146 7EFC 013E     txt.cmdb.prompt    stri '>'
 0147                                  even
-0148               ;--------------------------------------------------------------
-0149               ; Strings for command buffer
+0148 7EFE 0D43     txt.colorscheme    stri 'Color scheme:'
+     7F00 6F6C     
+     7F02 6F72     
+     7F04 2073     
+     7F06 6368     
+     7F08 656D     
+     7F0A 653A     
+0149                                  even
 0150               ;--------------------------------------------------------------
-0151 7EF2 0102     txt.picker.icon1   byte 1,2
-0152                                  even
-0153 7EF4 0103     txt.picker.icon2   byte 1,3
+0151               ; Strings for command buffer
+0152               ;--------------------------------------------------------------
+0153 7F0C 0102     txt.picker.icon1   byte 1,2
 0154                                  even
-0155               
-0156               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
+0155 7F0E 0103     txt.picker.icon2   byte 1,3
+0156                                  even
+0157               
+0158               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
                    < ram.resident.asm
 0058                       copy  "data.defaults.asm"           ; Default values (devices, ...)
      **** ****     > data.defaults.asm
@@ -10538,55 +10552,55 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                     Default values
 0006               ********|*****|*********************|**************************
-0007 7EF6 0650     def.printer.fname   stri 'PI.PIO'
-     7EF8 492E     
-     7EFA 5049     
-     7EFC 4F       
-0008 7EFD   09     def.clip.fname.a    stri 'DSK1.CLIP'
-     7EFE 4453     
-     7F00 4B31     
-     7F02 2E43     
-     7F04 4C49     
-     7F06 50       
+0007 7F10 0650     def.printer.fname   stri 'PI.PIO'
+     7F12 492E     
+     7F14 5049     
+     7F16 4F       
+0008 7F17   09     def.clip.fname.a    stri 'DSK1.CLIP'
+     7F18 4453     
+     7F1A 4B31     
+     7F1C 2E43     
+     7F1E 4C49     
+     7F20 50       
 0009                                   even
-0010 7F08 0954     def.clip.fname.b    stri 'TIPI.CLIP'
-     7F0A 4950     
-     7F0C 492E     
-     7F0E 434C     
-     7F10 4950     
+0010 7F22 0954     def.clip.fname.b    stri 'TIPI.CLIP'
+     7F24 4950     
+     7F26 492E     
+     7F28 434C     
+     7F2A 4950     
 0011                                   even
-0012 7F12 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
-     7F14 4453     
-     7F16 4B2C     
-     7F18 4844     
-     7F1A 582C     
-     7F1C 4944     
-     7F1E 452C     
-     7F20 5049     
-     7F22 2E2C     
-     7F24 5049     
-     7F26 4F2C     
-     7F28 5449     
-     7F2A 5049     
-     7F2C 2E2C     
-     7F2E 5244     
-     7F30 2C53     
-     7F32 4353     
-     7F34 2C53     
-     7F36 4444     
-     7F38 2C57     
-     7F3A 4453     
-     7F3C 2C52     
-     7F3E 5332     
-     7F40 3332     
+0012 7F2C 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
+     7F2E 4453     
+     7F30 4B2C     
+     7F32 4844     
+     7F34 582C     
+     7F36 4944     
+     7F38 452C     
+     7F3A 5049     
+     7F3C 2E2C     
+     7F3E 5049     
+     7F40 4F2C     
+     7F42 5449     
+     7F44 5049     
+     7F46 2E2C     
+     7F48 5244     
+     7F4A 2C53     
+     7F4C 4353     
+     7F4E 2C53     
+     7F50 4444     
+     7F52 2C57     
+     7F54 4453     
+     7F56 2C52     
+     7F58 5332     
+     7F5A 3332     
 0013                                   even
-0014 7F42 0554     def.device          stri 'TIPI.'
-     7F44 4950     
-     7F46 492E     
+0014 7F5C 0554     def.device          stri 'TIPI.'
+     7F5E 4950     
+     7F60 492E     
 0015                                   even
-0016 7F48 0546     def.fg99.fname      stri 'FCMDC'
-     7F4A 434D     
-     7F4C 4443     
+0016 7F62 0546     def.fg99.fname      stri 'FCMDC'
+     7F64 434D     
+     7F66 4443     
 0017                                   even
                    < ram.resident.asm
                    < stevie_b0.asm
@@ -10594,12 +10608,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0137                       ; Stevie main entry point
 0138                       ;------------------------------------------------------
 0139               main:
-0140 7F4E 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
-     7F50 6002     
+0140 7F68 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
+     7F6A 6002     
 0141               
 0145               
-0146 7F52 0460  28         b     @kickstart.code2      ; Jump to entry routine
-     7F54 6000     
+0146 7F6C 0460  28         b     @kickstart.code2      ; Jump to entry routine
+     7F6E 6000     
 0147                       ;------------------------------------------------------
 0148                       ; Extended boot trampoline (relocated to RAM, sits just above main)
 0149                       ; Entered from the bank 0 boot stub right after the resident copy.
@@ -10608,16 +10622,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0152                       ; r11 carries the runlib entry address across the bank switch.
 0153                       ;------------------------------------------------------
 0154               ext.trampoline:
-0155 7F56 020B  20         li    r11,runlib            ; r11 = runlib RAM entry address
-     7F58 3032     
-0156 7F5A 04E0  34         clr   @bank9.rom            ; Activate bank 9 "Q" (unmaps bank 0)
-     7F5C 6012     
-0157 7F5E 0460  28         b     @kickstart.code2      ; Jump to bank 9's extended boot stub
-     7F60 6000     
+0155 7F70 020B  20         li    r11,runlib            ; r11 = runlib RAM entry address
+     7F72 3032     
+0156 7F74 04E0  34         clr   @bank9.rom            ; Activate bank 9 "Q" (unmaps bank 0)
+     7F76 6012     
+0157 7F78 0460  28         b     @kickstart.code2      ; Jump to bank 9's extended boot stub
+     7F7A 6000     
 0158                       ;------------------------------------------------------
 0159                       ; Memory full check
 0160                       ;------------------------------------------------------
-0164 7F62 3E80                   data $                ; Bank 0 ROM size OK.
+0164 7F7C 3E9A                   data $                ; Bank 0 ROM size OK.
 0166                       ;-----------------------------------------------------------------------
 0167                       ; Show ROM bank in CPU crash screen
 0168                       ;-----------------------------------------------------------------------
@@ -11130,12 +11144,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cpyodd.............. >2594 :     
     cpyv2m.............. >2518 :     
     debug............... >0000 :     
-    def.clip.fname.a.... >3e1b :     
-    def.clip.fname.b.... >3e26 :     
-    def.device.......... >3e60 :     
-    def.devices......... >3e30 :     
-    def.fg99.fname...... >3e66 :     
-    def.printer.fname... >3e14 :     
+    def.clip.fname.a.... >3e35 :     
+    def.clip.fname.b.... >3e40 :     
+    def.device.......... >3e7a :     
+    def.devices......... >3e4a :     
+    def.fg99.fname...... >3e80 :     
+    def.printer.fname... >3e2e :     
     device.f18a......... >0001 :     
     device.fg99.mode.adv >0000 :     
     dofill.............. >2280 :     
@@ -11279,7 +11293,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     eol................. >ffff :     
     errpane.exit........ >33d4 :     
     errpane.init........ >33ae :     
-    ext.trampoline...... >3e74 :     
+    ext.trampoline...... >3e8e :     
     f18chk.............. >27b4 :     
     f18chk_exit......... >27f2 :     
     f18chk_gpu.......... >27fe :     
@@ -11748,7 +11762,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     loadmc.............. >221a :     
     macvar1............. >a000 :     
     macvar2............. >a002 :     
-    main................ >3e6c :     
+    main................ >3e86 :     
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
@@ -12158,13 +12172,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.block.clip...... >39fe :     
     txt.block.copy...... >39c8 :     
     txt.block.del....... >39b4 :     
-    txt.block.inside.... >3d9a :     
+    txt.block.inside.... >3db4 :     
     txt.block.move...... >39da :     
     txt.block.print..... >3a18 :     
     txt.block.save...... >39ec :     
     txt.clearmem........ >3a2a :     
-    txt.cmdb.prompt..... >3e00 :     
-    txt.colorscheme..... >3e02 :     
+    txt.cmdb.prompt..... >3e1a :     
+    txt.colorscheme..... >3e1c :     
     txt.deleting........ >39a2 :     
     txt.done.append..... >3a74 :     
     txt.done.clipboard.. >3ac4 :     
@@ -12175,12 +12189,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.done.load....... >3a52 :     
     txt.done.print...... >3aa6 :     
     txt.done.save....... >3a86 :     
+    txt.err.openbuf..... >3d9a :     
     txt.filetype.dv80... >3b54 :     
     txt.filetype.none... >3cdc :     
     txt.io.nofile....... >3d76 :     
-    txt.ioerr.break..... >3dc8 :     
+    txt.ioerr.break..... >3de2 :     
     txt.ioerr.clipboard. >3d58 :     
-    txt.ioerr.code...... >3df0 :     
+    txt.ioerr.code...... >3e0a :     
     txt.ioerr.delete.... >3d40 :     
     txt.ioerr.load...... >3cf8 :     
     txt.ioerr.print..... >3d24 :     
@@ -12203,8 +12218,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.msg.tibasic..... >3ce2 :     
     txt.newfile......... >3b1e :     
     txt.nodisk.......... >3ae2 :     
-    txt.picker.icon1.... >3e10 :     
-    txt.picker.icon2.... >3e12 :     
+    txt.picker.icon1.... >3e2a :     
+    txt.picker.icon2.... >3e2c :     
     txt.printing........ >3986 :     
     txt.readdir......... >3a3e :     
     txt.saving.......... >397a :     

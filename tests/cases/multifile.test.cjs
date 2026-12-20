@@ -119,3 +119,44 @@ test('edits survive switching away and back', () => {
     machine.openFile('DSK1.ALPHA');
     assertions.screenContains(machine, 'MARKERXYZ');
 });
+// Decision Q3 (WIP §3.6/§9): a file that is open in a buffer cannot be
+// deleted - the buffer would keep a copy of a file that is gone from the
+// disk. edk.act.cmdb.file.delete goes through fm.delfile.guard (bank 8),
+// which checks the FCB table first and refuses with a numbered message.
+test('deleting a file that is open in a buffer is refused', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    const slot = slotNum(machine);
+
+    machine.combo('ctrl+d').run(30);            // no block marked -> Delete dialog
+    machine.waitForText('Delete file');
+    machine.press('f3').run(5);                 // clear the prefilled name
+    machine.type('DSK1.ALPHA').run(10);
+    machine.press('enter').run(60);
+
+    // The refusal names the buffer by its slot number (Q10).
+    assertions.screenContains(machine, /open in buffer #1/);
+    // The refused file stays open, edits and all.
+    assert.equal(slotNum(machine), slot, 'the refused file must stay open');
+    assertions.screenContains(machine, 'ALPHA LINE ONE');
+});
+
+// The guard's proceed path: a file that is NOT open deletes as before.
+test('deleting a file that is not open goes through', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+
+    machine.combo('ctrl+d').run(30);
+    machine.waitForText('Delete file');
+    machine.press('f3').run(5);
+    machine.type('DSK1.BETA').run(10);
+    // "File deleted" confirms the DSR delete ran (the guard passed it
+    // through to fm.delfile). The overlay is brief and the directory
+    // refresh that follows transiently blanks the screen (existing
+    // delete-flow behaviour, guard or no guard), so wait for the editor
+    // to come back before asserting on it.
+    machine.press('enter');
+    machine.waitForText('File deleted', {timeout: 300});
+    assert.notEqual(slotNum(machine), 0, 'ALPHA must still be open');
+    machine.waitForText('ALPHA LINE ONE', {timeout: 300});
+});
