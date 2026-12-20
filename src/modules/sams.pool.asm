@@ -288,15 +288,19 @@ _sams.pool.allocix.loop:
         clr     @outparm1                     ; no free page
         .popregs 4
 _sams.pool.allocix.found:
-        ; tmp1 = &bitmap[index]; page = base + index
+        ; tmp1 = &bitmap[index]; page = base + index.
+        ; Mirror sams.pool.alloc's found path: keep the bitmap
+        ; pointer in tmp1 for the mark, compute the page into
+        ; tmp0 (the scan count is dead here) and store tmp0.
+        mov     tmp1,tmp0                     ; tmp0 = bitmap pointer
         li      tmp2,sams.pool.bitmap
-        s       tmp2,tmp1                     ; index
+        s       tmp2,tmp0                     ; tmp0 = index = pointer - bitmap
         li      tmp2,sams.pool.base
-        a       tmp2,tmp1                     ; page = base + index
-        mov     tmp2,@outparm1                ; result = start page
+        a       tmp2,tmp0                     ; tmp0 = page = base + index
+        mov     tmp0,@outparm1                ; result = start page
         ; mark allocated (>0100), free.cnt -= 1
         li      tmp3,>0100
-        movb    tmp3,*tmp1
+        movb    tmp3,*tmp1                    ; mark the bitmap byte (tmp1 = pointer)
         mov     @sams.pool.free.cnt,tmp3
         dec     tmp3
         mov     tmp3,@sams.pool.free.cnt

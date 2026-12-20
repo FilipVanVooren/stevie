@@ -87,6 +87,7 @@ edb.clear.sams.free.bounds:
         ; the base).
         ;------------------------------------------------------
         bl    @edb.file.ixfree
+        bl    @edb.file.reseed         ; Reset the slot's FCB to a clean New file
         li    tmp1,sams.pool.last
         mov   tmp1,@edb.block.end
         li    tmp1,sams.tx.base

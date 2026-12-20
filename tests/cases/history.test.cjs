@@ -114,11 +114,16 @@ test('opening a file again moves it to the front instead of listing it twice', (
 });
 
 test('only the ten most recent files are kept', () => {
-    const files = {};
-    for (let i = 1; i <= 11; i++) files[`F${String(i).padStart(3, '0')}`] = ['content'];
+    // The multi-file model keeps at most ten files open at once (edb.table.limit
+    // defaults to 10), so the eleven files cannot all be opened. Seed the ten
+    // earlier entries through the history file and open the eleventh - the list
+    // must still trim to the ten most recent, dropping the least recent one.
+    const files = {STEVHIST: []};
+    for (let i = 10; i >= 1; i--) files.STEVHIST.push(`DSK1.F${String(i).padStart(3, '0')}`);
+    files.F011 = ['content'];
     const machine = boot({settings: ['history = on'], files});
 
-    for (let i = 1; i <= 11; i++) machine.openFile(`DSK1.F${String(i).padStart(3, '0')}`);
+    machine.openFile('DSK1.F011');
     disk.flushWrites(machine);
 
     const expected = [];

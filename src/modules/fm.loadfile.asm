@@ -12,7 +12,12 @@
 *          device and filename
 *--------------------------------------------------------------- 
 * OUTPUT
-* outparm1 = >FFFF if editor bufer dirty (does not load file)
+* outparm1 = 0 on success; >FFFF if the file was already open
+*            (its slot is activated, no load); >FFFE if the
+*            table/pool is full (the message is shown by
+*            edb.file.prepare). Callers treat all three as "done"
+*            (none reads the flag - the dirty gates that used to
+*            live here moved to edb.file.prepare's slot logic).
 *--------------------------------------------------------------
 * Register usage
 * tmp0,tmp1,tmp2
@@ -24,17 +29,23 @@
 fm.loadfile:
         .pushregs 2                 ; Push return address and registers on stack
         .pushparms 8                ; Push parameters p1-p8 on stack
-        ;-------------------------------------------------------        
-        ; Exit early if editor buffer is dirty
         ;-------------------------------------------------------
-        mov   @edb.dirty,tmp1       ; Get dirty flag
-        jeq   !                     ; Load file unless dirty
-        seto  @outparm1             ; \ Editor buffer dirty, set flag
-        jmp   fm.loadfile.exit      ; / and exit early 
+        ; Prepare the target slot (bank 8): dedupe (already open
+        ; -> that slot is activated, skip the load), Q4 slot
+        ; reuse, run alloc, fresh editor - the outgoing buffer's
+        ; edits are preserved in its slot, so a dirty buffer no
+        ; longer blocks the open. >fffe (table/pool full): the
+        ; message is shown by prepare. >ffff: switched. Both exit
+        ; without loading.
+        ;-------------------------------------------------------
+        bl    @edb.file.prepare
+        mov   @outparm1,tmp1
+        ci    tmp1,>fffe
+        jhe   fm.loadfile.noLoad    ; Switched (>ffff) or failed (>fffe)
         ;-------------------------------------------------------
         ; Clear VDP screen buffer
         ;-------------------------------------------------------
-!       mov   @fb.scrrows.max,tmp1
+        mov   @fb.scrrows.max,tmp1
         mpy   @fb.colsline,tmp1     ; columns per line * rows on screen
                                     ; 16 bit part is in tmp2!
         bl    @scroff               ; Turn off screen
@@ -76,10 +87,6 @@ fm.loadfile:
         mov   *stack+,@parm3        ; Pop @parm3
         mov   *stack+,@parm2        ; Pop @parm2
         mov   *stack+,@parm1        ; Pop @parm1
-        ;-------------------------------------------------------
-        ; Reset editor
-        ;-------------------------------------------------------
-        bl    @tv.reset             ; Reset editor
         ;-------------------------------------------------------
         ; Change filename
         ;-------------------------------------------------------
@@ -150,6 +157,17 @@ fm.loadfile.autolock:
                                     ; Set filetype display string
 
         clr   @outparm1             ; Reset                                    
+        b     @fm.loadfile.exit     ; Load complete - skip the noLoad block
+*--------------------------------------------------------------
+* noLoad: prepare returned >ffff (the file was already open and
+* is now activated) or >fffe (table/pool full - prepare already
+* reported it). The switched-in file still belongs at the front
+* of the history, so record it; a failed open records nothing.
+*--------------------------------------------------------------
+fm.loadfile.noLoad:
+        ci    tmp1,>ffff
+        jne   fm.loadfile.exit      ; >fffe - failed, nothing to track
+        bl    @cfg.hist.add         ; >ffff - @parm1 = filename descriptor
 *--------------------------------------------------------------
 * Exit
 *--------------------------------------------------------------

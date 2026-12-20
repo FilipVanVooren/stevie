@@ -501,3 +501,33 @@ edb.file.ixensure:
         jmp   _trampoline.bank8.ret ; Index run growth at page boundaries (loader)
 edb.file.ixensure.vector:
         data  vec.8
+
+***************************************************************
+* Stub for "edb.file.prepare"
+* bank8 vec.7
+********|*****|*********************|**************************
+edb.file.prepare:
+        mov   @edb.file.prepare.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Open flow: prepare the target slot (dedupe/Q4/runs/reset)
+edb.file.prepare.vector:
+        data  vec.7
+
+***************************************************************
+* Stub for "edb.file.winrestore"
+* bank8 vec.10
+********|*****|*********************|**************************
+edb.file.winrestore:
+        mov   @edb.file.winrestore.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Windows to the active file's mapping (load exits)
+edb.file.winrestore.vector:
+        data  vec.10
+
+***************************************************************
+* Stub for "edb.file.loaddone"
+* bank8 vec.11
+********|*****|*********************|**************************
+edb.file.loaddone:
+        mov   @edb.file.loaddone.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Load epilogue: winrestore + FCB snapshot (EOF)
+edb.file.loaddone.vector:
+        data  vec.11

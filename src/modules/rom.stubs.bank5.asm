@@ -347,3 +347,13 @@ edb.file.ixfree:
         jmp   _trampoline.bank8.ret ; Return the index run above its base on new file
 edb.file.ixfree.vector:
         data  vec.9
+
+***************************************************************
+* Stub for "edb.file.reseed"
+* bank8 vec.12
+********|*****|*********************|**************************
+edb.file.reseed:
+        mov   @edb.file.reseed.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Reset the active slot to a clean New file on new file
+edb.file.reseed.vector:
+        data  vec.12

@@ -373,8 +373,14 @@ fh.file.read.edb.eof:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie
-                                    ; Restore SAMS windows
+        mov   @fh.sams.hipage,@edb.sams.hipage
+                                    ; Finalize the top BEFORE the
+                                    ; epilogue: loaddone's save
+                                    ; snapshots txend from it
+        bl    @edb.file.loaddone    ; Windows to the active slot's
+                                    ; mapping + FCB snapshot (the
+                                    ; per-file replacement for the
+                                    ; boot-layout restore)
         ;------------------------------------------------------
         ; Callback "Close file"
         ;------------------------------------------------------
@@ -412,16 +418,17 @@ fh.file.read.edb.exit:
 *--------------------------------------------------------------
 * Remarks
 * The load is aborted (memory full, FCTN-4 interrupt or I/O
-* error) and mem.sams.setup.stevie restores the boot layout -
-* the buffer is (or becomes) empty, so every page above the
-* base page is orphaned and goes back to the pool. The base is
-* the buffer's lowest page (edb.sams.lopage). The successful
-* EOF path does NOT use this: its pages stay allocated for the
-* loaded file. This helper lives at the end of the module so
-* the EOF callback's fall-through reaches prexit untouched. It
-* saves r11 on entry because the mem.sams.setup.stevie call
-* below would otherwise overwrite the caller's return address
-* (bl always reloads r11).
+* error) and edb.file.winrestore puts the windows back on the
+* active slot's mapping - the buffer is (or becomes) empty, so
+* every page above the base page is orphaned and goes back to
+* the pool. The base is the buffer's lowest page
+* (edb.sams.lopage). The successful EOF path does NOT use this:
+* its pages stay allocated for the loaded file, and it runs
+* edb.file.loaddone instead (winrestore + FCB snapshot). This
+* helper lives at the end of the module so the EOF callback's
+* fall-through reaches prexit untouched. It saves r11 on entry
+* because the winrestore call below would otherwise overwrite
+* the caller's return address (bl always reloads r11).
 ********|*****|*********************|**************************
 _fh.file.read.edb.abort:
         dect  stack
@@ -440,7 +447,17 @@ _fh.file.read.edb.abort:
         bl    @sams.pool.free       ; \ i  @parm1 = start page
                                     ; /    i  @parm2 = page count
 _fh.file.read.edb.abort.nofree:
-        bl    @mem.sams.setup.stevie
-                                    ; Restore SAMS windows
+        clr   @edb.filename         ; Undo the name fm.loadfile staged with
+        li    tmp0,txt.newfile      ; "Change filename" before the load: the
+        mov   tmp0,@edb.filename.ptr ; target was never read, so the buffer
+                                    ; is a New file again. Left staged, the
+                                    ; next open's save(cur) re-snapshots it
+                                    ; and dedupe switches to this aborted
+                                    ; slot instead of retrying the load.
+        bl    @edb.file.winrestore  ; Windows to the active slot's
+                                    ; mapping (the per-file
+                                    ; replacement for the boot-layout
+                                    ; restore; no save - the aborted
+                                    ; slot keeps its prepare-time FCB)
         mov   *stack+,r11           ; Restore the caller's return address
         b     *r11                                       

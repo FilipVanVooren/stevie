@@ -12,17 +12,16 @@ fm.loadfile:
               data vec.1            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Show "Unsaved changes" dialog if editor buffer dirty
-        ;------------------------------------------------------
-        mov   @outparm1,tmp0
-        jeq   fm.loadfile.exit
-
-        mov   *stack+,tmp0          ; Pop tmp0
-        mov   *stack+,r11           ; Pop r11
-        b     @dialog.unsaved       ; Show dialog and exit
-        ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
+        ; No "Unsaved changes" dialog here. In the multi-file model
+        ; (M1 4B) edb.file.prepare snapshots the outgoing buffer's
+        ; edits into its FCB slot before a new slot is allocated,
+        ; so opening never destroys unsaved changes. fm.loadfile's
+        ; @outparm1 is now a status (0 loaded / >ffff already open
+        ; and switched / >fffe table or pool full), not the old
+        ; dirty-flag - and prepare plus the loader report those
+        ; outcomes themselves.
 fm.loadfile.exit:
         .popregs 0                  ; Pop registers and return to caller
 

@@ -1409,6 +1409,69 @@ boot-layout exits in `fh.file.read.edb`, bank 2 ~26 B spare after) — the
 increment where multi-file goes live — then `fm.newfile` Q4,
 close/dedup-on-open wiring, and `multifile.test.cjs`.
 
+### 11.13 M1 step 4B.2b-8 — the `fm.loadfile` rewire: LANDED (multi-file goes live)
+
+The increment where multi-file goes live (§11.11 design), plus the
+reclamation fixes the live suite demanded before it could land green:
+
+- **The rewire** (bank 2): `fm.loadfile`'s dirty-gate + `tv.reset` give
+  way to `bl @edb.file.prepare`; the exit branches on `@outparm1` —
+  0 → load, >ffff → switched (skip the load), >fffe → failed (prepare
+  already reported it). In `fh.file.read.edb` the boot-layout exits
+  become the per-file ones: EOF → `edb.file.loaddone` (winrestore + FCB
+  snapshot), abort → `edb.file.winrestore`.
+- **The bank-1 raw stub trap — the re-open crash.** `stub-raw/
+  bank1-01-fm.loadfile.blk` still carried the single-file "Unsaved
+  changes" dialog branch keyed on the OLD `@outparm1` convention
+  (>FFFF = buffer dirty). The rewire re-purposed `@outparm1` as a status
+  code, and MOV leaves the flags alone, so the stub's stale test took the
+  dialog path on a switched (>ffff) open; `dialog.unsaved` remaps SAMS
+  pages 2/3 and left the stack inconsistent — the next keyscan's
+  stack-leak assert crashed at `>617E` (bank 1's `bl @cpu.crash`). The
+  dialog is obsolete here (prepare snapshots the outgoing buffer's edits
+  into its slot, so opening never destroys unsaved work), so the branch
+  is deleted, not re-keyed. **Lesson: a raw stub's hand-written logic is
+  part of the call contract — changing a convention means auditing every
+  raw stub that reads the parameter.**
+- **The stale inline filename — one root, two failures.** `edb.init`
+  points `edb.filename.ptr` at `txt.newfile` but never clears the inline
+  buffer (`edb.filename` @ >a526), and `fm.loadfile`'s "Change filename"
+  stages the target name into that buffer *before* the load. prepare's
+  step 1 `save(cur)` re-snapshots the resident into the slot *before*
+  dedupe — so a stale inline name makes the next open's `find` match and
+  switch onto a slot whose file was never (re)loaded:
+  - **^N then re-open the same file** (pool): the pages were freed but
+    the slot still named the old file. Fixed at the source — `edb.init`
+    now clears the inline buffer — plus **`edb.file.reseed`** (bank 8,
+    vec.12; bank-5 stub), which `edb.clear.sams` calls after `ixfree` to
+    reset the active slot's FCB to a clean New file (name length byte
+    cleared, both runs shrunk to their base pages) so the rebuild and the
+    Q4 reuse path see a first-class boot buffer.
+  - **A failed load, retried** (fileio): the abort path left the staged
+    name resident, so the retry dedupe-matched the aborted slot instead
+    of reloading. `_fh.file.read.edb.abort` now reverts it (inline buffer
+    cleared, pointer back to `txt.newfile`).
+- **History on switch**: the switched path skips the load, so callback3
+  never runs — `fm.loadfile` now calls `cfg.hist.add` itself there
+  (parm1 is still the descriptor prepare restored), keeping "re-open
+  moves the file to the history front" true.
+- **A visible table-full refusal**: prepare's table-full path returned
+  >fffe silently; it now routes through `fail.out` (the resource-full
+  message). The 11-file history test cannot open an eleventh file (the
+  runtime cap is 10 and FiLEBUFFERS parsing is a deferred follow-up), so
+  it seeds ten entries through STEVHIST and opens the eleventh — the list
+  still trims to ten, preserving the push-out coverage.
+
+**State.** Suite green × 4 — 146/146 × 3080, 145 + 1 skip ×
+2480/4880/6080. Banks 1/2/4 stay LOW (bank 2 = 12 after the abort-path
+name revert is the tightest); bank 8 = 5032 absorbed the reseed helper;
+bank 9 (8000 free) remains the rebalancing reservoir. gen_vectors +
+check_structs green.
+
+**4B.2b remaining**: close/dedup-on-open wiring for the other fm flows,
+`multifile.test.cjs` (§3.3 observables), and the FiLEBUFFERS config
+parsing that would lift the open-file cap past 10.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

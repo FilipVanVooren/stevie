@@ -305,9 +305,9 @@ slot  6 edb.file.activate  Switch editor to another open file (FCB slot), bank 8
 slot  7 edb.file.prepare  Prepare a slot for opening a file (dedupe/Q4/runs), bank 8
 slot  8 edb.file.ixensure  Grow the active slot's index run (extend + ixlen), bank 8
 slot  9 edb.file.ixfree  Free the active slot's index run above its base, bank 8
-slot 10 TRAP
-slot 11 TRAP
-slot 12 TRAP
+slot 10 edb.file.winrestore  Restore the editor windows to the active file's mapping, bank 8
+slot 11 edb.file.loaddone  Load epilogue: winrestore + FCB snapshot, bank 8
+slot 12 edb.file.reseed  Reset the active slot's FCB to a clean New file, bank 8
 slot 13 TRAP
 slot 14 TRAP
 slot 15 TRAP
@@ -746,6 +746,9 @@ stub sams.pool.extend bank6 vec.29 lean form=jmp
 stub sams.pool.free bank6 vec.27 lean form=jmp
 helper bank8
 stub edb.file.ixensure bank8 vec.8 lean form=jmp comment="Index run growth at page boundaries (loader)"
+stub edb.file.prepare bank8 vec.7 lean form=jmp comment="Open flow: prepare the target slot (dedupe/Q4/runs/reset)"
+stub edb.file.winrestore bank8 vec.10 lean form=jmp comment="Windows to the active file's mapping (load exits)"
+stub edb.file.loaddone bank8 vec.11 lean form=jmp comment="Load epilogue: winrestore + FCB snapshot (EOF)"
 
 @stubs bank3
 helper bank1
@@ -842,6 +845,7 @@ stub cfg.fav.load bank6 vec.15 lean form=jmp
 stub sams.pool.free bank6 vec.27 lean form=jmp
 helper bank8
 stub edb.file.ixfree bank8 vec.9 lean form=jmp comment="Return the index run above its base on new file"
+stub edb.file.reseed bank8 vec.12 lean form=jmp comment="Reset the active slot to a clean New file on new file"
 
 @stubs bank6
 stub pane.colorscheme.index bank4 vec.33 inline variant=plain
@@ -893,3 +897,4 @@ stub sams.pool.free bank6 vec.27 lean form=jmp comment="edb.file.prepare: return
 stub tv.reset bank7 vec.7 inline variant=exitlabel comment="edb.file.prepare: fresh editor reset for a new slot"
 stub sams.pool.extend bank6 vec.29 lean form=jmp comment="edb.file.ixensure: grow the index run one page"
 stub sams.pool.allocix bank6 vec.30 lean form=jmp comment="edb.file.prepare: index run from the pool top"
+stub error.display bank4 vec.35 lean form=jmp comment="edb.file.prepare: resource-full message"

@@ -118,3 +118,13 @@ sams.pool.allocix:
         jmp   _trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
 sams.pool.allocix.vector:
         data  vec.30
+
+***************************************************************
+* Stub for "error.display"
+* bank4 vec.35
+********|*****|*********************|**************************
+error.display:
+        mov   @error.display.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; edb.file.prepare: resource-full message
+error.display.vector:
+        data  bankx.exttab+4

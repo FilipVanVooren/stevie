@@ -14,9 +14,9 @@ vec.6   data  edb.file.activate     ; Switch editor to another open file (FCB sl
 vec.7   data  edb.file.prepare      ; Prepare a slot for opening a file (dedupe/Q4/runs), bank 8
 vec.8   data  edb.file.ixensure     ; Grow the active slot's index run (extend + ixlen), bank 8
 vec.9   data  edb.file.ixfree       ; Free the active slot's index run above its base, bank 8
-vec.10  data  0                     ;
-vec.11  data  0                     ;
-vec.12  data  0                     ;
+vec.10  data  edb.file.winrestore   ; Restore the editor windows to the active file's mapping, bank 8
+vec.11  data  edb.file.loaddone     ; Load epilogue: winrestore + FCB snapshot, bank 8
+vec.12  data  edb.file.reseed       ; Reset the active slot's FCB to a clean New file, bank 8
 vec.13  data  0                     ;
 vec.14  data  0                     ;
 vec.15  data  0                     ;

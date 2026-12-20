@@ -213,6 +213,15 @@ _edb.file.prepare.snapdone:
         ci      tmp0,>ffff
         jne     _edb.file.prepare.switch     ; Open -> activate it
         ;------------------------------------------------------
+        ; rebuild (through _edb.file.mark) clobbers tmp0-tmp4,
+        ; so tmp4 no longer holds the active slot the prologue
+        ; loaded. Reload cur before the Q4 check - the reuse
+        ; path and the shared tail both index the FCB by tmp4.
+        ;------------------------------------------------------
+        bl      @_edb.table.enter
+        mov     @edb.tbl.cur,tmp4            ; tmp4 = cur (reload)
+        bl      @_edb.table.exit
+        ;------------------------------------------------------
         ; 3. Q4: reuse an untouched "New file" slot?
         ;------------------------------------------------------
         ci      tmp4,0
@@ -234,19 +243,11 @@ _edb.file.prepare.reuse.mapped:
 _edb.file.prepare.reuse:
         ;------------------------------------------------------
         ; Reuse slot 0 (tmp4 = cur = 0): its boot runs grow into
-        ; the new file. Read the run record - the authority for
-        ; the clear and the window setup - from the slot.
+        ; the new file. The shared tail reads the run record -
+        ; the authority for the clear and the window setup -
+        ; from the slot's FCB image (tmp4 names the slot and
+        ; survives the table helpers, unlike tmp1/tmp2).
         ;------------------------------------------------------
-        bl      @_edb.table.enter
-        li      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txstart
-        mov     *tmp0,tmp1                   ; tmp1 = txstart
-        li      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
-        mov     *tmp0,tmp2                   ; tmp2 = ixstart
-        li      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixlen
-        mov     *tmp0,tmp0                   ; tmp0 = ixlen
-        dect    stack
-        mov     tmp0,*stack                  ; [ixlen] for the clear loop
-        bl      @_edb.table.exit
         b       @_edb.file.prepare.windows
 _edb.file.prepare.switch:
         ;------------------------------------------------------
@@ -269,11 +270,9 @@ _edb.file.prepare.newslot:
         mov     @outparm1,tmp4
         ci      tmp4,>ffff
         jne     _edb.file.prepare.newslot.ok
-        li      tmp1,>fffe                   ; Table full - nothing allocated
-        mov     tmp1,@outparm1
-        clr     @outparm2
-        mov     *stack+,@parm1
-        .popregs 4
+        b       @_edb.file.prepare.fail.out   ; Table full - show the
+        ;     resource-full message, then report >fffe. Nothing was
+        ;     allocated, so fail.out releases nothing first.
 _edb.file.prepare.newslot.ok:
         ;------------------------------------------------------
         ; 4. Carve the runs: 1-page text (ascending first fit),
@@ -286,15 +285,27 @@ _edb.file.prepare.newslot.ok:
         bl      @sams.pool.alloc             ; @outparm1 = start / 0
         mov     @outparm1,tmp1               ; tmp1 = txstart
         ci      tmp1,0
-        jeq     _edb.file.prepare.fail.tx    ; Pool exhausted
+        jne     _edb.file.prepare.tx.ok      ; Pool exhausted (the
+        b       @_edb.file.prepare.fail.tx   ; fail handlers sit past
+_edb.file.prepare.tx.ok:                     ; the tail, out of jeq range)
         bl      @sams.pool.allocix           ; @outparm1 = page / 0
         mov     @outparm1,tmp2               ; tmp2 = ixstart
         ci      tmp2,0
-        jeq     _edb.file.prepare.fail.ix    ; Return the text run
+        jne     _edb.file.prepare.ix.ok      ; Return the text run
+        b       @_edb.file.prepare.fail.ix
+_edb.file.prepare.ix.ok:
         ;------------------------------------------------------
         ; Record the runs in the slot (slot i at win + 8 + i*256).
+        ; table.enter clobbers tmp0-tmp3, so the run values ride
+        ; the stack across it (tmp4 = the slot survives).
         ;------------------------------------------------------
+        dect    stack
+        mov     tmp2,*stack                  ; [ixstart]
+        dect    stack
+        mov     tmp1,*stack                  ; [txstart] (top)
         bl      @_edb.table.enter
+        mov     *stack+,tmp1                 ; txstart
+        mov     *stack+,tmp2                 ; ixstart
         mov     tmp4,tmp0
         sla     tmp0,8                       ; slot * 256
         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txstart
@@ -324,39 +335,69 @@ _edb.file.prepare.newslot.ok:
         bl      @_edb.table.exit
         ;------------------------------------------------------
         ; 5. Shared tail: window setup + zero the index run.
+        ;    The tail reads the run record from the slot's FCB.
         ;------------------------------------------------------
-        dect    stack
-        li      tmp0,1
-        mov     tmp0,*stack                  ; [ixlen = 1]
         b       @_edb.file.prepare.windows
 _edb.file.prepare.windows:
         ;------------------------------------------------------
-        ; 5/6. Shared tail (tmp1 = txstart, tmp2 = ixstart,
-        ;      [ixlen] on the stack): point the resident at the
-        ;      new runs, then zero the index run. The window
-        ;      setup comes first: ixclear's film clobbers
+        ; 5/6. Shared tail (tmp4 = slot): read the run record
+        ;      from the slot's FCB image, point the resident at
+        ;      the runs, then zero the index run. The FCB is the
+        ;      authority (the reuse path's seed and the newslot
+        ;      path's recording both land there), and tmp4 -
+        ;      unlike tmp1/tmp2 - survives the table helpers.
+        ;      The helpers clobber tmp0-tmp3, so the run values
+        ;      ride a stack frame across the exit. The window
+        ;      setup comes after: ixclear's film clobbers
         ;      tmp0-tmp3, and the shadows must name the new
         ;      pages before tv.reset anyway - idx.init derives
         ;      lopage from tv.sams.b000, and the skip-path
         ;      window restore re-points >b000 after ixclear
         ;      left it on the last cleared page.
         ;------------------------------------------------------
-        mov     tmp2,@tv.sams.b000           ; Shadow: index window
-        mov     tmp1,@tv.sams.c000           ; Shadow: text window
-        mov     tmp2,tmp0                    ; >b000 <- index run base
+        bl      @_edb.table.enter
+        mov     tmp4,tmp0
+        sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txstart
+        mov     *tmp0,tmp1                   ; tmp1 = txstart
+        mov     tmp4,tmp0
+        sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
+        mov     *tmp0,tmp2                   ; tmp2 = ixstart
+        mov     tmp4,tmp0
+        sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixlen
+        mov     *tmp0,tmp0                   ; tmp0 = ixlen
+        dect    stack
+        mov     tmp0,*stack                  ; [ixlen]
+        dect    stack
+        mov     tmp2,*stack                  ; [ixstart]
+        dect    stack
+        mov     tmp1,*stack                  ; [txstart] (top)
+        bl      @_edb.table.exit
+        mov     *stack+,tmp1                 ; txstart
+        mov     *stack+,tmp2                 ; ixstart
+        mov     tmp2,@tv.sams.b000           ; Shadow: index window = ixstart
+        mov     tmp1,@tv.sams.c000           ; Shadow: text window = txstart
+        ; Map the windows. Each page is reloaded from its shadow
+        ; right before the mapping, so a page.set that clobbers
+        ; tmp0 cannot leak into the next mapping (the old
+        ; `mov tmp1,tmp0` chained them through the wrong
+        ; register and pointed >c000 at the index base / 0).
+        mov     @tv.sams.b000,tmp0           ; tmp0 = ixstart
         li      tmp1,>b000
-        bl      @xsams.page.set
-        mov     tmp1,tmp0                    ; >c000 <- text run base
+        bl      @xsams.page.set              ; >b000 <- index run base
+        mov     @tv.sams.c000,tmp0           ; tmp0 = txstart
+        mov     tmp0,@edb.sams.page          ; \ The resident buffer
+        mov     tmp0,@edb.sams.lopage        ; |  bounds point at
+        mov     tmp0,@edb.sams.hipage        ; /  the text run base
         li      tmp1,>c000
-        bl      @xsams.page.set
-        mov     tmp1,@edb.sams.page          ; \ The resident buffer
-        mov     tmp1,@edb.sams.lopage        ; |  bounds point at
-        mov     tmp1,@edb.sams.hipage        ; /  the text run base
-        ;---- zero the index run ([ixlen] pages) ----
+        bl      @xsams.page.set              ; >c000 <- text run base
+        ;---- zero the index run ([ixlen] pages from ixstart) ----
         mov     *stack,tmp0                  ; [ixlen] peek
         ci      tmp0,0
         jeq     _edb.file.prepare.windows.noclear
-        mov     tmp2,tmp3                    ; page runner = ixstart
+        mov     @tv.sams.b000,tmp3           ; page runner = ixstart
         bl      @_edb.file.prepare.ixclear   ; pops [ixlen]
         b       @_edb.file.prepare.skipflag
 _edb.file.prepare.windows.noclear:
@@ -422,6 +463,12 @@ _edb.file.prepare.fail.ix:
         mov     tmp4,@parm1
         bl      @edb.table.free
 _edb.file.prepare.fail.out:
+        ;---- The resource-full message (bank 4 stub): v1 reuses
+        ;     the loader's "Index full." (txt.memfull.load) - no
+        ;     dedicated string yet (M2/M4 may add one).
+        li      tmp1,txt.memfull.load
+        mov     tmp1,@parm1
+        bl      @error.display
         li      tmp1,>fffe
         mov     tmp1,@outparm1
         clr     @outparm2
@@ -458,10 +505,25 @@ _edb.file.prepare.fail.out:
 * the count is peeked and stored back per iteration. ixlen is
 * >= 1 at every call site (the seed and prepare write 1; save
 * never touches it); a 0 count would loop forever, so the
-* reuse path guards it. The entry point is the loop head (one
-* label - xas99 does not allow two label-only lines in a row).
+* reuse path guards it. film also clobbers R11 - it reads its
+* parameters through *r11+ and returns through the incremented
+* register - so the return address is saved on entry and
+* restored on exit exactly like sams.idx.clear does; without
+* it the closing b *r11 would land mid-data-words and re-enter
+* the loop with a corrupted stack. The entry pops the caller's
+* [ixlen] and keeps its own [count] slot; the loop head is a
+* separate label (xas99 allows label-only lines as long as two
+* are not adjacent).
 ********|*****|*********************|**************************
 _edb.file.prepare.ixclear:
+        mov     *stack,tmp0                 ; tmp0 = ixlen (caller's slot)
+        ai      stack,2                     ; pop [ixlen]
+        dect    stack
+        mov     r11,*stack                  ; Save the return address -
+                                            ; bl @film clobbers R11
+        dect    stack
+        mov     tmp0,*stack                 ; [count]
+_edb.file.prepare.ixclear.loop:
         mov     tmp3,tmp0                   ; Page to clear
         li      tmp1,>b000                  ; Index window
         bl      @xsams.page.set
@@ -474,8 +536,9 @@ _edb.file.prepare.ixclear:
         mov     *stack,tmp0                 ; Page count (peek)
         dec     tmp0
         mov     tmp0,*stack                 ; Store back (same slot)
-        jne     _edb.file.prepare.ixclear
-        ai      stack,2                     ; Pop [ixlen]
+        jne     _edb.file.prepare.ixclear.loop
+        ai      stack,2                     ; Pop [count]
+        mov     *stack+,r11                 ; Restore the return address
         b       *r11
 ***************************************************************
 * edb.file.ixensure
@@ -628,6 +691,152 @@ _edb.file.ixfree.reset:
         li      tmp2,1
         mov     tmp2,*tmp3                  ; ixlen = 1 (mapped)
 _edb.file.ixfree.exit:
+        bl      @_edb.table.exit
+        .popregs 3
+***************************************************************
+* edb.file.reseed
+* Reset the active slot's FCB to a clean New file
+***************************************************************
+*  bl  @edb.file.reseed        (called via rom.farjump: bank 8, slot 12)
+*--------------------------------------------------------------
+* INPUT
+* none (acts on the active slot)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp3 (.pushregs 3 - the table-driver convention).
+*--------------------------------------------------------------
+* Remarks
+* edb.clear.sams (^N / new file) calls this after edb.file.ixfree
+* has returned the index run. The slot keeps its base pages but
+* must stop identifying as the file it held: otherwise the next
+* open of that file dedupes onto the stale slot and "switches"
+* to an emptied buffer instead of loading fresh. Clear the inline
+* filename (the length byte _edb.file.eqname compares), shrink
+* the text run back to its base (txend = txstart, txlen = 1) and
+* the index run to its base (idxhi = ixstart, ixlen = 1),
+* mirroring the boot seed so the rebuild and the Q4 reuse path
+* see a first-class New file. cur = >ffff -> nothing to do.
+********|*****|*********************|**************************
+edb.file.reseed:
+        .pushregs 3
+        bl      @_edb.table.enter
+        mov     @edb.tbl.cur,tmp0
+        ci      tmp0,>ffff
+        jeq     _edb.file.reseed.exit       ; No active slot
+        mov     tmp0,tmp1
+        sla     tmp1,8                      ; cur * 256
+        li      tmp3,edb.table.win + edb.table.slot0
+        a       tmp3,tmp1                   ; tmp3 = &slot
+        ;---- Clear the inline filename: length byte -> 0 ----
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.edb + edb.filename - edb.struct
+        clr     *tmp1                       ; find never matches an empty name
+        ;---- Text run back to base: txend = txstart, txlen = 1 ----
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.txstart
+        mov     *tmp1,tmp2                  ; tmp2 = txstart
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.txend
+        mov     tmp2,*tmp1                  ; txend = txstart
+        li      tmp2,1
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.txlen
+        mov     tmp2,*tmp1                  ; txlen = 1
+        ;---- Index run back to base: idxhi = ixstart, ixlen = 1 ----
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.ixstart
+        mov     *tmp1,tmp2                  ; tmp2 = ixstart
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.idxhi
+        mov     tmp2,*tmp1                  ; idxhi = ixstart
+        li      tmp2,1
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.ixlen
+        mov     tmp2,*tmp1                  ; ixlen = 1
+_edb.file.reseed.exit:
+        bl      @_edb.table.exit
+        .popregs 3
+***************************************************************
+* edb.file.winrestore
+* Restore the editor windows to the active file's mapping
+***************************************************************
+*  bl  @edb.file.winrestore     (called via rom.farjump: bank 8, slot 10)
+*--------------------------------------------------------------
+* INPUT
+* none (reads the resident idx.sams.page / edb.sams.page)
+*--------------------------------------------------------------
+* OUTPUT
+* none - >b000 shows the active file's current index page and
+*         >c000 its current text page; the tv.sams.b000/c000
+*         shadows follow, so the next table access restores the
+*         right pages.
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp1 (.pushregs 2).
+*--------------------------------------------------------------
+* Remarks
+* The per-file replacement for mem.sams.setup.stevie's boot
+* layout restore on the load's EOF/abort exits: once files can
+* load at txstart != >40, mapping the boot layout (>b000<->>20,
+* >c000<->>40) would point the windows at slot 0's pages. Only
+* >b000/>c000 are restored: the load flow disturbs nothing else
+* (dialogs remap exactly these two windows, and >a000->f000 keep
+* their boot pages throughout). The edb.sams.hipage finalization
+* stays with the caller (the loader's prexit / the EOF path).
+********|*****|*********************|**************************
+edb.file.winrestore:
+        .pushregs 2
+        mov     @idx.sams.page,tmp0
+        mov     tmp0,@tv.sams.b000          ; Shadow: index window
+        li      tmp1,>b000
+        bl      @xsams.page.set
+        mov     @edb.sams.page,tmp0
+        mov     tmp0,@tv.sams.c000          ; Shadow: text window
+        li      tmp1,>c000
+        bl      @xsams.page.set
+        .popregs 2
+***************************************************************
+* edb.file.loaddone
+* Load epilogue: winrestore + snapshot into the active slot
+***************************************************************
+*  bl  @edb.file.loaddone       (called via rom.farjump: bank 8, slot 11)
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp3 (.pushregs 3 - the table-driver convention; the
+* enter/exit helpers clobber tmp0-tmp3).
+*--------------------------------------------------------------
+* Remarks
+* The fh.file.read.edb EOF path calls this in place of
+* mem.sams.setup.stevie: restore the windows to the active
+* file's mapping, then snapshot the state into the active slot's
+* FCB (table.save(cur)) - the switcher (M2) and activate (save ->
+* load) both need an up-to-date FCB; without the save,
+* activating a loaded-but-never-saved slot would restore its
+* prepare-time fresh state. The caller finalizes
+* edb.sams.hipage first (the snapshot's txend reads it).
+* cur = >ffff skips the save. The abort path calls winrestore
+* only (the aborted slot keeps its prepare-time FCB - coherent;
+* reclaim rides with close/reload).
+********|*****|*********************|**************************
+edb.file.loaddone:
+        .pushregs 3
+        bl      @edb.file.winrestore
+        bl      @_edb.table.enter
+        mov     @edb.tbl.cur,tmp1
+        ci      tmp1,>ffff
+        jeq     _edb.file.loaddone.exit
+        mov     tmp1,@parm1
+        bl      @edb.table.save              ; save(cur)
+_edb.file.loaddone.exit:
         bl      @_edb.table.exit
         .popregs 3
 ***************************************************************
