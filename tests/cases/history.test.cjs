@@ -238,19 +238,20 @@ test('^y in the editor opens the history picker', () => {
                         assertions.describe(machine, 'F9 should close the picker again.'));
 });
 
-test('the history picker warns about unsaved changes before it opens', () => {
+test('the history picker opens straight away from a dirty buffer', () => {
     const machine = boot({settings: ['history = on'], files: {AAA: ['FIRST']}});
     machine.openFile('DSK1.AAA');
 
     machine.type('X').run(20);                   // make the buffer dirty
     machine.combo('ctrl+y').run(60);
 
-    assert.match(machine.screen().join('\n'), /Unsaved changes/,
-                 assertions.describe(machine, 'The picker should warn about unsaved changes first.'));
-
-    machine.press('f6').run(60);                 // proceed
+    // Multi-file (WIP §3.5): the picker no longer warns - a switch from
+    // a dirty buffer preserves the edits (edb.file.flushrow + the FCB
+    // snapshot), so there is nothing destructive to confirm.
+    assert.doesNotMatch(machine.screen().join('\n'), /Unsaved changes/,
+                 assertions.describe(machine, 'The picker should open without a warning.'));
     assert.match(machine.screen().join('\n'), /File history/,
-                 assertions.describe(machine, 'F6 should proceed to the picker.'));
+                 assertions.describe(machine, 'The picker should be up.'));
 });
 
 test('FE/X moves the selection and offers that path', () => {

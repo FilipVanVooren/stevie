@@ -40,16 +40,14 @@
 dialog.fav:
         .pushregs 0                 ; Push return address and registers on stack
         ;-------------------------------------------------------
-        ; Show dialog "Unsaved changes" if editor buffer dirty -
-        ; the picker's ENTER loads a file, so the guard that the
-        ; Open dialog raises when it opens belongs here too. The
-        ; choice re-runs this action (cmdb.action.ptr).
+        ; Multi-file: the picker opens straight away, dirty buffer
+        ; or not - edb.file.prepare flushes the uncommitted row and
+        ; snapshots the outgoing buffer, and the picker's ENTER goes
+        ; through fm.loadfile, so an already-open choice activates
+        ; its slot instead of duplicating it (WIP §3.5/§11.16). The
+        ; "Unsaved changes" dialog remains for the destructive
+        ; operations (New, Run) only.
         ;-------------------------------------------------------
-        mov   @edb.dirty,tmp0       ; Editor dirty?
-        jeq   dialog.fav.setup  ; No, skip "Unsaved changes"
-
-        bl    @dialog.unsaved       ; Show dialog
-        jmp   dialog.fav.exit   ; The choice re-runs this action
 dialog.fav.setup:
         ;-------------------------------------------------------
         ; Set SAMS pages that have dialog data
