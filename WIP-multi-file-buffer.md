@@ -1574,6 +1574,34 @@ check_structs green.
 for the other fm flows, and finishing `multifile.test.cjs` once preservation
 lands.
 
+**Resume state (checkpoint before the OS-update reboot).** Branch
+`multi-file-buffer`, tree clean apart from the intentionally untracked
+`build/bin/stevie.bin`. Everything is committed: 43c3177f (the FILES option)
++ 7059fab4 (multifile.test.cjs + the edit-preservation blocker) + this
+checkpoint. Build green × 4, suite 151 green × 4.
+
+**The edit-preservation probes** are kept in `scratch/multifile/` (`/tmp` is
+wiped on reboot): `probe-type3.cjs` is the slot/free/hipage/line tracker that
+produced the table above, `probe-type2.cjs` reproduces the loss end-to-end
+(type a marker, switch away and back), `probe-screen.cjs` dumps the screen
+after each open. **Caveat: they assume the `dialog.open` prompt is removed** -
+each types into a buffer and then opens another file, which with the prompt
+restored raises "Unsaved changes" and times out (verified after the revert).
+Re-applying that 4-line removal is a prerequisite for running them, and is
+part of the preservation fix anyway.
+
+**Where the blocker investigation stands.** Established: dedupe + slot
+bookkeeping + pool accounting are all correct across the switch (the slot
+returns to its index, no pages are freed or allocated, no disk reload
+happens); only the edited *text* reverts. Not yet established: whether the
+typed text lives in the resident editor buffer or the SAMS text run, and
+which side of the swap drops it. The immediate next step is static - trace
+what `save(cur)` snapshots into the FCB against what the activate path
+restores (`_edb.file.prepare.windows` maps >c000 from the slot's `txstart`;
+`edb.file.loaddone` finalises a load) - to find why the edited page state
+does not survive. The fix then re-removes the `dialog.open` prompt, and the
+probes + the two skipped multifile cases verify it.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and
