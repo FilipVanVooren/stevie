@@ -319,7 +319,7 @@ slot 15 edk.act.del_eol   Delete to end of line (moved from bank 1)
 slot 16 edk.act.del_line  Delete the current line (moved from bank 1)
 slot 17 edk.act.pword     Move to the previous word (moved from bank 1)
 slot 18 edk.act.nword     Move to the next word (moved from bank 1)
-slot 19 TRAP
+slot 19 edb.file.bufrow  Format one buffer-list row (fixed columns, M2.2), bank 8
 slot 20 TRAP
 slot 21 TRAP
 slot 22 TRAP

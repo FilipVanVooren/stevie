@@ -1775,6 +1775,89 @@ redrawn). Suite green ×4 — 153 tests: 153 pass × 3080, 152 + 1 skip
   in dialog.fav/hist are already gone (§11.16's note is stale on those two
   — done); delete refusal LANDED here (§11.17).
 
+### 11.18 M2.2 (part 1) — `edb.file.bufrow`, the buffer-list row formatter: LANDED
+
+The first M2 building block: a bank-8 driver that formats one row of the
+buffer-list dialog from an FCB slot. Vector slot 19 (registry), 372 B of
+bank 8 (spare now 3752). Not called by anything yet — the dialog (M2.2b)
+rides next and exercises it end-to-end.
+
+**Interface.** `@parm2` = slot index (0-based); output is the fixed
+`edb.diag.rowbuf` (= `fb.free`, >a3c5, 49 of the 59 free fb-tail bytes).
+No pointer parameter — the buffer is a known equate, which also lets the
+clear run as `bl @film data edb.diag.rowbuf,>20,49` (film takes inline
+operands, so a runtime pointer would not work anyway).
+
+**Fixed-column layout — the key decision.** The obvious design (a character
+counter, variable-width fields, markers right after the name) fights the
+register clobbering: `xpym2m` and `tv.uint16.unpack` both destroy
+tmp0–tmp2, and the counter would have to ride the stack through every
+call. Instead the row is a **fixed-column layout** (ls -l style):
+
+```
+[1]    '#'
+[2..3] slot number, left-aligned ("1 " / "15")
+[4]    ' '
+[5..32]  filename, truncated to edb.diag.namemax (28)
+[33..34] " *" when dirty, else "  "
+[35..36] " L" when locked, else "  "
+[37]    ' '
+[38..42] line count (edb.lines + 1), right-aligned
+[43..48] " lines"
+```
+
+The length byte is **always 48** — fields are space-padded and trailing
+spaces are invisible on screen — so no counter exists at all and every
+field assembles independently at a fixed offset. `film` clears the row to
+spaces first, so the buffer is reusable across rows with no stale content.
+Free slots short-circuit to `"#N (free)"` (the length byte still says 48;
+the rest stays blank). Aligned columns also scan better than ragged rows
+when name lengths vary.
+
+**Register discipline.** tmp4 = &slot, recomputed after every call (the
+table helpers and film keep @parm but clobber tmp0–tmp3); @parm2 survives
+everything except the SAMS pool stubs, which this path never touches.
+The name is copied **while the window is mapped** (the FCB's inline name
+dies with it); dirty/locked are written straight from the mapped reads;
+the line count (lines+1) rides the stack across `@_edb.table.exit`, then
+goes through `tv.uint16.unpack` (RAM-resident via ram.resident.asm —
+directly callable, no stub) with the number in `@parm1` (bufrow does not
+use parm1 as input). The unpacked digits land in `uint16.unpacked`
+(`[len][digits]`, left-aligned, ≤5) and are copied right-aligned into
+[38..42] with a byte loop — the code does not depend on whether trimnum
+pads the remainder.
+
+**Traps recorded (assembler idioms, all caught by buildone):**
+
+1. Unconditional branch to a label is `jmp label` — a bare `b label`
+   parses as an invalid register. (`bl @label` for calls; conditional
+   jumps take bare labels.)
+2. There is no `pop` mnemonic. Pop a word with `mov *stack+,R`, or
+   discard with `ai stack,2` (the guard's idiom).
+3. `.popregs N` **returns by itself** (`mov *stack+,r11; b *r11`) — do
+   not add `b @xr` after it; `@xr` is not a symbol.
+4. `tv.uint16.unpack` input is the **value** in @parm1 (`mov val,@parm1`),
+   not a pointer; pane.topline.asm is the working reference (it even
+   overwrites the length byte with 5 for fixed-width display).
+5. `movb tmp2,*tmp1` stores the **high** byte — characters in registers
+   are MSB-aligned (>2300 = '#'), memory bytes are plain.
+
+**Strings/equates.** `txt.bufs.free` '(free)' and `txt.bufs.lines` ' lines'
+added to data.strings.asm (rides ram.resident.asm → present in every
+bank; the guard already proves bank 8 can reference them). New equates:
+`edb.diag.rowbuf equ fb.free`, `edb.diag.namemax equ 28`.
+
+**Tests.** Suite green ×4 — 153 tests: 153 pass × 3080, 152 + 1 skip
+(pre-existing) × 2480/4880/6080. gen_vectors + check_structs green; the
+under-128-spare warning is the pre-existing bank 2 (10 B) / bank 4 (20 B).
+
+**Next (M2.2b).** The dialog itself: model on dialog.hist.asm (bank 3,
+1032 B free) — pane + header + ten rows via `edb.file.bufrow` (vector 19
+stub into bank 3) + free-SAMS-pages footer; ENTER switches (must close
+before triggering — the edb.table.asm "not while a dialog is mapped"
+contract), digits jump, F6 closes (rides with M2.4), F9 back. Then M2.3
+menu entry, M2.4 close, M2.5 quit, M2.1 status tag.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

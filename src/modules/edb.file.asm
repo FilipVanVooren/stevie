@@ -970,7 +970,204 @@ fm.delfile.guard.proceed:
         bl      @fm.delfile                 ; bank-2 stub: parm1 passes through
 fm.delfile.guard.exit:
         .popregs 2
+***********************************************************************************************************************
+* edb.file.bufrow
+* Format one buffer-list dialog row (M2.2)
 ***************************************************************
+*  bl  @edb.file.bufrow        (farjump: bank 8, slot 19)
+*--------------------------------------------------------------
+* INPUT
+* @parm2 = Slot index (0-based). The row buffer is the fixed
+*          edb.diag.rowbuf (fb tail) - no pointer parameter.
+*--------------------------------------------------------------
+* OUTPUT
+* edb.diag.rowbuf = [48][chars...]: a fixed-column row. The
+* length byte is always 48; fields are space-padded, and
+* trailing spaces are invisible on screen - so the fixed layout
+* needs no character counter and assembles field by field:
+*   [1]     '#'
+*   [2..3]  slot number, left-aligned ("1 " / "15")
+*   [4]     ' '
+*   [5..32] filename, truncated to edb.diag.namemax
+*   [33..34]" *" when dirty, else "  "
+*   [35..36]" L" when locked, else "  "
+*   [37]    ' '
+*   [38..42]line count (edb.lines + 1), right-aligned
+*   [43..48]" lines"
+* Free slots show "#N (free)" and leave the rest blank.
+*--------------------------------------------------------------
+* Register discipline
+* tmp4 = &slot, recomputed after every call (the table helpers
+* and film keep @parm but clobber tmp0-tmp3); @parm2 survives
+* everything except the SAMS pool stubs, which this path never
+* touches. tv.uint16.unpack takes the number in @parm1 (bufrow
+* does not use it as input) and leaves [len][digits] in
+* uint16.unpacked; the digits are copied right-aligned into
+* [38..42] with a byte loop.
+*--------------------------------------------------------------
+* Remarks
+* The name is copied while the table window is mapped - the
+* FCB's inline filename dies with the window - and the line
+* count rides the stack across the table exit. film clears the
+* row to spaces first, so the buffer is reusable across rows.
+********|*****|*********************|**************************
+edb.file.bufrow:
+        .pushregs 4
+        bl      @_edb.table.enter
+        ;------------------------------------------------------
+        ; tmp4 = &slot
+        ;------------------------------------------------------
+        mov     @parm2,tmp4
+        sla     tmp4,8
+        li      tmp0,edb.table.win + edb.table.slot0
+        a       tmp0,tmp4                  ; tmp4 = &slot
+        ;------------------------------------------------------
+        ; Clear the row to spaces (49 bytes: length + 48 chars)
+        ;------------------------------------------------------
+        bl      @film
+              data edb.diag.rowbuf,>20,49
+        ;------------------------------------------------------
+        ; "#N " prefix - both paths need it, and it reads no
+        ; slot fields, so it runs before the state branch.
+        ;------------------------------------------------------
+        mov     @parm2,tmp3
+        inc     tmp3                       ; N = idx + 1 (1..15)
+        li      tmp1,edb.diag.rowbuf+1
+        li      tmp2,>2300                 ; '#'
+        movb    tmp2,*tmp1
+        inc     tmp1
+        ci      tmp3,>000a
+        jhe     edb.file.bufrow.twodigits
+        sla     tmp3,8
+        li      tmp2,>3000                 ; '0'
+        a       tmp3,tmp2                  ; tmp2 <- '0' + N
+        movb    tmp2,*tmp1
+        inc     tmp1
+        li      tmp2,>2000                 ; ' '
+        movb    tmp2,*tmp1
+        jmp     edb.file.bufrow.prefixdone
+edb.file.bufrow.twodigits:
+        li      tmp2,>3100                 ; '1' (N is 10..15)
+        movb    tmp2,*tmp1
+        inc     tmp1
+        ai      tmp3,-10
+        sla     tmp3,8
+        li      tmp2,>3000
+        a       tmp3,tmp2
+        movb    tmp2,*tmp1
+edb.file.bufrow.prefixdone:
+        li      tmp1,edb.diag.rowbuf+4
+        li      tmp2,>2000                 ; ' '
+        movb    tmp2,*tmp1
+        ;------------------------------------------------------
+        ; State: free slots show "#N (free)" and nothing else
+        ;------------------------------------------------------
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.state
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jeq     edb.file.bufrow.inuse
+        bl      @_edb.table.exit
+        li      tmp0,txt.bufs.free
+        li      tmp1,edb.diag.rowbuf+5
+        li      tmp2,6
+        bl      @xpym2m
+        jmp     edb.file.bufrow.done
+        ;------------------------------------------------------
+        ; In use: name + markers (mapped), line count on the
+        ; stack across the table exit.
+        ;------------------------------------------------------
+edb.file.bufrow.inuse:
+        ;---- filename -> [5..32], truncated ----
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.edb + edb.filename + 1   ; +1 skips the length
+        mov     tmp4,tmp1
+        ai      tmp1,edb.fcb.edb + edb.filename       ; length byte
+        movb    *tmp1,tmp1
+        srl     tmp1,8                     ; name length
+        ci      tmp1,edb.diag.namemax
+        jhe     edb.file.bufrow.nameclamp
+        jmp     edb.file.bufrow.namecopy
+edb.file.bufrow.nameclamp:
+        li      tmp1,edb.diag.namemax
+edb.file.bufrow.namecopy:
+        mov     tmp1,tmp2                  ; copy counter
+        ci      tmp2,0
+        jeq     edb.file.bufrow.aftername  ; empty name (defensive)
+edb.file.bufrow.namecopyloop:
+        movb    *tmp0+,tmp3                ; char (plain byte)
+        movb    tmp3,*tmp1
+        inc     tmp1
+        dec     tmp2
+        jne     edb.file.bufrow.namecopyloop
+edb.file.bufrow.aftername:
+        ;---- dirty -> " *" at [33..34] ----
+        mov     tmp4,tmp0
+        ai      tmp0,edb.dirty
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jne     edb.file.bufrow.notdirty
+        li      tmp1,edb.diag.rowbuf+33
+        li      tmp2,>2000
+        movb    tmp2,*tmp1
+        inc     tmp1
+        li      tmp2,>2a00                 ; '*'
+        movb    tmp2,*tmp1
+edb.file.bufrow.notdirty:
+        ;---- locked -> " L" at [35..36] ----
+        mov     tmp4,tmp0
+        ai      tmp0,edb.locked
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jne     edb.file.bufrow.notlocked
+        li      tmp1,edb.diag.rowbuf+35
+        li      tmp2,>2000
+        movb    tmp2,*tmp1
+        inc     tmp1
+        li      tmp2,>4c00                 ; 'L'
+        movb    tmp2,*tmp1
+edb.file.bufrow.notlocked:
+        ;---- lines + 1 -> stack, then unmap ----
+        mov     tmp4,tmp0
+        ai      tmp0,edb.lines
+        mov     *tmp0,tmp0
+        inc     tmp0
+        dect    stack
+        mov     tmp0,*stack
+        bl      @_edb.table.exit
+        ;------------------------------------------------------
+        ; Unmapped: line count, " lines" suffix, length byte.
+        ;------------------------------------------------------
+        mov     *stack+,tmp0
+        mov     tmp0,@parm1                ; tv.uint16.unpack input
+        bl      @tv.uint16.unpack          ; uint16.unpacked = [len][digits]
+        li      tmp1,uint16.unpacked
+        movb    *tmp1,tmp0
+        srl     tmp0,8                     ; digit count (1..5)
+        li      tmp2,5
+        s       tmp0,tmp2                  ; 5 - len
+        li      tmp1,edb.diag.rowbuf+38
+        a       tmp2,tmp1                  ; dst = [38 + 5 - len]
+        li      tmp2,uint16.unpacked
+        inc     tmp2                       ; src = digits
+edb.file.bufrow.countloop:
+        movb    *tmp2+,tmp3
+        movb    tmp3,*tmp1
+        inc     tmp1
+        dec     tmp0
+        jne     edb.file.bufrow.countloop
+        li      tmp0,txt.bufs.lines
+        li      tmp1,edb.diag.rowbuf+43
+        li      tmp2,6
+        bl      @xpym2m
+edb.file.bufrow.done:
+        ;---- length byte = 48 (constant) ----
+        li      tmp1,edb.diag.rowbuf
+        li      tmp2,>3000
+        movb    tmp2,*tmp1
+        .popregs 4
+
+*******
 * _edb.file.flushrow
 * Pack the uncommitted framebuffer row into the SAMS text run
 ***************************************************************

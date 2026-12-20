@@ -604,6 +604,11 @@ edb.slot.num        equ  >ada4              ; Active slot number (resident)
 ; check_structs.py does not read it as an idx.struct-tail field.
 edb.table.limit     equ  >a6e4              ; Open-file cap (resident RAM word)
 edb.table.limit.def equ  10                 ; Boot default (FILES overrides)
+; Buffer-list dialog (M2.2): row formatter workspace in the fb tail
+; (fb.free = fb.struct+197, free up to 256). edb.file.bufrow (bank 8)
+; formats one row at a time; the dialog shows it with putat.
+edb.diag.rowbuf    equ  fb.free             ; Row buffer (49 bytes used)
+edb.diag.namemax   equ  28                  ; Filename field width in a row
 ; idx.clear.skip - one-shot skip flag for the index-page clear inside
 ; tv.reset (M1 step 4B). edb.file.prepare zeroes the new slot's index
 ; run itself (exact per-file range) and sets this word before calling

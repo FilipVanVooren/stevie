@@ -134,6 +134,10 @@ txt.memfull.load   stri 'Index full.'
                    even
 txt.err.openbuf    stri 'File is open in buffer #'
                    even
+txt.bufs.free      stri '(free)'
+                   even
+txt.bufs.lines     stri ' lines'
+                   even
 txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
                    even
 txt.ioerr.break    stri 'File operation aborted by user (break).'
