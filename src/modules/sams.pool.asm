@@ -398,6 +398,16 @@ sams.pool.init.clear:
         li    tmp1,edb.table.limit.def
         mov   tmp1,@edb.table.limit
         ;------------------------------------------------------
+        ; Active slot number for the top status line tag (M2.1,
+        ; Q10): the boot buffer is slot 0 = buffer #1. Every
+        ; switch/open refreshes the mirror through edb.table.load;
+        ; edb.file.slottag refuses out-of-range values, so a path
+        ; that never runs this seed draws no tag rather than a
+        ; garbage one.
+        ;------------------------------------------------------
+        li    tmp1,1
+        mov   tmp1,@edb.slot.num
+        ;------------------------------------------------------
         ; idx.clear.skip: 0 at boot. sams.idx.clear only reads
         ; the flag after the booted test (the power-on full
         ; clear must never be skipped), but the first post-boot

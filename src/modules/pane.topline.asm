@@ -67,6 +67,13 @@ pane.topline.padstr:
         mov   @outparm1,tmp1        ; \ Display padded filename
         bl    @xutst0               ; /        
         ;------------------------------------------------------
+        ; Slot tag "(#N)" right after the filename (M2.1, Q10).
+        ; The driver no-ops in search-message mode, so the file
+        ; branch needs no mode branch of its own (bank 4 head-
+        ; room; see edb.file.slottag.asm).
+        ;------------------------------------------------------
+        bl    @edb.file.slottag
+        ;------------------------------------------------------
         ; Check if M1/M2 markers need to be shown
         ;------------------------------------------------------
 pane.topline.showmarkers:        

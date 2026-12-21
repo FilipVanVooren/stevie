@@ -35,7 +35,7 @@ vec.27  data  sams.pool.free        ; Return SAMS pool pages to the free bitmap,
 vec.28  data  sams.pool.freecnt     ; Free SAMS pool page count, bank 6
 vec.29  data  sams.pool.extend      ; Grow a run by one page if the page above is free, bank 6
 vec.30  data  sams.pool.allocix     ; Allocate one SAMS page from the pool top (index runs), bank 6
-vec.31  data  cpu.crash             ;
+vec.31  data  edb.file.slottag      ; Top status line slot tag "(#N)" after the filename (M2.1, Q10), bank 6
 vec.32  data  cpu.crash             ;
 
 *--------------------------------------------------------------

@@ -2231,6 +2231,142 @@ slot + hidden from the switcher (Q2); save-as updates the slot's filename;
 external-program/TI-Basic round-trips with buffers open; insert/append
 unchanged-behaviour verification; preview-vs-buffer note (docs).
 
+### 11.22 M2.1 — the status-line slot tag: LANDED (branch `multi-file-buffer`, uncommitted)
+
+The top status line now shows the active buffer's slot number right after
+the filename (Q10): `DSK1.A (#2)`, `[New file] (#1)`. The tag belongs to
+the filename display - search-message mode (`Find: ...`) shows no tag.
+
+**What shipped.**
+
+- **`edb.file.slottag`** (new module `src/modules/edb.file.slottag.asm`,
+  **bank 6**, vec.31) - no inputs; reads resident state only and draws
+  ` (#N)` (space, paren, hash, digit(s), paren) at column = filename
+  length via `xutst0`. Slot number from `edb.slot.num` (the resident
+  mirror - the driver never maps the FCB table), validity-checked
+  1..`edb.table.max` (an out-of-range word draws nothing rather than a
+  garbage tag). Digits built by hand in the `fm.delfile.guard` /
+  `edb.file.bufrow` idiom (N is 1..15, so one or two; `A` leaves its sum
+  in op2, `movb` stores the high byte, characters MSB-aligned); the
+  length byte is written through the cursor register (there is no
+  absolute `movb` form in this codebase - grep is empty).
+- **Placement rule.** The tag must fit the padded-filename region
+  (columns 0..49): skip when `x + taglen > 50`. The M1 marker starts at
+  52 and the overlay-message region is 50..71, so the tag never collides
+  with the markers or the one-shot "Load completed" overlay (probe
+  verified both live). Names longer than ~44 columns show no tag rather
+  than collide - a degenerate case, graceful.
+- **The search-mode check lives in the driver**, not at the call site:
+  `abs @edb.srch.matches; jne exit` - the same test `pane.topline` uses
+  to pick the branch, so both branches (file and search) can fall
+  through the shared tail and the bank-4 delta stays a single `bl` with
+  no mode branch. Documented in the module header.
+- **Bank-4 call site** (`pane.topline.asm`, after the padded filename's
+  `xutst0`, before the M1/M2 markers): `bl @edb.file.slottag` - the
+  generated stub (`stub edb.file.slottag bank6 vec.31 lean form=jmp`,
+  registry `@stubs bank4`) rides the **existing** `_trampoline.bank6.ret`
+  already in bank 4's stub file.
+- **Boot seed**: `sams.pool.init` now seeds `edb.slot.num = 1` (the boot
+  buffer is slot 0 = buffer #1) next to the `edb.table.limit` seed - the
+  established "seed resident multi-file state at boot" point. Every
+  switch/open refreshes the mirror through `edb.table.load`; nothing else
+  writes it.
+
+**The bank-6 deviation (settled, do not re-derive).** The §11.17 sketch
+said "bank 8 driver", but `pane.topline` reaches the driver through a
+generated bank-4 stub, and a bank-8 target would need a new
+`_trampoline.bank8.ret` (~14 B) plus the stub (~7 B) plus the call site
+(~4 B) ≈ 25 B against bank 4's measured 18 B headroom - it does not fit,
+and a rebalancing move (the §11.21 trap-3 discipline) is disproportionate
+for a 4-character tag. Bank 6 already has a trampoline in bank 4's stub
+file, so the marginal bank-4 cost is stub + call ≈ 14 B. The driver
+touches neither SAMS nor the FCB table, so bank 6's low-level character
+fits; the module header records the reasoning. (Note: the §11.17/§11.19
+"bank 4 = 20 B" figure was a stale-listing artifact - see the trap below;
+the measured baseline is 18 B, and the decision is the same either way.)
+
+**One bug, caught by the probe before the suite.** The closing paren was
+never written - the length byte said 5 but only 4 characters were
+stored, so `xutst0` copied a stale `rambuf` byte and the tag rendered
+`(#3.` instead of `(#3)`. Fixed by writing `>2900` after the digit(s) on
+both branches. Lesson: a forward-built length-prefixed string needs a
+"every character written" audit against the length byte - the guard and
+`bufrow` copies end with a length fixup over a known-filled buffer;
+this module builds forward and had no such backstop.
+
+**Bank impact** (build.sh spare metric; baseline measured by a
+same-tree stash rebuild - see the trap below): bank 4 **18 → 4 B**
+(14 B: stub ~10 + call 4) - bank 4 is now the tightest bank in the
+project; **any future bank-4 change needs a rebalancing move first**
+(playbook; bank 8/9 is the reservoir). Bank 6 **1624 → 1440 B**
+(168 B: driver ~160 + seed 8). Banks 0/1/2/3/5/7/8 untouched.
+`gen_vectors` generate + check and `check_structs` green.
+
+**Trap (build artifacts lag the source).** The committed
+`build/list/*.lst` and `build/bin/*` were modified-but-uncommitted from
+the previous session, so the first `bank_report.py` comparison ran
+against a stale baseline (it showed bank 4 "20 free" and phantom
+bank 1/3/f drift with no source change behind them). A bank-impact
+comparison is only meaningful after a **same-tree rebuild**: stash the
+change, build, report, pop (`git stash -u` + `git checkout -- build/`
+before popping when the baseline build touched tracked artifacts).
+Distinct from trap 6 (build.sh exits 0 on assembly failure): here the
+tree was fine, the listings were old.
+
+**Probe** (`scratch/multifile/probe-slottag.cjs`, 3080): boot
+`[New file] (#1)`; ALPHA/BETA/GAMMA `( #1)/(#2)/(#3)`; digit jump +
+ENTER switches back to ALPHA `(#1)`; search mode `Find: LINE ...` draws
+no tag; a no-match search restores `DSK1.ALPHA (#1)`; closing GAMMA and
+BETA leaves `DSK1.ALPHA (#1)` - slot numbers stay stable per Q10 (the
+close path reactivates a remaining slot; numbers are fixed while a slot
+is occupied). Probe caveat: the digit jump only *selects* a slot (the
+name rides the command line); ENTER performs the switch - the M2.2b
+contract, easy to misread when writing cases.
+
+**Suite green × 4 — 165 tests**: 165 pass × 3080, 164 + 1 known skip ×
+2480/4880/6080 - identical to the M2.4b baseline. The tag sits inside
+columns 0..49, so every existing top-line assertion is unaffected:
+`openFile`'s `startsWith` (tag trails the name), history/resume's
+`split(' ')[0]`, boot's `toplineLineCount` (trailing-digit regex still
+matches the line count at column 74), and the `Load completed` overlay
+at 50+.
+
+**Remaining M2** (updated): **M2.1 test cases** - the probe covers the
+flows ad-hoc; `multifile.test.cjs` should lock them in (boot tag
+`[New file] (#1)`; three opens → `(#1)/(#2)/(#3)` on the top line; dialog
+switch → tag follows the slot; search mode → no tag; close → numbers
+stable). M2.5 quit-with-N-dirty (walk the table, numbered confirmation;
+mind trap 4 - `edk.act.cmdb.proceed` clears `edb.dirty`). M2.6 `idx.init`
+explicit lopage (§12.4). **M3** integration: special-file slot + hidden
+from the switcher (Q2); save-as updates the slot's filename;
+external-program/TI-Basic round-trips with buffers open; insert/append
+unchanged-behaviour verification; preview-vs-buffer note (docs).
+
+**Resume state (checkpoint).** Branch `multi-file-buffer`, previous HEAD
+`5a095871` (M2.4b). The M2.1 change is **committed** on this branch:
+new `src/modules/edb.file.slottag.asm` (+ call site in
+`pane.topline.asm`), `sams.pool.asm` (+ boot seed of `edb.slot.num`),
+`src/stevie_b6.asm` (+copy line), `build/vector-registry.txt` (bank6
+slot 31 + bank-4 stub), regenerated `rom.stubs.bank4.asm` /
+`rom.vectors.bank6.asm`, rebuilt `build/bin/*` + `build/list/*`, and the
+probe under `scratch/multifile/` (`probe-slottag.cjs`). Commit message:
+`M2.1: status-line slot tag (#N) after the filename`. Bank 4 is now at
+**4 B spare** - the tightest bank in the project; any future bank-4
+change needs a rebalancing move first (playbook; bank 8/9 is the
+reservoir).
+
+**Remaining M2** (updated): M2.1 **test cases** - the probe covers the
+flows ad-hoc; `multifile.test.cjs` should lock them in (boot tag
+`[New file] (#1)`; three opens → `(#1)/(#2)/(#3)` on the top line;
+dialog switch → tag follows the slot; search mode → no tag; close →
+numbers stable). M2.5 quit-with-N-dirty (walk the table, numbered
+confirmation; mind trap 4 - `edk.act.cmdb.proceed` clears `edb.dirty`).
+M2.6 `idx.init` explicit lopage (§12.4). **M3** integration: special-file
+slot + hidden from the switcher (Q2); save-as updates the slot's
+filename; external-program/TI-Basic round-trips with buffers open;
+insert/append unchanged-behaviour verification; preview-vs-buffer note
+(docs).
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

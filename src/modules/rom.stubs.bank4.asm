@@ -189,6 +189,16 @@ pane.filebrowser.preview.vector:
         data  vec.22
 
 ***************************************************************
+* Stub for "edb.file.slottag"
+* bank6 vec.31
+********|*****|*********************|**************************
+edb.file.slottag:
+        mov   @edb.file.slottag.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; pane.topline: slot tag (#N) after the filename (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom
+edb.file.slottag.vector:
+        data  vec.31
+
+***************************************************************
 * Trampoline bank E with return
 ********|*****|*********************|**************************
 _trampoline.banke.ret:
