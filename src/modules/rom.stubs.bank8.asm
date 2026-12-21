@@ -250,6 +250,16 @@ edb.line.del.vector:
         data  vec.9
 
 ***************************************************************
+* Stub for "edb.clear.sams"
+* bank5 vec.1
+********|*****|*********************|**************************
+edb.clear.sams:
+        mov   @edb.clear.sams.vector,@trmpvector
+        jmp   _trampoline.bank5.ret ; edb.file.close: the last buffer closed becomes a New file
+edb.clear.sams.vector:
+        data  vec.1
+
+***************************************************************
 * Stub for "vdp.cursor.tat"
 * bank6 vec.5
 ********|*****|*********************|**************************

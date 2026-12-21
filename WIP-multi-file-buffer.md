@@ -1978,6 +1978,118 @@ keymap) is done in this tree** — the `uc.b` keymap entry, the menu string
 (`New  Open  Save  Buffers  Ins/App  …`, 68 of 76 chars) and the dialog
 keymap entries all ride with the dialog.
 
+### 11.20 M2.4 — per-slot close: the bank-8 core LANDED (dormant); the prompt design is settled
+
+The user settled the M2.4 design question: **the close prompt needs
+per-slot handling.** The core routines are written, registered and
+assembling, but **dormant — no flow calls them yet**, so single-file
+behaviour is byte-for-byte unchanged (the suite is the evidence). The
+dialog wiring (F6 + the confirm + tests) is the next increment; the
+design below is settled so the code lands without re-exploration.
+
+**Why the prompt must be per-slot (the settled question).** The existing
+"Unsaved changes" dialog (`dialog.unsaved`, id 101) answers F6/SPACE with
+`edk.act.cmdb.proceed`, which **clears the resident `edb.dirty`** and then
+re-executes the action saved in `cmdb.action.ptr`. That works when the
+blocked operation is on the *active* buffer, but close targets the
+*selected* slot, which may be **inactive** — its dirty flag lives in its
+FCB snapshot (`edb.fcb.edb + 6`), not in the resident `edb.dirty`. So
+`proceed` would clear the wrong flag, the re-executed close would still
+see the slot dirty, and the prompt would loop forever. The prompt
+therefore has to read the selected slot's dirty from the table and apply
+the outcomes (discard / save / cancel) to that slot — not lean on
+`proceed`'s resident-dirty clear.
+
+**The two bank-8 routines (this increment, dormant).**
+
+- **`edb.file.slotsDirty`** (vec.22): INPUT `@parm2` = slot; OUTPUT
+  `@outparm1` = `>ffff` in use + dirty, `0` in use + clean, `>fffe` free.
+  Reads `edb.fcb.state` (>ffff = in use, the `bufrow` convention) and the
+  snapshot's dirty byte. The prompt asks this instead of `edb.dirty`.
+- **`edb.file.close`** (vec.21): INPUT `@parm1` = slot. Three cases
+  (§3.6 / M2.4):
+  - **A. not active** → free its text + index runs (`sams.pool.free`),
+    `edb.table.free` the slot. The active buffer is untouched — no switch.
+  - **B. active, others remain** → **activate the next in-use slot FIRST,
+    then** free the closed slot's runs and release it. Two reasons the
+    activate must come first: `edb.table.save` has **no `>ffff` guard**
+    (releasing the active slot before the next is in would leave `activate`
+    snapshotting through a `>ffff` slot index), and `activate`'s flushrow /
+    save still touch the closed slot's runs (freeing them first would write
+    into pages already back in the pool). The next slot is the first
+    in-use slot other than the closed one — **"first in-use", not the
+    §3.6 "most-recently-used"**: MRU needs per-slot tracking the FCB does
+    not carry; first-in-use is deterministic and testable, MRU is a noted
+    refinement.
+  - **C. active and the last slot** → a New file: `edb.clear.sams` (frees
+    the runs, reseeds the FCB) + `tv.reset`. The slot stays as the clean
+    New-file buffer, mirroring `fm.newfile`.
+
+  The run values and the case flags ride the stack across the table exit,
+  the pool frees and the activate (all of which clobber tmp0-tmp3 and
+  @parm1/2); tmp4 (the slot) survives them. Stack (bottom→top):
+  `[txstart][txlen][ixstart][ixlen][was_active][is_last]`, popped
+  `is_last, was_active, ixlen, ixstart, txlen, txstart` — `was_active` is
+  read only *after* the frees, the run values only *after* the case-B
+  activate. The stack is popped balanced on every path (case C drops the
+  five remaining words with `ai stack,10`).
+
+**Traps recorded (the recurring ones, again).**
+
+1. **`A op1,op2` leaves the sum in op2** — it bit the case-B scan the same
+   way it bit `sams.pool.allocix` (§11.19 bug 3): `a tmp1,tmp0` to compute
+   `&slot` left the sum in tmp0 and the scan read the wrong field. The
+   scan now reads `a tmp0,tmp3` so the sum lands in tmp3. This is the
+   third module burned by it — it belongs in the standing traps list at
+   the top of the WIP.
+2. **`edb.table.save`/`load` have no `>ffff` slot guard** — a `>ffff` slot
+   index wraps and writes through slot 0. Any "release the active slot"
+   path must activate the replacement *before* releasing (case B's order).
+3. **Bank 3's vector slots are full (52/52)** — the F6 action could not be
+   a new bank-3 dialog vector. The wiring therefore routes F6 to the
+   *existing* `dialog.bufs.key` action (vec.52, already stubbed in bank 1)
+   and handles close/confirm inside its `@keycode1` dispatch — no new
+   bank-3 vector. F9 is likewise rerouted to `dialog.bufs.key` so the
+   confirm mode can tell "cancel the confirm" (F9 in confirm) from "close
+   the dialog" (F9 normally).
+
+**Stubs wired (generated, dormant).** bank 8: `edb.file.close` (vec.21),
+`edb.file.slotsDirty` (vec.22), `edb.clear.sams` (bank 5 vec.1 — case C).
+bank 3: `edb.file.close`, `edb.file.slotsDirty` (for `dialog.bufs` to
+call once wired). Bank 8 spare 3630 → 3218 B; bank 3 250 → 230 B.
+
+**Status.** Build green (3080 + the other three modes); suite green × 4 —
+the routines are dormant (no caller), so behaviour is unchanged: 157
+tests, 157 pass × 3080, 156 + 1 skip × 2480/4880/6080. `gen_vectors`
+generate + check and `check_structs` green.
+
+**The wiring plan (next increment — M2.4b).** Each step ends suite-green
+× 4:
+
+1. **Keymap**: `key.fctn.6, id.dialog.bufs → dialog.bufs.key` (new) and
+   reroute `key.fctn.9, id.dialog.bufs` from `edk.act.cmdb.close.dialog`
+   to `dialog.bufs.key` (bank 1 has 346 B spare — the entries fit).
+2. **`dialog.bufs.key`**: at the top, if the confirm flag is set, F6 =
+   discard (close the selected slot), F9 = cancel (clear the flag,
+   redraw); otherwise F6 = the close/confirm dispatch below and F9 =
+   `cmdb.dialog.close` (the normal close).
+3. **F6 dispatch**: `edb.file.slotsDirty(selected)` → free: redraw (nothing
+to close); clean: `edb.file.close(selected)` + redraw; dirty: set the
+   confirm flag + a static RAM confirm hint (`txt.bufs.confirm`,
+   data.strings.asm — "Unsaved — F6 discard, F9 cancel") + redraw. The
+   selected slot is already highlighted, so the confirm hint need not
+   name it. **Save-and-close is deferred** (its activate+save+close chain
+   is its own increment); for v1 the dirty prompt offers discard/cancel.
+4. **Confirm flag**: a resident word in the free pool (`>a6e8`, past
+   `idx.clear.skip`), 0 = normal, `>ffff` = confirm pending; cleared on
+   every exit from the dialog and on both confirm outcomes.
+5. **Tests** (`multifile.test.cjs`): close an inactive clean buffer (pool
+   freecnt rises, the active buffer untouched, no switch); close the
+   active buffer with one other open (the other activates); close the last
+   buffer (a New file comes up); dirty slot → F6 → confirm → F9 cancel
+   (buffer intact) and → F6 discard (buffer gone). The white-box FCB read
+   (`memory().sams.ram`, §11.19) asserts the slot state + run pages.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

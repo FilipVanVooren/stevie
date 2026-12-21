@@ -517,3 +517,23 @@ edb.file.name:
         jmp   _trampoline.bank8.ret ; Longjump
 edb.file.name.vector:
         data  vec.20
+
+***************************************************************
+* Stub for "edb.file.close"
+* bank8 vec.21
+********|*****|*********************|**************************
+edb.file.close:
+        mov   @edb.file.close.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.close.vector:
+        data  vec.21
+
+***************************************************************
+* Stub for "edb.file.slotsDirty"
+* bank8 vec.22
+********|*****|*********************|**************************
+edb.file.slotsDirty:
+        mov   @edb.file.slotsDirty.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.slotsDirty.vector:
+        data  vec.22

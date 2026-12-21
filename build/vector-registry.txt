@@ -321,8 +321,8 @@ slot 17 edk.act.pword     Move to the previous word (moved from bank 1)
 slot 18 edk.act.nword     Move to the next word (moved from bank 1)
 slot 19 edb.file.bufrow  Format one buffer-list row (fixed columns, M2.2), bank 8
 slot 20 edb.file.name  Copy a slot's full filename out of the FCB table (M2.2), bank 8
-slot 21 TRAP
-slot 22 TRAP
+slot 21 edb.file.close  Close a buffer slot: free its runs, release it, activate the next (M2.4), bank 8
+slot 22 edb.file.slotsDirty  Report a slot's state/dirty for the close prompt (M2.4), bank 8
 slot 23 TRAP
 slot 24 TRAP
 slot 25 TRAP
@@ -807,6 +807,8 @@ stub dialog.help.content bankf vec.1 lean form=jmp
 helper bank8
 stub edb.file.bufrow bank8 vec.19 lean form=jmp
 stub edb.file.name bank8 vec.20 lean form=jmp
+stub edb.file.close bank8 vec.21 lean form=jmp
+stub edb.file.slotsDirty bank8 vec.22 lean form=jmp
 
 @stubs bank4
 helper bank1
@@ -923,4 +925,5 @@ stub edk.act.home bank1 vec.13 lean form=jmp comment="edk.fb.del: cursor home af
 stub edk.act.up bank1 vec.14 lean form=jmp comment="edk.fb.del: cursor up after a line delete"
 stub fb.refresh bank4 vec.7 lean form=jmp comment="edk.fb.del: refresh after deleting at end of buffer"
 stub edb.line.del bank5 vec.9 lean form=jmp comment="edk.fb.del: delete the line in the editor buffer"
+stub edb.clear.sams bank5 vec.1 lean form=jmp comment="edb.file.close: the last buffer closed becomes a New file"
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"

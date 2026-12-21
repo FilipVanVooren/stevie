@@ -1245,6 +1245,218 @@ edb.file.name.exit:
         b       *r11
 
 ***************************************************************
+* edb.file.slotsDirty
+* Report a slot's state for the close prompt (M2.4)
+***************************************************************
+*  bl  @edb.file.slotsDirty       (farjump: bank 8, slot 22)
+*--------------------------------------------------------------
+* INPUT
+* @parm2 = Slot index (0-based)
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = >ffff   in use and dirty
+*            0        in use and clean
+*            >fffe    free (nothing to close)
+*--------------------------------------------------------------
+* Remarks
+* The close prompt is per-slot (WIP M2.4): an inactive slot's dirty
+* flag lives in its FCB snapshot, not in the resident edb.dirty, so
+* the prompt has to ask the table. state >ffff = in use (the
+* edb.fcb.state convention, same test as edb.file.bufrow).
+********|*****|*********************|**************************
+edb.file.slotsDirty:
+        .pushregs 2
+        bl      @_edb.table.enter
+        mov     @parm2,tmp4
+        sla     tmp4,8
+        li      tmp0,edb.table.win + edb.table.slot0
+        a       tmp0,tmp4                  ; sum -> tmp4 = &slot
+        ;---- state: >ffff = in use ----
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.state
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jne     edb.file.slotsDirty.free
+        ;---- dirty (edb image offset 6 = edb.dirty) ----
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.edb + edb.dirty - edb.struct
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jeq     edb.file.slotsDirty.dirty
+        clr     @outparm1                  ; in use, clean
+        bl      @_edb.table.exit
+        jmp     edb.file.slotsDirty.exit
+edb.file.slotsDirty.dirty:
+        seto    @outparm1                  ; in use, dirty
+        bl      @_edb.table.exit
+        jmp     edb.file.slotsDirty.exit
+edb.file.slotsDirty.free:
+        li      tmp0,>fffe
+        mov     tmp0,@outparm1
+        bl      @_edb.table.exit
+edb.file.slotsDirty.exit:
+        .popregs 2
+        b       *r11
+
+***************************************************************
+* edb.file.close
+* Close a buffer slot (M2.4): free its SAMS runs, release it, and
+* keep the editor showing something - the next open buffer, or a
+* New file when it was the last.
+***************************************************************
+*  bl  @edb.file.close            (farjump: bank 8, slot 21)
+*--------------------------------------------------------------
+* INPUT
+* @parm1 = Slot index (0-based)
+*--------------------------------------------------------------
+* Remarks
+* Three cases (WIP M2.4 / §3.6):
+*   A. the slot is not active   -> free its runs, release it; the
+*      active buffer is untouched (no switch at all).
+*   B. active, others remain    -> activate the next in-use slot
+*      FIRST (edb.table.save has no >ffff guard, so the active slot
+*      must not be released before the next one is in), then free
+*      the closed slot's runs and release it.
+*   C. active and the last slot -> a New file: edb.clear.sams frees
+*      the runs and reseeds the FCB, tv.reset re-initialises; the
+*      slot stays as the clean New-file buffer.
+* The run values and the case flags ride the stack across the table
+* exit and the pool calls (which clobber tmp0-tmp3 and @parm1/2);
+* tmp4 (the slot) survives everything. The stack is popped balanced
+* on every path.
+********|*****|*********************|**************************
+edb.file.close:
+        .pushregs 4
+        mov     @parm1,tmp4                  ; tmp4 = slot to close
+        ;=== phase 1: read state + case flags + runs (mapped) ===
+        bl      @_edb.table.enter
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.state
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jne     edb.file.close.free_slot     ; in use -> proceed
+        bl      @_edb.table.exit             ; free slot: nothing to do
+        jmp     edb.file.close.exit
+edb.file.close.free_slot:
+        ;---- case flags: tmp1 = was_active, tmp2 = is_last ----
+        mov     @edb.tbl.cur,tmp0
+        c       tmp0,@parm1                  ; Z=1 when the slot is active
+        jne     edb.file.close.flag_zero     ; not active -> both 0
+        seto    tmp1                         ; was_active = >ffff
+        mov     @edb.tbl.count,tmp0
+        ci      tmp0,1
+        jgt     edb.file.close.flag_notlast  ; others remain -> is_last = 0
+        seto    tmp2                         ; is_last = >ffff (the last slot)
+        jmp     edb.file.close.flag_push
+edb.file.close.flag_notlast:
+        clr     tmp2
+        jmp     edb.file.close.flag_push
+edb.file.close.flag_zero:
+        clr     tmp1
+        clr     tmp2
+edb.file.close.flag_push:
+        ;---- push the run record + flags. Stack (bottom->top):
+        ;     [txstart][txlen][ixstart][ixlen][was_active][is_last]
+        ;     Pop order: is_last, was_active, ixlen, ixstart, txlen, txstart.
+        ;     The run values are popped only after the case-B activate (which
+        ;     must run BEFORE the frees - see phase 2); they ride the stack
+        ;     across it (balanced). was_active/is_last are read before the
+        ;     pool frees, which clobber tmp0-tmp3; tmp4 (the slot) survives.
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.txstart
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [txstart] (bottom)
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.txlen
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [txlen]
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.ixstart
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [ixstart]
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.ixlen
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [ixlen]
+        dect    stack
+        mov     tmp1,*stack                  ; [was_active]
+        dect    stack
+        mov     tmp2,*stack                  ; [is_last] (top)
+        bl      @_edb.table.exit
+        ;=== phase 2: act on the case ===
+        mov     *stack+,tmp1                 ; is_last
+        ci      tmp1,0
+        jne     edb.file.close.newfile       ; case C: New file
+        mov     *stack+,tmp1                 ; was_active
+        ci      tmp1,0
+        jeq     edb.file.close.frees         ; case A: inactive -> free directly
+        ;=== case B: active - activate the next in-use slot FIRST ===
+        ; edb.table.save has no >ffff guard, so the active slot must not be
+        ; released before the next one is in; and activate's flushrow/save
+        ; still touch this slot's runs, so they must not be freed yet either.
+        dect    stack
+        mov     tmp4,*stack                  ; [closed slot] across the scan
+        bl      @_edb.table.enter
+        li      tmp1,0                       ; i = 0
+edb.file.close.scan:
+        mov     tmp1,tmp0
+        sla     tmp0,8                       ; tmp0 = i*256
+        li      tmp3,edb.table.win + edb.table.slot0
+        a       tmp0,tmp3                    ; sum -> tmp3 = &slot i
+        ai      tmp3,edb.fcb.state
+        mov     *tmp3,tmp3
+        ci      tmp3,>ffff
+        jne     edb.file.close.scan.next     ; free slot, keep looking
+        mov     *stack,tmp0                 ; closed slot (peek)
+        c       tmp1,tmp0
+        jeq     edb.file.close.scan.next     ; it is the closed slot, skip
+        ;---- found the next slot: activate it (target rides tmp4) ----
+        mov     tmp1,tmp4
+        bl      @_edb.table.exit
+        bl      @edb.file.activate
+        mov     *stack+,tmp4                 ; tmp4 = closed slot (restore)
+        jmp     edb.file.close.frees
+edb.file.close.scan.next:
+        inc     tmp1
+        ci      tmp1,edb.table.limit
+        jlt     edb.file.close.scan
+        ;---- defensive: no other slot (is_last was 0, so unreachable) ----
+        bl      @_edb.table.exit
+        mov     *stack+,tmp4
+        jmp     edb.file.close.frees
+edb.file.close.frees:
+        ;---- free the index run: sams.pool.free(ixstart, ixlen) ----
+        mov     *stack+,tmp0                 ; ixlen
+        mov     tmp0,@parm2
+        mov     *stack+,tmp0                 ; ixstart
+        mov     tmp0,@parm1
+        bl      @sams.pool.free
+        ;---- free the text run: sams.pool.free(txstart, txlen) ----
+        mov     *stack+,tmp0                 ; txlen
+        mov     tmp0,@parm2
+        mov     *stack+,tmp0                 ; txstart
+        mov     tmp0,@parm1
+        bl      @sams.pool.free
+edb.file.close.release:
+        mov     tmp4,@parm1                  ; slot
+        bl      @edb.table.free              ; clear state, count--, deactivate if cur
+        jmp     edb.file.close.exit
+edb.file.close.newfile:
+        ;=== case C: the last slot - a New file ===
+        ; Drop the five remaining words (was_active + the four run values;
+        ; is_last was popped). edb.clear.sams frees the runs and reseeds the
+        ; FCB, tv.reset re-initialises; the slot stays the clean New-file.
+        ai      stack,10
+        bl      @edb.clear.sams              ; free runs + reseed (bank 5 stub)
+        bl      @tv.reset                    ; re-initialise the editor (bank 7 stub)
+edb.file.close.exit:
+        .popregs 4
+        b       *r11
+***************************************************************
 * _edb.file.flushrow
 * Pack the uncommitted framebuffer row into the SAMS text run
 ***************************************************************
