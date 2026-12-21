@@ -1263,6 +1263,11 @@ edb.file.name.exit:
 * flag lives in its FCB snapshot, not in the resident edb.dirty, so
 * the prompt has to ask the table. state >ffff = in use (the
 * edb.fcb.state convention, same test as edb.file.bufrow).
+*
+* The ACTIVE slot is the exception: its snapshot is only as fresh as
+* the last save, so typing since then would read clean - the resident
+* edb.dirty is its truth (M2.4b: the first live test caught this, the
+* active dirty buffer closed straight away instead of confirming).
 ********|*****|*********************|**************************
 edb.file.slotsDirty:
         .pushregs 2
@@ -1277,10 +1282,19 @@ edb.file.slotsDirty:
         mov     *tmp0,tmp0
         ci      tmp0,>ffff
         jne     edb.file.slotsDirty.free
-        ;---- dirty (edb image offset 6 = edb.dirty) ----
+        ;---- dirty: resident flag for the active slot (the snapshot
+        ; would be stale), snapshot for an inactive one (edb image
+        ; offset 6 = edb.dirty) ----
+        mov     @edb.tbl.cur,tmp0
+        c       tmp0,@parm2                ; Z=1 when the slot is active
+        jeq     edb.file.slotsDirty.resident
         mov     tmp4,tmp0
         ai      tmp0,edb.fcb.edb + edb.dirty - edb.struct
         mov     *tmp0,tmp0
+        jmp     edb.file.slotsDirty.test
+edb.file.slotsDirty.resident:
+        mov     @edb.dirty,tmp0
+edb.file.slotsDirty.test:
         ci      tmp0,>ffff
         jeq     edb.file.slotsDirty.dirty
         clr     @outparm1                  ; in use, clean
@@ -1320,15 +1334,18 @@ edb.file.slotsDirty.exit:
 *   C. active and the last slot -> a New file: edb.clear.sams frees
 *      the runs and reseeds the FCB, tv.reset re-initialises; the
 *      slot stays as the clean New-file buffer.
-* The run values and the case flags ride the stack across the table
-* exit and the pool calls (which clobber tmp0-tmp3 and @parm1/2);
-* tmp4 (the slot) survives everything. The stack is popped balanced
-* on every path.
+* The case flags ride the stack across the table exit and the pool
+* calls (which clobber tmp0-tmp3 and @parm1/2); the run values are
+* read fresh in the frees - the text free uses the used extent
+* [txstart, txend], because txlen is the stale carve-time value and
+* freeing by it would leak every page the run grew into. tmp4 (the
+* slot) survives everything; the stack is popped balanced on every
+* path.
 ********|*****|*********************|**************************
 edb.file.close:
         .pushregs 4
         mov     @parm1,tmp4                  ; tmp4 = slot to close
-        ;=== phase 1: read state + case flags + runs (mapped) ===
+        ;=== phase 1: read state + case flags (mapped) ===
         bl      @_edb.table.enter
         mov     tmp4,tmp0
         ai      tmp0,edb.fcb.state
@@ -1336,7 +1353,8 @@ edb.file.close:
         ci      tmp0,>ffff
         jne     edb.file.close.free_slot     ; in use -> proceed
         bl      @_edb.table.exit             ; free slot: nothing to do
-        jmp     edb.file.close.exit
+        b       @edb.file.close.exit         ; (b @ - the routine outgrew
+                                            ;  the short jmp range)
 edb.file.close.free_slot:
         ;---- case flags: tmp1 = was_active, tmp2 = is_last ----
         mov     @edb.tbl.cur,tmp0
@@ -1355,33 +1373,11 @@ edb.file.close.flag_zero:
         clr     tmp1
         clr     tmp2
 edb.file.close.flag_push:
-        ;---- push the run record + flags. Stack (bottom->top):
-        ;     [txstart][txlen][ixstart][ixlen][was_active][is_last]
-        ;     Pop order: is_last, was_active, ixlen, ixstart, txlen, txstart.
-        ;     The run values are popped only after the case-B activate (which
-        ;     must run BEFORE the frees - see phase 2); they ride the stack
-        ;     across it (balanced). was_active/is_last are read before the
-        ;     pool frees, which clobber tmp0-tmp3; tmp4 (the slot) survives.
-        mov     tmp4,tmp0
-        ai      tmp0,edb.fcb.txstart
-        mov     *tmp0,tmp0
-        dect    stack
-        mov     tmp0,*stack                  ; [txstart] (bottom)
-        mov     tmp4,tmp0
-        ai      tmp0,edb.fcb.txlen
-        mov     *tmp0,tmp0
-        dect    stack
-        mov     tmp0,*stack                  ; [txlen]
-        mov     tmp4,tmp0
-        ai      tmp0,edb.fcb.ixstart
-        mov     *tmp0,tmp0
-        dect    stack
-        mov     tmp0,*stack                  ; [ixstart]
-        mov     tmp4,tmp0
-        ai      tmp0,edb.fcb.ixlen
-        mov     *tmp0,tmp0
-        dect    stack
-        mov     tmp0,*stack                  ; [ixlen]
+        ;---- push the case flags. Stack (bottom->top):
+        ;     [was_active][is_last] - pop order: is_last, was_active.
+        ;     The run values are NOT pushed: the frees read them fresh
+        ;     from the FCB, after the case-B activate has refreshed
+        ;     txend (see the frees). tmp4 (the slot) survives.----
         dect    stack
         mov     tmp1,*stack                  ; [was_active]
         dect    stack
@@ -1414,8 +1410,12 @@ edb.file.close.scan:
         mov     *stack,tmp0                 ; closed slot (peek)
         c       tmp1,tmp0
         jeq     edb.file.close.scan.next     ; it is the closed slot, skip
-        ;---- found the next slot: activate it (target rides tmp4) ----
-        mov     tmp1,tmp4
+        ;---- found the next slot: activate it. The target rides
+        ; @parm1 - activate's documented input (it reads @parm1 into
+        ; tmp4 on entry; the old "target rides tmp4" note was wrong and
+        ; made activate self-activate the closed slot). table.enter/exit
+        ; clobber only tmp0-tmp3, so @parm1 survives the exit. ----
+        mov     tmp1,@parm1                  ; @parm1 = target slot
         bl      @_edb.table.exit
         bl      @edb.file.activate
         mov     *stack+,tmp4                 ; tmp4 = closed slot (restore)
@@ -1429,17 +1429,57 @@ edb.file.close.scan.next:
         mov     *stack+,tmp4
         jmp     edb.file.close.frees
 edb.file.close.frees:
-        ;---- free the index run: sams.pool.free(ixstart, ixlen) ----
+        ;---- Read the run record from the slot's FCB. It is current
+        ; on both paths: case A (an inactive slot - nothing touched it
+        ; since the save that deactivated it), case B (the activate
+        ; above ran flushrow + save(cur), so txend is the resident
+        ; top). The text free uses the used extent [txstart, txend],
+        ; NOT txlen: the loader grows the run through sams.pool.extend
+        ; without committing txlen (bank 2 has no room for a table
+        ; write), so txlen is still the carve-time value and freeing
+        ; by it would leak every page the run grew into. The helpers
+        ; clobber tmp0-tmp3, so the values ride the stack across the
+        ; exit; tmp4 (the slot) survives.
+        ;----------------------------------------------------------
+        bl      @_edb.table.enter
+        mov     tmp4,tmp0
+        sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixlen
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [ixlen] (bottom)
+        mov     tmp4,tmp0
+        sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [ixstart]
+        mov     tmp4,tmp0
+        sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txend
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [txend]
+        mov     tmp4,tmp0
+        sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txstart
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [txstart] (top)
+        bl      @_edb.table.exit
+        mov     *stack+,tmp1                 ; txstart
+        mov     *stack+,tmp2                 ; txend
+        mov     *stack+,tmp3                 ; ixstart
         mov     *stack+,tmp0                 ; ixlen
+        ;---- free the index run: sams.pool.free(ixstart, ixlen) ----
+        mov     tmp3,@parm1
         mov     tmp0,@parm2
-        mov     *stack+,tmp0                 ; ixstart
-        mov     tmp0,@parm1
         bl      @sams.pool.free
-        ;---- free the text run: sams.pool.free(txstart, txlen) ----
-        mov     *stack+,tmp0                 ; txlen
-        mov     tmp0,@parm2
-        mov     *stack+,tmp0                 ; txstart
-        mov     tmp0,@parm1
+        ;---- free the text run: sams.pool.free(txstart, txend-txstart+1) ----
+        s     tmp1,tmp2                      ; tmp2 = txend - txstart
+        inc     tmp2                         ; +1 (the base page counts)
+        mov     tmp1,@parm1
+        mov     tmp2,@parm2
         bl      @sams.pool.free
 edb.file.close.release:
         mov     tmp4,@parm1                  ; slot
@@ -1447,10 +1487,11 @@ edb.file.close.release:
         jmp     edb.file.close.exit
 edb.file.close.newfile:
         ;=== case C: the last slot - a New file ===
-        ; Drop the five remaining words (was_active + the four run values;
-        ; is_last was popped). edb.clear.sams frees the runs and reseeds the
-        ; FCB, tv.reset re-initialises; the slot stays the clean New-file.
-        ai      stack,10
+        ; Drop the remaining was_active word (is_last was popped; the run
+        ; values never rode the stack). edb.clear.sams frees the runs from
+        ; the resident state and reseeds the FCB, tv.reset re-initialises;
+        ; the slot stays the clean New-file.
+        ai      stack,2
         bl      @edb.clear.sams              ; free runs + reseed (bank 5 stub)
         bl      @tv.reset                    ; re-initialise the editor (bank 7 stub)
 edb.file.close.exit:

@@ -248,3 +248,207 @@ test('the SAMS runs of every open file stay inside the pool', () => {
                   `slot ${i} index run starts at page >${ix.toString(16)} - outside the pool`);
     }
 });
+
+// ---------------------------------------------------------------------------
+// M2.4b: closing a buffer (F6 in the buffer dialog) and the dialog-ID leak
+// ---------------------------------------------------------------------------
+
+/** White-box read of one FCB slot (SAMS page >1f, see the pool-range case). */
+function fcb(machine, slot) {
+    const ram = machine.memory().sams.ram;
+    const base = 0x1f000 + 8 + slot * 256;
+    const u16 = (off) => (ram[base + off] << 8) | ram[base + off + 1];
+    return {
+        state: u16(248), txstart: u16(238), txlen: u16(240), txend: u16(242),
+        ixstart: u16(244), ixlen: u16(246),
+        /** Pages the close frees: the text used extent + the index run. */
+        get freedPages() { return (this.txend - this.txstart + 1) + this.ixlen; },
+    };
+}
+
+/** The pool's free page count (sams.pool.free.cnt, >a608). */
+function freecnt(machine) {
+    return machine.peek16(symbolAddress('sams.pool.free.cnt'));
+}
+
+// Closing a buffer that is NOT the active one must not switch the editor -
+// its runs go back to the pool and the active buffer keeps running.
+test('F6 closes an inactive clean buffer without switching', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    const alpha = fcb(machine, 0);
+    machine.openFile('DSK1.BETA');
+    const betaSlot = slotNum(machine) - 1;
+    assert.notEqual(0, betaSlot, 'sanity: ALPHA and BETA in different slots');
+    const before = freecnt(machine);
+    const freedPages = alpha.freedPages;
+
+    openBufs(machine);
+    machine.type('1').run(20);       // select #1 (ALPHA - inactive, clean)
+    machine.press('f6').run(120);    // close it
+
+    // The active buffer is untouched - no switch happened.
+    assert.equal(slotNum(machine), betaSlot + 1,
+                 'closing an inactive buffer must not switch the editor');
+    // Its pages went back to the pool and the slot is free.
+    assert.equal(freecnt(machine), before + freedPages,
+                 "the closed buffer's pages must return to the pool");
+    assert.notEqual(fcb(machine, 0).state, 0xffff, 'the slot must be free');
+    // The dialog stays open, row #1 now shows (free).
+    assertions.screenContains(machine, /#1\s+\(free\)/);
+    machine.press('esc').run(60);
+    assertions.screenContains(machine, 'BETA LINE ONE');
+});
+
+// Closing the ACTIVE buffer with others open: the next in-use slot is
+// activated first (edb.table.save has no >ffff guard - the order matters).
+test('F6 closes the active buffer and activates the next one', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    const betaSlot = slotNum(machine) - 1;
+    const beta = fcb(machine, betaSlot);
+    const before = freecnt(machine);
+    const freedPages = beta.freedPages;
+
+    openBufs(machine);
+    machine.type('2').run(20);       // select #2 (BETA - the active buffer)
+    machine.press('f6').run(120);    // close it -> case B
+
+    // The next in-use slot (ALPHA, #1) is activated.
+    assert.equal(slotNum(machine), 1, 'the next in-use slot must activate');
+    assert.equal(freecnt(machine), before + freedPages);
+    assert.notEqual(fcb(machine, betaSlot).state, 0xffff, 'the slot must be free');
+    assertions.screenContains(machine, /#2\s+\(free\)/);
+    machine.press('esc').run(60);
+    assertions.screenContains(machine, 'ALPHA LINE ONE');
+});
+
+// Closing the LAST buffer leaves a clean New-file buffer behind (case C:
+// edb.clear.sams frees the runs and reseeds, tv.reset re-initialises).
+test('F6 closes the last buffer into a New file', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    openBufs(machine);
+    machine.press('f6').run(120);    // the only buffer -> case C
+
+    assert.equal(slotNum(machine), 1, 'the New-file slot stays active');
+    // The dialog row no longer identifies as ALPHA (the reseed cleared
+    // the name), and the editor behind it is empty.
+    assertions.screenLacks(machine, 'DSK1.ALPHA');
+    machine.press('esc').run(60);
+    assertions.screenLacks(machine, 'ALPHA LINE ONE');
+});
+
+// A dirty slot raises the confirm (F6 discard / F9 cancel) instead of
+// closing - the prompt asks the FCB table, not the resident dirty flag,
+// so it works for inactive slots too (their dirty lives in the snapshot).
+test('F6 on a dirty buffer raises the confirm; F9 cancels it', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER');       // dirty
+    openBufs(machine);
+    machine.press('f6').run(60);    // #1 selected (ALPHA - active, dirty)
+
+    assertions.screenContains(machine, 'Unsaved changes');
+    assert.equal(machine.peek16(symbolAddress('dialog.bufs.confirm')), 0xffff,
+                 'the confirm flag must be raised');
+
+    machine.press('esc').run(60);   // F9 cancels the confirm
+    assert.equal(machine.peek16(symbolAddress('dialog.bufs.confirm')), 0,
+                 'cancel must clear the flag');
+    assertions.screenContains(machine, 'FE/X select buffer');   // hint restored
+
+    machine.press('esc').run(60);   // close the dialog
+    assertions.screenContains(machine, 'MARKER');               // edit intact
+    assert.equal(fcb(machine, 0).state, 0xffff, 'the buffer must still be open');
+});
+
+// The confirmed discard closes the slot - even when it is inactive, whose
+// dirty flag lives in the FCB snapshot (slotsDirty), not in edb.dirty.
+test('F6 confirmed on a dirty buffer discards it', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER');       // ALPHA dirty
+    machine.openFile('DSK1.BETA');                // switch away; ALPHA stays open
+    const before = freecnt(machine);
+    const alpha = fcb(machine, 0);
+    const freedPages = alpha.freedPages;
+
+    openBufs(machine);
+    machine.type('1').run(20);       // select #1 (ALPHA - inactive, dirty)
+    machine.press('f6').run(60);     // raise the confirm
+    assertions.screenContains(machine, 'Unsaved changes');
+    machine.press('f6').run(120);    // confirm: discard
+
+    assert.equal(slotNum(machine), 2, 'the active buffer must be untouched');
+    assert.equal(freecnt(machine), before + freedPages);
+    assert.notEqual(fcb(machine, 0).state, 0xffff, 'the discarded slot must be free');
+    assertions.screenContains(machine, /#1\s+\(free\)/);
+    machine.press('esc').run(60);
+    assertions.screenContains(machine, 'BETA LINE ONE');
+});
+
+// ENTER rides edk.act.cmdb.load (a bank-1 action), bypassing the key
+// dispatch - it must clear the dialog ID itself, or dialog-scoped keys
+// (digits, F6) keep dispatching to the hidden dialog.
+test('ENTER in the buffer dialog clears the dialog ID', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    openBufs(machine);
+    machine.press('enter').run(120);     // switch to the selected (#1 = ALPHA)
+    assert.equal(machine.peek16(symbolAddress('cmdb.dialog')), 0,
+                 'the dialog ID must not linger after ENTER');
+    assertions.screenContains(machine, 'ALPHA LINE ONE');
+});
+
+// A confirm left pending by an ENTER bypass (the dialog never saw the
+// key) must not survive into the next dialog session.
+test('a confirm left pending by an ENTER bypass is cleared on dialog open', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER');       // dirty
+    openBufs(machine);
+    machine.press('f6').run(60);     // confirm up (#1 selected)
+    machine.press('enter').run(120); // ENTER bypasses the key action
+    assert.equal(machine.peek16(symbolAddress('dialog.bufs.confirm')), 0xffff,
+                 'the bypass leaves the flag set');
+    openBufs(machine);               // reopen
+    assert.equal(machine.peek16(symbolAddress('dialog.bufs.confirm')), 0,
+                 'dialog open must clear a stale confirm');
+    machine.press('f6').run(60);
+    assertions.screenContains(machine, 'Unsaved changes');  // confirm raised again
+    machine.press('esc').run(60);    // cancel
+    machine.press('esc').run(60);    // close
+    assertions.screenContains(machine, 'MARKER');
+});
+
+// The close frees the text run's WHOLE used extent, not the carve-time
+// txlen: the loader grows the run through sams.pool.extend without
+// committing txlen (bank 2 has no room for a table write), so a file
+// longer than one text page would leak every page the run grew into if
+// the close freed by txlen. 100 lines padded to 80 chars = ~96 B each
+// (16-byte aligned) = ~9.6 KB = 3 text pages.
+const BIG = Array.from({length: 100}, (_, i) =>
+    ('BIG LINE ' + String(i + 1).padStart(3, '0') + ' OF ONE HUNDRED').padEnd(80, 'X'));
+
+test('closing a multi-page buffer reclaims all of its pages', () => {
+    const machine = boot({BIG, ALPHA});
+    machine.openFile('DSK1.BIG');
+    const big = fcb(machine, 0);
+    assert.ok(big.txend > big.txstart,
+              'sanity: the 100-line file must grow the text run past one page');
+    machine.openFile('DSK1.ALPHA');
+    const before = freecnt(machine);
+
+    openBufs(machine);
+    machine.type('1').run(20);       // select #1 (BIG - inactive)
+    machine.press('f6').run(120);    // close it
+
+    assert.equal(freecnt(machine), before + big.freedPages,
+                 'the whole used extent must return to the pool');
+    assert.notEqual(fcb(machine, 0).state, 0xffff, 'the slot must be free');
+    machine.press('esc').run(60);
+    assertions.screenContains(machine, 'ALPHA LINE ONE');
+});

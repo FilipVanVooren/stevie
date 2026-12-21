@@ -617,8 +617,16 @@ edb.diag.namemax   equ  28                  ; Filename field width in a row
 ; (the power-on full clear must never be skipped) - the single-file
 ; lopage..hipage+1 range would otherwise wipe other open files' index
 ; runs or leave the new run uncleared. Seeded to 0 by sams.pool.init.
-; Free pool: >a6e6 (M1 headroom, past edb.table.limit).
+; Free pool: >a6e8 (M1 headroom, past edb.table.limit).
 idx.clear.skip      equ  >a6e6              ; One-shot skip (resident RAM word)
+; dialog.bufs.confirm - the buffer-list dialog's close-confirm flag
+; (M2.4b). F6 on a dirty slot raises a confirm ("F6 discard, F9");
+; this resident word in the free pool (>a6e8, past idx.clear.skip)
+; carries it: 0 = normal, >ffff = confirm pending. dialog.bufs.key
+; reads it before its normal dispatch; cleared on dialog open (an
+; ENTER bypass leaves the dialog without passing through the key
+; action) and on both confirm outcomes.
+dialog.bufs.confirm equ  >a6e8              ; Close-confirm pending (resident RAM word)
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

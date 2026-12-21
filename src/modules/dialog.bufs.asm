@@ -97,6 +97,11 @@ dialog.bufs:
         ; Show the list with the first buffer selected
         ;------------------------------------------------------
         clr   @cmdb.dialog.var      ; Base 0 index of the selected slot
+        clr   @dialog.bufs.confirm  ; A stale confirm can only come from
+                                    ; an ENTER bypass (edk.act.cmdb.load
+                                    ; leaves the dialog without passing
+                                    ; through the key action) - never
+                                    ; carry one into a fresh session
 
         bl    @dialog.bufs.show     ; Header, rule, rows and footer
         bl    @dialog.bufs.mark     ; Color bar on the selected row
@@ -111,7 +116,8 @@ dialog.bufs:
 
 ***************************************************************
 * dialog.bufs.key
-* Dialog key dispatch: FCTN E/X select, digits jump
+* Dialog key dispatch: FCTN E/X select, digits jump, F6 close,
+* F9 back - and the close-confirm states (M2.4b)
 ***************************************************************
 * b   @dialog.bufs.key      (keyboard action, via vector)
 ********|*****|*********************|**************************
@@ -126,17 +132,61 @@ dialog.bufs:
 *--------------------------------------------------------------
 * Notes
 * One action serves every dialog-scoped key: the dispatcher has no
-* per-entry payload, so the action reads the key itself. F9 and ENTER
-* ride existing actions (edk.act.cmdb.close.dialog / .load) and need
-* no code here.
+* per-entry payload, so the action reads the key itself. ENTER still
+* rides edk.act.cmdb.load (the command line carries the selected
+* buffer's name); F6 and F9 ride here since M2.4b, because F6 raises
+* the close-confirm and F9 has to cancel it.
+*
+* The confirm states (WIP M2.4): F6 on a dirty slot sets
+* dialog.bufs.confirm and swaps the hint; while it is set, F6
+* discards and F9 cancels, and every other key is swallowed - the
+* hint names exactly those two keys, and moving or switching under a
+* pending confirm would act on a slot the user is not looking at.
+* ENTER bypasses this routine (edk.act.cmdb.load), so a stale flag
+* is cleared on dialog open instead.
 ********|*****|*********************|**************************
 dialog.bufs.key:
         .pushregs 2
         mov   @keycode1,tmp0
+        ;------------------------------------------------------
+        ; Confirm pending? F6 discards, F9 cancels, everything
+        ; else is swallowed.
+        ;------------------------------------------------------
+        mov   @dialog.bufs.confirm,tmp1
+        ci    tmp1,0
+        jeq   dialog.bufs.key.normal
+        ci    tmp0,key.fctn.6
+        jeq   dialog.bufs.key.confirm.discard
+        ci    tmp0,key.fctn.9
+        jeq   dialog.bufs.key.confirm.cancel
+        jmp   dialog.bufs.key.exit
+        ;------------------------------------------------------
+        ; F6 confirmed the discard: close the selected slot, then fall
+        ; into the shared redraw (the hint goes back to normal either way).
+        ;------------------------------------------------------
+dialog.bufs.key.confirm.discard:
+        mov   @cmdb.dialog.var,tmp0
+        mov   tmp0,@parm1           ; the selected slot
+        bl    @edb.file.close       ; bank-3 stub: free runs + release
+dialog.bufs.key.confirm.cancel:
+        clr   @dialog.bufs.confirm  ; either outcome clears the flag
+        li    tmp0,txt.hint.bufs
+        mov   tmp0,@cmdb.panhint    ; the normal hint back
+dialog.bufs.key.redraw:
+        bl    @dialog.bufs.show     ; redraw the list with the hint
+        mov   @cmdb.dialog.var,tmp0
+        mov   tmp0,@parm2
+        bl    @dialog.bufs.command  ; the selection may now be free
+        jmp   dialog.bufs.key.exit
+dialog.bufs.key.normal:
         ci    tmp0,key.fctn.e
         jeq   dialog.bufs.key.up
         ci    tmp0,key.fctn.x
         jeq   dialog.bufs.key.down
+        ci    tmp0,key.fctn.6
+        jeq   dialog.bufs.key.close
+        ci    tmp0,key.fctn.9
+        jeq   dialog.bufs.key.back
         ;------------------------------------------------------
         ; Digits '0'..'9': jump to slot #10 / #1..#9 (Q10)
         ;------------------------------------------------------
@@ -161,6 +211,46 @@ dialog.bufs.key.up:
 dialog.bufs.key.down:
         seto  @parm1                ; Move down in the list
         bl    @dialog.bufs.move
+        jmp   dialog.bufs.key.exit
+        ;------------------------------------------------------
+        ; F6: close the selected buffer (M2.4b / WIP §3.6). The
+        ; slot's dirty flag lives in its FCB snapshot when it is
+        ; not the active buffer, so the prompt asks the table
+        ; (edb.file.slotsDirty), not the resident edb.dirty:
+        ; free -> nothing to close; clean -> close straight
+        ; away; dirty -> raise the confirm (hint swapped, list
+        ; redrawn). Save-and-close is deferred - v1 offers
+        ; discard/cancel only.
+        ;------------------------------------------------------
+dialog.bufs.key.close:
+        mov   @cmdb.dialog.var,tmp0
+        mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
+        bl    @edb.file.slotsDirty  ; bank-3 stub
+        mov   @outparm1,tmp0
+        ci    tmp0,>fffe
+        jeq   dialog.bufs.key.exit  ; free slot - nothing to close
+        ci    tmp0,0
+        jeq   dialog.bufs.key.close.clean
+        ;---- dirty: raise the confirm, swap the hint, redraw ----
+        seto  @dialog.bufs.confirm
+        li    tmp0,txt.bufs.confirm
+        mov   tmp0,@cmdb.panhint
+        bl    @dialog.bufs.show     ; redraw with the confirm hint
+        jmp   dialog.bufs.key.exit
+dialog.bufs.key.close.clean:
+        mov   @cmdb.dialog.var,tmp0
+        mov   tmp0,@parm1           ; the selected slot
+        bl    @edb.file.close       ; bank-3 stub: free runs + release
+        jmp   dialog.bufs.key.redraw
+        ;------------------------------------------------------
+        ; F9: close the dialog (the confirm flag is 0 here - a
+        ; pending confirm never reaches the normal dispatch).
+        ;------------------------------------------------------
+dialog.bufs.key.back:
+        bl    @cmdb.dialog.close    ; bank-3 stub
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
 dialog.bufs.key.exit:
         .popregs 2                  ; Pop registers and return to caller
 
@@ -435,6 +525,16 @@ dialog.bufs.command.free:
         bl    @cmdb.cmd.set         ; Clear the command line
         bl    @cmdb.cmd.cursor_eol  ; Cursor at the (empty) input
 dialog.bufs.command.exit:
+        ;------------------------------------------------------
+        ; cmdb.cmd.set only writes the buffer - the frame loop's
+        ; pane.vdpdump paints the command line when @cmdb.dirty
+        ; is set (the dialog-show trampoline's trailing
+        ; pane.cmdb.show did that with its 1timeonly flag; the
+        ; key dispatch rides the plain return trampoline since
+        ; M2.4b, so mark it here - the pane is already colorized,
+        ; a plain redraw suffices).
+        ;------------------------------------------------------
+        seto  @cmdb.dirty           ; Repaint the pane (command line)
         .popregs 1                  ; Pop registers and return to caller
 
 ***************************************************************

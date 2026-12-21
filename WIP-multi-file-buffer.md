@@ -2090,6 +2090,147 @@ to close); clean: `edb.file.close(selected)` + redraw; dirty: set the
    (buffer intact) and → F6 discard (buffer gone). The white-box FCB read
    (`memory().sams.ram`, §11.19) asserts the slot state + run pages.
 
+### 11.21 M2.4b — the close wiring: LANDED (multi-file close is live); three dormant-core bugs fixed by the first live test
+
+The §11.20 wiring plan, as built, plus the bugs the first live exercise of
+the dormant close core exposed. **The plan deviated in three places** (all
+forced by what the code turned out to do, recorded here so the next session
+does not re-derive them).
+
+**What shipped.**
+
+- **Keymap** (bank 1, 346 → 336 B spare): `key.fctn.6, id.dialog.bufs →
+  dialog.bufs.key` (new) and the F9 entry rerouted from
+  `edk.act.cmdb.close.dialog` to `dialog.bufs.key` (the confirm-cancel
+  needs the dispatch). ENTER still rides `edk.act.cmdb.load`.
+- **`dialog.bufs.key`** (bank 3): confirm-pending states at the top
+  (F6 discard / F9 cancel / everything else swallowed - the hint names
+  exactly those two keys, and moving or switching under a pending confirm
+  would act on a slot the user is not looking at); normal-mode F6 dispatch
+  via `edb.file.slotsDirty` (free → no-op, clean → `edb.file.close` +
+  redraw, dirty → confirm flag + hint swap + redraw); F9 →
+  `cmdb.dialog.close`. The confirm flag is `dialog.bufs.confirm`
+  (`>a6e8`, resident word past `idx.clear.skip`), **cleared on dialog
+  open** - ENTER bypasses the key action (it rides `edk.act.cmdb.load`),
+  so a stale flag can only enter through that path.
+- **Confirm hint**: `txt.bufs.confirm` 'Unsaved changes - F6 discard, F9
+  cancel' - a **dialog-page string** (data.dialogs.asm), not the RAM string
+  the plan sketch said: it is read by `pane.cmdb.draw` while the dialog
+  pages are mapped (the same window the header/rule read), and the
+  resident string segment has **no bank-0 headroom** (§11.5 bin-packing) -
+  a new data.strings.asm entry would overflow it. The keys line gained
+  'F6 Close' (markers `col.keys.bufs` recomputed: 0,5,14,4,27,3,37,2,40,5,
+  47,2) and the hint line 'F6 close'.
+- **Dialog-ID leak fix** (`edk.act.cmdb.load`, bank 1): the load path now
+  clears `@cmdb.dialog` before `pane.cmdb.hide`. The dialog ID lingered
+  after ENTER (verified by probe: `cmdb.dialog=0x25` post-switch) -
+  dialog-scoped keys kept dispatching to the hidden dialog (digits would
+  jump a phantom selection; since M2.4b, F6 would close a phantom slot).
+  Pre-existing and shared by dialog.hist/fav (same ENTER route) - the fix
+  covers all of them. The early exits ('.' directory, empty command) keep
+  the dialog - only a real load consumes the command line.
+- **Tests** (`multifile.test.cjs` +8 = 18): the §11.20 list, plus the
+  ENTER dialog-ID clear, the stale-confirm-cleared-on-open case, and a
+  100×80-char (3-page) close that reclaims the **whole used extent** - the
+  leak regression (below). Suite green × 4: **165 tests** - 165 pass ×
+  3080, 164 + 1 known skip × 2480/4880/6080.
+
+**The trampoline trap - the F9 that closed and re-opened itself.** The
+first live F9 closed the dialog (`cmdb.dialog=0`, `fb.status.dirty` set)
+but the dialog rows stayed on screen and the pane stayed 'visible'. Root
+cause, traced with PC/ state probes: the bank-1 stub for
+`dialog.bufs.key` used **`_trampoline.bank3` - the dialog-SHOW trampoline**
+whose tail is `b @edk.act.cmdb.show` (it exists so the dialog-show actions
+get their input pane painted after the rows draw). After any key action it
+re-shows the pane - harmless for digits/FCTN E/X (the dialog stays open -
+the same pattern as dialog.hist.prev/next/delete), **fatal for F9**: the
+re-show undid `cmdb.dialog.close`, and `pane.vdpdump` **skips the
+framebuffer dump while `cmdb.visible ≠ 0`** (cmdb pane visible + not dirty
+→ early exit), so the editor never redraws over the dialog rows. The old
+F9 worked because it rode a bank-1 action (no trampoline).
+
+Fix: the stub now rides **`_trampoline.bank3.ret`** (the plain return
+trampoline, registry `form=bindirect` - the bank-1 copy is 0x80 words from
+the stub, out of `jmp`'s range; `dialog.fav.to.open` proves the helper
+exists). Consequence: the trailing `pane.cmdb.show` no longer paints the
+command line after digit/FE-X jumps (`cmdb.cmd.set` only writes the
+buffer) - `dialog.bufs.command` now sets `@cmdb.dirty` itself, and the
+frame loop's `pane.vdpdump → pane.cmdb.draw → cmdb.refresh_prompt` paints
+it (plain redraw; the pane is already colorized - the 1timeonly
+re-colorize was waste). The dialog-OPEN action (vec.51) keeps the show
+trampoline - that trailing show is how a dialog's pane first appears.
+
+**Three dormant-core bugs the first live test caught (§11.20's code had
+never run).** All in `edb.file.asm` (bank 8), all fixed:
+
+1. **The activate target contract.** Case B passed the next slot in **tmp4**
+   ('target rides tmp4' - the §11.20 note misread §11.6: activate's input
+   is **`@parm1`**; it reads `@parm1` into tmp4 on entry). Result:
+   self-activation of the slot being closed, then the close freed its runs
+   and released it **while it was still the active slot** - the exact
+   `>ffff`-guard hazard §11.20 warned about, reached through the back door.
+   Fix: `mov tmp1,@parm1` before the table exit (enter/exit clobber only
+   tmp0-3, so @parm1 survives).
+2. **The close leaked the grown text pages.** The frees freed the text run
+   by `txlen` - the **carve-time value (1)**, which nothing ever updates:
+   the loader grows the run through `sams.pool.extend` tracking
+   `@fh.sams.hipage`/`@edb.block.end` (bank 2 has no room for a table
+   write), and only `save` refreshes `txend`. Every file longer than one
+   text page (~42 80-col lines) leaked its grown pages on close. Fix: the
+   frees read the run record **fresh** (case A: current since the
+deactivating save - an inactive slot cannot be edited; case B: the
+   activate's flushrow+save refreshed `txend` to the resident top) and free
+   the **used extent** `[txstart, txend]` (`s tmp1,tmp2; inc tmp2` - the S
+   difference lands in op2, the A-rule's sibling). The new 3-page test
+   case is the regression. (Case C is unaffected: `edb.clear.sams` frees
+   from the resident state.)
+3. **slotsDirty read a stale snapshot for the active slot.** The FCB
+   snapshot's dirty byte is only as fresh as the last save - typing since
+   then leaves it clean, so the first live dirty-close test closed the
+   active dirty buffer straight away (case C → New file) instead of
+   confirming. Fix: the **active slot's truth is the resident `edb.dirty`**
+   (`c tmp0,@parm2` against `edb.tbl.cur`); an inactive slot's truth is its
+   snapshot. This is the §11.20 per-slot-prompt rationale, completed: the
+   prompt asks the table for inactive slots and the resident for the
+   active one.
+
+**Traps recorded.**
+
+1. **`jmp` has a short range; `b @` is the long form.** The close routine
+   outgrew `jmp edb.file.close.exit` (±0x80) after the frees grew it -
+   'Out of range' at assembly. Use `b @label` for long jumps (the stubs'
+   form). Related: a registry `form=jmp` stub whose helper is >±128 words
+   away fails the same way - `form=bindirect` (`b @helper`) for those.
+2. **build.sh exits 0 on assembly failure (trap 6 again)** - the out-of-
+   range build above ran the suite against the stale binary and produced a
+   full round of misleading failures. Always confirm the bank report / mtime
+   after a build.
+3. **Bank 3 is now TIGHT: 78 B spare (2480/3080), 32 B (4880/6080)** - the
+   confirm/dispatch code + the dialog-page strings. The next bank-3 change
+   needs a rebalancing move first (playbook). Candidate: move
+   `dialog.bufs.showfooter` (the free-pages footer, ~70 B) to a bank-8
+   driver the way `edb.file.bufrow` moved to bank 8 - the rows/footer are
+   the cohesive cluster; the key dispatch must stay (it orchestrates
+   dialog-local state). Banks 1/8/9/f absorbed the rest (1: 336, 8: 3178,
+   e: 4048); banks 0/2/4/7 untouched.
+4. **The dialog-show trampoline's trailing show is load-bearing for
+   command-line paint** - any future in-dialog key action that changes the
+   command line on a `.ret`-trampoline action must set `@cmdb.dirty`
+   (dialog.bufs.command does).
+
+**Status.** Suite green × 4 - 165 tests (165 × 3080; 164 + 1 known skip ×
+2480/4880/6080). gen_vectors generate + check (duplicate-aware) +
+check_structs green. `edb.file.close`/`slotsDirty` are no longer dormant -
+the buffer dialog's F6 is the live caller.
+
+**Remaining M2:** M2.1 status-line slot tag (pane.topline, bank 4 = 18 B -
+needs a bank-8 driver or headroom); M2.5 quit-with-N-dirty (walk the table,
+numbered confirmation; mind trap 4 - `edk.act.cmdb.proceed` clears
+edb.dirty); M2.6 `idx.init` explicit lopage. **M3** integration: special-file
+slot + hidden from the switcher (Q2); save-as updates the slot's filename;
+external-program/TI-Basic round-trips with buffers open; insert/append
+unchanged-behaviour verification; preview-vs-buffer note (docs).
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

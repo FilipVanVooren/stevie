@@ -257,9 +257,16 @@ txt.hist.none      byte 0                    ; Empty string, clears the command 
 ;--------------------------------------------------------------
 txt.head.bufs      byte 16,4,1
                    text ' Open buffers '
-txt.hint.bufs      stri 'FE/X select buffer  ENTER switch  1-0 jump'
-txt.keys.bufs      stri 'ENTER Switch  FE/X Select  1-0 Jump  F9 Back'
-col.keys.bufs      byte 0,5,14,4,27,3,37,2,>ff
+txt.hint.bufs      stri 'FE/X select buffer  ENTER switch  1-0 jump  F6 close'
+txt.keys.bufs      stri 'ENTER Switch  FE/X Select  1-0 Jump  F6 Close  F9 Back'
+col.keys.bufs      byte 0,5,14,4,27,3,37,2,40,5,47,2,>ff
+                   even
+; The close-confirm hint (M2.4b), swapped into @cmdb.panhint while a
+; dirty slot awaits the discard/cancel confirm. A dialog-page string
+; on purpose: it is read by pane.cmdb.draw while the dialog pages are
+; mapped (the same window the header/rule read), and the resident
+; string segment (data.strings.asm) has no bank-0 headroom left.
+txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
                    even
 ; Fixed-column header, aligned with edb.file.bufrow's row layout:
 ; '#' + 2-char slot number + ' ' + 28-char filename + " *" + " L"

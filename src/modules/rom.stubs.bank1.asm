@@ -555,7 +555,7 @@ dialog.bufs.vector:
 ********|*****|*********************|**************************
 dialog.bufs.key:
         mov   @dialog.bufs.key.vector,@trmpvector
-        jmp   _trampoline.bank3     ; Dialog key dispatch: FCTN E/X select, digits jump
+        b     @_trampoline.bank3.ret ; Dialog key dispatch: FCTN E/X select, digits jump, F6 close, F9 back - plain return trampoline: the dialog-show trampoline's trailing pane.cmdb.show would re-show the pane after F9 closed it (and pane.vdpdump skips the framebuffer dump while the pane is visible, stranding the dialog rows on screen)
 dialog.bufs.key.vector:
         data  bankx.exttab+38
 

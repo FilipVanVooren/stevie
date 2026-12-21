@@ -487,9 +487,11 @@ keymap_actions.cmdb:
         data  dialog.hist.delete
         ;-------------------------------------------------------
         ; Dialog: Open buffers - the buffer-list switcher. One
-        ; dispatch action serves FCTN E/X and the digit keys: it
-        ; reads @keycode1 itself (the keymap entries carry no
-        ; payload). ENTER and F9 ride existing actions.
+        ; dispatch action serves FCTN E/X, the digit keys and
+        ; F6/F9: it reads @keycode1 itself (the keymap entries
+        ; carry no payload). F6 closes the selected buffer
+        ; (M2.4b, with the dirty confirm), F9 the dialog; ENTER
+        ; still rides edk.act.cmdb.load.
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.bufs
         data  edk.act.cmdb.load
@@ -530,8 +532,11 @@ keymap_actions.cmdb:
         byte  key.num.9, id.dialog.bufs
         data  dialog.bufs.key
 
+        byte  key.fctn.6, id.dialog.bufs
+        data  dialog.bufs.key
+
         byte  key.fctn.9, id.dialog.bufs
-        data  edk.act.cmdb.close.dialog
+        data  dialog.bufs.key
         ;-------------------------------------------------------
         ; Dialog: Options
         ;-------------------------------------------------------

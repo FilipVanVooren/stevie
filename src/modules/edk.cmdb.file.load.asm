@@ -50,6 +50,13 @@ edk.act.cmdb.load.checklen:
               data cmdb.cmdlen,heap.top,80
                                     ; Copy filename from command line to buffer
 
+        clr   @cmdb.dialog          ; The load consumes the command line
+                                    ; and pane.cmdb.hide hides the pane,
+                                    ; but the dialog ID would linger -
+                                    ; dialog-scoped keys (digits, FCTN
+                                    ; E/X, and F6 since M2.4b) would
+                                    ; keep dispatching to the hidden
+                                    ; dialog. Clear it with the pane.
         bl    @pane.cmdb.hide       ; Hide CMDB pane
         ;-------------------------------------------------------
         ; Load file
