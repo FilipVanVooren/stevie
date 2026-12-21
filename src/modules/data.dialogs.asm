@@ -228,8 +228,8 @@ txt.head.file      byte 8,4,1
 ; line carries every choice and still fits the 76 characters
 ; pane.cmdb.draw pads the menu row to; a longer string crashes
 ; tv.pad.string.
-txt.info.file      stri 'New   Open   Save   Insert/Append   Delete   Print   Run   Cat   Hist/Favs'
-pos.info.file      byte 0,6,13,20,27,36,45,53,59,65,70,>ff
+txt.info.file      stri 'New  Open  Save  Buffers  Ins/App  Delete  Print  Run  Cat  Hist/Favs'
+pos.info.file      byte 0,5,11,17,26,30,35,43,50,55,60,65,>ff
                    even
 txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Cat   Hist/Favs'
 pos.info.filelock  byte 0,6,13,20,29,37,43,49,54,>ff
@@ -251,6 +251,23 @@ txt.hist.columns   stri ' Device and filename (most recent first)'
 txt.hist.empty     stri ' Nothing recorded yet - load or save a file first'
 txt.hist.none      byte 0                    ; Empty string, clears the command line
                    even
+
+;--------------------------------------------------------------
+; Dialog "Open buffers" - the buffer-list switcher (M2.2)
+;--------------------------------------------------------------
+txt.head.bufs      byte 16,4,1
+                   text ' Open buffers '
+txt.hint.bufs      stri 'FE/X select buffer  ENTER switch  1-0 jump'
+txt.keys.bufs      stri 'ENTER Switch  FE/X Select  1-0 Jump  F9 Back'
+col.keys.bufs      byte 0,5,14,4,27,3,37,2,>ff
+                   even
+; Fixed-column header, aligned with edb.file.bufrow's row layout:
+; '#' + 2-char slot number + ' ' + 28-char filename + " *" + " L"
+; + ' ' + 5-char line count + ' lines'. The leading space puts the
+; '#' over the rows' '#' column (putat starts at column 1, the rows
+; at column 2). Trailing spaces pad the row out to the full width.
+; (A dialog-page string - read while the pages are mapped.)
+txt.bufs.columns   stri ' #   Filename                     * L Lines      '
 
 ;--------------------------------------------------------------
 ; Dialog "Favorites"

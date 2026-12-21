@@ -22,6 +22,18 @@ tv.uint16.unpack:
         ;------------------------------------------------------
         ; Initialize
         ;------------------------------------------------------
+        ; CONFIG bit 0 is mknum's "display the number at the
+        ; current YX" flag - and it leaks: spectra2's xpym2m
+        ; odd-address path (cpyodd) sets it as a word-copy flag
+        ; and never clears it, so any odd xpym2m before this
+        ; call would make mknum paint the digits over whatever
+        ; row @wyx happens to point at (the buffer-list dialog
+        ; hit exactly that - every row suffix copy is an odd
+        ; xpym2m, and the next row's unpack painted the count
+        ; onto the previous row). unpack is convert-only - the
+        ; callers display @uint16.unpacked themselves - so the
+        ; flag is cleared here, once, for every caller.
+        andi  config,>7fff
         bl    @mknum                ; Convert unsigned number to string
               data parm1            ; \ i p0  = Pointer to 16bit unsigned number
               data rambuf           ; | i p1  = Pointer to 5 byte string buffer

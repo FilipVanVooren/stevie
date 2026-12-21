@@ -11,11 +11,13 @@
 // row into the SAMS text run before the FCB snapshot, and dialog.open's
 // "Unsaved changes" gate is gone - a dirty switch preserves the edits.
 //
-// The FCB table itself lives on a SAMS page mapped through the >b000 window,
-// which the harness cannot peek (at rest that window shows the index page, not
-// the table). So these cases observe the multi-file state through the resident
-// mirror edb.slot.num (>ada4, = active slot index + 1, written by
-// edb.table.load) and the screen, not by reading the table directly.
+// The FCB table itself lives on a SAMS page (>1f) mapped through the >b000
+// window; at rest that window shows the index page, not the table, so the
+// table is not peekable through the CPU address space. Cases observe the
+// multi-file state through the resident mirror edb.slot.num (>ada4, = active
+// slot index + 1, written by edb.table.load) and the screen - except the
+// pool-range case at the bottom, which reads the raw SAMS page array
+// (machine.memory().sams.ram) directly.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -159,4 +161,90 @@ test('deleting a file that is not open goes through', () => {
     machine.waitForText('File deleted', {timeout: 300});
     assert.notEqual(slotNum(machine), 0, 'ALPHA must still be open');
     machine.waitForText('ALPHA LINE ONE', {timeout: 300});
+});
+
+// ---------------------------------------------------------------------------
+// M2.2b: the buffer-list dialog ("Open buffers", File menu -> B)
+// ---------------------------------------------------------------------------
+
+/** Open the buffer dialog: FCTN+9 (main menu), f (file menu), b (buffers). */
+function openBufs(machine) {
+    machine.press('esc').run(30);
+    machine.type('f').run(30);
+    machine.type('b').run(60);
+    machine.waitForText('Open buffers');
+}
+
+test('the buffer dialog lists every slot with number, name and line count', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    machine.openFile('DSK1.GAMMA');
+    openBufs(machine);
+    // Occupied slots: number, name and line count (edb.lines + 1). The
+    // count regression: loaddone's FCB snapshot must capture the ADJUSTED
+    // line count - before the fix the last-opened file showed lines+2.
+    assertions.screenContains(machine, '#1  DSK1.ALPHA');
+    assertions.screenContains(machine, /DSK1\.ALPHA\s+3 lines/);
+    assertions.screenContains(machine, /DSK1\.BETA\s+3 lines/);
+    assertions.screenContains(machine, /DSK1\.GAMMA\s+3 lines/);
+    // Free slots are numbered too (Q10: stable references), and the footer
+    // shows the free SAMS page count.
+    assertions.screenContains(machine, '#10 (free)');
+    assertions.screenContains(machine, /SAMS free:\s+\d+ pages/);
+    machine.press('esc').run(60);   // F9 back out
+});
+
+test('ENTER in the buffer dialog switches to the selected buffer', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');
+    const alpha = slotNum(machine);
+    machine.openFile('DSK1.BETA');
+    machine.openFile('DSK1.GAMMA');
+    const gamma = slotNum(machine);
+    assert.notEqual(alpha, gamma, 'sanity: ALPHA and GAMMA in different slots');
+    openBufs(machine);
+    // The dialog opens on slot #1 (ALPHA); its name rides in the command
+    // line (edb.file.name - the inverted state branch regression).
+    assertions.screenContains(machine, '>DSK1.ALPHA');
+    machine.press('enter').run(120);
+    assert.equal(slotNum(machine), alpha, 'ENTER must activate the ALPHA slot');
+    machine.waitForText('ALPHA LINE ONE', {timeout: 300});
+});
+
+test('digit keys jump to a slot, F9 closes the dialog', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    openBufs(machine);
+    machine.type('2').run(20);      // jump to #2 (BETA)
+    assertions.screenContains(machine, '>DSK1.BETA');
+    machine.press('esc').run(60);   // FCTN+9 closes the dialog
+    assertions.screenLacks(machine, 'Open buffers');
+    machine.waitForText('BETA LINE ONE', {timeout: 300});
+});
+
+test('the SAMS runs of every open file stay inside the pool', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    machine.openFile('DSK1.GAMMA');
+    // White-box: the FCB table lives on SAMS page >1f. Every in-use slot's
+    // index and text runs must start inside the pool (>20..>f2). The
+    // allocix scan bug (A left its sum in the wrong register) made the
+    // second file's index run start at >1e - below the pool, on a system
+    // page - and marked bitmap[-2], the free.cnt word.
+    const ram = machine.memory().sams.ram;
+    const base = 0x1f000;
+    const u16 = (off) => (ram[base + off] << 8) | ram[base + off + 1];
+    for (let i = 0; i < 3; i++) {
+        const slot = 8 + i * 256;
+        assert.equal(u16(slot + 248), 0xffff, `slot ${i} should be in use`);
+        const tx = u16(slot + 238);
+        const ix = u16(slot + 244);
+        assert.ok(tx >= 0x20 && tx <= 0xf2,
+                  `slot ${i} text run starts at page >${tx.toString(16)} - outside the pool`);
+        assert.ok(ix >= 0x20 && ix <= 0xf2,
+                  `slot ${i} index run starts at page >${ix.toString(16)} - outside the pool`);
+    }
 });

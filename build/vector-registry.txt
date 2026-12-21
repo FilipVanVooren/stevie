@@ -141,8 +141,8 @@ slot 47 edk.act.cmdb.replace.all  Replace the current match and all that follow
 slot 48 edk.act.cmdb.case.toggle  Toggle case sensitivity in Find/Replace
 slot 49 dialog.fav  Dialog "Favorites"
 slot 50 dialog.fav.to.open  Hand a directory catalog over to the file dialog
-slot 51 TRAP
-slot 52 TRAP
+slot 51 dialog.bufs  Dialog "Open buffers" - the buffer-list switcher
+slot 52 dialog.bufs.key  Dialog key dispatch: FCTN E/X select, digits jump
 
 @vectors bank4   # 45/52 slots used  [extension island]
 slot  1 fb.ruler.init  Setup ruler with tab positions in memory
@@ -320,7 +320,7 @@ slot 16 edk.act.del_line  Delete the current line (moved from bank 1)
 slot 17 edk.act.pword     Move to the previous word (moved from bank 1)
 slot 18 edk.act.nword     Move to the next word (moved from bank 1)
 slot 19 edb.file.bufrow  Format one buffer-list row (fixed columns, M2.2), bank 8
-slot 20 TRAP
+slot 20 edb.file.name  Copy a slot's full filename out of the FCB table (M2.2), bank 8
 slot 21 TRAP
 slot 22 TRAP
 slot 23 TRAP
@@ -620,6 +620,8 @@ stub dialog.hist.prev bank3 vec.41 trmp helper=_trampoline.bank3 form=jmp commen
 stub dialog.hist.next bank3 vec.42 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
 stub dialog.hist.delete bank3 vec.43 trmp helper=_trampoline.bank3 form=jmp comment="Drop history entry"
 stub dialog.fav bank3 vec.49 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
+stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Open buffers"
+stub dialog.bufs.key bank3 vec.52 trmp helper=_trampoline.bank3 form=jmp comment="Dialog key dispatch: FCTN E/X select, digits jump"
 stub edk.act.cmdb.fav.toggle bank2 vec.18 trmp helper=_trampoline.bank2.ret form=bindirect comment="Flag or unflag a favorite"
 stub fm.resume bank2 vec.19 trmp helper=_trampoline.bank2.ret form=bindirect comment="RESUME boot load"
 stub pane.show_hintx bank3 vec.19 lean form=jmp
@@ -802,6 +804,9 @@ stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp
 helper bankf
 stub dialog.help.content bankf vec.1 lean form=jmp
+helper bank8
+stub edb.file.bufrow bank8 vec.19 lean form=jmp
+stub edb.file.name bank8 vec.20 lean form=jmp
 
 @stubs bank4
 helper bank1

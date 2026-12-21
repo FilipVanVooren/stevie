@@ -273,9 +273,14 @@ sams.pool.freecnt:
 sams.pool.allocix:
         .pushregs 4
         ;---- scan from the last pool page down ----
+        ; A leaves the sum in op2, so the operands are ordered
+        ; to land bitmap+count in tmp1 (the scan pointer). The
+        ; reversed order left tmp1 at bitmap[0]-1 and the scan
+        ; walked the free.cnt word instead - "finding" a free
+        ; page below the pool (M2.2b probe).
         li      tmp0,sams.pool.count          ; pages to examine
         li      tmp1,sams.pool.bitmap
-        a       tmp1,tmp0                     ; one past the last byte
+        a       tmp0,tmp1                     ; one past the last byte (in tmp1)
         dec     tmp1                          ; &bitmap[count-1] (last page)
         clr     tmp4                          ; byte scratch (both bytes 0)
 _sams.pool.allocix.loop:

@@ -24,7 +24,7 @@ vec.16  data  edk.act.del_line      ; Delete the current line (moved from bank 1
 vec.17  data  edk.act.pword         ; Move to the previous word (moved from bank 1)
 vec.18  data  edk.act.nword         ; Move to the next word (moved from bank 1)
 vec.19  data  edb.file.bufrow       ; Format one buffer-list row (fixed columns, M2.2), bank 8
-vec.20  data  0                     ;
+vec.20  data  edb.file.name         ; Copy a slot's full filename out of the FCB table (M2.2), bank 8
 vec.21  data  0                     ;
 vec.22  data  0                     ;
 vec.23  data  0                     ;

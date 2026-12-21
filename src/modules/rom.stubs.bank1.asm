@@ -540,6 +540,26 @@ dialog.fav.vector:
         data  bankx.exttab+32
 
 ***************************************************************
+* Stub for dialog "Open buffers"
+* bank3 vec.51
+********|*****|*********************|**************************
+dialog.bufs:
+        mov   @dialog.bufs.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Show dialog
+dialog.bufs.vector:
+        data  bankx.exttab+36
+
+***************************************************************
+* Stub for "dialog.bufs.key"
+* bank3 vec.52
+********|*****|*********************|**************************
+dialog.bufs.key:
+        mov   @dialog.bufs.key.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Dialog key dispatch: FCTN E/X select, digits jump
+dialog.bufs.key.vector:
+        data  bankx.exttab+38
+
+***************************************************************
 * Stub for "edk.act.cmdb.fav.toggle"
 * bank2 vec.18
 ********|*****|*********************|**************************

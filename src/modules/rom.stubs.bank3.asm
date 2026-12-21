@@ -477,3 +477,43 @@ dialog.help.content:
         jmp   _trampoline.bankf.ret ; Longjump
 dialog.help.content.vector:
         data  vec.1
+
+***************************************************************
+* Trampoline bank 8 with return
+********|*****|*********************|**************************
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edb.file.bufrow"
+* bank8 vec.19
+********|*****|*********************|**************************
+edb.file.bufrow:
+        mov   @edb.file.bufrow.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.bufrow.vector:
+        data  vec.19
+
+***************************************************************
+* Stub for "edb.file.name"
+* bank8 vec.20
+********|*****|*********************|**************************
+edb.file.name:
+        mov   @edb.file.name.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.name.vector:
+        data  vec.20

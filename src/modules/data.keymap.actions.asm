@@ -353,6 +353,9 @@ keymap_actions.cmdb:
 
         byte  key.uc.f, id.dialog.file
         data  dialog.fav
+
+        byte  key.uc.b, id.dialog.file
+        data  dialog.bufs
         ;-------------------------------------------------------
         ; Dialog: Open file
         ;-------------------------------------------------------
@@ -482,6 +485,53 @@ keymap_actions.cmdb:
 
         byte  key.fctn.1, id.dialog.fav
         data  dialog.hist.delete
+        ;-------------------------------------------------------
+        ; Dialog: Open buffers - the buffer-list switcher. One
+        ; dispatch action serves FCTN E/X and the digit keys: it
+        ; reads @keycode1 itself (the keymap entries carry no
+        ; payload). ENTER and F9 ride existing actions.
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.bufs
+        data  edk.act.cmdb.load
+
+        byte  key.fctn.e, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.fctn.x, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.0, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.1, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.2, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.3, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.4, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.5, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.6, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.7, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.8, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.9, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.fctn.9, id.dialog.bufs
+        data  edk.act.cmdb.close.dialog
         ;-------------------------------------------------------
         ; Dialog: Options
         ;-------------------------------------------------------

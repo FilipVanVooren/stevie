@@ -970,7 +970,7 @@ fm.delfile.guard.proceed:
         bl      @fm.delfile                 ; bank-2 stub: parm1 passes through
 fm.delfile.guard.exit:
         .popregs 2
-***********************************************************************************************************************
+***************************************************************
 * edb.file.bufrow
 * Format one buffer-list dialog row (M2.2)
 ***************************************************************
@@ -1068,7 +1068,7 @@ edb.file.bufrow.prefixdone:
         ci      tmp0,>ffff
         jeq     edb.file.bufrow.inuse
         bl      @_edb.table.exit
-        li      tmp0,txt.bufs.free
+        li      tmp0,txt.bufs.free+1       ; skip the length byte
         li      tmp1,edb.diag.rowbuf+5
         li      tmp2,6
         bl      @xpym2m
@@ -1080,9 +1080,9 @@ edb.file.bufrow.prefixdone:
 edb.file.bufrow.inuse:
         ;---- filename -> [5..32], truncated ----
         mov     tmp4,tmp0
-        ai      tmp0,edb.fcb.edb + edb.filename + 1   ; +1 skips the length
+        ai      tmp0,edb.fcb.edb + edb.filename - edb.struct + 1 ; +1 skips the length
         mov     tmp4,tmp1
-        ai      tmp1,edb.fcb.edb + edb.filename       ; length byte
+        ai      tmp1,edb.fcb.edb + edb.filename - edb.struct ; length byte
         movb    *tmp1,tmp1
         srl     tmp1,8                     ; name length
         ci      tmp1,edb.diag.namemax
@@ -1092,6 +1092,7 @@ edb.file.bufrow.nameclamp:
         li      tmp1,edb.diag.namemax
 edb.file.bufrow.namecopy:
         mov     tmp1,tmp2                  ; copy counter
+        li      tmp1,edb.diag.rowbuf+5     ; dst (tmp1 held the length)
         ci      tmp2,0
         jeq     edb.file.bufrow.aftername  ; empty name (defensive)
 edb.file.bufrow.namecopyloop:
@@ -1103,7 +1104,7 @@ edb.file.bufrow.namecopyloop:
 edb.file.bufrow.aftername:
         ;---- dirty -> " *" at [33..34] ----
         mov     tmp4,tmp0
-        ai      tmp0,edb.dirty
+        ai      tmp0,edb.dirty - edb.struct
         mov     *tmp0,tmp0
         ci      tmp0,>ffff
         jne     edb.file.bufrow.notdirty
@@ -1116,7 +1117,7 @@ edb.file.bufrow.aftername:
 edb.file.bufrow.notdirty:
         ;---- locked -> " L" at [35..36] ----
         mov     tmp4,tmp0
-        ai      tmp0,edb.locked
+        ai      tmp0,edb.locked - edb.struct
         mov     *tmp0,tmp0
         ci      tmp0,>ffff
         jne     edb.file.bufrow.notlocked
@@ -1129,7 +1130,7 @@ edb.file.bufrow.notdirty:
 edb.file.bufrow.notlocked:
         ;---- lines + 1 -> stack, then unmap ----
         mov     tmp4,tmp0
-        ai      tmp0,edb.lines
+        ai      tmp0,edb.lines - edb.struct
         mov     *tmp0,tmp0
         inc     tmp0
         dect    stack
@@ -1156,7 +1157,7 @@ edb.file.bufrow.countloop:
         inc     tmp1
         dec     tmp0
         jne     edb.file.bufrow.countloop
-        li      tmp0,txt.bufs.lines
+        li      tmp0,txt.bufs.lines+1      ; skip the length byte
         li      tmp1,edb.diag.rowbuf+43
         li      tmp2,6
         bl      @xpym2m
@@ -1167,7 +1168,83 @@ edb.file.bufrow.done:
         movb    tmp2,*tmp1
         .popregs 4
 
-*******
+***************************************************************
+* edb.file.name
+* Copy a slot's full filename out of the FCB table (M2.2)
+***************************************************************
+*  bl  @edb.file.name         (farjump: bank 8, slot 20)
+*--------------------------------------------------------------
+* INPUT
+* @parm2 = Slot index (0-based)
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = 0      rambuf+32 holds the slot's [len][filename]
+*            >ffff   the slot is free (rambuf untouched)
+* (rambuf[0..23] is reserved: tv.uint16.unpack hands rambuf to
+* mknum as its digit scratch buffer.)
+*--------------------------------------------------------------
+* Remarks
+* The buffer-list dialog needs the full name (the row shows a
+* 28-char truncation) for the command line, and the FCB's inline
+* name is only readable through the table window. The name is
+* copied while mapped; the window discipline is the same as
+* edb.file.bufrow's (contract note in edb.table.asm).
+********|*****|*********************|**************************
+edb.file.name:
+        .pushregs 2
+        bl      @_edb.table.enter
+        ;------------------------------------------------------
+        ; tmp4 = &slot
+        ;------------------------------------------------------
+        mov     @parm2,tmp4
+        sla     tmp4,8
+        li      tmp0,edb.table.win + edb.table.slot0
+        a       tmp0,tmp4
+        ;------------------------------------------------------
+        ; Free slot -> >ffff, nothing copied. state >ffff = in
+        ; use (the edb.fcb.state convention, same test as
+        ; edb.file.bufrow) - the first draft had jne here, which
+        ; inverted the paths: an in-use slot reported >ffff and
+        ; the buffer dialog's command line stayed empty.
+        ;------------------------------------------------------
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.state
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jeq     edb.file.name.inuse
+        seto    @outparm1
+        bl      @_edb.table.exit
+        jmp     edb.file.name.exit
+        ;------------------------------------------------------
+        ; Copy [len][chars] (len + 1 bytes, at most 81) to rambuf
+        ;------------------------------------------------------
+edb.file.name.inuse:
+        mov     tmp4,tmp0
+        ai      tmp0,edb.fcb.edb + edb.filename - edb.struct ; length byte
+        movb    *tmp0,tmp0
+        srl     tmp0,8                     ; name length
+        ci      tmp0,80
+        jle     edb.file.name.copy
+        li      tmp0,80
+edb.file.name.copy:
+        inc     tmp0                       ; count the length byte too
+        mov     tmp0,tmp3                  ; copy counter
+        mov     tmp4,tmp1
+        ai      tmp1,edb.fcb.edb + edb.filename - edb.struct
+        li      tmp2,rambuf+32             ; not rambuf[0]: mknum scratch
+edb.file.name.copyloop:
+        movb    *tmp1+,tmp0                ; byte (plain)
+        movb    tmp0,*tmp2
+        inc     tmp2
+        dec     tmp3
+        jne     edb.file.name.copyloop
+        clr     @outparm1
+        bl      @_edb.table.exit
+edb.file.name.exit:
+        .popregs 2
+        b       *r11
+
+***************************************************************
 * _edb.file.flushrow
 * Pack the uncommitted framebuffer row into the SAMS text run
 ***************************************************************

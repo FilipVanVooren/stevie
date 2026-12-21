@@ -1858,6 +1858,126 @@ before triggering — the edb.table.asm "not while a dialog is mapped"
 contract), digits jump, F6 closes (rides with M2.4), F9 back. Then M2.3
 menu entry, M2.4 close, M2.5 quit, M2.1 status tag.
 
+### 11.19 M2.2b — the buffer-list dialog: LANDED (four bugs fixed on the way)
+
+`dialog.bufs.asm` (bank 3, id 37, File menu → B) is live: ten rows from
+`edb.file.bufrow`, the free-SAMS-pages footer, FCTN E/X move (wrapping),
+digit keys 1-9/0 jumping straight to a slot (Q10), the selected slot's full
+filename in the command line so ENTER rides `edk.act.cmdb.load` →
+`fm.loadfile` → prepare's dedupe → `edb.file.activate` (the switch), and F9
+closes. The window discipline follows the file header's plan: the dialog
+pages go OFF before the rows run (the rows format through the >b000 table
+window, and a table remap + shadow restore would clobber dialog-page
+strings), so the rows and the footer work from RAM (`edb.diag.rowbuf`,
+`rambuf+24`/`+32` — RAM strings in data.strings.asm). The command path
+(`edb.file.name`) maps the table window itself — safe because the dialog
+pages are already off (the shadow restore points >b000 back at the index
+page).
+
+**Four bugs found and fixed — all in code this branch landed, none caught
+by the suite because the dialog had no test until now:**
+
+1. **`edb.file.name`'s state branch was inverted** (`jne` where `jeq` was
+   meant). `edb.fcb.state` is >ffff = *in use*; the test fell through to
+   the free path for in-use slots, so every slot reported >ffff and the
+   command line stayed empty — ENTER never switched. `bufrow`'s identical
+   test (`jeq inuse`) was right; the copy in `name` was not. Fixed to
+   `jeq`. Lesson: the same two-line test exists in two modules — when one
+   is new, diff it against the proven copy.
+2. **CONFIG bit 0 leaks out of spectra2's `xpym2m` and `mknum` paints
+   digits over the screen.** `mknum` checks CONFIG bit 0 ("display the
+   number at the current YX") and, when set, *draws* the 5 digits at
+   `@wyx` before returning (and clears the bit). spectra2's `xpym2m`
+   odd-address path (`cpyodd`) sets bit 0 as a word-copy flag and **never
+   clears it** — and the Stevie idiom `txt.X+1` (skip the length byte)
+   makes the source address odd, so *every* string copy built that way
+   leaks the bit. The buffer dialog was the first flow to call
+   `tv.uint16.unpack` (→ `mknum`) right after an odd `xpym2m` with `@wyx`
+   still on a screen row — every row suffix copy leaked the bit and the
+   next row's unpack painted the count digit(s) over the previous row
+   (`#1  DSK1.ALPHA` → `      3SK1.ALPHA`, the footer's count over the
+   last row, …). `tv.uint16.unpack` is convert-only by contract (callers
+   display `@uint16.unpacked` themselves), so the fix is there: clear
+   bit 0 before `mknum`, once, for every caller. hist/fav never hit this
+   (their rows are plain strings — no unpack in the loop). **Residual
+   exposure, noted not fixed:** `pane.topline`'s direct `mknum` calls
+   (search-hit counters) and any future `mknum` user can still inherit a
+   leaked bit; the clean root fix is in spectra2 (`cpyodd` clearing the
+   bit after the copy), which is a shared dependency — left alone.
+3. **`sams.pool.allocix`'s descending scan started at `bitmap - 1`.**
+   `a tmp1,tmp0` leaves the sum in **op2** (tmp0), not tmp1 — so the scan
+   pointer stayed at `sams.pool.bitmap` and `dec` made it `bitmap-1`
+   (>a609 — the **low byte of free.cnt**). The scan read free.cnt's bytes
+   as bitmap: with freecnt=208 the byte at >a609 is >d0 ("allocated"),
+   >a608 is >00 ("free") — "found" at bitmap[-2] → page = base + (-2) =
+   **>1e, below the pool** — every second-and-later file's index run
+   landed on system page >1e, and the mark wrote **bitmap[-2] = the
+   free.cnt word**. With freecnt's low byte >00 (e.g. freecnt=256) the
+   "index run" would have landed on **>1f — the FCB table itself**. The
+   editor kept working (>1e is unused, the index functions there; rebuild
+   recomputed freecnt from the marked count, masking the corruption),
+   which is why the suite stayed green — caught only by reading the FCB
+   table raw (see the harness note below). Fixed by swapping the operands
+   (`a tmp0,tmp1`); index runs now land at the pool top (>f2) as designed
+   (§11.12). The A-leaves-sum-in-op2 rule has now burned three modules
+   (this, a debug capture, and — per §11.17 — pack.fb relies on it);
+   it belongs in the standing traps list.
+4. **`fh.file.read.edb.eof` snapshotted the FCB before the line-count
+   adjustment.** The EOF path ran `edb.file.loaddone` (FCB snapshot) and
+   *then* `dec @edb.lines` ("load file, one-time adjustment") — so the
+   FCB captured the loader's transient count (initial 1 + records) and
+   only the resident got adjusted. Harmless in the single-file world (no
+   FCB); with multi-file the **last-opened file's dialog row showed
+   lines+2** (the count is only corrected when the file becomes the next
+   open's outgoing buffer). Fixed by moving the adjustment before
+   loaddone — a pure reorder of the existing block (both paths still
+   converge on the callback), **zero net bytes**, which matters: bank 2
+   has 12 B spare and the first attempt (duplicating the temp1 read) blew
+   the bank's `.ifge` guard.
+
+**Tests.** `multifile.test.cjs` +4: the dialog lists every slot (number,
+name, adjusted line count — the bug-4 regression, free slots numbered,
+footer count); ENTER switches to the selected buffer (bug-1 regression —
+the command line must carry the name); digit jump + F9 close; and the
+pool-range case (bug-3 regression) reading the FCB table white-box. Suite
+green × 4 — 157 tests: 157 pass × 3080, 156 + 1 skip × 2480/4880/6080
+(the known picker-layout skip).
+
+**Harness notes (cost a full debugging cycle — recorded so the next
+session does not repeat it):**
+
+- **`build/buildone.sh <bank>` rebuilds only `bin/stevie.bin`; the test
+  harness and the probes boot the per-mode image** (`bin/stevie30_8.bin`
+  for mode 3080, see `tests/harness/config.cjs` MODES). After editing
+  source, a probe run against a `buildone`-only build tests the **old**
+  binary — the "corruption" that opened this investigation was the stale
+  bisect build. Use `build/build.sh <mode>` (or run.sh's build) before
+  any probe.
+- **The FCB table is readable white-box**: `machine.memory().sams.ram`
+  (the Memory object's `sams` field is TS-private but JS-accessible;
+  `getCardById('SAMS')` returns null — a harness gap), page >1f at
+  offset 0x1f000; slot i at 8 + i*256, fields per `edb.fcb.*` equates.
+  `peek16` (readWord with CPU context) is the reliable peek; `peek8`
+  (getByte, no CPU) matched it in every check made here.
+
+**Known open, harmless:** `rambuf+32` (and the footer region) read
+0x1717 at boot and after loads, briefly 0x0101 between frames — writer
+unidentified (nothing in the load path references rambuf+24+; frames
+did not write it in the boot-state stability check). Harmless to the
+dialog: `edb.file.name` overwrites rambuf+32 with the filename and
+`cmdb.cmd.set` consumes it in the same keypress, before any frame can
+run. Worth one look before M4 (a stray writer into rambuf is a latent
+corruption risk for whatever else lands there).
+
+**Remaining M2:** M2.1 status-line slot tag (`pane.topline`, bank 4 =
+18 B — needs a bank-8 driver or headroom); M2.4 close (dirty prompt +
+run free + slot clear); M2.5 quit-with-N-dirty (walk the table, numbered
+confirmation; mind trap 4 — `edk.act.cmdb.proceed` clears edb.dirty);
+M2.6 `idx.init` explicit lopage. **M2.3 (File-menu entry + dialog
+keymap) is done in this tree** — the `uc.b` keymap entry, the menu string
+(`New  Open  Save  Buffers  Ins/App  …`, 68 of 76 chars) and the dialog
+keymap entries all ride with the dialog.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

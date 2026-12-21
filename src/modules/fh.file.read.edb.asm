@@ -377,6 +377,16 @@ fh.file.read.edb.eof:
                                     ; Finalize the top BEFORE the
                                     ; epilogue: loaddone's save
                                     ; snapshots txend from it
+        mov   @fh.temp1,tmp0          ; Insert file or load file?
+        ci    tmp0,>ffff
+        jne   fh.file.read.edb.eof.adjust
+                                      ; Insert file, skip the adjustment
+        dec   @edb.lines              ; Load file, one-time adjustment -
+                                      ; BEFORE loaddone's snapshot, so
+                                      ; the FCB captures the adjusted
+                                      ; count, not the loader's transient
+                                      ; (initial 1 + records)
+fh.file.read.edb.eof.adjust:
         bl    @edb.file.loaddone    ; Windows to the active slot's
                                     ; mapping + FCB snapshot (the
                                     ; per-file replacement for the
@@ -384,12 +394,6 @@ fh.file.read.edb.eof:
         ;------------------------------------------------------
         ; Callback "Close file"
         ;------------------------------------------------------
-        mov   @fh.temp1,tmp0          ; Insert file or load file?
-        ci    tmp0,>ffff
-        jne   fh.file.read.edb.eof.callback
-                                      ; Insert file, skip to callback
-        dec   @edb.lines              ; Load file, one-time adjustment
-
 fh.file.read.edb.eof.callback:
         mov   @fh.callback3,tmp0      ; Get pointer to Callback "Close file"
         jeq   fh.file.read.edb.prexit ; Skip callback

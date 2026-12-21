@@ -138,6 +138,16 @@ txt.bufs.free      stri '(free)'
                    even
 txt.bufs.lines     stri ' lines'
                    even
+; Buffer-list footer parts (M2.2) - RAM strings on purpose: the
+; footer is built after the dialog pages are off (the rows' table
+; window would clobber them), so 'SAMS free:' / 'pages' must live
+; in RAM, not on the dialog pages. Fixed 21-char layout in rambuf:
+; [21]['SAMS free: '[11]][count 4 right-aligned][' pages'] - see
+; dialog.bufs.showfooter.
+txt.bufs.fpre      stri 'SAMS free: '
+                   even
+txt.bufs.fpost     stri ' pages'
+                   even
 txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
                    even
 txt.ioerr.break    stri 'File operation aborted by user (break).'

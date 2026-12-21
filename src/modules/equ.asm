@@ -111,6 +111,7 @@ id.dialog.cat             equ  25      ; "Catalog"
 id.dialog.run             equ  30      ; "Run program file"
 id.dialog.hist            equ  35      ; "File history"
 id.dialog.fav             equ  36      ; "Favorites"
+id.dialog.bufs            equ  37      ; "Open buffers" - the buffer-list switcher
 ;-------------------------------------------------------------------------------
 ;   Dialog ID's > 30 means file catalog is unsupported
 ;-------------------------------------------------------------------------------
