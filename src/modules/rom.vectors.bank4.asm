@@ -12,7 +12,7 @@ vec.4   data  fb.scan.fname         ; Scan current line for possible filename
 vec.5   data  cpu.crash             ;
 vec.6   data  fb.restore            ; Restore frame buffer to normal operations
 vec.7   data  fb.refresh            ; Refresh frame buffer
-vec.8   data  fb.get.nonblank       ; Get column of first non-blank character
+vec.8   data  cpu.crash             ;
 vec.9   data  fb.tab.prev           ; Move cursor to previous tab position
 vec.10  data  fb.tab.next           ; Move cursor to nexttab position
 vec.11  data  fb.cursor.up          ; Move cursor up 1 line

@@ -1842,7 +1842,9 @@ _edb.file.eqname.exit:
 *--------------------------------------------------------------
 * Register usage
 * tmp0-tmp4 (.pushregs 4). The slot index lives on the stack
-* across _edb.file.eqname, which clobbers every tmp register.
+* across _edb.file.eqname, which clobbers every tmp register;
+* &slot itself lives in tmp3, rebuilt from the stack index at
+* the head of each block (eqname destroys it).
 *--------------------------------------------------------------
 * Remarks
 * Walks the in-use slots 0..edb.table.limit-1 and compares each
@@ -1867,18 +1869,25 @@ _edb.file.find.loop:
         mov   @edb.table.limit,tmp0
         c     tmp1,tmp0                    ; i - limit
         jhe   _edb.file.find.notfound       ; i >= limit -> not open
-        ;---- &slot = slot0 + i * slotsize ----
+        ;---- &slot = slot0 + i * slotsize (held in tmp3) ----
+        ; A leaves its sum in the SECOND operand, so the offset rides
+        ; tmp1 and the base accumulates into tmp3. An earlier draft had
+        ; the operands the other way round, which left the bare base in
+        ; the runner: every iteration compared against slot 0's name and
+        ; the dedupe missed any file not living in slot 0 (caught by the
+        ; M2.1 case: digit jump + ENTER duplicated the file into a fresh
+        ; slot instead of activating it).
         sla   tmp1,8                        ; tmp1 = i * 256
-        li    tmp0,edb.table.win + edb.table.slot0
-        a     tmp0,tmp1                     ; tmp0 = &slot
+        li    tmp3,edb.table.win + edb.table.slot0
+        a       tmp1,tmp3                     ; tmp3 = &slot
         ;---- In use? (state word != 0) ----
-        mov   tmp0,tmp1
+        mov   tmp3,tmp1                     ; tmp1 = &slot
         ai    tmp1,edb.fcb.state
         mov   *tmp1,tmp1
         ci    tmp1,0
         jeq   _edb.file.find.next           ; Free slot -> skip
         ;---- eqname(target, slot.filename) ----
-        mov   tmp0,tmp1                     ; tmp1 = &slot
+        mov   tmp3,tmp1                     ; tmp1 = &slot
         ai    tmp1,edb.fcb.edb + edb.filename - edb.struct
         mov   @parm1,tmp0                   ; tmp0 = target name
         bl    @_edb.file.eqname             ; tmp2 = >ffff same / 0 differ

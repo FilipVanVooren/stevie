@@ -152,7 +152,7 @@ slot  4 fb.scan.fname  Scan current line for possible filename
 slot  5 TRAP
 slot  6 fb.restore  Restore frame buffer to normal operations
 slot  7 fb.refresh  Refresh frame buffer
-slot  8 fb.get.nonblank  Get column of first non-blank character
+slot  8 TRAP
 slot  9 fb.tab.prev  Move cursor to previous tab position
 slot 10 fb.tab.next  Move cursor to nexttab position
 slot 11 fb.cursor.up  Move cursor up 1 line
@@ -300,7 +300,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank8   # 18/52 slots used
+@vectors bank8   # 19/52 slots used
 slot  1 edkey.key.repeat  Update keyboard autorepeat
 slot  2 edb.table.alloc  Allocate FCB slot (first free), bank 8
 slot  3 edb.table.free  Release FCB slot, bank 8
@@ -323,7 +323,7 @@ slot 19 edb.file.bufrow  Format one buffer-list row (fixed columns, M2.2), bank 
 slot 20 edb.file.name  Copy a slot's full filename out of the FCB table (M2.2), bank 8
 slot 21 edb.file.close  Close a buffer slot: free its runs, release it, activate the next (M2.4), bank 8
 slot 22 edb.file.slotsDirty  Report a slot's state/dirty for the close prompt (M2.4), bank 8
-slot 23 TRAP
+slot 23 fb.get.nonblank  Get column of first non-blank character (moved from bank 4)
 slot 24 TRAP
 slot 25 TRAP
 slot 26 TRAP
@@ -655,7 +655,7 @@ stub fb.vdpdump bank4 vec.3 lean form=bindirect
 stub fb.restore bank4 vec.6 lean form=bindirect
 stub fb.refresh bank4 vec.7 lean form=bindirect
 stub fb.keep.cursor bank4 vec.42 lean form=bindirect
-stub fb.get.nonblank bank4 vec.8 lean form=jmp
+stub fb.get.nonblank bank8 vec.23 lean form=bindirect
 stub fb.tab.prev bank4 vec.9 lean form=jmp
 stub fb.tab.next bank4 vec.10 lean form=jmp
 stub fb.cursor.up bank4 vec.11 lean form=jmp

@@ -2367,6 +2367,75 @@ filename; external-program/TI-Basic round-trips with buffers open;
 insert/append unchanged-behaviour verification; preview-vs-buffer note
 (docs).
 
+### 11.23 M2.1 test cases + the bank-4 rebalance: LANDED
+
+Two coupled changes, committed together on `multi-file-buffer`:
+
+**The dedupe-on-open bug (root cause of the failing M2.1 case).**
+`_edb.file.find` computed `&slot` with the operands the wrong way round.
+In this codebase `A rA,rB` leaves the sum in the SECOND operand (the
+digit-build idiom in `slottag`/`bufrow`/`guard` proves it: those render
+correct digits, which an op-1 destination could not), so after
+`a tmp0,tmp1` the base sat in tmp0 and the offset in tmp1 - and the
+loop's next `mov tmp0,tmp1` copied the bare base over the runner. Every
+iteration compared against **slot 0's** name: the dedupe only ever
+matched a file living in slot 0, and re-opening any other file
+duplicated it into a fresh slot (probe: digit '2' + ENTER showed
+`DSK1.BETA (#4)` with the table holding BETA twice). The fix holds
+`&slot` in tmp3, rebuilt from the stack index at the head of each block,
+so both the state check and the eqname setup address the intended slot.
+The trap is recorded in the module header.
+
+**Test cases.** `multifile.test.cjs` gains the M2.1 section the checkpoint
+asked for (boot tag `(#1)`; three opens -> `(#1)/(#2)/(#3)`; dialog
+switch -> tag follows the slot; search mode -> no tag, no-match restores
+it; close -> numbers stable) plus a regression case the earlier flows
+never covered: re-opening a file that lives in a NON-ZERO slot (BETA, #2,
+while GAMMA #3 is active) must activate its original slot and leave the
+table at three files. That case is what exposed the find bug - every
+earlier dedupe test happened to re-open the file in slot 0.
+
+**The bank-4 rebalance.** With the tag feature bank 4 sat at **4 B spare**
+(and did not assemble at all in the tall modes: the mode-conditional
+growth put its last word exactly on the >7f60 island boundary). The
+playbook answer, same as the bank-1 move: evict a cohesive, low-coupling
+module to the reservoir. `fb.get.nonblank` (one caller - `edk.fb.mod`,
+bank 1; proper `.pushregs 2`/`.popregs 2` frame; its own calls target
+resident routines only) moved bank 4 -> bank 8, vec.8 -> vec.23, freeing
+86 B: bank 4 **4 -> 90 B spare**, bank 8 absorbs it at 3088 B spare.
+Bank 4 is still flagged LOW (< 128 B), so the next addition needs another
+move first.
+
+One generator wrinkle worth remembering: the registry's `form=jmp` emits
+`jmp _trampoline.bankN.ret`, whose direct-branch displacement does not
+reach a helper ~400 bytes away (xas99: `Out of range: +/- -0x18d`).
+`form=bindirect` (`b @_trampoline...`) does - every long-distance stub in
+the file uses it. The moved entry rides the bindirect form like its
+bank-4 neighbours.
+
+**Suite green x4 - 171 tests**: 171 pass x 3080, 170 + 1 known skip x
+2480/4880/6080 - the same shape as the M2.4b baseline (the skip is the
+pre-existing mode-specific case), now with the six M2.1/dedupe cases
+included.
+
+**Remaining M2** (updated): ~~M2.1 test cases~~ DONE (this section).
+M2.5 quit-with-N-dirty (walk the table, numbered confirmation; mind trap
+4 - `edk.act.cmdb.proceed` clears `edb.dirty`). M2.6 `idx.init`
+explicit lopage (section 12.4). **M3** integration: special-file slot +
+hidden from the switcher (Q2); save-as updates the slot's filename;
+external-program/TI-Basic round-trips with buffers open; insert/append
+unchanged-behaviour verification; preview-vs-buffer note (docs).
+
+**Resume state (checkpoint).** Branch `multi-file-buffer`. Uncommitted on
+top of `9d8b705d` (M2.1): the `_edb.file.find` fix
+(`src/modules/edb.file.asm`), the M2.1 + dedupe test cases
+(`tests/cases/multifile.test.cjs`), the bank-4 rebalance (copy line
+`stevie_b4.asm` -> `stevie_b8.asm`, registry slot 23 + bindirect form,
+regenerated `rom.vectors.*` / `rom.stubs.*`, rebuilt `build/bin/*` +
+`build/list/*`). Commit message:
+`M2.1 test cases: lock in the slot-tag flows + the dedupe-on-open fix;
+bank-4 rebalance (fb.get.nonblank -> bank 8)`.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

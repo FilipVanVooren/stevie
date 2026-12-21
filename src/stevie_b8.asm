@@ -79,6 +79,13 @@ main:
         ;------------------------------------------------------
         copy  "edk.fb.mov.word.asm"       ; Move previous / next word (vec.17-18)
         copy  "edk.fb.del.asm"            ; Delete characters or lines (vec.14-16)
+        ;------------------------------------------------------
+        ; fb.get.nonblank moved from bank 4 (same playbook): bank 4
+        ; sits at the ceiling. Referenced from the bank 1 keymap
+        ; actions only, through the generated bank 1 stubs (bank 8
+        ; vec.23); its own cross-bank references get stubs here.
+        ;------------------------------------------------------
+        copy  "fb.get.nonblank.asm"       ; Get column of first non-blank char (vec.23)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

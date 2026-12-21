@@ -80,6 +80,43 @@ test('re-opening an open file activates its slot instead of duplicating it', () 
     assert.equal(a2, a1, 're-opening ALPHA should activate its original slot.');
 });
 
+// The dedupe lookup above only ever proves the match lands on slot 0:
+// every earlier re-open targeted the file that lives there. The scan itself
+// must address EVERY in-use slot - an earlier draft computed &slot with the
+// A instruction's operands the wrong way round (A leaves its sum in the
+// SECOND operand, and the loop then copied the bare base into the runner),
+// so each iteration compared against slot 0's name and a file open in any
+// other slot was duplicated into a fresh slot instead of being activated.
+// Lock the fix in on the entry path the earlier cases never covered: re-open
+// a file that lives in a NON-ZERO slot while another file is active.
+test('re-opening a file from a non-zero slot activates it instead of duplicating', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');          // #1
+    machine.openFile('DSK1.BETA');          // #2
+    machine.openFile('DSK1.GAMMA');          // #3 (active)
+
+    /** In-use slots in the FCB table (raw SAMS page >1f, state word >ffff). */
+    const countInUse = () => {
+        const ram = machine.memory().sams.ram;
+        let n = 0;
+        for (let i = 0; i < 10; i++) {
+            const b = 0x1f000 + 8 + i * 256;
+            if (((ram[b + 248] << 8) | ram[b + 249]) === 0xffff) n++;
+        }
+        return n;
+    };
+    assert.equal(countInUse(), 3, 'sanity: three files open');
+
+    // Re-open BETA, which lives in slot #2 while GAMMA (#3) is active: the
+    // dedupe must activate its original slot, never allocate a fourth one.
+    machine.openFile('DSK1.BETA');
+    assert.equal(slotNum(machine), 2,
+                 're-opening BETA must activate its original slot (#2)');
+    assert.equal(countInUse(), 3,
+                 'the re-open must not allocate a fourth slot');
+    assertions.screenContains(machine, 'BETA LINE ONE');
+});
+
 // Switching from a dirty buffer must not prompt: edb.file.prepare
 // flushes the uncommitted row and snapshots the outgoing buffer, so the
 // edits survive and the open switches straight through (WIP §3.5; the
@@ -450,5 +487,106 @@ test('closing a multi-page buffer reclaims all of its pages', () => {
                  'the whole used extent must return to the pool');
     assert.notEqual(fcb(machine, 0).state, 0xffff, 'the slot must be free');
     machine.press('esc').run(60);
+    assertions.screenContains(machine, 'ALPHA LINE ONE');
+});
+
+// ---------------------------------------------------------------------------
+// M2.1: the status-line slot tag "(#N)" (Q10)
+// ---------------------------------------------------------------------------
+
+/** The top status line (row 0), trailing blanks trimmed. */
+function topLine(machine) {
+    return (machine.screen()[0] ?? '').trimEnd();
+}
+
+/** The top line must show "<name> (#n)" - the filename + the slot tag. */
+function assertTag(machine, name, n) {
+    const line = topLine(machine);
+    assert.ok(line.includes(`${name} (#${n})`),
+              `status line should show "${name} (#${n})", got: ${JSON.stringify(line)}`);
+    assert.equal(slotNum(machine), n, 'the tag must mirror the resident slot number');
+}
+
+// The tag sits right after the filename on the top status line (Q10). At
+// boot the buffer is the untouched New-file slot (#1).
+test('the boot buffer shows its slot tag (#1)', () => {
+    const machine = boot({ALPHA, BETA});
+    assertTag(machine, '[New file]', 1);
+});
+
+test('every open shows its own slot tag on the status line', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');
+    assertTag(machine, 'DSK1.ALPHA', 1);
+    machine.openFile('DSK1.BETA');
+    assertTag(machine, 'DSK1.BETA', 2);
+    machine.openFile('DSK1.GAMMA');
+    assertTag(machine, 'DSK1.GAMMA', 3);
+    // The tag is the slot number (edb.slot.num), refreshed by every
+    // table.load - not a position in the dialog or a file order.
+    assert.equal(topLine(machine).includes('(#3)'), true);
+});
+
+test('switching through the buffer dialog moves the tag with the slot', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    machine.openFile('DSK1.GAMMA');
+    openBufs(machine);
+    machine.type('2').run(20);      // jump to #2 (BETA)
+    machine.press('enter').run(120); // ENTER switches (the load path dedupes)
+    machine.run(60);
+    assertTag(machine, 'DSK1.BETA', 2);
+    // ... and back again: the tag follows the active slot, whichever way.
+    openBufs(machine);
+    machine.type('1').run(20);
+    machine.press('enter').run(120);
+    machine.run(60);
+    assertTag(machine, 'DSK1.ALPHA', 1);
+});
+
+// The tag belongs to the filename display: while the top line is in
+// search-message mode the driver draws nothing (the same test pane.topline
+// uses to pick the branch), and a no-match search that clears the results
+// restores the filename - with the tag.
+test('search mode shows no slot tag; a no-match search restores it', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    assertTag(machine, 'DSK1.ALPHA', 1);
+
+    machine.combo('ctrl+f').run(30);
+    machine.waitForText(/Enter search string/, {timeout: 200});
+    machine.type('LINE').press('enter').run(60);
+    machine.run(30);
+    assertions.screenContains(machine, 'Find: LINE');
+    assert.ok(!/#\d/.test(topLine(machine)),
+              `search mode must not draw a tag, got: ${topLine(machine)}`);
+
+    // A no-match search clears the results (srch.matches = 0) and the top
+    // line returns to the filename - with the tag.
+    machine.combo('ctrl+f').run(30);
+    machine.waitForText(/Enter search string/, {timeout: 200});
+    machine.type('ZZZ').press('enter').run(60);
+    machine.run(30);
+    assertTag(machine, 'DSK1.ALPHA', 1);
+});
+
+// Slot numbers are fixed while a slot is occupied (Q10): closing buffers
+// frees their slots and their numbers, but the remaining buffer keeps its
+// own number.
+test('closing buffers leaves the remaining slots\' numbers stable', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    machine.openFile('DSK1.GAMMA');
+    openBufs(machine);
+    machine.type('3').run(20);      // select #3 (GAMMA - inactive, clean)
+    machine.press('f6').run(120);  // close it
+    machine.type('2').run(20);     // select #2 (BETA - inactive, clean)
+    machine.press('f6').run(120); // close it
+    machine.press('esc').run(60); // F9 back out
+    machine.run(30);
+    // ALPHA keeps #1 - the number is stable while its slot is occupied.
+    assertTag(machine, 'DSK1.ALPHA', 1);
     assertions.screenContains(machine, 'ALPHA LINE ONE');
 });
