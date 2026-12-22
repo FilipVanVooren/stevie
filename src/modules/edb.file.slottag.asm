@@ -1,5 +1,5 @@
 * FILE......: edb.file.slottag.asm
-* Purpose...: Top status line slot tag "(#N)" (M2.1, Q10)
+* Purpose...: Top status line slot tag "#N" (M2.1, Q10)
 
 ***************************************************************
 * edb.file.slottag
@@ -11,7 +11,7 @@
 * none - reads resident state only
 *--------------------------------------------------------------
 * OUTPUT
-* Draws " (#N)" on the top status line directly after the
+* Draws "#N" on the top status line directly after the
 * filename (at column = filename length), N = the active slot
 * number (edb.slot.num, 1-based, Q10): "DSK1.A (#2)".
 *--------------------------------------------------------------
@@ -39,7 +39,7 @@
 * Placement: the tag must fit the padded-filename region
 * (columns 0..49; the M1 marker starts at 52, the overlay
 * message region 50..71 is untouched). Names so long that
-* " (#N)" would not fit (length > 50 - taglen) show no tag
+* "#N" would not fit (length > 50 - taglen) show no tag
 * rather than collide with the markers. The one-shot overlay
 * ("Load completed" at column 52) never overlaps the tag.
 *
@@ -100,7 +100,7 @@ edb.file.slottag.fit:
         ci    tmp2,>0033
         jhe   edb.file.slottag.exit    ; does not fit -> no tag
         ;------------------------------------------------------
-        ; Build " (#" + digit(s) + ")" in rambuf. x moves to
+        ; Build "#" + digit(s) in rambuf. x moves to
         ; tmp4; tmp1 becomes the build cursor.
         ;------------------------------------------------------
         mov   tmp1,tmp4                ; save x
@@ -108,14 +108,7 @@ edb.file.slottag.fit:
         sla   tmp3,8                   ; taglen<<8 for the length byte
         movb  tmp3,*tmp1               ; rambuf[0] = length
         inc   tmp1
-        li    tmp3,>2000               ; ' '
-        movb  tmp3,*tmp1
-        inc   tmp1
-        li    tmp3,>2800               ; '('
-        movb  tmp3,*tmp1
-        inc   tmp1
         li    tmp3,>2300               ; '#'
-        movb  tmp3,*tmp1
         inc   tmp1
         ;---- Digit(s) ----
         ci    tmp0,>000a
@@ -124,10 +117,7 @@ edb.file.slottag.fit:
         li    tmp2,>3000              ; '0'
         a     tmp0,tmp2               ; tmp2 <- '0' + N
         movb  tmp2,*tmp1
-        inc   tmp1
-        li    tmp3,>2900              ; ')'
-        movb  tmp3,*tmp1
-        jmp   edb.file.slottag.show
+
 edb.file.slottag.two:
         li    tmp2,>3100              ; '1' (N is 10..15)
         movb  tmp2,*tmp1
@@ -137,9 +127,7 @@ edb.file.slottag.two:
         li    tmp2,>3000              ; '0'
         a     tmp0,tmp2               ; tmp2 <- '0' + unit
         movb  tmp2,*tmp1
-        inc   tmp1
-        li    tmp3,>2900              ; ')'
-        movb  tmp3,*tmp1
+
 edb.file.slottag.show:
         ;------------------------------------------------------
         ; Display at (0, x) - y = 0, x = filename length.

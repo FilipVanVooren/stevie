@@ -207,6 +207,16 @@ edk.act.nword.vector:
         data  vec.18
 
 ***************************************************************
+* Stub for "edb.file.dirty.list"
+* bank8 vec.24
+********|*****|*********************|**************************
+edb.file.dirty.list:
+        mov   @edb.file.dirty.list.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number
+edb.file.dirty.list.vector:
+        data  vec.24
+
+***************************************************************
 * Trampoline bank 2 with return
 ********|*****|*********************|**************************
 _trampoline.bank2.ret:

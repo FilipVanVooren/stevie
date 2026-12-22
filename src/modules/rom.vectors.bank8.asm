@@ -28,7 +28,7 @@ vec.20  data  edb.file.name         ; Copy a slot's full filename out of the FCB
 vec.21  data  edb.file.close        ; Close a buffer slot: free its runs, release it, activate the next (M2.4), bank 8
 vec.22  data  edb.file.slotsDirty   ; Report a slot's state/dirty for the close prompt (M2.4), bank 8
 vec.23  data  fb.get.nonblank       ; Get column of first non-blank character (moved from bank 4)
-vec.24  data  0                     ;
+vec.24  data  edb.file.dirty.list   ; Compose the multi-buffer unsaved-changes message (M2.5), bank 8
 vec.25  data  0                     ;
 vec.26  data  0                     ;
 vec.27  data  0                     ;

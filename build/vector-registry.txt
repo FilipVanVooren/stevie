@@ -300,7 +300,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank8   # 19/52 slots used
+@vectors bank8   # 20/52 slots used
 slot  1 edkey.key.repeat  Update keyboard autorepeat
 slot  2 edb.table.alloc  Allocate FCB slot (first free), bank 8
 slot  3 edb.table.free  Release FCB slot, bank 8
@@ -324,7 +324,7 @@ slot 20 edb.file.name  Copy a slot's full filename out of the FCB table (M2.2), 
 slot 21 edb.file.close  Close a buffer slot: free its runs, release it, activate the next (M2.4), bank 8
 slot 22 edb.file.slotsDirty  Report a slot's state/dirty for the close prompt (M2.4), bank 8
 slot 23 fb.get.nonblank  Get column of first non-blank character (moved from bank 4)
-slot 24 TRAP
+slot 24 edb.file.dirty.list  Compose the multi-buffer unsaved-changes message (M2.5), bank 8
 slot 25 TRAP
 slot 26 TRAP
 slot 27 TRAP
@@ -590,6 +590,7 @@ stub edk.act.del_eol bank8 vec.15 lean form=jmp comment="keymap: delete to end o
 stub edk.act.del_line bank8 vec.16 lean form=jmp comment="keymap: delete line (moved to bank 8)"
 stub edk.act.pword bank8 vec.17 lean form=jmp comment="keymap: previous word (moved to bank 8)"
 stub edk.act.nword bank8 vec.18 lean form=jmp comment="keymap: next word (moved to bank 8)"
+stub edb.file.dirty.list bank8 vec.24 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number"
 helper bank2
 raw  bank1-01-dialog.help.next.blk bank3 vec.1
 stub dialog.help bank3 vec.1 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Help"

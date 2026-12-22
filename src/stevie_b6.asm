@@ -108,7 +108,7 @@ main:
         ; Top status line slot tag (M2.1) - bank 6 for the bank-4
         ; stub budget, see the module header
         ;-----------------------------------------------------------------------
-        copy  "edb.file.slottag.asm" ; Slot tag "(#N)", bank 6
+        copy  "edb.file.slottag.asm" ; Slot tag "#N", bank 6
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
