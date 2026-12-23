@@ -139,18 +139,18 @@ test('a hand-edited file is read tolerantly and junk is skipped', () => {
     assertions.screenContains(machine, '[New file]');
 });
 
-test('FILES sets the open-file cap, clamped to 1-15', () => {
+test('FILES sets the open-file cap, clamped to 1-10', () => {
     // edb.table.limit: the runtime cap on simultaneously open files. Seeded to
     // edb.table.limit.def (10) at boot by sams.pool.init; the FILES option in
     // STEVCFG overrides it, clamped by cfg.apply.number to 1..edb.table.max.
-    const raised = bootWithSettings(['files = 12']);
-    assert.equal(raised.option('files'), 12,
-                 'FILES = 12 should raise the open-file cap to 12.');
+    const lowered = bootWithSettings(['files = 8']);
+    assert.equal(lowered.option('files'), 8,
+                 'FILES = 8 should lower the open-file cap to 8.');
 
-    const top = bootWithSettings(['files = 15']);   // edb.table.max itself
-    assert.equal(top.option('files'), 15, 'FILES = 15 (the maximum) is accepted.');
+    const top = bootWithSettings(['files = 10']);   // edb.table.max itself
+    assert.equal(top.option('files'), 10, 'FILES = 10 (the maximum) is accepted.');
 
-    const above = bootWithSettings(['files = 20']); // above edb.table.max
+    const above = bootWithSettings(['files = 12']); // above edb.table.max
     assert.equal(above.option('files'), DEFAULTS.files,
                  'FILES above edb.table.max keeps the default cap.');
 

@@ -1104,7 +1104,7 @@ bound via `idx.run.end`; the `fm.loadfile` rewire; `fm.newfile` Q4;
 
 Increments 2-4 landed first (their commit messages carry the detail):
 the FILES runtime cap (`edb.table.limit`, boot default 10, the
-table sized for `edb.table.max` = 15 slots), the dedupe lookup building
+table sized for `edb.table.max` = 10 slots), the dedupe lookup building
 blocks (`_edb.file.eqname` / `_edb.file.find`, bank 8), and the bank-8
 stubs `edb.file.prepare` needs (`sams.pool.alloc` vec.26, `sams.pool.free`
 vec.27, `tv.reset` vec.7 — the `@stubs bank8` registry section generates
@@ -1479,11 +1479,11 @@ The runtime cap on simultaneously open files (`edb.table.limit`, seeded to
 entry in `data.cfg.asm` does the work:
 
     data  cfg.key.files, edb.table.limit, cfg.kind.number
-    data  edb.table.max, cfg.rem.files  ; Files open at once 1-15
+    data  edb.table.max, cfg.rem.files  ; Files open at once 1-10
 
-`cfg.kind.number` with max = `edb.table.max` (15) buys the range clamp for
+`cfg.kind.number` with max = `edb.table.max` (10) buys the range clamp for
 free: `cfg.apply.number` rejects anything below 1 or above the maximum and
-keeps the current setting, so FILES is accepted in 1..15 and an out-of-range
+keeps the current setting, so FILES is accepted in 1..10 and an out-of-range
 value leaves the boot default of 10 standing.
 
 **Boot ordering is what makes the override stick.** `main.asm` runs
@@ -1498,7 +1498,7 @@ variable after the config read) does not bite here, because the seed precedes
 the config read.
 
 **Test.** `settings.test.cjs` gains "FILES sets the open-file cap, clamped to
-1-15" (FILES = 12 → 12, = 15 → 15, = 20 → default 10, = 0 → default 10),
+1-10" (FILES = 8 → 8, = 10 → 10, = 12 → default 10, = 0 → default 10),
 `DEFAULTS.files = 10`, and the Options round-trip classifies FILES among the
 short options (its remark shares the value line, padding to `cfg.rem.width`).
 The harness `OPTIONS` map gains `files` at `edb.table.limit` (>a6e4); the
@@ -2246,7 +2246,7 @@ the filename display - search-message mode (`Find: ...`) shows no tag.
   mirror - the driver never maps the FCB table), validity-checked
   1..`edb.table.max` (an out-of-range word draws nothing rather than a
   garbage tag). Digits built by hand in the `fm.delfile.guard` /
-  `edb.file.bufrow` idiom (N is 1..15, so one or two; `A` leaves its sum
+  `edb.file.bufrow` idiom (N is 1..10, so one or two; `A` leaves its sum
   in op2, `movb` stores the high byte, characters MSB-aligned); the
   length byte is written through the cursor register (there is no
   absolute `movb` form in this codebase - grep is empty).

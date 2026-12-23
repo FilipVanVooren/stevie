@@ -47,7 +47,7 @@
 * Digit build follows fm.delfile.guard / edb.file.bufrow:
 * characters are MSB-aligned, movb stores the high byte, and
 * A leaves its sum in the second operand. Slot numbers run
-* 1..edb.table.max (15), so one or two digits. The length
+* 1..edb.table.max (10), so one or two digits. The length
 * byte is written through the cursor register (no absolute
 * movb form exists in this codebase).
 *
@@ -75,9 +75,9 @@ edb.file.slottag:
         ci    tmp0,1
         jl    edb.file.slottag.exit          ; 0 or negative
         ci    tmp0,edb.table.max
-        jhe   edb.file.slottag.exit          ; > 15
+        jh    edb.file.slottag.exit          ; above the maximum
         ;------------------------------------------------------
-        ; Tag length: 3 for two digits (N is 10..15), else 2.
+        ; Tag length: 3 for two digits (N is 10), else 2.
         ;------------------------------------------------------
         li    tmp3,2
         ci    tmp0,>000a
@@ -122,10 +122,10 @@ edb.file.slottag.fit:
         jmp   edb.file.slottag.show
 
 edb.file.slottag.two:
-        li    tmp2,>3100              ; '1' (N is 10..15)
+        li    tmp2,>3100              ; '1' (N is 10)
         movb  tmp2,*tmp1               ; rambuf[2] = '1'
         inc   tmp1
-        ai    tmp0,-10                ; Unit digit 0..5
+        ai    tmp0,-10                ; Unit digit 0
         sla   tmp0,8
         li    tmp2,>3000              ; '0'
         a     tmp0,tmp2               ; tmp2 <- '0' + unit

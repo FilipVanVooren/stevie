@@ -950,7 +950,7 @@ fm.delfile.guard.two:
         li      tmp2,>3100              ; '1'
         movb    tmp2,*tmp1
         inc     tmp1
-        ai      tmp0,-10                ; Unit digit 0..5
+        ai      tmp0,-10                ; Unit digit 0
         sla     tmp0,8
         li      tmp2,>3000              ; '0'
         a       tmp0,tmp2               ; tmp2 <- '0' + unit
@@ -1031,7 +1031,7 @@ edb.file.bufrow:
         ; slot fields, so it runs before the state branch.
         ;------------------------------------------------------
         mov     @parm2,tmp3
-        inc     tmp3                       ; N = idx + 1 (1..15)
+        inc     tmp3                       ; N = idx + 1 (1..10)
         li      tmp1,edb.diag.rowbuf+1
         li      tmp2,>2300                 ; '#'
         movb    tmp2,*tmp1
@@ -1047,7 +1047,7 @@ edb.file.bufrow:
         movb    tmp2,*tmp1
         jmp     edb.file.bufrow.prefixdone
 edb.file.bufrow.twodigits:
-        li      tmp2,>3100                 ; '1' (N is 10..15)
+        li      tmp2,>3100                 ; '1' (N is 10)
         movb    tmp2,*tmp1
         inc     tmp1
         ai      tmp3,-10
@@ -1594,7 +1594,7 @@ _edb.file.rebuild.clear:
         mov   tmp0,*stack                   ; [&slot]
 _edb.file.rebuild.slot:
         mov   *stack,tmp1                   ; tmp1 = &slot
-        ; Past the last slot? (slot0 + edb.table.size = +3840)
+        ; Past the last slot? (the walk covers every physical slot)
         ci    tmp1,edb.table.win + edb.table.slot0 + edb.table.size
         jhe   _edb.file.rebuild.block       ; Yes -> block end + free.cnt
         ; Is the slot in use? (state word: >ffff in use, 0 free)
@@ -2123,7 +2123,7 @@ w2.nosep:
         inc   tmp2
         jmp     w2.adv
 w2.2dig:
-        li    tmp1,>3100                  ; '1' (N is 10..15)
+        li    tmp1,>3100                  ; '1' (N is 10)
         movb  tmp1,*tmp2
         inc   tmp2
         ai    tmp0,-10
@@ -2215,7 +2215,7 @@ w1.hdr:
         inc   tmp2
         jmp     w1.sp
 w1.2dig:
-        li    tmp1,>3100                  ; '1' (N is 10..15)
+        li    tmp1,>3100                  ; '1' (N is 10)
         movb  tmp1,*tmp2
         inc   tmp2
         ai    tmp0,-10

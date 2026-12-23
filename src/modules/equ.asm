@@ -555,11 +555,12 @@ edb.table.page      equ  >1f                ; SAMS page holding the table
 edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
 edb.table.magic.val equ  >5a73              ; Header magic once initialized
 ; edb.table.max is the PHYSICAL slot count the table is sized for: the
-; FILES setting can raise the runtime cap (edb.table.limit) up to this,
-; and the table must hold that many slots on its single 4K page (15 * 256 + 8
-; = 3848 bytes). The runtime cap on open files is edb.table.limit (a resident
-; word, boot default edb.table.limit.def); the slot-walk loops read the word.
-edb.table.max       equ  15                 ; Physical FCB slots
+; FILES setting can move the runtime cap (edb.table.limit) within 1..this,
+; and the table must hold that many slots on its single 4K page (10 * 256 + 8
+; = 2568 bytes). The runtime cap on open files is edb.table.limit (a resident
+; word, boot default edb.table.limit.def = edb.table.max); the slot-walk
+; loops read the word.
+edb.table.max       equ  10                 ; Physical FCB slots
 ; Header offsets, from edb.table.win (NOT CPU addresses - the table is a
 ; SAMS page reached through the >b000 window, so fields are window-relative):
 edb.tbl.hdr.magic   equ  0                  ; >5a73 once initialized
