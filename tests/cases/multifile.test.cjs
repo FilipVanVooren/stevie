@@ -499,16 +499,21 @@ function topLine(machine) {
     return (machine.screen()[0] ?? '').trimEnd();
 }
 
-/** The top line must show "<name>#n" - the filename + the slot tag. */
+/** The top line leads with the slot tag in a fixed 3-column
+ *  field - "#N " (space-padded) or "#NN" - then the filename. */
 function assertTag(machine, name, n) {
     const line = topLine(machine);
-    assert.ok(line.includes(`${name}#${n}`),
-              `status line should show "${name}#${n}", got: ${JSON.stringify(line)}`);
+    const field = n >= 10 ? `#${n}` : `#${n} `;
+    assert.ok(line.startsWith(field),
+              `status line should lead with the tag "${field.trimEnd()}", got: ${JSON.stringify(line)}`);
+    assert.ok(line.slice(3).includes(name),
+              `status line should show "${name}" after the tag field, got: ${JSON.stringify(line)}`);
     assert.equal(slotNum(machine), n, 'the tag must mirror the resident slot number');
 }
 
-// The tag sits right after the filename on the top status line (Q10). At
-// boot the buffer is the untouched New-file slot (#1).
+// The tag owns the leading 3 columns of the top status line (Q10):
+// "#N " space-padded, or "#NN" exact. At boot the buffer is the
+// untouched New-file slot (#1).
 test('the boot buffer shows its slot tag #1', () => {
     const machine = boot({ALPHA, BETA});
     assertTag(machine, '[New file]', 1);
@@ -545,7 +550,7 @@ test('switching through the buffer dialog moves the tag with the slot', () => {
     assertTag(machine, 'DSK1.ALPHA', 1);
 });
 
-// The tag belongs to the filename display: while the top line is in
+// The tag belongs to the file branch of the top line: while the line is in
 // search-message mode the driver draws nothing (the same test pane.topline
 // uses to pick the branch), and a no-match search that clears the results
 // restores the filename - with the tag.

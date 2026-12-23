@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261223-1111270
+0002               * BUILD: 261223-1325310
 0003               ***************************************************************
                    < stevie_b4.asm
 0025                       ;-----------------------------------------------------------------------
@@ -14979,232 +14979,234 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7078 A016     
 0037 707A 0204  20         li    tmp0,44               ; Set PAD length
      707C 002C     
-0038 707E 1008  14         jmp   pane.topline.padstr
+0038 707E 100A  14         jmp   pane.topline.padstr
 0039                       ;------------------------------------------------------
 0040                       ; Show current file
 0041                       ;------------------------------------------------------
 0042               pane.topline.file:
-0043 7080 C820  54         mov   @edb.filename.ptr,@parm1
-     7082 A514     
-     7084 A016     
-0044                                                   ; Get string to display
-0045 7086 06A0  32         bl    @at
-     7088 2726     
-0046 708A 0000                   byte 0,0              ; y=0, x=0
-0047               
-0048 708C 0204  20         li    tmp0,50               ; Set PAD length
-     708E 0032     
+0043                       ;------------------------------------------------------
+0044                       ; Slot tag "#N" in the leading 3-column field (M2.1,
+0045                       ; Q10): "#1 " / "#10" - the filename starts at column 3.
+0046                       ; The driver no-ops in search-message mode, so the file
+0047                       ; branch needs no mode branch of its own (bank 4 head-
+0048                       ; room; see edb.file.slottag.asm).
 0049                       ;------------------------------------------------------
-0050                       ; Show padded string
-0051                       ;------------------------------------------------------
-0052               pane.topline.padstr:
-0053 7090 C804  38         mov   tmp0,@parm2           ; Set requested length
-     7092 A014     
-0054 7094 0204  20         li    tmp0,32
-     7096 0020     
-0055 7098 C804  38         mov   tmp0,@parm3           ; Set character to fill
-     709A A012     
-0056 709C 0204  20         li    tmp0,rambuf
-     709E A100     
-0057 70A0 C804  38         mov   tmp0,@parm4           ; Set pointer to buffer for output string
-     70A2 A010     
-0058               
-0059 70A4 06A0  32         bl    @tv.pad.string        ; Pad string to specified length
-     70A6 352E     
-0060                                                   ; \ i  @parm1 = Pointer to string
-0061                                                   ; | i  @parm2 = Requested length
-0062                                                   ; | i  @parm3 = Fill character
-0063                                                   ; | i  @parm4 = Pointer to buffer with
-0064                                                   ; |             output string
-0065                                                   ; / o  @outparm1 = Padded string
-0066               
-0067 70A8 C160  34         mov   @outparm1,tmp1        ; \ Display padded filename
-     70AA A018     
-0068 70AC 06A0  32         bl    @xutst0               ; /
-     70AE 2420     
-0069                       ;------------------------------------------------------
-0070                       ; Slot tag "#N" right after the filename (M2.1, Q10).
-0071                       ; The driver no-ops in search-message mode, so the file
-0072                       ; branch needs no mode branch of its own (bank 4 head-
-0073                       ; room; see edb.file.slottag.asm).
-0074                       ;------------------------------------------------------
-0075 70B0 06A0  32         bl    @edb.file.slottag
-     70B2 7DDE     
-0076                       ;------------------------------------------------------
-0077                       ; Check if M1/M2 markers need to be shown
+0050 7080 06A0  32         bl    @edb.file.slottag
+     7082 7DDE     
+0051               
+0052 7084 C820  54         mov   @edb.filename.ptr,@parm1
+     7086 A514     
+     7088 A016     
+0053                                                   ; Get string to display
+0054 708A 06A0  32         bl    @at
+     708C 2726     
+0055 708E 0003                   byte 0,3              ; y=0, x=3
+0056               
+0057 7090 0204  20         li    tmp0,50               ; Set PAD length
+     7092 0032     
+0058                       ;------------------------------------------------------
+0059                       ; Show padded string
+0060                       ;------------------------------------------------------
+0061               pane.topline.padstr:
+0062 7094 C804  38         mov   tmp0,@parm2           ; Set requested length
+     7096 A014     
+0063 7098 0204  20         li    tmp0,32
+     709A 0020     
+0064 709C C804  38         mov   tmp0,@parm3           ; Set character to fill
+     709E A012     
+0065 70A0 0204  20         li    tmp0,rambuf
+     70A2 A100     
+0066 70A4 C804  38         mov   tmp0,@parm4           ; Set pointer to buffer for output string
+     70A6 A010     
+0067               
+0068 70A8 06A0  32         bl    @tv.pad.string        ; Pad string to specified length
+     70AA 352E     
+0069                                                   ; \ i  @parm1 = Pointer to string
+0070                                                   ; | i  @parm2 = Requested length
+0071                                                   ; | i  @parm3 = Fill character
+0072                                                   ; | i  @parm4 = Pointer to buffer with
+0073                                                   ; |             output string
+0074                                                   ; / o  @outparm1 = Padded string
+0075               
+0076 70AC C160  34         mov   @outparm1,tmp1        ; \ Display padded filename
+     70AE A018     
+0077 70B0 06A0  32         bl    @xutst0               ; /
+     70B2 2420     
 0078                       ;------------------------------------------------------
-0079               pane.topline.showmarkers:
-0080 70B4 C120  34         mov   @edb.block.m1,tmp0      ; \
+0079                       ; Check if M1/M2 markers need to be shown
+0080                       ;------------------------------------------------------
+0081               pane.topline.showmarkers:
+0082 70B4 C120  34         mov   @edb.block.m1,tmp0      ; \
      70B6 A50E     
-0081 70B8 0284  22         ci    tmp0,>ffff              ; | Skip early if M1 unset (>ffff)
+0083 70B8 0284  22         ci    tmp0,>ffff              ; | Skip early if M1 unset (>ffff)
      70BA FFFF     
-0082 70BC 132C  14         jeq   pane.topline.searchhits ; /
-0083               
-0084 70BE C120  34         mov   @tv.task.oneshot,tmp0   ; \
+0084 70BC 132C  14         jeq   pane.topline.searchhits ; /
+0085               
+0086 70BE C120  34         mov   @tv.task.oneshot,tmp0   ; \
      70C0 A22C     
-0085 70C2 0284  22         ci    tmp0,pane.topline.oneshot.clearmsg
+0087 70C2 0284  22         ci    tmp0,pane.topline.oneshot.clearmsg
      70C4 3850     
-0086                                                     ; | Skip early if overlay message visible
-0087 70C6 1327  14         jeq   pane.topline.searchhits ; /
-0088                       ;------------------------------------------------------
-0089                       ; Show M1 marker
+0088                                                     ; | Skip early if overlay message visible
+0089 70C6 1327  14         jeq   pane.topline.searchhits ; /
 0090                       ;------------------------------------------------------
-0091 70C8 06A0  32         bl    @putat
+0091                       ; Show M1 marker
+0092                       ;------------------------------------------------------
+0093 70C8 06A0  32         bl    @putat
      70CA 2442     
-0092 70CC 0034                   byte 0,52
-0093 70CE 3B5E                   data txt.m1           ; Show M1 marker message
-0094               
-0095 70D0 C820  54         mov   @edb.block.m1,@parm1
+0094 70CC 0034                   byte 0,52
+0095 70CE 3B5E                   data txt.m1           ; Show M1 marker message
+0096               
+0097 70D0 C820  54         mov   @edb.block.m1,@parm1
      70D2 A50E     
      70D4 A016     
-0096 70D6 06A0  32         bl    @tv.uint16.unpack     ; Unpack 16 bit unsigned integer to string
+0098 70D6 06A0  32         bl    @tv.uint16.unpack     ; Unpack 16 bit unsigned integer to string
      70D8 34FA     
-0097                                                   ; \ i @parm1           = uint16
-0098                                                   ; / o @uint16.unpacked = Output string
-0099               
-0100 70DA 0204  20         li    tmp0,>0500
+0099                                                   ; \ i @parm1           = uint16
+0100                                                   ; / o @uint16.unpacked = Output string
+0101               
+0102 70DA 0204  20         li    tmp0,>0500
      70DC 0500     
-0101 70DE D804  38         movb  tmp0,@uint16.unpacked ; Set string length to 5 (padding)
+0103 70DE D804  38         movb  tmp0,@uint16.unpacked ; Set string length to 5 (padding)
      70E0 A02C     
-0102               
-0103 70E2 06A0  32         bl    @putat
+0104               
+0105 70E2 06A0  32         bl    @putat
      70E4 2442     
-0104 70E6 0037                   byte 0,55
-0105 70E8 A02C                   data uint16.unpacked  ; Show M1 value
-0106                       ;------------------------------------------------------
-0107                       ; Show M2 marker
+0106 70E6 0037                   byte 0,55
+0107 70E8 A02C                   data uint16.unpacked  ; Show M1 value
 0108                       ;------------------------------------------------------
-0109 70EA C120  34         mov   @edb.block.m2,tmp0      ; \
+0109                       ; Show M2 marker
+0110                       ;------------------------------------------------------
+0111 70EA C120  34         mov   @edb.block.m2,tmp0      ; \
      70EC A510     
-0110 70EE 0284  22         ci    tmp0,>ffff              ; | Skip early if M2 unset (>ffff)
+0112 70EE 0284  22         ci    tmp0,>ffff              ; | Skip early if M2 unset (>ffff)
      70F0 FFFF     
-0111 70F2 1311  14         jeq   pane.topline.searchhits ; /
-0112               
-0113 70F4 06A0  32         bl    @putat
+0113 70F2 1311  14         jeq   pane.topline.searchhits ; /
+0114               
+0115 70F4 06A0  32         bl    @putat
      70F6 2442     
-0114 70F8 003D                   byte 0,61
-0115 70FA 3B62                   data txt.m2           ; Show M2 marker message
-0116               
-0117 70FC C820  54         mov   @edb.block.m2,@parm1
+0116 70F8 003D                   byte 0,61
+0117 70FA 3B62                   data txt.m2           ; Show M2 marker message
+0118               
+0119 70FC C820  54         mov   @edb.block.m2,@parm1
      70FE A510     
      7100 A016     
-0118 7102 06A0  32         bl    @tv.uint16.unpack     ; Unpack 16 bit unsigned integer to string
+0120 7102 06A0  32         bl    @tv.uint16.unpack     ; Unpack 16 bit unsigned integer to string
      7104 34FA     
-0119                                                   ; \ i @parm1           = uint16
-0120                                                   ; / o @uint16.unpacked = Output string
-0121               
-0122 7106 0204  20         li    tmp0,>0500
+0121                                                   ; \ i @parm1           = uint16
+0122                                                   ; / o @uint16.unpacked = Output string
+0123               
+0124 7106 0204  20         li    tmp0,>0500
      7108 0500     
-0123 710A D804  38         movb  tmp0,@uint16.unpacked ; Set string length to 5 (padding)
+0125 710A D804  38         movb  tmp0,@uint16.unpacked ; Set string length to 5 (padding)
      710C A02C     
-0124               
-0125 710E 06A0  32         bl    @putat
+0126               
+0127 710E 06A0  32         bl    @putat
      7110 2442     
-0126 7112 0040                   byte 0,64
-0127 7114 A02C                   data uint16.unpacked  ; Show M2 value
-0128                       ;------------------------------------------------------
-0129                       ; Show search hits counter
+0128 7112 0040                   byte 0,64
+0129 7114 A02C                   data uint16.unpacked  ; Show M2 value
 0130                       ;------------------------------------------------------
-0131               pane.topline.searchhits:
-0132 7116 0760  38         abs   @edb.srch.matches     ; Any search hits?
+0131                       ; Show search hits counter
+0132                       ;------------------------------------------------------
+0133               pane.topline.searchhits:
+0134 7116 0760  38         abs   @edb.srch.matches     ; Any search hits?
      7118 A5CE     
-0133 711A 1328  14         jeq   pane.topline.total    ; No, skip to next display element
-0134                       ;------------------------------------------------------
-0135                       ; Add current hit number
+0135 711A 1328  14         jeq   pane.topline.total    ; No, skip to next display element
 0136                       ;------------------------------------------------------
-0137 711C 06A0  32         bl    @film
+0137                       ; Add current hit number
+0138                       ;------------------------------------------------------
+0139 711C 06A0  32         bl    @film
      711E 2236     
-0138 7120 A100                   data rambuf,>00,18    ; Clear ram buffer
+0140 7120 A100                   data rambuf,>00,18    ; Clear ram buffer
      7122 0000     
      7124 0012     
-0139               
-0140 7126 C820  46         mov   @edb.srch.curmatch,@waux1
+0141               
+0142 7126 C820  46         mov   @edb.srch.curmatch,@waux1
      7128 A5D0     
      712A 833C     
-0141                                                   ; \ Turn matches into base 1
-0142 712C 05A0  26         inc   @waux1                ; /
+0143                                                   ; \ Turn matches into base 1
+0144 712C 05A0  26         inc   @waux1                ; /
      712E 833C     
-0143               
-0144 7130 0242  22         andi  config,>7fff          ; Do not print number
+0145               
+0146 7130 0242  22         andi  config,>7fff          ; Do not print number
      7132 7FFF     
-0145                                                   ; (Reset bit 0 in config register)
-0146               
-0147 7134 06A0  32         bl    @mknum                ; Convert unsigned number to string
+0147                                                   ; (Reset bit 0 in config register)
+0148               
+0149 7134 06A0  32         bl    @mknum                ; Convert unsigned number to string
      7136 2A56     
-0148 7138 833C                   data waux1            ; \ i  p1    = Source
-0149 713A A100                   data rambuf           ; | i  p2    = Destination
-0150 713C 30                     byte 48               ; | i  p3MSB = ASCII offset
-0151 713D   20                   byte 32               ; / i  p3LSB = Padding character
-0152                       ;------------------------------------------------------
-0153                       ; Add total hits
+0150 7138 833C                   data waux1            ; \ i  p1    = Source
+0151 713A A100                   data rambuf           ; | i  p2    = Destination
+0152 713C 30                     byte 48               ; | i  p3MSB = ASCII offset
+0153 713D   20                   byte 32               ; / i  p3LSB = Padding character
 0154                       ;------------------------------------------------------
-0155 713E 06A0  32         bl    @mknum                ; Convert unsigned number to string
+0155                       ; Add total hits
+0156                       ;------------------------------------------------------
+0157 713E 06A0  32         bl    @mknum                ; Convert unsigned number to string
      7140 2A56     
-0156 7142 A5CE                   data edb.srch.matches ; \ i  p1    = Source
-0157 7144 A10C                   data rambuf + 12      ; | i  p2    = Destination
-0158 7146 30                     byte 48               ; | i  p3MSB = ASCII offset
-0159 7147   20                   byte 32               ; / i  p3LSB = Padding character
-0160               
-0161 7148 06A0  32         bl    @trimnum              ; Trim number to the left
+0158 7142 A5CE                   data edb.srch.matches ; \ i  p1    = Source
+0159 7144 A10C                   data rambuf + 12      ; | i  p2    = Destination
+0160 7146 30                     byte 48               ; | i  p3MSB = ASCII offset
+0161 7147   20                   byte 32               ; / i  p3LSB = Padding character
+0162               
+0163 7148 06A0  32         bl    @trimnum              ; Trim number to the left
      714A 2AAE     
-0162 714C A10C                   data rambuf+12,rambuf+5,32
+0164 714C A10C                   data rambuf+12,rambuf+5,32
      714E A105     
      7150 0020     
-0163               
-0164 7152 0204  20         li    tmp0,>2f00            ; \ MSB = ASCII 47 (hex 2f) slash character
+0165               
+0166 7152 0204  20         li    tmp0,>2f00            ; \ MSB = ASCII 47 (hex 2f) slash character
      7154 2F00     
-0165 7156 D804  38         movb  tmp0,@rambuf + 5      ; | Overwrite length-byte prefix in
+0167 7156 D804  38         movb  tmp0,@rambuf + 5      ; | Overwrite length-byte prefix in
      7158 A105     
-0166                                                   ; / trimmed number with slash
-0167                       ;------------------------------------------------------
-0168                       ; Display current hit/total hits
+0168                                                   ; / trimmed number with slash
 0169                       ;------------------------------------------------------
-0170 715A 0204  20         li    tmp0,>0a00            ; \
+0170                       ; Display current hit/total hits
+0171                       ;------------------------------------------------------
+0172 715A 0204  20         li    tmp0,>0a00            ; \
      715C 0A00     
-0171 715E D804  38         movb  tmp0,@rambuf          ; / Set length prefix byte
+0173 715E D804  38         movb  tmp0,@rambuf          ; / Set length prefix byte
      7160 A100     
-0172               
-0173 7162 06A0  32         bl    @putat
+0174               
+0175 7162 06A0  32         bl    @putat
      7164 2442     
-0174 7166 0046                   byte 0,70
-0175 7168 A100                   data rambuf           ; Display string
-0176               
-0177 716A 100E  14         jmp   pane.topline.exit
-0178                       ;------------------------------------------------------
-0179                       ; Display total number of lines in file
+0176 7166 0046                   byte 0,70
+0177 7168 A100                   data rambuf           ; Display string
+0178               
+0179 716A 100E  14         jmp   pane.topline.exit
 0180                       ;------------------------------------------------------
-0181               pane.topline.total:
-0182 716C 06A0  32         bl    @hchar
+0181                       ; Display total number of lines in file
+0182                       ;------------------------------------------------------
+0183               pane.topline.total:
+0184 716C 06A0  32         bl    @hchar
      716E 2832     
-0183 7170 0044                   byte 0,68,32,6
+0185 7170 0044                   byte 0,68,32,6
      7172 2006     
-0184 7174 FFFF                   data EOL              ; Remove any junk characters
-0185               
-0186 7176 C820  46         mov   @edb.lines,@waux1     ; Get total lines
+0186 7174 FFFF                   data EOL              ; Remove any junk characters
+0187               
+0188 7176 C820  46         mov   @edb.lines,@waux1     ; Get total lines
      7178 A504     
      717A 833C     
-0187               
-0188 717C 06A0  32         bl    @putnum
+0189               
+0190 717C 06A0  32         bl    @putnum
      717E 2AD4     
-0189 7180 004A                   byte 0,74             ; YX
-0190 7182 833C                   data waux1,rambuf     ; Display total lines
+0191 7180 004A                   byte 0,74             ; YX
+0192 7182 833C                   data waux1,rambuf     ; Display total lines
      7184 A100     
-0191 7186 30                     byte 48
-0192 7187   20                   byte 32
-0193                       ;------------------------------------------------------
-0194                       ; Exit
+0193 7186 30                     byte 48
+0194 7187   20                   byte 32
 0195                       ;------------------------------------------------------
-0196               pane.topline.exit:
-0197 7188 C839  42         mov   *stack+,@wyx          ; Pop cursor position
+0196                       ; Exit
+0197                       ;------------------------------------------------------
+0198               pane.topline.exit:
+0199 7188 C839  42         mov   *stack+,@wyx          ; Pop cursor position
      718A 832A     
-0198                       .popregs 0                  ; Pop registers and return to caller
+0200                       .popregs 0                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0014 718C C139  30         mov   *stack+,tmp0          ; Pop tmp0
 0016 718E C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 7190 045B  20         b     *r11                  ; Return
                    < pane.topline.asm
-0199               
-0200 7192 0646     txt.find stri  'Find: '             ; Find message
+0201               
+0202 7192 0646     txt.find stri  'Find: '             ; Find message
      7194 696E     
      7196 643A     
      7198 20       
@@ -18260,7 +18262,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0196 7DDE C820  54         mov   @edb.file.slottag.vector,@trmpvector
      7DE0 7DE6     
      7DE2 A034     
-0197 7DE4 10DF  14         jmp   _trampoline.bank6.ret ; pane.topline: slot tag (#N) after the filename (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom
+0197 7DE4 10DF  14         jmp   _trampoline.bank6.ret ; pane.topline: slot tag #N in the column-0 field (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom
 0198               edb.file.slottag.vector:
 0199 7DE6 7FC4             data  vec.31
 0200               
@@ -20094,7 +20096,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     pane.topline.file... >7080 :     
     pane.topline.oneshot.clearmsg >3850 :     
     pane.topline.oneshot.clearmsg.exit >3868 :     
-    pane.topline.padstr. >7090 :     
+    pane.topline.padstr. >7094 :     
     pane.topline.searchhits >7116 :     
     pane.topline.showmarkers >70b4 :     
     pane.topline.total.. >716c :     

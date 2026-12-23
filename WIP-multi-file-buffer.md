@@ -488,10 +488,13 @@ stub it if needed).
   access path. A global shortcut stays a possible future refinement only if
   a free combination turns up; bank 1 keymap tables are tight (2 B) anyway.
 - **Status line**: `pane.topline` shows the active filename + modified marker
-  (reads resident structs) — extended with the **active slot number** right
-  after the filename ("DSK1.A (#2)", Q10), read from the resident slot word
-  (§3.2). Placement to confirm in M2: the top row also hosts the search
-  message mode, the M1/M2 block markers and the optional line-length display.
+  (reads resident structs) — extended with the **active slot number** in a
+  fixed 3-column field at column 0 (Q10): `#1 DSK1.A...` / `#10DSK1.B...`
+  (single-digit numbers space-padded), the filename starting at column 3,
+  read from the resident slot word (§3.2). Placement settled in M2: the
+  leading field can never collide with the search message (which replaces
+  the whole line), the M1/M2 block markers (column 52+) or the line-count
+  display (column 74).
 - **Quit**: §3.6.
 
 ------------------------------------------------------------------------
@@ -2485,6 +2488,35 @@ Suite parity: 167 pass / 8 fail - identical to the pre-fix baseline (3
 gating-engine chord tests, 3 stale tag-format assertions, version-string
 mismatch, broken debug-frame-stack script); zero new failures. The deeper
 chord-dispatch unreliability itself remains the deferred §13 task.
+
+### 11.25 Slot tag moved to the column-0 field: LANDED
+
+**Change.** The tag no longer trails the filename - it owns the leading
+3 columns of the top status line, left-aligned: `#1 DSK1.A...` /
+`#10DSK1.B...` (single-digit numbers space-padded, so the field is always
+fully overwritten and can never leave stale characters behind). The padded
+filename now starts at column 3 (`pane.topline` sets x=3, PAD length 50).
+
+**Why.** A fixed field removes the whole placement problem the trailing tag
+had: no fit check against the filename length, no risk of colliding with
+the M1/M2 markers or the overlay message. It also simplifies the driver -
+it no longer reads the filename struct at all (the old code fetched the
+length byte just to compute its x position).
+
+**Driver (`src/modules/edb.file.slottag.asm`, bank 6 vec.31).** The
+length-byte read, the filename-length x computation and the fit check are
+gone; the build always emits a 3-column field ('#' + digit(s) + pad space
+when single-digit) and displays it at @wyx = 0. The search-mode no-op and
+the slot-validity checks are unchanged. Bank 6 shrinks (the removed code
+outweighs the added pad write); bank 4 is untouched (still the single `bl`
+through the stub). The vec.31 table comment and the call-site banner in
+`pane.topline.asm` were reworded to match.
+
+**Tests.** multifile.test.cjs `assertTag` now asserts the leading field
+(`#N ` / `#NN`) plus the filename after it; the search-mode suppression and
+dialog-row assertions are unchanged. The three stale tag-format assertions
+(resume/history cases expecting a bare filename) remain failing exactly as
+before - they predate the tag feature entirely.
 
 ## 12. Step 4 — implementation plan (the coupled core)
 

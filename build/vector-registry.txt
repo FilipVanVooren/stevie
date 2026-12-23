@@ -263,7 +263,7 @@ slot 27 sams.pool.free  Return SAMS pool pages to the free bitmap, bank 6
 slot 28 sams.pool.freecnt  Free SAMS pool page count, bank 6
 slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank 6
 slot 30 sams.pool.allocix  Allocate one SAMS page from the pool top (index runs), bank 6
-slot 31 edb.file.slottag  Top status line slot tag "(#N)" after the filename (M2.1, Q10), bank 6
+slot 31 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
 slot 32 TRAP
 
 @vectors bank7   # 8/52 slots used
@@ -829,7 +829,7 @@ stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp
 stub pane.filebrowser.preview bank6 vec.22 lean form=jmp
-stub edb.file.slottag bank6 vec.31 lean form=jmp comment="pane.topline: slot tag (#N) after the filename (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom"
+stub edb.file.slottag bank6 vec.31 lean form=jmp comment="pane.topline: slot tag #N in the column-0 field (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom"
 helper banke
 stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp

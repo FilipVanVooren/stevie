@@ -39,11 +39,20 @@ pane.topline:
         ;------------------------------------------------------
         ; Show current file
         ;------------------------------------------------------ 
-pane.topline.file:        
+pane.topline.file:
+        ;------------------------------------------------------
+        ; Slot tag "#N" in the leading 3-column field (M2.1,
+        ; Q10): "#1 " / "#10" - the filename starts at column 3.
+        ; The driver no-ops in search-message mode, so the file
+        ; branch needs no mode branch of its own (bank 4 head-
+        ; room; see edb.file.slottag.asm).
+        ;------------------------------------------------------
+        bl    @edb.file.slottag
+
         mov   @edb.filename.ptr,@parm1
                                     ; Get string to display
         bl    @at
-              byte 0,0              ; y=0, x=0
+              byte 0,3              ; y=0, x=3
 
         li    tmp0,50               ; Set PAD length              
         ;------------------------------------------------------
@@ -66,13 +75,6 @@ pane.topline.padstr:
       
         mov   @outparm1,tmp1        ; \ Display padded filename
         bl    @xutst0               ; /        
-        ;------------------------------------------------------
-        ; Slot tag "#N" right after the filename (M2.1, Q10).
-        ; The driver no-ops in search-message mode, so the file
-        ; branch needs no mode branch of its own (bank 4 head-
-        ; room; see edb.file.slottag.asm).
-        ;------------------------------------------------------
-        bl    @edb.file.slottag
         ;------------------------------------------------------
         ; Check if M1/M2 markers need to be shown
         ;------------------------------------------------------

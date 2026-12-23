@@ -3,7 +3,8 @@
 
 ***************************************************************
 * edb.file.slottag
-* Draw the active slot tag after the top status line filename
+* Draw the active slot tag in the leading 3-column field
+* of the top status line
 ***************************************************************
 *  bl  @edb.file.slottag        (via rom.farjump: bank 6, slot 31)
 *--------------------------------------------------------------
@@ -11,19 +12,28 @@
 * none - reads resident state only
 *--------------------------------------------------------------
 * OUTPUT
-* Draws "#N" on the top status line directly after the
-* filename (at column = filename length), N = the active slot
-* number (edb.slot.num, 1-based, Q10): "DSK1.A#2".
+* Draws "#N" in a fixed 3-column field at column 0 of the
+* top status line, N = the active slot number (edb.slot.num,
+* 1-based, Q10). Single-digit numbers are space-padded on
+* the right ("#1 DSK1.A..."); two-digit numbers fill the
+* field exactly ("#10DSK1.B...").
 *--------------------------------------------------------------
 * Remarks
-* Called from pane.topline (bank 4) right after the padded
-* filename is displayed and before the M1/M2 markers. The tag
-* belongs to the filename display: when the top line is in
-* search-message mode (edb.srch.matches <> 0 - the same test
-* pane.topline uses to pick the branch) the driver does
-* nothing, so the call site needs no mode branch of its own
-* (bank 4 has 20 B free - the driver-side check keeps the
-* bank-4 delta at the single bl).
+* Called from pane.topline (bank 4) before the padded filename
+* is displayed - the filename starts at column 3, so the tag
+* owns columns 0..2. The driver no-ops in search-message mode
+* (edb.srch.matches <> 0 - the same test pane.topline uses to
+* pick the branch), so the call site needs no mode branch of
+* its own (bank 4 has 20 B free - the driver-side check keeps
+* the bank-4 delta at the single bl).
+*
+* Placement: the field is fixed and always fully overwritten
+* (single-digit tags carry a trailing space), so it can never
+* leave stale characters and never collides with anything:
+* the padded filename starts at column 3, the search message
+* replaces the whole line, the M1 marker starts at 52. The
+* one-shot overlay ("Load completed" at column 52) never
+* overlaps the tag either.
 *
 * Bank choice: the sketch (§11.17) said "bank 8 driver", but
 * pane.topline reaches the driver through a generated bank-4
@@ -36,20 +46,13 @@
 * resident slot-number mirror edb.slot.num exactly so panes
 * never map the table), so bank 6's low-level character fits.
 *
-* Placement: the tag must fit the padded-filename region
-* (columns 0..49; the M1 marker starts at 52, the overlay
-* message region 50..71 is untouched). Names so long that
-* the tag would not fit (filename length > 50 - taglen) show
-* no tag rather than collide with the markers. The one-shot
-* overlay ("Load completed" at column 52) never overlaps the
-* tag.
-*
 * Digit build follows fm.delfile.guard / edb.file.bufrow:
 * characters are MSB-aligned, movb stores the high byte, and
 * A leaves its sum in the second operand. Slot numbers run
-* 1..edb.table.max (10), so one or two digits. The length
-* byte is written through the cursor register (no absolute
-* movb form exists in this codebase).
+* 1..edb.table.max (10), so one or two digits; the field is
+* three columns wide either way. The length byte is written
+* through the cursor register (no absolute movb form exists in
+* this codebase).
 *
 * Register usage
 * tmp0 (frame-pushed), tmp1, tmp2, tmp3, tmp4 - all clobbered
@@ -77,48 +80,29 @@ edb.file.slottag:
         ci    tmp0,edb.table.max
         jh    edb.file.slottag.exit          ; above the maximum
         ;------------------------------------------------------
-        ; Tag length: 3 for two digits (N is 10), else 2.
+        ; Build the fixed 3-column field in rambuf: '#' followed
+        ; by the digit(s), space-padded when N is single-digit so
+        ; the field is always fully overwritten - nothing else
+        ; ever writes columns 0..2 (the padded filename starts at
+        ; column 3), so an unpadded tag would leave stale
+        ; characters behind.
         ;------------------------------------------------------
-        li    tmp3,2
-        ci    tmp0,>000a
-        jl    edb.file.slottag.fit
-        li    tmp3,3
-edb.file.slottag.fit:
-        ;------------------------------------------------------
-        ; x = filename length (column right after the name).
-        ; The length byte loads MSB-aligned; shift it down.
-        ;------------------------------------------------------
-        mov   @edb.filename.ptr,tmp1
-        movb  *tmp1,tmp1               ; len<<8 | first char
-        srl   tmp1,8                   ; len
-        ;------------------------------------------------------
-        ; Fit check: x + taglen must stay within columns 0..49
-        ; (skip when the sum exceeds 50; ci >0033 = 51, jhe is
-        ; unsigned >=).
-        ;------------------------------------------------------
-        mov   tmp1,tmp2
-        a     tmp3,tmp2                ; tmp2 <- x + taglen (sum in op2)
-        ci    tmp2,>0033
-        jhe   edb.file.slottag.exit    ; does not fit -> no tag
-        ;------------------------------------------------------
-        ; Build "#" + digit(s) in rambuf. x moves to
-        ; tmp4; tmp1 becomes the build cursor.
-        ;------------------------------------------------------
-        mov   tmp1,tmp4                ; save x
         li    tmp1,rambuf
-        sla   tmp3,8                   ; taglen<<8 for the length byte
-        movb  tmp3,*tmp1               ; rambuf[0] = length
+        li    tmp3,>0300
+        movb  tmp3,*tmp1               ; rambuf[0] = length (3)
         inc   tmp1
-        li    tmp3,>2300               ; '#'
+        li    tmp3,>2300              ; '#'
         movb  tmp3,*tmp1               ; rambuf[1] = '#'
         inc   tmp1
-        ;---- Digit(s) ----
         ci    tmp0,>000a
         jhe   edb.file.slottag.two
         sla   tmp0,8                  ; N into the high byte
         li    tmp2,>3000              ; '0'
         a     tmp0,tmp2               ; tmp2 <- '0' + N
         movb  tmp2,*tmp1               ; rambuf[2] = digit
+        inc   tmp1
+        li    tmp3,>2000              ; ' ' - pad the field
+        movb  tmp3,*tmp1               ; rambuf[3] = ' '
         jmp   edb.file.slottag.show
 
 edb.file.slottag.two:
@@ -133,9 +117,10 @@ edb.file.slottag.two:
 
 edb.file.slottag.show:
         ;------------------------------------------------------
-        ; Display at (0, x) - y = 0, x = filename length.
+        ; Display the field at column 0 (@wyx = 0,0).
         ;------------------------------------------------------
-        mov   tmp4,@wyx
+        clr   tmp4                    ; x = 0 - the field is fixed
+        mov   tmp4,@wyx                ; y = 0 in the high byte
         li    tmp1,rambuf
         bl    @xutst0                 ; \ i  tmp1 = string, @wyx = position
         ;------------------------------------------------------
