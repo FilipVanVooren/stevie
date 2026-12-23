@@ -491,7 +491,7 @@ test('closing a multi-page buffer reclaims all of its pages', () => {
 });
 
 // ---------------------------------------------------------------------------
-// M2.1: the status-line slot tag "(#N)" (Q10)
+// M2.1: the status-line slot tag "#N" (Q10)
 // ---------------------------------------------------------------------------
 
 /** The top status line (row 0), trailing blanks trimmed. */
@@ -499,17 +499,17 @@ function topLine(machine) {
     return (machine.screen()[0] ?? '').trimEnd();
 }
 
-/** The top line must show "<name> (#n)" - the filename + the slot tag. */
+/** The top line must show "<name>#n" - the filename + the slot tag. */
 function assertTag(machine, name, n) {
     const line = topLine(machine);
-    assert.ok(line.includes(`${name} (#${n})`),
-              `status line should show "${name} (#${n})", got: ${JSON.stringify(line)}`);
+    assert.ok(line.includes(`${name}#${n}`),
+              `status line should show "${name}#${n}", got: ${JSON.stringify(line)}`);
     assert.equal(slotNum(machine), n, 'the tag must mirror the resident slot number');
 }
 
 // The tag sits right after the filename on the top status line (Q10). At
 // boot the buffer is the untouched New-file slot (#1).
-test('the boot buffer shows its slot tag (#1)', () => {
+test('the boot buffer shows its slot tag #1', () => {
     const machine = boot({ALPHA, BETA});
     assertTag(machine, '[New file]', 1);
 });
@@ -524,7 +524,7 @@ test('every open shows its own slot tag on the status line', () => {
     assertTag(machine, 'DSK1.GAMMA', 3);
     // The tag is the slot number (edb.slot.num), refreshed by every
     // table.load - not a position in the dialog or a file order.
-    assert.equal(topLine(machine).includes('(#3)'), true);
+    assert.equal(topLine(machine).includes('#3'), true);
 });
 
 test('switching through the buffer dialog moves the tag with the slot', () => {
@@ -590,3 +590,78 @@ test('closing buffers leaves the remaining slots\' numbers stable', () => {
     assertTag(machine, 'DSK1.ALPHA', 1);
     assertions.screenContains(machine, 'ALPHA LINE ONE');
 });
+
+// ---------------------------------------------------------------------------
+// M2.x: the Ctrl+digit chords - direct buffer access (§3.8 refinement: the
+// in-dialog digit jump was the only direct access path until the chords
+// landed). Every observable field per §3.3: the resident mirror (edb.slot.num)
+// and the rendered screen.
+// ---------------------------------------------------------------------------
+
+test('ctrl+digit chords activate the numbered buffer', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.openFile('DSK1.ALPHA');          // #1 (slot 0)
+    machine.openFile('DSK1.BETA');          // #2 (slot 1)
+    machine.openFile('DSK1.GAMMA');          // #3 (slot 2, active)
+
+    // The chord for another buffer activates it - the outgoing edits ride
+    // the snapshot, exactly like the dialog's ENTER path.
+    machine.combo('ctrl+1').run(30);
+    assert.equal(slotNum(machine), 1, '^1 activates buffer #1 (ALPHA)');
+    assertions.screenContains(machine, 'ALPHA LINE ONE');
+
+    machine.combo('ctrl+3').run(30);
+    assert.equal(slotNum(machine), 3, '^3 activates buffer #3 (GAMMA)');
+    assertions.screenContains(machine, 'GAMMA LINE ONE');
+});
+
+test('a chord on a free slot yields a new file there, preserved across switches', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');          // #1
+    machine.openFile('DSK1.BETA');          // #2 (active)
+
+    // Slot #3 is free: the chord carves it a run and moves in.
+    machine.combo('ctrl+3').run(60);
+    assert.equal(slotNum(machine), 3, '^3 activates buffer #3');
+
+    machine.type('FRESH TEXT').run(20);     // edit the new buffer
+    machine.combo('ctrl+1').run(30);       // leave it again
+    assertions.screenContains(machine, 'ALPHA LINE ONE');
+
+    machine.combo('ctrl+3').run(30);       // and come back
+    assertions.lineEquals(machine, 1, 'FRESH TEXT');
+});
+
+test('chords above the FILES cap name no buffer and are ignored', () => {
+    const machine = boot({ALPHA, BETA});
+
+    // The chord logic reads the resident cap word directly; poke it the way
+    // cfg.load would (clamped 1..max in production).
+    const address = symbolAddress('edb.table.limit');
+    assert.notEqual(address, null, 'edb.table.limit is not in build/list.');
+    machine.poke16(address, 3);            // cap = 3: buffers #1..#3 exist
+
+    machine.openFile('DSK1.ALPHA');        // #1 (slot 0)
+    machine.openFile('DSK1.BETA');        // #2 (slot 1, active)
+
+    machine.combo('ctrl+3').run(60);      // within the cap: #3 is carved
+    assert.equal(slotNum(machine), 3, '^3 stays within the cap');
+
+    machine.combo('ctrl+4').run(30);      // above the cap: nothing happens
+    assert.equal(slotNum(machine), 3, '^4 names no buffer under FILES=3');
+
+    machine.combo('ctrl+0').run(30);      // ^0 = #10, also above the cap
+    assert.equal(slotNum(machine), 3, '^0 names no buffer under FILES=3');
+});
+
+test('^K opens the buffer-list dialog', () => {
+    const machine = boot({ALPHA, BETA});
+
+    machine.combo('ctrl+k').run(30);
+    assertions.screenContains(machine, 'Open buffers');
+
+    // F9 closes the dialog again (existing behaviour, unchanged by the chord).
+    machine.press('f9').run(30);
+    assertions.screenLacks(machine, 'Open buffers');
+});
+

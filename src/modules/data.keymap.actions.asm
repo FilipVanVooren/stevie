@@ -94,7 +94,9 @@ keymap_actions.editor:
         byte  key.fctn.6, pane.focus.fb
         data  edk.act.ppage
 
-        byte  key.ctrl.7, pane.focus.fb
+        ; Tab navigation: the FCTN chords stay; the Ctrl side moved
+        ; from ^7 to ^T when the digits became buffer-access chords.
+        byte  key.ctrl.t, pane.focus.fb
         data  edk.act.fb.tab.prev
 
         byte  key.fctn.7, pane.focus.fb
@@ -163,23 +165,57 @@ keymap_actions.editor:
         byte  key.ctrl.g, pane.focus.fb
         data  edk.act.block.goto.m1
         ;-------------------------------------------------------
-        ; Clipboards
+        ; Buffer access - the Ctrl+digit chords (§3.8 refinement).
+        ; ^1..^9 select buffers #1..#9 and ^0 selects buffer #10;
+        ; a chord naming a free slot yields it as a new file, and a
+        ; chord above the FILES cap is ignored. The routine lives in
+        ; bank 8 with the file machinery (bank 1 sits at the ceiling)
+        ; and reads @keycode1 itself - the keymap carries no payload.
+        ; Functions displaced by the chords kept a key where they are
+        ; always available: scroll.left -> ^W, tab prev -> ^T, the
+        ; buffer list -> ^K. Clipboard saves and find reset were
+        ; contextual (marked block / armed find) and gave way without
+        ; a replacement; TI Basic stays on FCTN+0.
         ;-------------------------------------------------------
+        byte  key.ctrl.0, pane.focus.fb
+        data  edk.act.buf.jump
+
         byte  key.ctrl.1, pane.focus.fb
-        data  edk.act.fb.clip.save.1
+        data  edk.act.buf.jump
 
         byte  key.ctrl.2, pane.focus.fb
-        data  edk.act.fb.clip.save.2
+        data  edk.act.buf.jump
 
         byte  key.ctrl.3, pane.focus.fb
-        data  edk.act.fb.clip.save.3
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.4, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.5, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.6, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.7, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.8, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.9, pane.focus.fb
+        data  edk.act.buf.jump
         ;-------------------------------------------------------
         ; Other action keys
         ;-------------------------------------------------------
         byte  key.fctn.plus, pane.focus.fb
         data  edk.act.quit
 
-        byte  key.ctrl.5, pane.focus.fb
+        ; View-window scroll left stayed with the movement keys until
+        ; the digits became buffer access; it now sits on ^W, the
+        ; mirror of ^5's old partner fctn+5 (scroll right).
+        byte  key.ctrl.w, pane.focus.fb
         data  edk.act.scroll.left
 
         byte  key.ctrl.q, pane.focus.fb
@@ -193,12 +229,6 @@ keymap_actions.editor:
 
         byte  key.fctn.0, pane.focus.fb
         data  tibasic
-
-        byte  key.ctrl.0, pane.focus.fb
-        data  dialog.basic
-        
-        byte  key.ctrl.4, pane.focus.fb
-        data  edk.act.find.reset
 
         byte  key.ctrl.slash, pane.focus.fb
         data  dialog.shortcuts
@@ -237,6 +267,12 @@ keymap_actions.editor:
 
         byte  key.ctrl.y, pane.focus.fb
         data  dialog.hist
+
+        ; ^K opens the buffer-list switcher directly (the dialog rows
+        ; and the digit jump inside it are unchanged); the cmdb scope
+        ; keeps its own ^K (flag/unflag) while a picker is open.
+        byte  key.ctrl.k, pane.focus.fb
+        data  dialog.bufs
 
         ; FCTN-Y opens the favorites picker directly; ^Y is taken by
         ; the file history. The dialog.fav stub in this bank reaches

@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261222-0106520
+0002               * BUILD: 261222-1304430
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11426,7 +11426,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6420 832A     
      6422 A016     
 0109 6424 06A0  32         bl    @fb.restore                   ; Redraw the framebuffer
-     6426 759A     
+     6426 77F4     
 0110                       ;------------------------------------------------------
 0111                       ; Exit
 0112                       ;------------------------------------------------------
@@ -11694,7 +11694,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0305 6504 C804  38         mov     tmp0,@parm1                  ; N = 1
      6506 A016     
 0306 6508 06A0  32         bl      @sams.pool.alloc             ; @outparm1 = start / 0
-     650A 75B8     
+     650A 7812     
 0307 650C C160  34         mov     @outparm1,tmp1               ; tmp1 = txstart
      650E A018     
 0308 6510 0285  22         ci      tmp1,0
@@ -11704,7 +11704,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6518 6642     
 0311               _edb.file.prepare.tx.ok:                     ; the tail, out of jeq range)
 0312 651A 06A0  32         bl      @sams.pool.allocix           ; @outparm1 = page / 0
-     651C 75E8     
+     651C 7842     
 0313 651E C1A0  34         mov     @outparm1,tmp2               ; tmp2 = ixstart
      6520 A018     
 0314 6522 0286  22         ci      tmp2,0
@@ -11870,7 +11870,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0439                       ; run base mapped at >c000.
 0440                       ;------------------------------------------------------
 0441 6608 06A0  32         bl      @tv.reset
-     660A 75CC     
+     660A 7826     
 0442                       ;------------------------------------------------------
 0443                       ; The fresh buffer is clean: edb.init leaves edb.dirty
 0444                       ; (and autoinsert) alone - its other callers gate them
@@ -11938,7 +11938,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0482 6656 C804  38         mov     tmp0,@parm2                  ; count = 1
      6658 A014     
 0483 665A 06A0  32         bl      @sams.pool.free
-     665C 75C2     
+     665C 781C     
 0484 665E C808  38         mov     tmp4,@parm1
      6660 A016     
 0485 6662 06A0  32         bl      @edb.table.free
@@ -11952,7 +11952,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0491 666A C805  38         mov     tmp1,@parm1
      666C A016     
 0492 666E 06A0  32         bl      @error.display
-     6670 75F2     
+     6670 784C     
 0493 6672 0205  20         li      tmp1,>fffe
      6674 FFFE     
 0494 6676 C805  38         mov     tmp1,@outparm1
@@ -12139,7 +12139,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0636 6722 C806  38         mov     tmp2,@parm2                 ; Run length
      6724 A014     
 0637 6726 06A0  32         bl      @sams.pool.extend           ; @outparm1 = 1 taken / 0 none
-     6728 75DE     
+     6728 7838     
 0638 672A C1E0  34         mov     @outparm1,tmp3
      672C A018     
 0639 672E 0287  22         ci      tmp3,0
@@ -12272,7 +12272,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0709 67D6 C805  38         mov     tmp1,@parm2
      67D8 A014     
 0710 67DA 06A0  32         bl      @sams.pool.free             ; count 0 = harmless no-op
-     67DC 75C2     
+     67DC 781C     
 0711               _edb.file.ixfree.reset:
 0712 67DE 0206  20         li      tmp2,1
      67E0 0001     
@@ -12653,7 +12653,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0963 696C C805  38         mov     tmp1,@parm1
      696E A016     
 0964 6970 06A0  32         bl      @error.display              ; bank-4 stub: to the error line
-     6972 75F2     
+     6972 784C     
 0965 6974 0204  20         li      tmp0,>ffff
      6976 FFFF     
 0966 6978 C804  38         mov     tmp0,@outparm1              ; Refused = delete failed
@@ -12663,7 +12663,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0969 697E C839  50         mov     *stack+,@parm1              ; Restore the descriptor
      6980 A016     
 0970 6982 06A0  32         bl      @fm.delfile                 ; bank-2 stub: parm1 passes through
-     6984 762A     
+     6984 7884     
 0971               fm.delfile.guard.exit:
 0972                       .popregs 2
      **** ****     > POPREGS
@@ -13361,7 +13361,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 1476 6CFC C804  38         mov     tmp0,@parm2
      6CFE A014     
 1477 6D00 06A0  32         bl      @sams.pool.free
-     6D02 75C2     
+     6D02 781C     
 1478                       ;---- free the text run: sams.pool.free(txstart, txend-txstart+1) ----
 1479 6D04 6185  18         s     tmp1,tmp2                      ; tmp2 = txend - txstart
 1480 6D06 0586  14         inc     tmp2                         ; +1 (the base page counts)
@@ -13370,7 +13370,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 1482 6D0C C806  38         mov     tmp2,@parm2
      6D0E A014     
 1483 6D10 06A0  32         bl      @sams.pool.free
-     6D12 75C2     
+     6D12 781C     
 1484               edb.file.close.release:
 1485 6D14 C808  38         mov     tmp4,@parm1                  ; slot
      6D16 A016     
@@ -13386,9 +13386,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 1494 6D1E 0229  22         ai      stack,2
      6D20 0002     
 1495 6D22 06A0  32         bl      @edb.clear.sams              ; free runs + reseed (bank 5 stub)
-     6D24 766E     
+     6D24 78C8     
 1496 6D26 06A0  32         bl      @tv.reset                    ; re-initialise the editor (bank 7 stub)
-     6D28 75CC     
+     6D28 7826     
 1497               edb.file.close.exit:
 1498                       .popregs 4
      **** ****     > POPREGS
@@ -13439,7 +13439,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6D42 2022     
 1534 6D44 1604  14         jne   _edb.file.flushrow.exit       ; No, nothing to flush
 1535 6D46 06A0  32         bl    @edb.line.pack.fb             ; Pack row into the text run
-     6D48 760E     
+     6D48 7868     
 1536 6D4A 04E0  34         clr   @fb.row.dirty                 ; Row no longer dirty
      6D4C A30A     
 1537               _edb.file.flushrow.exit:
@@ -14611,7 +14611,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0079 7346 04E0  34         clr   @fb.curtoggle         ; \ Turn cursor on
      7348 A314     
 0080 734A 06A0  32         bl    @vdp.cursor.tat       ; / Update VDP cursor shape (bank 6 stub -
-     734C 7678     
+     734C 78D2     
 0081                                                   ;     not @task.vdp.cursor: that RAM-resident
 0082                                                   ;     farjump carries a fixed bankid and a
 0083                                                   ;     TMGR slotok exit, wrong for bank 8)
@@ -14737,7 +14737,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0177 73BC 04E0  34         clr   @fb.curtoggle         ; \ Turn cursor on
      73BE A314     
 0178 73C0 06A0  32         bl    @vdp.cursor.tat       ; / Update VDP cursor shape (bank 6 stub -
-     73C2 7678     
+     73C2 78D2     
 0179                                                   ;     not @task.vdp.cursor: that RAM-resident
 0180                                                   ;     farjump carries a fixed bankid and a
 0181                                                   ;     TMGR slotok exit, wrong for bank 8)
@@ -15053,11 +15053,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      74E4 A304     
      74E6 A016     
 0222 74E8 06A0  32         bl    @fb.refresh           ; Refresh frame buffer with EB content
-     74EA 765A     
+     74EA 78B4     
 0223                                                   ; \ i  @parm1 = Line to start with
 0224                                                   ; /
 0225 74EC 06A0  32         bl    @edk.act.up           ; Move cursor one line up (cross-bank:
-     74EE 7650     
+     74EE 78AA     
 0226                                                   ;  the stub returns, then we exit)
 0227 74F0 101B  14         jmp   edk.act.del_line.exit2
 0228                       ;-------------------------------------------------------
@@ -15065,7 +15065,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0230                       ;-------------------------------------------------------
 0231               edk.act.del_line.doit:
 0232 74F2 06A0  32         bl    @edb.line.del         ; Delete line in editor buffer
-     74F4 7664     
+     74F4 78BE     
 0233                                                   ; \ i  @parm1 = Line number to delete
 0234                                                   ; /
 0235               
@@ -15090,7 +15090,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7506 A016     
 0250               
 0251 7508 06A0  32         bl    @fb.refresh           ; Refresh frame buffer with EB content
-     750A 765A     
+     750A 78B4     
 0252                                                   ; \ i  @parm1 = Line to start with
 0253                                                   ; /
 0254               
@@ -15109,7 +15109,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0263 751C 1103  14         jlt   edk.act.del_line.exit
 0264               
 0265 751E 06A0  32         bl    @edk.act.up           ; Move cursor one line up (cross-bank:
-     7520 7650     
+     7520 78AA     
 0266                                                   ;  the stub returns; skip the home below)
 0267 7522 1002  14         jmp   edk.act.del_line.exit2
 0268                       ;-------------------------------------------------------
@@ -15117,7 +15117,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0270                       ;-------------------------------------------------------
 0271               edk.act.del_line.exit:
 0272 7524 06A0  32         bl    @edk.act.home         ; Move cursor to home, then exit (the
-     7526 7646     
+     7526 78A0     
 0273                                                   ;  cross-bank stub returns here)
 0274               edk.act.del_line.exit2:
 0275                       .popregs 0                  ; Return (see del_char.exit)
@@ -15238,10 +15238,509 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0017 7586 045B  20         b     *r11                  ; Return
                    < fb.get.nonblank.asm
                    < stevie_b8.asm
-0089                       ;-----------------------------------------------------------------------
-0090                       ; Stubs
-0091                       ;-----------------------------------------------------------------------
-0092                       copy  "rom.stubs.bank8.asm" ; Bank specific stubs
+0089                       ;------------------------------------------------------
+0090                       ; Buffer access action - the Ctrl+digit chords (§3.8
+0091                       ; refinement): referenced from the bank 1 keymap through
+0092                       ; the generated bank 1 stubs (bank 8 vec.25); its own
+0093                       ; cross-bank references get stubs below.
+0094                       ;------------------------------------------------------
+0095                       copy  "edk.act.buf.jump.asm"     ; Jump to the numbered buffer (vec.25)
+     **** ****     > edk.act.buf.jump.asm
+0001               * FILE......: edk.act.buf.jump.asm
+0002               * Purpose...: Buffer-access keyboard action - the Ctrl+digit chords
+0003               *            select the numbered buffer directly (WIP Q10: the
+0004               *            in-dialog digit jump was the only direct access path;
+0005               *            the global chords are the refinement §3.8 deferred).
+0006               
+0007               ***************************************************************
+0008               * edk.act.buf.jump
+0009               * Jump to the numbered buffer: activate an in-use slot, or
+0010               * yield a free one as a new file
+0011               ***************************************************************
+0012               *  b   @edk.act.buf.jump        (via the generated bank 1 stub;
+0013               *                               the routine lives in bank 8 with
+0014               *                               the file machinery - the
+0015               *                               rebalancing playbook: bank 1 sits
+0016               *                               at the ceiling)
+0017               *--------------------------------------------------------------
+0018               * INPUT
+0019               * @keycode1 = the scanned key. The keymap carries no payload, so
+0020               *            the chord decides the target and the routine reads
+0021               *            the scancode itself - the same discipline as
+0022               *            dialog.bufs.key.
+0023               *--------------------------------------------------------------
+0024               * OUTPUT
+0025               * none - the resident editor state describes the selected buffer
+0026               *--------------------------------------------------------------
+0027               * Register usage
+0028               * tmp0-tmp4 (.pushregs 4). The target slot rides tmp4 across the
+0029               * table helpers and the pool calls - the helpers clobber tmp0-tmp3
+0030               * only, exactly like edb.file.prepare's convention - and the run
+0031               * values ride a stack frame where a call would lose them.
+0032               *--------------------------------------------------------------
+0033               * Remarks
+0034               * Chord mapping (equ.keys.asm): ^0..^7 produce >b0..>b7, while
+0035               * ^8/^9 produce >9e/>9f. Buffer #N lives in slot N-1, and ^0 means
+0036               * buffer #10, so the ten chords cover the whole numbering and the
+0037               * slot numbers stay stable references (Q10).
+0038               *
+0039               * The FILES cap bounds the addressing: buffers 1..limit exist
+0040               * (slots 0..limit-1). A chord above the configured cap names a
+0041               * buffer that cannot exist; it is ignored - the same silence as an
+0042               * unbound key, so nothing half-runs.
+0043               *
+0044               * An in-use slot activates through edb.file.activate (full switch,
+0045               * redraw included). A free slot yields a new file instead of a
+0046               * refusal: the outgoing buffer is flushed and snapshotted first
+0047               * (its edits are preserved - the multi-file promise, WIP §3.5),
+0048               * then the target claims a 1-page text run and a 1-page index run
+0049               * from the pool and becomes the active buffer. The sequence
+0050               * mirrors edb.file.prepare's newslot path minus the dedupe and the
+0051               * load: the FCB is the authority on the run records, and tv.reset
+0052               * re-initialises the resident editor against the freshly mapped
+0053               * windows.
+0054               ********|*****|*********************|**************************
+0055               edk.act.buf.jump:
+0056                       .pushregs 4
+     **** ****     > PUSHREGS
+0001 7588 0229  22         ai    stack,-(4 * 2 + 4)   ; Make room on stack for registers
+     758A FFF4     
+0003 758C CE48  34         mov   tmp4,*stack+          ; Push tmp4
+0006 758E CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 7590 CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 7592 CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 7594 CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 7596 C64B  30         mov   r11,*stack            ; Push return address
+0018 7598 0229  22         ai    stack,-(4 * 2 + 2)   ; Set stack pointer back to original position
+     759A FFF6     
+                   < edk.act.buf.jump.asm
+0057 759C 0720  34         seto    @fb.status.dirty          ; Status lines redraw
+     759E A31C     
+0058                       ;------------------------------------------------------
+0059                       ; Chord -> target slot. ^0 means buffer #10 (slot 9);
+0060                       ; ^1..^9 mean buffers #1..#9 (slots 0..8).
+0061                       ;------------------------------------------------------
+0062 75A0 C120  34         mov     @keycode1,tmp0
+     75A2 A028     
+0063 75A4 0284  22         ci      tmp0,>b0
+     75A6 00B0     
+0064 75A8 1603  14         jne     edk.act.buf.jump.c1
+0065 75AA 0208  20         li      tmp4,9                  ; ^0 = buffer #10 = slot 9
+     75AC 0009     
+0066 75AE 1034  14         jmp     edk.act.buf.jump.range
+0067               edk.act.buf.jump.c1:
+0068 75B0 0284  22         ci      tmp0,>b1
+     75B2 00B1     
+0069 75B4 1602  14         jne     edk.act.buf.jump.c2
+0070 75B6 04C8  14         clr     tmp4                    ; ^1 = buffer #1 = slot 0
+0071 75B8 102F  14         jmp     edk.act.buf.jump.range
+0072               edk.act.buf.jump.c2:
+0073 75BA 0284  22         ci      tmp0,>b2
+     75BC 00B2     
+0074 75BE 1603  14         jne     edk.act.buf.jump.c3
+0075 75C0 0208  20         li      tmp4,1                  ; ^2 = buffer #2 = slot 1
+     75C2 0001     
+0076 75C4 1029  14         jmp     edk.act.buf.jump.range
+0077               edk.act.buf.jump.c3:
+0078 75C6 0284  22         ci      tmp0,>b3
+     75C8 00B3     
+0079 75CA 1603  14         jne     edk.act.buf.jump.c4
+0080 75CC 0208  20         li      tmp4,2                  ; ^3 = buffer #3 = slot 2
+     75CE 0002     
+0081 75D0 1023  14         jmp     edk.act.buf.jump.range
+0082               edk.act.buf.jump.c4:
+0083 75D2 0284  22         ci      tmp0,>b4
+     75D4 00B4     
+0084 75D6 1603  14         jne     edk.act.buf.jump.c5
+0085 75D8 0208  20         li      tmp4,3                  ; ^4 = buffer #4 = slot 3
+     75DA 0003     
+0086 75DC 101D  14         jmp     edk.act.buf.jump.range
+0087               edk.act.buf.jump.c5:
+0088 75DE 0284  22         ci      tmp0,>b5
+     75E0 00B5     
+0089 75E2 1603  14         jne     edk.act.buf.jump.c6
+0090 75E4 0208  20         li      tmp4,4                  ; ^5 = buffer #5 = slot 4
+     75E6 0004     
+0091 75E8 1017  14         jmp     edk.act.buf.jump.range
+0092               edk.act.buf.jump.c6:
+0093 75EA 0284  22         ci      tmp0,>b6
+     75EC 00B6     
+0094 75EE 1603  14         jne     edk.act.buf.jump.c7
+0095 75F0 0208  20         li      tmp4,5                  ; ^6 = buffer #6 = slot 5
+     75F2 0005     
+0096 75F4 1011  14         jmp     edk.act.buf.jump.range
+0097               edk.act.buf.jump.c7:
+0098 75F6 0284  22         ci      tmp0,>b7
+     75F8 00B7     
+0099 75FA 1603  14         jne     edk.act.buf.jump.c8
+0100 75FC 0208  20         li      tmp4,6                  ; ^7 = buffer #7 = slot 6
+     75FE 0006     
+0101 7600 100B  14         jmp     edk.act.buf.jump.range
+0102               edk.act.buf.jump.c8:
+0103 7602 0284  22         ci      tmp0,>9e
+     7604 009E     
+0104 7606 1603  14         jne     edk.act.buf.jump.c9
+0105 7608 0208  20         li      tmp4,7                  ; ^8 = buffer #8 = slot 7
+     760A 0007     
+0106 760C 1005  14         jmp     edk.act.buf.jump.range
+0107               edk.act.buf.jump.c9:
+0108 760E 0284  22         ci      tmp0,>9f
+     7610 009F     
+0109 7612 161B  14         jne     edk.act.buf.jump.exit  ; Not a chord this dispatch serves
+0110 7614 0208  20         li      tmp4,8                  ; ^9 = buffer #9 = slot 8
+     7616 0008     
+0111               edk.act.buf.jump.range:
+0112                       ;------------------------------------------------------
+0113                       ; FILES cap: buffers 1..limit exist (slots 0..limit-1).
+0114                       ; A chord above the cap names no buffer - ignore it.
+0115                       ;------------------------------------------------------
+0116 7618 C120  34         mov     @edb.table.limit,tmp0
+     761A A6E4     
+0117 761C 6108  18         s       tmp4,tmp0               ; tmp0 = limit - slot
+0118 761E 1215  14         jle     edk.act.buf.jump.exit  ; slot >= limit: no such buffer
+0119                       ;------------------------------------------------------
+0120                       ; Slot state: >ffff = in use, 0 = free (the table's two
+0121                       ; values; anything else is treated as free, like the
+0122                       ; rebuild walk does).
+0123                       ;------------------------------------------------------
+0124 7620 06A0  32         bl      @_edb.table.enter
+     7622 6104     
+0125 7624 C108  18         mov     tmp4,tmp0
+0126 7626 0A84  32         sla     tmp0,8                   ; slot * 256
+0127 7628 0205  20         li      tmp1,edb.table.win + edb.table.slot0
+     762A B008     
+0128 762C A144  18         a       tmp0,tmp1                ; &slot (sum -> op2)
+0129 762E 0225  22         ai      tmp1,edb.fcb.state
+     7630 00F8     
+0130 7632 C115  26         mov     *tmp1,tmp0              ; state word
+0131 7634 06A0  32         bl      @_edb.table.exit
+     7636 61A8     
+0132 7638 0284  22         ci      tmp0,>ffff
+     763A FFFF     
+0133 763C 1302  14         jeq     edk.act.buf.jump.active
+0134                       ;---- free slot: yield it as a new file ----
+0135 763E 0460  28         b       @edk.act.buf.jump.create
+     7640 7658     
+0136               edk.act.buf.jump.active:
+0137                       ;---- in-use slot: switch to it (activate carries the
+0138                       ; redraw; the view state comes back from the slot's
+0139                       ; snapshot, @wyx carries over unchanged) ----
+0140 7642 C808  38         mov     tmp4,@parm1
+     7644 A016     
+0141 7646 06A0  32         bl      @edb.file.activate
+     7648 63C4     
+0142               edk.act.buf.jump.exit:
+0143                       .popregs 4
+     **** ****     > POPREGS
+0002 764A C239  30         mov   *stack+,tmp4          ; Pop tmp4
+0005 764C C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 764E C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 7650 C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 7652 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 7654 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 7656 045B  20         b     *r11                  ; Return
+                   < edk.act.buf.jump.asm
+0144               
+0145               ***************************************************************
+0146               * edk.act.buf.jump.create (private - the free-slot path)
+0147               * Yield the target slot as a new file
+0148               ***************************************************************
+0149               * Inputs : tmp4 = the (free) target slot; everything else
+0150               *          resident (the outgoing buffer rides its own slot)
+0151               * Outputs: the target slot is the active buffer, holding a clean
+0152               *          New file; the outgoing buffer stays open, preserved
+0153               *--------------------------------------------------------------
+0154               * Register usage
+0155               * Clobbers tmp0-tmp3 freely (the helpers' convention); tmp4 and
+0156               * the run values survive - the values ride the stack frame where
+0157               * a call would lose them, exactly like edb.file.prepare.
+0158               ********|*****|*********************|**************************
+0159               edk.act.buf.jump.create:
+0160                       ;------------------------------------------------------
+0161                       ; 1. Preserve the outgoing buffer: flush the uncommitted
+0162                       ;    row into its run, then snapshot (the FCB carries the
+0163                       ;    struct image, the index state and the view state -
+0164                       ;    not the row, WIP §11.15).
+0165                       ;------------------------------------------------------
+0166 7658 06A0  32         bl      @_edb.file.flushrow
+     765A 6D3A     
+0167 765C 06A0  32         bl      @_edb.table.enter
+     765E 6104     
+0168 7660 C120  34         mov     @edb.tbl.cur,tmp0     ; outgoing slot
+     7662 B004     
+0169 7664 06A0  32         bl      @_edb.table.exit
+     7666 61A8     
+0170 7668 0284  22         ci      tmp0,>ffff
+     766A FFFF     
+0171 766C 1304  14         jeq     edk.act.buf.jump.nosave ; no active slot (transient)
+0172 766E C804  38         mov     tmp0,@parm1
+     7670 A016     
+0173 7672 06A0  32         bl      @edb.table.save       ; snapshot the outgoing buffer
+     7674 6280     
+0174               edk.act.buf.jump.nosave:
+0175                       ;------------------------------------------------------
+0176                       ; 2. Claim the target slot: state => in use, count++
+0177                       ;    (the same words edb.table.alloc writes, aimed at the
+0178                       ;    chord's slot instead of the first free one).
+0179                       ;------------------------------------------------------
+0180 7676 06A0  32         bl      @_edb.table.enter
+     7678 6104     
+0181 767A C108  18         mov     tmp4,tmp0
+0182 767C 0A84  32         sla     tmp0,8                 ; slot * 256
+0183 767E 0205  20         li      tmp1,edb.table.win + edb.table.slot0
+     7680 B008     
+0184 7682 A144  18         a       tmp0,tmp1              ; &slot (sum -> op2)
+0185 7684 0225  22         ai      tmp1,edb.fcb.state
+     7686 00F8     
+0186 7688 0204  20         li      tmp0,>ffff
+     768A FFFF     
+0187 768C C544  30         mov     tmp0,*tmp1             ; state = in use
+0188 768E C120  34         mov     @edb.tbl.count,tmp0
+     7690 B002     
+0189 7692 0584  14         inc     tmp0
+0190 7694 C804  38         mov     tmp0,@edb.tbl.count   ; count++
+     7696 B002     
+0191 7698 06A0  32         bl      @_edb.table.exit
+     769A 61A8     
+0192                       ;------------------------------------------------------
+0193                       ; 3. Carve the runs: 1-page text (ascending first fit),
+0194                       ;    then the 1-page index (from the pool top, clear of
+0195                       ;    the text growth path) - the same carve prepare
+0196                       ;    performs for the first free slot.
+0197                       ;------------------------------------------------------
+0198 769C 0204  20         li      tmp0,1
+     769E 0001     
+0199 76A0 C804  38         mov     tmp0,@parm1           ; N = 1
+     76A2 A016     
+0200 76A4 06A0  32         bl      @sams.pool.alloc     ; @outparm1 = start / 0
+     76A6 7812     
+0201 76A8 C160  34         mov     @outparm1,tmp1     ; tmp1 = txstart
+     76AA A018     
+0202 76AC 0285  22         ci      tmp1,0
+     76AE 0000     
+0203 76B0 1602  14         jne     edk.act.buf.jump.txok
+0204 76B2 0460  28         b       @edk.act.buf.jump.failtx
+     76B4 77AE     
+0205               edk.act.buf.jump.txok:
+0206 76B6 06A0  32         bl      @sams.pool.allocix  ; @outparm1 = page / 0
+     76B8 7842     
+0207 76BA C1A0  34         mov     @outparm1,tmp2     ; tmp2 = ixstart
+     76BC A018     
+0208 76BE 0286  22         ci      tmp2,0
+     76C0 0000     
+0209 76C2 1602  14         jne     edk.act.buf.jump.ixok
+0210 76C4 0460  28         b       @edk.act.buf.jump.failix
+     76C6 77BA     
+0211               edk.act.buf.jump.ixok:
+0212                       ;------------------------------------------------------
+0213                       ; 4. Record the runs in the slot FCB (slot i at
+0214                       ;    win + 8 + i*256; the values ride the stack across
+0215                       ;    the table helpers, tmp4 = the slot survives).
+0216                       ;------------------------------------------------------
+0217 76C8 0649  14         dect  stack
+0218 76CA C646  30         mov   tmp2,*stack            ; [ixstart]
+0219 76CC 0649  14         dect  stack
+0220 76CE C645  30         mov   tmp1,*stack            ; [txstart] (top)
+0221 76D0 06A0  32         bl      @_edb.table.enter
+     76D2 6104     
+0222 76D4 C179  30         mov     *stack+,tmp1         ; txstart
+0223 76D6 C1B9  30         mov     *stack+,tmp2         ; ixstart
+0224 76D8 C108  18         mov     tmp4,tmp0
+0225 76DA 0A84  32         sla     tmp0,8               ; slot * 256
+0226 76DC 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txstart
+     76DE B0F6     
+0227 76E0 C505  30         mov     tmp1,*tmp0           ; txstart
+0228 76E2 C108  18         mov     tmp4,tmp0
+0229 76E4 0A84  32         sla     tmp0,8
+0230 76E6 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txlen
+     76E8 B0F8     
+0231 76EA 0207  20         li      tmp3,1
+     76EC 0001     
+0232 76EE C507  30         mov     tmp3,*tmp0           ; txlen = 1
+0233 76F0 C108  18         mov     tmp4,tmp0
+0234 76F2 0A84  32         sla     tmp0,8
+0235 76F4 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txend
+     76F6 B0FA     
+0236 76F8 C505  30         mov     tmp1,*tmp0           ; txend = txstart
+0237 76FA C108  18         mov     tmp4,tmp0
+0238 76FC 0A84  32         sla     tmp0,8
+0239 76FE 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
+     7700 B0FC     
+0240 7702 C506  30         mov     tmp2,*tmp0           ; ixstart
+0241 7704 C108  18         mov     tmp4,tmp0
+0242 7706 0A84  32         sla     tmp0,8
+0243 7708 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixlen
+     770A B0FE     
+0244 770C 0207  20         li      tmp3,1
+     770E 0001     
+0245 7710 C507  30         mov     tmp3,*tmp0           ; ixlen = 1
+0246 7712 C108  18         mov     tmp4,tmp0
+0247 7714 0A84  32         sla     tmp0,8
+0248 7716 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.idxhi
+     7718 B0EC     
+0249 771A C506  30         mov     tmp2,*tmp0           ; idxhi = ixstart
+0250 771C 06A0  32         bl      @_edb.table.exit
+     771E 61A8     
+0251                       ;------------------------------------------------------
+0252                       ; 5. Windows: read the run record back (the FCB is the
+0253                       ;    authority), point the resident at the runs, then zero
+0254                       ;    the index run. The shadows must name the new pages
+0255                       ;    before tv.reset - idx.init derives lopage from the
+0256                       ;    tv.sams.b000 shadow.
+0257                       ;------------------------------------------------------
+0258 7720 06A0  32         bl      @_edb.table.enter
+     7722 6104     
+0259 7724 C108  18         mov     tmp4,tmp0
+0260 7726 0A84  32         sla     tmp0,8
+0261 7728 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txstart
+     772A B0F6     
+0262 772C C154  26         mov     *tmp0,tmp1           ; tmp1 = txstart
+0263 772E C108  18         mov     tmp4,tmp0
+0264 7730 0A84  32         sla     tmp0,8
+0265 7732 0224  22         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
+     7734 B0FC     
+0266 7736 C194  26         mov     *tmp0,tmp2           ; tmp2 = ixstart
+0267 7738 06A0  32         bl      @_edb.table.exit
+     773A 61A8     
+0268 773C C806  38         mov     tmp2,@tv.sams.b000   ; Shadow: index window = ixstart
+     773E A206     
+0269 7740 C805  38         mov     tmp1,@tv.sams.c000  ; Shadow: text window = txstart
+     7742 A208     
+0270                       ; Map the windows. Each page is reloaded from its shadow
+0271                       ; right before the mapping, so a page.set that clobbers
+0272                       ; tmp0 cannot leak into the next mapping.
+0273 7744 C120  34         mov     @tv.sams.b000,tmp0 ; tmp0 = ixstart
+     7746 A206     
+0274 7748 0205  20         li      tmp1,>b000
+     774A B000     
+0275 774C 06A0  32         bl      @xsams.page.set     ; >b000 <- index run base
+     774E 25D6     
+0276 7750 C120  34         mov     @tv.sams.c000,tmp0 ; tmp0 = txstart
+     7752 A208     
+0277 7754 C804  38         mov     tmp0,@edb.sams.page ; \ The resident buffer
+     7756 A518     
+0278 7758 C804  38         mov     tmp0,@edb.sams.lopage ; |  bounds point at
+     775A A51A     
+0279 775C C804  38         mov     tmp0,@edb.sams.hipage ; /  the text run base
+     775E A51C     
+0280 7760 0205  20         li      tmp1,>c000
+     7762 C000     
+0281 7764 06A0  32         bl      @xsams.page.set     ; >c000 <- text run base
+     7766 25D6     
+0282                       ;---- zero the index run (one page through >b000) ----
+0283                       ; The fresh run owns its page outright; >b000 is re-pointed
+0284                       ; afterwards by the window restore inside tv.reset, which
+0285                       ; idx.init then honours through the skip flag below.
+0286 7768 0205  20         li      tmp1,>b000
+     776A B000     
+0287 776C 06A0  32         bl      @film
+     776E 2236     
+0288 7770 B000                   data >b000,>00,idx.size
+     7772 0000     
+     7774 1000     
+0289                       ;---- zero the text page too (one page through >c000) ----
+0290                       ; An unowned page can hold a previous tenant's tail, and the
+0291                       ; chord's create path has no load to overwrite it: the fresh
+0292                       ; file must start empty. The open flow gets this for free -
+0293                       ; the DSR read writes every row - so the zeroing discipline
+0294                       ; lives here instead, mirroring edb.clear.sams before it
+0295                       ; returns pages to the pool.
+0296 7776 06A0  32         bl      @film
+     7778 2236     
+0297 777A C000                   data >c000,>00,idx.size
+     777C 0000     
+     777E 1000     
+0298                       ;------------------------------------------------------
+0299                       ; 6. The one-shot skip: tv.reset's idx.init -> sams.idx.clear
+0300                       ;    must not run its single-file range clear (it could wipe
+0301                       ;    other open files' index runs); the run is already
+0302                       ;    zeroed above.
+0303                       ;------------------------------------------------------
+0304 7780 0704  14         seto    tmp0
+0305 7782 C804  38         mov     tmp0,@idx.clear.skip
+     7784 A6E6     
+0306                       ;------------------------------------------------------
+0307                       ; 7. Fresh editor reset for the new slot. idx.init derives
+0308                       ;    lopage from the shadow (= ixstart); edb.init's
+0309                       ;    next_free.ptr = edb.top lands on the text run base
+0310                       ;    mapped at >c000.
+0311                       ;------------------------------------------------------
+0312 7786 06A0  32         bl      @tv.reset
+     7788 7826     
+0313                       ;------------------------------------------------------
+0314                       ; The fresh buffer is clean: tv.reset's edb.init leaves
+0315                       ; edb.dirty (and autoinsert) alone - its other callers gate
+0316                       ; them upstream, but the chord may run with the outgoing
+0317                       ; buffer dirty/inserting. The snapshot below must not carry
+0318                       ; that over.
+0319                       ;------------------------------------------------------
+0320 778A 04E0  34         clr     @edb.dirty
+     778C A506     
+0321 778E 04E0  34         clr     @edb.autoinsert
+     7790 A50C     
+0322                       ;------------------------------------------------------
+0323                       ; 8. Snapshot the fresh state into the slot, mark it
+0324                       ;    active, rebuild the pool bitmap from the run table,
+0325                       ;    then redraw for the new file - the same tail the
+0326                       ;    activate path ends with.
+0327                       ;------------------------------------------------------
+0328 7792 C808  38         mov     tmp4,@parm1
+     7794 A016     
+0329 7796 06A0  32         bl      @edb.table.save       ; save(slot)
+     7798 6280     
+0330 779A C808  38         mov     tmp4,@parm1
+     779C A016     
+0331 779E 06A0  32         bl      @edb.table.load       ; load(slot): cur, slot.num
+     77A0 6320     
+0332 77A2 06A0  32         bl      @_edb.file.rebuild   ; Mark the new slot's runs
+     77A4 6D52     
+0333 77A6 06A0  32         bl      @fb.restore          ; Redraw the framebuffer
+     77A8 77F4     
+0334 77AA 0460  28         b       @edk.act.buf.jump.exit
+     77AC 764A     
+0335                       ;------------------------------------------------------
+0336                       ; Failure exits (pool exhausted): release the claim and
+0337                       ; report, mirroring edb.file.prepare's fail handlers.
+0338                       ; Nothing was allocated on the text path; the index path
+0339                       ; returns the text page first.
+0340                       ;------------------------------------------------------
+0341               edk.act.buf.jump.failtx:
+0342 77AE C808  38         mov     tmp4,@parm1
+     77B0 A016     
+0343 77B2 06A0  32         bl      @edb.table.free      ; release the claim
+     77B4 6222     
+0344 77B6 0460  28         b       @edk.act.buf.jump.failmsg
+     77B8 77D2     
+0345               edk.act.buf.jump.failix:
+0346 77BA C805  38         mov     tmp1,@parm1          ; start = txstart
+     77BC A016     
+0347 77BE 0204  20         li      tmp0,1
+     77C0 0001     
+0348 77C2 C804  38         mov     tmp0,@parm2          ; count = 1
+     77C4 A014     
+0349 77C6 06A0  32         bl      @sams.pool.free
+     77C8 781C     
+0350 77CA C808  38         mov     tmp4,@parm1
+     77CC A016     
+0351 77CE 06A0  32         bl      @edb.table.free      ; release the claim
+     77D0 6222     
+0352               edk.act.buf.jump.failmsg:
+0353                       ;---- The resource-full message (bank 4 stub): v1 reuses
+0354                       ;     the loader's "Index full." (txt.memfull.load) - no
+0355                       ;     dedicated string yet, as in prepare. ----
+0356 77D2 0205  20         li      tmp1,txt.memfull.load
+     77D4 3D92     
+0357 77D6 C805  38         mov     tmp1,@parm1
+     77D8 A016     
+0358 77DA 06A0  32         bl      @error.display
+     77DC 784C     
+0359 77DE 0460  28         b       @edk.act.buf.jump.exit
+     77E0 764A     
+                   < stevie_b8.asm
+0096                       ;-----------------------------------------------------------------------
+0097                       ; Stubs
+0098                       ;-----------------------------------------------------------------------
+0099                       copy  "rom.stubs.bank8.asm" ; Bank specific stubs
      **** ****     > rom.stubs.bank8.asm
 0001               * FILE......: rom.stubs.bank8.asm
 0002               * Purpose...: Bank 8 stubs for functions in other banks
@@ -15257,299 +15756,299 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0012               * Trampoline bank 4 with return
 0013               ********|*****|*********************|**************************
 0014               _trampoline.bank4.ret:
-0015 7588 0649  14         dect  stack
-0016 758A C64B  30         mov   r11,*stack            ; Save return address
+0015 77E2 0649  14         dect  stack
+0016 77E4 C64B  30         mov   r11,*stack            ; Save return address
 0017                       ;------------------------------------------------------
 0018                       ; Call routine in bank 4
 0019                       ;------------------------------------------------------
-0020 758C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     758E 30EA     
-0021 7590 6008                   data bank4.rom        ; | i  p0 = bank address
-0022 7592 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0020 77E6 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     77E8 30EA     
+0021 77EA 6008                   data bank4.rom        ; | i  p0 = bank address
+0022 77EC FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0023                                                   ; |         (deref @trmpvector)
-0024 7594 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0024 77EE 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0025                       ;------------------------------------------------------
 0026                       ; Exit
 0027                       ;------------------------------------------------------
-0028 7596 C2F9  30         mov   *stack+,r11           ; Pop r11
-0029 7598 045B  20         b     *r11                  ; Return to caller
+0028 77F0 C2F9  30         mov   *stack+,r11           ; Pop r11
+0029 77F2 045B  20         b     *r11                  ; Return to caller
 0030               
 0031               ***************************************************************
 0032               * Stub for "fb.restore"
 0033               * bank4 vec.6
 0034               ********|*****|*********************|**************************
 0035               fb.restore:
-0036 759A C820  54         mov   @fb.restore.vector,@trmpvector
-     759C 75A4     
-     759E A034     
-0037 75A0 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     75A2 7588     
+0036 77F4 C820  54         mov   @fb.restore.vector,@trmpvector
+     77F6 77FE     
+     77F8 A034     
+0037 77FA 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     77FC 77E2     
 0038               fb.restore.vector:
-0039 75A4 7F92             data  vec.6
+0039 77FE 7F92             data  vec.6
 0040               
 0041               ***************************************************************
 0042               * Trampoline bank 6 with return
 0043               ********|*****|*********************|**************************
 0044               _trampoline.bank6.ret:
-0045 75A6 0649  14         dect  stack
-0046 75A8 C64B  30         mov   r11,*stack            ; Save return address
+0045 7800 0649  14         dect  stack
+0046 7802 C64B  30         mov   r11,*stack            ; Save return address
 0047                       ;------------------------------------------------------
 0048                       ; Call routine in bank 6
 0049                       ;------------------------------------------------------
-0050 75AA 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     75AC 30EA     
-0051 75AE 600C                   data bank6.rom        ; | i  p0 = bank address
-0052 75B0 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0050 7804 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7806 30EA     
+0051 7808 600C                   data bank6.rom        ; | i  p0 = bank address
+0052 780A FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0053                                                   ; |         (deref @trmpvector)
-0054 75B2 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0054 780C 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0055                       ;------------------------------------------------------
 0056                       ; Exit
 0057                       ;------------------------------------------------------
-0058 75B4 C2F9  30         mov   *stack+,r11           ; Pop r11
-0059 75B6 045B  20         b     *r11                  ; Return to caller
+0058 780E C2F9  30         mov   *stack+,r11           ; Pop r11
+0059 7810 045B  20         b     *r11                  ; Return to caller
 0060               
 0061               ***************************************************************
 0062               * Stub for "sams.pool.alloc"
 0063               * bank6 vec.26
 0064               ********|*****|*********************|**************************
 0065               sams.pool.alloc:
-0066 75B8 C820  54         mov   @sams.pool.alloc.vector,@trmpvector
-     75BA 75C0     
-     75BC A034     
-0067 75BE 10F3  14         jmp   _trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
+0066 7812 C820  54         mov   @sams.pool.alloc.vector,@trmpvector
+     7814 781A     
+     7816 A034     
+0067 7818 10F3  14         jmp   _trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
 0068               sams.pool.alloc.vector:
-0069 75C0 7FBA             data  vec.26
+0069 781A 7FBA             data  vec.26
 0070               
 0071               ***************************************************************
 0072               * Stub for "sams.pool.free"
 0073               * bank6 vec.27
 0074               ********|*****|*********************|**************************
 0075               sams.pool.free:
-0076 75C2 C820  54         mov   @sams.pool.free.vector,@trmpvector
-     75C4 75CA     
-     75C6 A034     
-0077 75C8 10EE  14         jmp   _trampoline.bank6.ret ; edb.file.prepare: return the text run if the index alloc fails
+0076 781C C820  54         mov   @sams.pool.free.vector,@trmpvector
+     781E 7824     
+     7820 A034     
+0077 7822 10EE  14         jmp   _trampoline.bank6.ret ; edb.file.prepare: return the text run if the index alloc fails
 0078               sams.pool.free.vector:
-0079 75CA 7FBC             data  vec.27
+0079 7824 7FBC             data  vec.27
 0080               
 0081               ***************************************************************
 0082               * Stub for "tv.reset"
 0083               * bank7 vec.7
 0084               ********|*****|*********************|**************************
 0085               tv.reset:
-0086 75CC 0649  14         dect  stack
-0087 75CE C64B  30         mov   r11,*stack            ; Save return address
+0086 7826 0649  14         dect  stack
+0087 7828 C64B  30         mov   r11,*stack            ; Save return address
 0088                       ;------------------------------------------------------
 0089                       ; Call function in bank 7
 0090                       ;------------------------------------------------------
-0091 75D0 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     75D2 30EA     
-0092 75D4 600E                   data bank7.rom        ; | i  p0 = bank address
-0093 75D6 7F94                   data vec.7            ; | i  p1 = Vector with target address
-0094 75D8 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0091 782A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     782C 30EA     
+0092 782E 600E                   data bank7.rom        ; | i  p0 = bank address
+0093 7830 7F94                   data vec.7            ; | i  p1 = Vector with target address
+0094 7832 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0095                       ;------------------------------------------------------
 0096                       ; Exit
 0097                       ;------------------------------------------------------
 0098               tv.reset.exit:
-0099 75DA C2F9  30         mov   *stack+,r11           ; Pop r11
-0100 75DC 045B  20         b     *r11                  ; Return to caller
+0099 7834 C2F9  30         mov   *stack+,r11           ; Pop r11
+0100 7836 045B  20         b     *r11                  ; Return to caller
 0101               
 0102               ***************************************************************
 0103               * Stub for "sams.pool.extend"
 0104               * bank6 vec.29
 0105               ********|*****|*********************|**************************
 0106               sams.pool.extend:
-0107 75DE C820  54         mov   @sams.pool.extend.vector,@trmpvector
-     75E0 75E6     
-     75E2 A034     
-0108 75E4 10E0  14         jmp   _trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
+0107 7838 C820  54         mov   @sams.pool.extend.vector,@trmpvector
+     783A 7840     
+     783C A034     
+0108 783E 10E0  14         jmp   _trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
 0109               sams.pool.extend.vector:
-0110 75E6 7FC0             data  vec.29
+0110 7840 7FC0             data  vec.29
 0111               
 0112               ***************************************************************
 0113               * Stub for "sams.pool.allocix"
 0114               * bank6 vec.30
 0115               ********|*****|*********************|**************************
 0116               sams.pool.allocix:
-0117 75E8 C820  54         mov   @sams.pool.allocix.vector,@trmpvector
-     75EA 75F0     
-     75EC A034     
-0118 75EE 10DB  14         jmp   _trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
+0117 7842 C820  54         mov   @sams.pool.allocix.vector,@trmpvector
+     7844 784A     
+     7846 A034     
+0118 7848 10DB  14         jmp   _trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
 0119               sams.pool.allocix.vector:
-0120 75F0 7FC2             data  vec.30
+0120 784A 7FC2             data  vec.30
 0121               
 0122               ***************************************************************
 0123               * Stub for "error.display"
 0124               * bank4 vec.35
 0125               ********|*****|*********************|**************************
 0126               error.display:
-0127 75F2 C820  54         mov   @error.display.vector,@trmpvector
-     75F4 75FA     
-     75F6 A034     
-0128 75F8 10C7  14         jmp   _trampoline.bank4.ret ; edb.file.prepare: resource-full message
+0127 784C C820  54         mov   @error.display.vector,@trmpvector
+     784E 7854     
+     7850 A034     
+0128 7852 10C7  14         jmp   _trampoline.bank4.ret ; edb.file.prepare: resource-full message
 0129               error.display.vector:
-0130 75FA 7F64             data  bankx.exttab+4
+0130 7854 7F64             data  bankx.exttab+4
 0131               
 0132               ***************************************************************
 0133               * Trampoline bank 1 with return
 0134               ********|*****|*********************|**************************
 0135               _trampoline.bank1.ret:
-0136 75FC 0649  14         dect  stack
-0137 75FE C64B  30         mov   r11,*stack            ; Save return address
+0136 7856 0649  14         dect  stack
+0137 7858 C64B  30         mov   r11,*stack            ; Save return address
 0138                       ;------------------------------------------------------
 0139                       ; Call routine in bank 1
 0140                       ;------------------------------------------------------
-0141 7600 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7602 30EA     
-0142 7604 6002                   data bank1.rom        ; | i  p0 = bank address
-0143 7606 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0141 785A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     785C 30EA     
+0142 785E 6002                   data bank1.rom        ; | i  p0 = bank address
+0143 7860 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0144                                                   ; |         (deref @trmpvector)
-0145 7608 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0145 7862 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0146                       ;------------------------------------------------------
 0147                       ; Exit
 0148                       ;------------------------------------------------------
-0149 760A C2F9  30         mov   *stack+,r11           ; Pop r11
-0150 760C 045B  20         b     *r11                  ; Return to caller
+0149 7864 C2F9  30         mov   *stack+,r11           ; Pop r11
+0150 7866 045B  20         b     *r11                  ; Return to caller
 0151               
 0152               ***************************************************************
 0153               * Stub for "edb.line.pack.fb"
 0154               * bank1 vec.3
 0155               ********|*****|*********************|**************************
 0156               edb.line.pack.fb:
-0157 760E C820  54         mov   @edb.line.pack.fb.vector,@trmpvector
-     7610 7616     
-     7612 A034     
-0158 7614 10F3  14         jmp   _trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
+0157 7868 C820  54         mov   @edb.line.pack.fb.vector,@trmpvector
+     786A 7870     
+     786C A034     
+0158 786E 10F3  14         jmp   _trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
 0159               edb.line.pack.fb.vector:
-0160 7616 7F8C             data  vec.3
+0160 7870 7F8C             data  vec.3
 0161               
 0162               ***************************************************************
 0163               * Trampoline bank 2 with return
 0164               ********|*****|*********************|**************************
 0165               _trampoline.bank2.ret:
-0166 7618 0649  14         dect  stack
-0167 761A C64B  30         mov   r11,*stack            ; Save return address
+0166 7872 0649  14         dect  stack
+0167 7874 C64B  30         mov   r11,*stack            ; Save return address
 0168                       ;------------------------------------------------------
 0169                       ; Call routine in bank 2
 0170                       ;------------------------------------------------------
-0171 761C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     761E 30EA     
-0172 7620 6004                   data bank2.rom        ; | i  p0 = bank address
-0173 7622 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0171 7876 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7878 30EA     
+0172 787A 6004                   data bank2.rom        ; | i  p0 = bank address
+0173 787C FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0174                                                   ; |         (deref @trmpvector)
-0175 7624 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0175 787E 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0176                       ;------------------------------------------------------
 0177                       ; Exit
 0178                       ;------------------------------------------------------
-0179 7626 C2F9  30         mov   *stack+,r11           ; Pop r11
-0180 7628 045B  20         b     *r11                  ; Return to caller
+0179 7880 C2F9  30         mov   *stack+,r11           ; Pop r11
+0180 7882 045B  20         b     *r11                  ; Return to caller
 0181               
 0182               ***************************************************************
 0183               * Stub for "fm.delfile"
 0184               * bank2 vec.12
 0185               ********|*****|*********************|**************************
 0186               fm.delfile:
-0187 762A C820  54         mov   @fm.delfile.vector,@trmpvector
-     762C 7632     
-     762E A034     
-0188 7630 10F3  14         jmp   _trampoline.bank2.ret ; fm.delfile.guard: proceed path - the file is not open, delete it
+0187 7884 C820  54         mov   @fm.delfile.vector,@trmpvector
+     7886 788C     
+     7888 A034     
+0188 788A 10F3  14         jmp   _trampoline.bank2.ret ; fm.delfile.guard: proceed path - the file is not open, delete it
 0189               fm.delfile.vector:
-0190 7632 7F9E             data  vec.12
+0190 788C 7F9E             data  vec.12
 0191               
 0192               ***************************************************************
 0193               * Trampoline bank 5 with return
 0194               ********|*****|*********************|**************************
 0195               _trampoline.bank5.ret:
-0196 7634 0649  14         dect  stack
-0197 7636 C64B  30         mov   r11,*stack            ; Save return address
+0196 788E 0649  14         dect  stack
+0197 7890 C64B  30         mov   r11,*stack            ; Save return address
 0198                       ;------------------------------------------------------
 0199                       ; Call routine in bank 5
 0200                       ;------------------------------------------------------
-0201 7638 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     763A 30EA     
-0202 763C 600A                   data bank5.rom        ; | i  p0 = bank address
-0203 763E FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0201 7892 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7894 30EA     
+0202 7896 600A                   data bank5.rom        ; | i  p0 = bank address
+0203 7898 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0204                                                   ; |         (deref @trmpvector)
-0205 7640 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0205 789A 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0206                       ;------------------------------------------------------
 0207                       ; Exit
 0208                       ;------------------------------------------------------
-0209 7642 C2F9  30         mov   *stack+,r11           ; Pop r11
-0210 7644 045B  20         b     *r11                  ; Return to caller
+0209 789C C2F9  30         mov   *stack+,r11           ; Pop r11
+0210 789E 045B  20         b     *r11                  ; Return to caller
 0211               
 0212               ***************************************************************
 0213               * Stub for "edk.act.home"
 0214               * bank1 vec.13
 0215               ********|*****|*********************|**************************
 0216               edk.act.home:
-0217 7646 C820  54         mov   @edk.act.home.vector,@trmpvector
-     7648 764E     
-     764A A034     
-0218 764C 10D7  14         jmp   _trampoline.bank1.ret ; edk.fb.del: cursor home after a line delete
+0217 78A0 C820  54         mov   @edk.act.home.vector,@trmpvector
+     78A2 78A8     
+     78A4 A034     
+0218 78A6 10D7  14         jmp   _trampoline.bank1.ret ; edk.fb.del: cursor home after a line delete
 0219               edk.act.home.vector:
-0220 764E 7FA0             data  vec.13
+0220 78A8 7FA0             data  vec.13
 0221               
 0222               ***************************************************************
 0223               * Stub for "edk.act.up"
 0224               * bank1 vec.14
 0225               ********|*****|*********************|**************************
 0226               edk.act.up:
-0227 7650 C820  54         mov   @edk.act.up.vector,@trmpvector
-     7652 7658     
-     7654 A034     
-0228 7656 10D2  14         jmp   _trampoline.bank1.ret ; edk.fb.del: cursor up after a line delete
+0227 78AA C820  54         mov   @edk.act.up.vector,@trmpvector
+     78AC 78B2     
+     78AE A034     
+0228 78B0 10D2  14         jmp   _trampoline.bank1.ret ; edk.fb.del: cursor up after a line delete
 0229               edk.act.up.vector:
-0230 7658 7FA2             data  vec.14
+0230 78B2 7FA2             data  vec.14
 0231               
 0232               ***************************************************************
 0233               * Stub for "fb.refresh"
 0234               * bank4 vec.7
 0235               ********|*****|*********************|**************************
 0236               fb.refresh:
-0237 765A C820  54         mov   @fb.refresh.vector,@trmpvector
-     765C 7662     
-     765E A034     
-0238 7660 1093  14         jmp   _trampoline.bank4.ret ; edk.fb.del: refresh after deleting at end of buffer
+0237 78B4 C820  54         mov   @fb.refresh.vector,@trmpvector
+     78B6 78BC     
+     78B8 A034     
+0238 78BA 1093  14         jmp   _trampoline.bank4.ret ; edk.fb.del: refresh after deleting at end of buffer
 0239               fb.refresh.vector:
-0240 7662 7F94             data  vec.7
+0240 78BC 7F94             data  vec.7
 0241               
 0242               ***************************************************************
 0243               * Stub for "edb.line.del"
 0244               * bank5 vec.9
 0245               ********|*****|*********************|**************************
 0246               edb.line.del:
-0247 7664 C820  54         mov   @edb.line.del.vector,@trmpvector
-     7666 766C     
-     7668 A034     
-0248 766A 10E4  14         jmp   _trampoline.bank5.ret ; edk.fb.del: delete the line in the editor buffer
+0247 78BE C820  54         mov   @edb.line.del.vector,@trmpvector
+     78C0 78C6     
+     78C2 A034     
+0248 78C4 10E4  14         jmp   _trampoline.bank5.ret ; edk.fb.del: delete the line in the editor buffer
 0249               edb.line.del.vector:
-0250 766C 7F98             data  vec.9
+0250 78C6 7F98             data  vec.9
 0251               
 0252               ***************************************************************
 0253               * Stub for "edb.clear.sams"
 0254               * bank5 vec.1
 0255               ********|*****|*********************|**************************
 0256               edb.clear.sams:
-0257 766E C820  54         mov   @edb.clear.sams.vector,@trmpvector
-     7670 7676     
-     7672 A034     
-0258 7674 10DF  14         jmp   _trampoline.bank5.ret ; edb.file.close: the last buffer closed becomes a New file
+0257 78C8 C820  54         mov   @edb.clear.sams.vector,@trmpvector
+     78CA 78D0     
+     78CC A034     
+0258 78CE 10DF  14         jmp   _trampoline.bank5.ret ; edb.file.close: the last buffer closed becomes a New file
 0259               edb.clear.sams.vector:
-0260 7676 7F88             data  vec.1
+0260 78D0 7F88             data  vec.1
 0261               
 0262               ***************************************************************
 0263               * Stub for "vdp.cursor.tat"
 0264               * bank6 vec.5
 0265               ********|*****|*********************|**************************
 0266               vdp.cursor.tat:
-0267 7678 C820  54         mov   @vdp.cursor.tat.vector,@trmpvector
-     767A 7680     
-     767C A034     
-0268 767E 1093  14         jmp   _trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
+0267 78D2 C820  54         mov   @vdp.cursor.tat.vector,@trmpvector
+     78D4 78DA     
+     78D6 A034     
+0268 78D8 1093  14         jmp   _trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
 0269               vdp.cursor.tat.vector:
-0270 7680 7F90             data  vec.5
+0270 78DA 7F90             data  vec.5
                    < stevie_b8.asm
-0093                       copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
+0100                       copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
      **** ****     > rom.stubs.bankx.asm
 0001               * FILE......: rom.stubs.bankx.asm
 0002               * Purpose...: Stubs to include in all banks (with exceptions)
@@ -15561,21 +16060,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * bank1 vec.1
 0010               ********|*****|*********************|**************************
 0011               mem.sams.setup.stevie:
-0012 7682 0649  14         dect  stack
-0013 7684 C64B  30         mov   r11,*stack            ; Save return address
+0012 78DC 0649  14         dect  stack
+0013 78DE C64B  30         mov   r11,*stack            ; Save return address
 0014                       ;------------------------------------------------------
 0015                       ; Call function in bank 1
 0016                       ;------------------------------------------------------
-0017 7686 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7688 30EA     
-0018 768A 6002                   data bank1.rom        ; | i  p0 = bank address
-0019 768C 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0020 768E 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0017 78E0 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     78E2 30EA     
+0018 78E4 6002                   data bank1.rom        ; | i  p0 = bank address
+0019 78E6 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0020 78E8 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0021                       ;------------------------------------------------------
 0022                       ; Exit
 0023                       ;------------------------------------------------------
-0024 7690 C2F9  30         mov   *stack+,r11           ; Pop r11
-0025 7692 045B  20         b     *r11                  ; Return to caller
+0024 78EA C2F9  30         mov   *stack+,r11           ; Pop r11
+0025 78EC 045B  20         b     *r11                  ; Return to caller
 0027               
 0028               
 0031               
@@ -15584,21 +16083,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034               * bank7 vec.1
 0035               ********|*****|*********************|**************************
 0036               mem.sams.set.legacy:
-0037 7694 0649  14         dect  stack
-0038 7696 C64B  30         mov   r11,*stack            ; Save return address
+0037 78EE 0649  14         dect  stack
+0038 78F0 C64B  30         mov   r11,*stack            ; Save return address
 0039                       ;------------------------------------------------------
 0040                       ; Dump VDP patterns
 0041                       ;------------------------------------------------------
-0042 7698 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     769A 30EA     
-0043 769C 600E                   data bank7.rom        ; | i  p0 = bank address
-0044 769E 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0045 76A0 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0042 78F2 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     78F4 30EA     
+0043 78F6 600E                   data bank7.rom        ; | i  p0 = bank address
+0044 78F8 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0045 78FA 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0046                       ;------------------------------------------------------
 0047                       ; Exit
 0048                       ;------------------------------------------------------
-0049 76A2 C2F9  30         mov   *stack+,r11           ; Pop r11
-0050 76A4 045B  20         b     *r11                  ; Return to caller
+0049 78FC C2F9  30         mov   *stack+,r11           ; Pop r11
+0050 78FE 045B  20         b     *r11                  ; Return to caller
 0051               
 0052               
 0053               ***************************************************************
@@ -15607,21 +16106,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0056               * bank7 vec.2
 0057               ********|*****|*********************|**************************
 0058               mem.sams.set.boot:
-0059 76A6 0649  14         dect  stack
-0060 76A8 C64B  30         mov   r11,*stack            ; Save return address
+0059 7900 0649  14         dect  stack
+0060 7902 C64B  30         mov   r11,*stack            ; Save return address
 0061                       ;------------------------------------------------------
 0062                       ; Dump VDP patterns
 0063                       ;------------------------------------------------------
-0064 76AA 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     76AC 30EA     
-0065 76AE 600E                   data bank7.rom        ; | i  p0 = bank address
-0066 76B0 7F8A                   data vec.2            ; | i  p1 = Vector with target address
-0067 76B2 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0064 7904 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7906 30EA     
+0065 7908 600E                   data bank7.rom        ; | i  p0 = bank address
+0066 790A 7F8A                   data vec.2            ; | i  p1 = Vector with target address
+0067 790C 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0068                       ;------------------------------------------------------
 0069                       ; Exit
 0070                       ;------------------------------------------------------
-0071 76B4 C2F9  30         mov   *stack+,r11           ; Pop r11
-0072 76B6 045B  20         b     *r11                  ; Return to caller
+0071 790E C2F9  30         mov   *stack+,r11           ; Pop r11
+0072 7910 045B  20         b     *r11                  ; Return to caller
 0073               
 0074               
 0075               ***************************************************************
@@ -15629,34 +16128,34 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0077               * bank7 vec.3
 0078               ********|*****|*********************|**************************
 0079               mem.sams.set.stevie:
-0080 76B8 0649  14         dect  stack
-0081 76BA C64B  30         mov   r11,*stack            ; Save return address
+0080 7912 0649  14         dect  stack
+0081 7914 C64B  30         mov   r11,*stack            ; Save return address
 0082                       ;------------------------------------------------------
 0083                       ; Dump VDP patterns
 0084                       ;------------------------------------------------------
-0085 76BC 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     76BE 30EA     
-0086 76C0 600E                   data bank7.rom        ; | i  p0 = bank address
-0087 76C2 7F8C                   data vec.3            ; | i  p1 = Vector with target address
-0088 76C4 6010                   data bankid           ; / i  p2 = Source ROM bank for return
+0085 7916 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7918 30EA     
+0086 791A 600E                   data bank7.rom        ; | i  p0 = bank address
+0087 791C 7F8C                   data vec.3            ; | i  p1 = Vector with target address
+0088 791E 6010                   data bankid           ; / i  p2 = Source ROM bank for return
 0089                       ;------------------------------------------------------
 0090                       ; Exit
 0091                       ;------------------------------------------------------
-0092 76C6 C2F9  30         mov   *stack+,r11           ; Pop r11
-0093 76C8 045B  20         b     *r11                  ; Return to caller
+0092 7920 C2F9  30         mov   *stack+,r11           ; Pop r11
+0093 7922 045B  20         b     *r11                  ; Return to caller
 0094               
                    < stevie_b8.asm
-0094                       ;-----------------------------------------------------------------------
-0095                       ; Program data
-0096                       ;-----------------------------------------------------------------------
-0097                       ; copy  "data.bank8.asm"    ; Data for bank 8
-0098                       ;-----------------------------------------------------------------------
-0099                       ; Bank full check
-0100                       ;-----------------------------------------------------------------------
-0104                       ;-----------------------------------------------------------------------
-0105                       ; Show ROM bank in CPU crash screen
-0106                       ;-----------------------------------------------------------------------
-0107                       copy  "rom.crash.asm"
+0101                       ;-----------------------------------------------------------------------
+0102                       ; Program data
+0103                       ;-----------------------------------------------------------------------
+0104                       ; copy  "data.bank8.asm"    ; Data for bank 8
+0105                       ;-----------------------------------------------------------------------
+0106                       ; Bank full check
+0107                       ;-----------------------------------------------------------------------
+0111                       ;-----------------------------------------------------------------------
+0112                       ; Show ROM bank in CPU crash screen
+0113                       ;-----------------------------------------------------------------------
+0114                       copy  "rom.crash.asm"
      **** ****     > rom.crash.asm
 0001               * FILE......: rom.crash.asm
 0002               * Purpose...: Show ROM bank number on CPU crash
@@ -15675,10 +16174,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FFA 26EE     
 0014 7FFC 10FF  14         jmp   $
                    < stevie_b8.asm
-0108                       ;-----------------------------------------------------------------------
-0109                       ; Table for VDP modes
-0110                       ;-----------------------------------------------------------------------
-0111                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
+0115                       ;-----------------------------------------------------------------------
+0116                       ; Table for VDP modes
+0117                       ;-----------------------------------------------------------------------
+0118                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
      **** ****     > data.vdpmodes.asm
 0001               * FILE......: data.vdp.modes.asm
 0002               * Purpose...: VDP modes tables
@@ -15788,10 +16287,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0105               * ; VDP#6 SPT (Sprite pattern table)     at >0000  (>00 * >800)
 0106               * ; VDP#7 Set screen background color
                    < stevie_b8.asm
-0112                       ;-----------------------------------------------------------------------
-0113                       ; Vector table
-0114                       ;-----------------------------------------------------------------------
-0115                       copy  "rom.vectors.bank8.asm"
+0119                       ;-----------------------------------------------------------------------
+0120                       ; Vector table
+0121                       ;-----------------------------------------------------------------------
+0122                       copy  "rom.vectors.bank8.asm"
      **** ****     > rom.vectors.bank8.asm
 0001               * FILE......: rom.vectors.bank8.asm
 0002               * Purpose...: Bank 8 vectors for trampoline function
@@ -15824,7 +16323,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 7FB2 6B80     vec.22  data  edb.file.slotsDirty   ; Report a slot's state/dirty for the close prompt (M2.4), bank 8
 0030 7FB4 752E     vec.23  data  fb.get.nonblank       ; Get column of first non-blank character (moved from bank 4)
 0031 7FB6 6F9C     vec.24  data  edb.file.dirty.list   ; Compose the multi-buffer unsaved-changes message (M2.5), bank 8
-0032 7FB8 0000     vec.25  data  0                     ;
+0032 7FB8 7588     vec.25  data  edk.act.buf.jump      ; Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 0033 7FBA 0000     vec.26  data  0                     ;
 0034 7FBC 0000     vec.27  data  0                     ;
 0035 7FBE 0000     vec.28  data  0                     ;
@@ -15842,7 +16341,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FEC 4F4D     
      7FEE 2338     
                    < stevie_b8.asm
-0116                                                   ; Vector table bank 8
+0123                                                   ; Vector table bank 8
     anykey.............. >200a :     
     at.................. >2726 :     
     bank0.ram........... >6800 :     
@@ -16199,8 +16698,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.block.m1........ >a50e :     
     edb.block.m2........ >a510 :     
     edb.block.var....... >a512 :     
-    edb.clear.sams...... >766e :     
-    edb.clear.sams.vector >7676 :     
+    edb.clear.sams...... >78c8 :     
+    edb.clear.sams.vector >78d0 :     
     edb.diag.namemax.... >001c :     
     edb.diag.rowbuf..... >a3c5 :     
     edb.dirty........... >a506 :     
@@ -16275,8 +16774,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.init............ >32f8 :     
     edb.init.exit....... >334a :     
     edb.insmode......... >a50a :     
-    edb.line.del........ >7664 :     
-    edb.line.del.vector. >766c :     
+    edb.line.del........ >78be :     
+    edb.line.del.vector. >78c6 :     
     edb.line.getlength.. >3790 :     
     edb.line.getlength.exit >37ce :     
     edb.line.getlength.null >37ca :     
@@ -16285,8 +16784,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.line.mappage.... >3744 :     
     edb.line.mappage.exit >3788 :     
     edb.line.mappage.lookup >3760 :     
-    edb.line.pack.fb.... >760e :     
-    edb.line.pack.fb.vector >7616 :     
+    edb.line.pack.fb.... >7868 :     
+    edb.line.pack.fb.vector >7870 :     
     edb.lines........... >a504 :     
     edb.lineterm........ >a524 :     
     edb.locked.......... >a5da :     
@@ -16347,6 +16846,26 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.tbl.magic....... >b000 :     
     edb.top............. >c000 :     
     edb.top.ptr......... >a500 :     
+    edk.act.buf.jump.... >7588 :     
+    edk.act.buf.jump.active >7642 :     
+    edk.act.buf.jump.c1. >75b0 :     
+    edk.act.buf.jump.c2. >75ba :     
+    edk.act.buf.jump.c3. >75c6 :     
+    edk.act.buf.jump.c4. >75d2 :     
+    edk.act.buf.jump.c5. >75de :     
+    edk.act.buf.jump.c6. >75ea :     
+    edk.act.buf.jump.c7. >75f6 :     
+    edk.act.buf.jump.c8. >7602 :     
+    edk.act.buf.jump.c9. >760e :     
+    edk.act.buf.jump.create >7658 :     
+    edk.act.buf.jump.exit >764a :     
+    edk.act.buf.jump.failix >77ba :     
+    edk.act.buf.jump.failmsg >77d2 :     
+    edk.act.buf.jump.failtx >77ae :     
+    edk.act.buf.jump.ixok >76c8 :     
+    edk.act.buf.jump.nosave >7676 :     
+    edk.act.buf.jump.range >7618 :     
+    edk.act.buf.jump.txok >76b6 :     
     edk.act.del_char.... >73ca :     
     edk.act.del_char.eol >7404 :     
     edk.act.del_char.exit >7462 :     
@@ -16364,8 +16883,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edk.act.del_line.exit >7524 :     
     edk.act.del_line.exit2 >7528 :     
     edk.act.del_line.refresh >7502 :     
-    edk.act.home........ >7646 :     
-    edk.act.home.vector. >764e :     
+    edk.act.home........ >78a0 :     
+    edk.act.home.vector. >78a8 :     
     edk.act.nword....... >7354 :     
     edk.act.nword.exit.. >73b8 :     
     edk.act.nword_done.. >73b0 :     
@@ -16379,8 +16898,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edk.act.pword_done.. >733a :     
     edk.act.pword_scan.. >730a :     
     edk.act.pword_scan_char >7310 :     
-    edk.act.up.......... >7650 :     
-    edk.act.up.vector... >7658 :     
+    edk.act.up.......... >78aa :     
+    edk.act.up.vector... >78b2 :     
     edkey.key.repeat.... >6004 :     
     edkey.key.repeat.cancel >60f2 :     
     edkey.key.repeat.check >6044 :     
@@ -16394,8 +16913,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     enknl............... >200e :     
     enusr............... >2012 :     
     eol................. >ffff :     
-    error.display....... >75f2 :     
-    error.display.vector >75fa :     
+    error.display....... >784c :     
+    error.display.vector >7854 :     
     errpane.exit........ >33d4 :     
     errpane.init........ >33ae :     
     f18chk.............. >27b4 :     
@@ -16432,10 +16951,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fb.init............. >319a :     
     fb.init.exit........ >31ee :     
     fb.prevcursor....... >a316 :     
-    fb.refresh.......... >765a :     
-    fb.refresh.vector... >7662 :     
-    fb.restore.......... >759a :     
-    fb.restore.vector... >75a4 :     
+    fb.refresh.......... >78b4 :     
+    fb.refresh.vector... >78bc :     
+    fb.restore.......... >77f4 :     
+    fb.restore.vector... >77fe :     
     fb.row.............. >a306 :     
     fb.row.dirty........ >a30a :     
     fb.row.length....... >a308 :     
@@ -16530,13 +17049,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     filv................ >228e :     
     filzz............... >22b4 :     
     fj.bottom........... >b000 :     
-    fm.delfile.......... >762a :     
+    fm.delfile.......... >7884 :     
     fm.delfile.guard.... >68e4 :     
     fm.delfile.guard.exit >6986 :     
     fm.delfile.guard.messaged >6968 :     
     fm.delfile.guard.proceed >697e :     
     fm.delfile.guard.two >6948 :     
-    fm.delfile.vector... >7632 :     
+    fm.delfile.vector... >788c :     
     fnopt1.............. >0000 :     
     fnopt2.............. >0006 :     
     fnopt3.............. >000c :     
@@ -16897,10 +17416,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
-    mem.sams.set.boot... >76a6 :     
-    mem.sams.set.legacy. >7694 :     
-    mem.sams.set.stevie. >76b8 :     
-    mem.sams.setup.stevie >7682 :     
+    mem.sams.set.boot... >7900 :     
+    mem.sams.set.legacy. >78ee :     
+    mem.sams.set.stevie. >7912 :     
+    mem.sams.setup.stevie >78dc :     
     mkhex............... >29c8 :     
     mkhex1.............. >29e0 :     
     mkhex1.digit09...... >29f6 :     
@@ -17086,19 +17605,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     sams.page.set....... >25d2 :     
     sams.page.set.exit.. >2626 :     
     sams.page.set.switch_page >2616 :     
-    sams.pool.alloc..... >75b8 :     
-    sams.pool.alloc.vector >75c0 :     
-    sams.pool.allocix... >75e8 :     
-    sams.pool.allocix.vector >75f0 :     
+    sams.pool.alloc..... >7812 :     
+    sams.pool.alloc.vector >781a :     
+    sams.pool.allocix... >7842 :     
+    sams.pool.allocix.vector >784a :     
     sams.pool.base...... >0020 :     
     sams.pool.bitmap.... >a60a :     
     sams.pool.count..... >00d3 :     
     sams.pool.edb....... >a608 :     
-    sams.pool.extend.... >75de :     
-    sams.pool.extend.vector >75e6 :     
-    sams.pool.free...... >75c2 :     
+    sams.pool.extend.... >7838 :     
+    sams.pool.extend.vector >7840 :     
+    sams.pool.free...... >781c :     
     sams.pool.free.cnt.. >a608 :     
-    sams.pool.free.vector >75ca :     
+    sams.pool.free.vector >7824 :     
     sams.pool.last...... >00f3 :     
     sams.tx.base........ >0040 :     
     scroff.............. >26e6 :     
@@ -17286,8 +17805,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.pane.focus....... >a22a :     
     tv.printer.fname.... >f7f0 :     
     tv.quit............. >3456 :     
-    tv.reset............ >75cc :     
-    tv.reset.exit....... >75da :     
+    tv.reset............ >7826 :     
+    tv.reset.exit....... >7834 :     
     tv.ruler.visible.... >a210 :     
     tv.rulercolor....... >a222 :     
     tv.sams.2000........ >a200 :     
@@ -17397,8 +17916,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar3.............. >2886 :     
     vdp.botrow.sit...... >1270 :     
     vdp.botrow.tat...... >2530 :     
-    vdp.cursor.tat...... >7678 :     
-    vdp.cursor.tat.vector >7680 :     
+    vdp.cursor.tat...... >78d2 :     
+    vdp.cursor.tat.vector >78da :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
@@ -17647,8 +18166,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     _idx.entry.insert.reorg.loop >36e2 :     
     _idx.samspage.get... >32a8 :     
     _idx.samspage.get.exit >32ee :     
-    _trampoline.bank1.ret >75fc :     
-    _trampoline.bank2.ret >7618 :     
-    _trampoline.bank4.ret >7588 :     
-    _trampoline.bank5.ret >7634 :     
-    _trampoline.bank6.ret >75a6 :     
+    _trampoline.bank1.ret >7856 :     
+    _trampoline.bank2.ret >7872 :     
+    _trampoline.bank4.ret >77e2 :     
+    _trampoline.bank5.ret >788e :     
+    _trampoline.bank6.ret >7800 :     

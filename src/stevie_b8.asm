@@ -86,6 +86,13 @@ main:
         ; vec.23); its own cross-bank references get stubs here.
         ;------------------------------------------------------
         copy  "fb.get.nonblank.asm"       ; Get column of first non-blank char (vec.23)
+        ;------------------------------------------------------
+        ; Buffer access action - the Ctrl+digit chords (§3.8
+        ; refinement): referenced from the bank 1 keymap through
+        ; the generated bank 1 stubs (bank 8 vec.25); its own
+        ; cross-bank references get stubs below.
+        ;------------------------------------------------------
+        copy  "edk.act.buf.jump.asm"     ; Jump to the numbered buffer (vec.25)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

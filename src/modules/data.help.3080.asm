@@ -34,10 +34,10 @@ dialog.help.data.page1:
         stri 'fctn j/k      Previous word, Next word'
         stri 'fctn 4   ^x   Page down'
         stri 'fctn 5        move view window right'
-        stri 'ctrl 5   ^5   move view window left'
+        stri 'ctrl w   ^w   move view window left'
         stri 'fctn 6   ^e   Page up'
         stri 'fctn 7        Next tab'        
-        stri 'ctrl 7   ^7   Prev tab'        
+        stri 'ctrl t   ^t   Prev tab'        
         stri 'fctn v        Screen top'
         stri 'ctrl v   ^v   File top'
         stri 'fctn b        Screen bottom'
@@ -118,7 +118,7 @@ dialog.help.data.page2:
         byte 1,1,1,1,1,1,1,1
         stri 'ctrl m   ^m   Move block'
         stri 'ctrl s   ^s   Save block to file'
-        stri 'ctrl ^1..^3   Copy to clipboard 1-3'
+        stri 'ctrl ^0..^9  Switch to buffer #1-#10'
         stri ' '
         byte 36
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
@@ -126,7 +126,7 @@ dialog.help.data.page2:
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1
         stri 'fctn +   ^q   Quit'
         stri 'fctn 0        TI Basic session'
-        stri 'ctrl 0   ^0   TI Basic submenu'
+        stri 'ctrl k   ^k   Buffer list dialog'
         stri 'ctrl /   ^/   Shortcuts menu'
         stri 'ctrl f   ^f   Find dialog'
         stri 'ctrl r   ^r   Replace dialog'

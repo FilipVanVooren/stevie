@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261222-0106520
+0002               * BUILD: 261222-1304430
 0003               ***************************************************************
                    < stevie_b4.asm
 0025                       ;-----------------------------------------------------------------------
@@ -15022,7 +15022,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0068 70AC 06A0  32         bl    @xutst0               ; /
      70AE 2420     
 0069                       ;------------------------------------------------------
-0070                       ; Slot tag "(#N)" right after the filename (M2.1, Q10).
+0070                       ; Slot tag "#N" right after the filename (M2.1, Q10).
 0071                       ; The driver no-ops in search-message mode, so the file
 0072                       ; branch needs no mode branch of its own (bank 4 head-
 0073                       ; room; see edb.file.slottag.asm).

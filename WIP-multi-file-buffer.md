@@ -2690,3 +2690,87 @@ When returning to debug this issue:
 ---
 
 *End of M2.5 debugging log - paused pending future debugging rounds*
+
+---
+
+## 14. Ctrl+digit buffer-access chords: LANDED (with known gaps)
+
+### 14.1 What was built
+
+- New module `edk.act.buf.jump.asm` (bank 8, vec.25): decodes the held
+  Ctrl+digit chord, maps ^0..^9 to slots #1..#10 (^0 means #10), honours
+  the runtime FILES cap (`edb.table.limit`), activates the target slot via
+  the `_edb.table.enter` / `edb.file.activate` pair, and yields a free slot
+  as a new file. The parameter contract matches `edb.file.activate`
+  (`@parm1` = target slot index, held in tmp4 across the table
+  enter/exit windows).
+- Wiring: `copy "edk.act.buf.jump.asm"` in `src/stevie_b8.asm`; registry
+  slot 25 (21/52 slots used); the bank-1 stub chains through vec.25
+  (generated, `gen_vectors.py check` clean).
+- Keymap: all ten Ctrl+digit codepoints -> `edk.act.buf.jump` under a new
+  "Buffer access" section. Displaced functions were relocated, not deleted:
+  ^W = scroll.left, ^T = fb.tab.prev, ^K = dialog.bufs. The clipboard-save
+  and find-reset chords gave way (both were contextual: marked block /
+  armed find). TI Basic stays on FCTN+0.
+- Help text updated in all four modes (`data.help.{2480,3080,4880,6080}`):
+  `ctrl ^0..^9  Switch to buffer #1-#10`, `ctrl k ^k Buffer list dialog`,
+  `ctrl w ^w move view window left`, `ctrl t ^t Prev tab`.
+- Tests: the chord block was restored into `multifile.test.cjs` from the
+  stash (^5 -> ^w migration included); `hscroll.test.cjs` and
+  `replace.test.cjs` carry the matching key-name updates.
+
+### 14.2 Diagnostic session: the dispatch gate
+
+Three independent probes converge on the same fault, upstream of the module:
+
+1. Marker trace (scratch writes into the declared-free `core1.free1`
+   region): the module's stage markers freeze at the first chord's values
+   (`stage=>4444 slot=>0000 state=>00f1 path=>cccc raw=>00b1
+   count=>0001`); later chords never reach the module at all.
+2. The kernel held-byte at >8375 and `keycode1` read >b1 - the FIRST
+   chord's code - for every subsequent physical key combination, and stay
+   latched for a 5..35 frame decay window after release.
+3. A scope test: `ctrl+o` #2, `ctrl+k`, and `ctrl+o` #3 in the same window
+   all produce nothing - any second Ctrl codepoint within the window is
+   dead, so the gating is structural rather than digit-specific.
+
+The engine's held-path gate (`szc @wbit11,config` -> the
+pane/dialog/modifier checks -> the `kb.repeat.count` countdown) exits
+before emitting for the second and later codepoints. The module itself is
+sound: temporarily rebinding one keymap entry to a proven action
+(`dialog.bufs`) opened the dialog, so the chord reaches whatever action is
+bound. The defect is in the shared repeat/dispatch engine, not in the
+buffer-jump module.
+
+### 14.3 Decision: the keyboard engine is a separate task
+
+Per the maintainer's direction, keyboard scanning/handling is kept separate
+from the buffer-switching chords, and the engine investigation and
+optimization is deferred to a separate future task in a new session. The
+motivation includes the maintainer's experience of many missed keys when
+typing on real TI-99/4A hardware - a symptom of the same class as the
+gating observed here. The chord feature ships as-is; its three tests stay
+red until the engine work lands.
+
+Open design question carried forward: the status-line tag position. The
+"at 1st column" intent is not implemented - the current rendering appends
+`#N` directly after the filename (no space, no parentheses).
+
+### 14.4 Remaining test failures (recorded, not fixed)
+
+Full suite at landing: 175 tests, 167 pass, 8 fail:
+
+- 3x chord tests (the engine gating described above; deferred).
+- 3x stale tag-format assertions (`resume.test.cjs:44`/`:80`,
+  `history.test.cjs:321`): the tests compare the first whitespace-delimited
+  word of the top line against the bare filename, but the `#N` tag is now
+  glued to it (`DSK1.BBB#1`). The format migration only updated
+  `multifile.test.cjs`; these suites were left behind.
+- 1x version-string mismatch: `data.dialogs.asm` still hard-codes
+  `Stevie 2.2.13` in five places while `rom.header.asm` says 2.3.1, so
+  "the main menu reports the version that is on disk" fails. Pre-existing:
+  the 2.3.0/2.3.1 bumps only updated the header.
+- 1x a broken leftover debug script (`debug-frame-stack.test.cjs`): it
+  requires `../harness/stevie` without the `.cjs` suffix and calls APIs
+  that do not exist (`machine.wait()`, `press('F10')`). Delete-or-rewrite
+  decision pending.

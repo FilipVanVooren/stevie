@@ -29,7 +29,7 @@ vec.21  data  edb.file.close        ; Close a buffer slot: free its runs, releas
 vec.22  data  edb.file.slotsDirty   ; Report a slot's state/dirty for the close prompt (M2.4), bank 8
 vec.23  data  fb.get.nonblank       ; Get column of first non-blank character (moved from bank 4)
 vec.24  data  edb.file.dirty.list   ; Compose the multi-buffer unsaved-changes message (M2.5), bank 8
-vec.25  data  0                     ;
+vec.25  data  edk.act.buf.jump      ; Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 vec.26  data  0                     ;
 vec.27  data  0                     ;
 vec.28  data  0                     ;

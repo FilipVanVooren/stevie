@@ -217,6 +217,16 @@ edb.file.dirty.list.vector:
         data  vec.24
 
 ***************************************************************
+* Stub for "edk.act.buf.jump"
+* bank8 vec.25
+********|*****|*********************|**************************
+edk.act.buf.jump:
+        mov   @edk.act.buf.jump.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: Ctrl+digit buffer jump (§3.8 refinement)
+edk.act.buf.jump.vector:
+        data  vec.25
+
+***************************************************************
 * Trampoline bank 2 with return
 ********|*****|*********************|**************************
 _trampoline.bank2.ret:
