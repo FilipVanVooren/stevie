@@ -2436,6 +2436,56 @@ regenerated `rom.vectors.*` / `rom.stubs.*`, rebuilt `build/bin/*` +
 `M2.1 test cases: lock in the slot-tag flows + the dedupe-on-open fix;
 bank-4 rebalance (fb.get.nonblank -> bank 8)`.
 
+### 11.24 Quit-gate hardening - the hardware lockup fix: LANDED
+
+**Symptom (real hardware).** With buffers loaded/changed, triggering the
+quit action left the machine in a state where the host environment died
+mid-startup - only the first line of the title screen was drawn, then the
+system locked up. Emulator probes reproduced the two underlying defects:
+the confirmation could be bypassed entirely (machine departed with edits
+pending, no dialog), and the handoff could inherit a stale window mapping
+(the >b000 window still pointed at the table page or another transient
+page when the mapper went off).
+
+**Root cause.** Two gaps in the departure path:
+
+1. The gate trusted the walker's count alone. A scan that reported zero
+   dirty slots - on a stale temporary map, or after the walker's own exit
+   left the shadow inconsistent - walked straight into tv.quit and
+   destroyed the pending edits unasked.
+2. Nothing re-synced the window registers before the handoff. Whether the
+   legacy-table write inside set.legacy takes effect depends on mapper
+   state; master never hit this because every single-file flow ended with
+   `mem.sams.setup.stevie`, so the registers always held canonical values
+   at trigger time. The multi-file flows map pages dynamically and some
+   exits skipped the restore.
+
+**Fix (all in the resident gate, `src/modules/edk.fb.misc.asm`).**
+
+- Both dirty sources must agree on "clean" before Stevie may leave: the
+  table scan runs first, then the resident `edb.dirty` flag is re-checked;
+  either reporting dirty raises the confirmation. An edited buffer can no
+  longer be destroyed without asking, whatever the walker returned.
+- Every exit path now converges on `edk.act.quit.final`, which calls
+  `edb.file.winrestore` (bank 8 vec.10, registered in the stub registry)
+  before `tv.quit`. The registers and the tv.sams shadows are rewritten
+  from the resident structures, so the host environment always sees the
+  active file's mapping - never a half-mapped window.
+- Registry: `@stubs bank1` gained the `edb.file.winrestore` block
+  (trmp form, `_trampoline.bank8.ret` helper); regenerated
+  `rom.stubs.bank1.asm` (+ the other stub/vector files, unchanged content).
+
+**Assembler gotcha #3** (xas99 3.6.5): `b`/`bl` take `@symbol` targets
+only - a bare symbol after `b` parses as a register ("Invalid register").
+`jcc`/`jmp` accept bare symbols. (Same rule as §11.8 gotcha #2; it bit
+again here.)
+
+**Verification.** All four VDP modes assemble clean (bank 1: 206 B spare).
+Suite parity: 167 pass / 8 fail - identical to the pre-fix baseline (3
+gating-engine chord tests, 3 stale tag-format assertions, version-string
+mismatch, broken debug-frame-stack script); zero new failures. The deeper
+chord-dispatch unreliability itself remains the deferred §13 task.
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

@@ -217,6 +217,16 @@ edb.file.dirty.list.vector:
         data  vec.24
 
 ***************************************************************
+* Stub for "edb.file.winrestore"
+* bank8 vec.10
+********|*****|*********************|**************************
+edb.file.winrestore:
+        mov   @edb.file.winrestore.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over
+edb.file.winrestore.vector:
+        data  vec.10
+
+***************************************************************
 * Stub for "edk.act.buf.jump"
 * bank8 vec.25
 ********|*****|*********************|**************************

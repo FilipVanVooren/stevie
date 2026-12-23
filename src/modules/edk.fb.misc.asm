@@ -26,6 +26,24 @@
 * edb.dirty and re-executes the pending action, which is this
 * routine - leave without asking again. The scan would otherwise
 * find the same snapshot bits and loop forever (trap 4, §11.17).
+*
+* Hardware bugfix (quit lockup with loaded/changed buffers): two
+* guards keep the departure deterministic.
+*
+* 1. The resident flag is re-checked after the table scan. Both
+*    sources must agree on "clean" or the confirmation is raised,
+*    so a walker that reports zero dirty slots on a stale temporary
+*    map can no longer walk straight into tv.quit and destroy an
+*    edited buffer unasked.
+*
+* 2. Every exit path passes through edk.act.quit.final, which
+*    re-syncs the window registers and the tv.sams shadows from the
+*    resident structures (edb.file.winrestore) before tv.quit runs.
+*    A scan or dialog flow that leaves the >b000 window mapped to
+*    the table page (or any other transient state) can no longer
+*    hand a half-mapped window to the host environment - the
+*    machine died mid-startup after such a handoff, showing only
+*    the first line of the title screen before locking up.
 ********|*****|*********************|**************************
 edk.act.quit:
         ;-------------------------------------------------------
@@ -39,7 +57,7 @@ edk.act.quit:
         mov   @edb.dirty,tmp0
         ci    tmp0,0
         jne   edk.act.quit.scan
-        b     @tv.quit
+        b     @edk.act.quit.final
         ;-------------------------------------------------------
         ; Scan all open buffers (one temporary map) and compose the
         ; confirmation message; any dirty -> raise the dialog
@@ -48,12 +66,23 @@ edk.act.quit.scan:
         bl    @edb.file.dirty.list
         mov   @outparm1,tmp0
         ci    tmp0,0
-        jeq   edk.act.quit.clean
+        jne   edk.act.quit.raise
+        ;-------------------------------------------------------
+        ; The table says nothing is dirty - verify against the
+        ; resident flag before believing it. Only when both sources
+        ; agree on "clean" may Stevie leave; an edited buffer is
+        ; never destroyed unasked.
+        ;-------------------------------------------------------
+        mov   @edb.dirty,tmp0
+        ci    tmp0,0
+        jne   edk.act.quit.raise
+        b     @edk.act.quit.final
         ;-------------------------------------------------------
         ; Show dialog "Unsaved changes" (static setup), then
         ; overwrite the info line with the composed list and
         ; disarm the drawer so later refreshes leave it alone.
         ;-------------------------------------------------------
+edk.act.quit.raise:
         bl    @dialog.unsaved
         bl    @hchar
               byte pane.botrow-cmdb.rows+2,2,32,76
@@ -65,9 +94,14 @@ edk.act.quit.scan:
         clr   @cmdb.paninfo
         b     @edkey.keyscan.hook.debounce
         ;-------------------------------------------------------
-        ; Quit Stevie (nothing dirty)
+        ; Leave: re-sync the window registers and the shadows from
+        ; the resident structures before handing the machine over.
+        ; Whatever transient page state a previous flow left
+        ; programmed, the host environment always sees the active
+        ; file's mapping - never a half-mapped window.
         ;-------------------------------------------------------
-edk.act.quit.clean:
+edk.act.quit.final:
+        bl    @edb.file.winrestore
         b     @tv.quit
 
 

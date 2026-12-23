@@ -591,6 +591,7 @@ stub edk.act.del_line bank8 vec.16 lean form=jmp comment="keymap: delete line (m
 stub edk.act.pword bank8 vec.17 lean form=jmp comment="keymap: previous word (moved to bank 8)"
 stub edk.act.nword bank8 vec.18 lean form=jmp comment="keymap: next word (moved to bank 8)"
 stub edb.file.dirty.list bank8 vec.24 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number"
+stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over"
 stub edk.act.buf.jump bank8 vec.25 lean form=jmp comment="keymap: Ctrl+digit buffer jump (§3.8 refinement)"
 helper bank2
 raw  bank1-01-dialog.help.next.blk bank3 vec.1
