@@ -218,18 +218,38 @@ test('the buffer dialog lists every slot with number, name and line count', () =
     machine.openFile('DSK1.BETA');
     machine.openFile('DSK1.GAMMA');
     openBufs(machine);
-    // Occupied slots: number, name and line count (edb.lines + 1). The
-    // count regression: loaddone's FCB snapshot must capture the ADJUSTED
-    // line count - before the fix the last-opened file showed lines+2.
+    // Occupied slots: number, name and line count (edb.lines + 1, right-
+    // aligned at the far right with no " lines" suffix). The count
+    // regression: loaddone's FCB snapshot must capture the ADJUSTED line
+    // count - before the fix the last-opened file showed lines+2.
     assertions.screenContains(machine, '#1  DSK1.ALPHA');
-    assertions.screenContains(machine, /DSK1\.ALPHA\s+3 lines/);
-    assertions.screenContains(machine, /DSK1\.BETA\s+3 lines/);
-    assertions.screenContains(machine, /DSK1\.GAMMA\s+3 lines/);
+    assertions.screenContains(machine, /DSK1\.ALPHA\s+3/);
+    assertions.screenContains(machine, /DSK1\.BETA\s+3/);
+    assertions.screenContains(machine, /DSK1\.GAMMA\s+3/);
     // Free slots are numbered too (Q10: stable references), and the footer
     // shows the free SAMS page count.
     assertions.screenContains(machine, '#10 (free)');
     assertions.screenContains(machine, /SAMS free:\s+\d+ pages/);
     machine.press('esc').run(60);   // F9 back out
+});
+
+test('the 79-byte row buffer sits in free RAM, clear of fh and edb.slot.num', () => {
+    // The reworked buffer-dialog row is 78 chars + a length byte = 79 bytes.
+    // Its workspace must not overlap the fh/dsrlnk structure at >a400 (the old
+    // fb.free tail was only 59 bytes and overflowed 20 bytes into it) nor
+    // edb.slot.num (>ada4), which occupies the first word of the edb.rpl.free
+    // tail the row now lives in. Static check - the addresses come from the
+    // build listings, so no machine is booted.
+    const rowbuf = symbolAddress('edb.diag.rowbuf');
+    const fh = symbolAddress('fh.struct');
+    const slotNum = symbolAddress('edb.slot.num');
+    const overlaps = (a, aLen, b, bLen) => a < b + bLen && b < a + aLen;
+    assert.ok(rowbuf !== null && fh !== null && slotNum !== null,
+        'row-buffer symbols must be present in build/list.');
+    assert.ok(!overlaps(rowbuf, 79, fh, 256),
+        'the 79-byte row buffer must clear the fh struct (>a400..>a4ff)');
+    assert.ok(!overlaps(rowbuf, 79, slotNum, 2),
+        'the 79-byte row buffer must clear edb.slot.num (>ada4..>ada5)');
 });
 
 test('ENTER in the buffer dialog switches to the selected buffer', () => {

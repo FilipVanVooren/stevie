@@ -2518,6 +2518,60 @@ dialog-row assertions are unchanged. The three stale tag-format assertions
 (resume/history cases expecting a bare filename) remain failing exactly as
 before - they predate the tag feature entirely.
 
+### 11.26 M2.2 buffer-dialog rework for long paths - the 80-column table: LANDED
+
+The buffer-list dialog (sketched in §3.8, first landed in M2.2) was drawn
+for short names: a 50-column frame, a 28-character filename field
+(`edb.diag.namemax`), and a `" lines"` suffix after each row's count. Long
+DSK1.SUBDIR-style paths were clipped and the suffix wasted the right-hand
+columns. This stage widens the table to the full screen and tidies the row.
+
+**Layout.** `dialog.bufs.head` 0 -> 2 and `dialog.bufs.first` 2 -> 4 move
+the whole table down two rows (the top two rows stay blank); `width`
+50 -> 78 and `namemax` 28 -> 60 widen it. Each row is now 78 chars drawn at
+column 2, so it spans the full 80-column screen. The line count is
+right-aligned at the far right (base `rowbuf+74`, the `5 - len` padding
+unchanged) and the `" lines"` suffix is gone - `txt.bufs.lines` is removed
+from `data.strings.asm` (the row was its only consumer). The dirty `*` and
+locked `L` markers move to `rowbuf+65` / `+67` to sit under the header's
+`*` / `L` columns, and `txt.bufs.columns` in `data.dialogs.asm` becomes an
+exact 79-char string aligned to those columns. A blank row is left between
+the last slot and the footer: `edb.diag.footrow` 12 -> 15 (first 4 + 10 rows
++ 1 blank).
+
+**The row buffer had to move.** A 78-char row is 79 bytes (length + chars).
+The old home, `fb.free` (= fb.struct+197, >a3c5..>a3ff), is only 59 bytes -
+the equ.asm note "free up to 256" is misleading; fb.struct is 256 B total and
+its tail is 59 B. A 79-byte row there overflowed 20 bytes into `fh` (>a400),
+whose first 32 bytes are the dsrlnk workspace. The suite stayed green only
+because the dialog runs while fh is idle - a latent corruption, not a fix.
+`check_structs.py` cannot see it: it validates named fields against their
+own struct's `.free` marker, not an implicit scratch buffer's span.
+
+The replacement is the replace/search region's free tail. `edb.rpl.free`
+(= free.acec+184, >ada4) is marked "**free** up to >adff (92 bytes)", but
+its first word is NOT free: `edb.slot.num` (the resident active-slot mirror,
+rewritten on every buffer switch) is `equ >ada4` - the "free" marker is
+stale. The bytes above it, >ada6..>adff (90 B), carry no symbol and no raw
+reference, and neither the value stack (>a800..>a8ff; sp2.stktop >a900
+growing down) nor cpu.scrpad2 (>ae00) reaches them. So the row buffer is now
+`edb.rpl.free + 2` = >ada6, using 79 of the 90 free bytes (>ada6..>adf4,
+11 to spare) and staying clear of edb.slot.num. equ.asm records why, and
+warns to keep that tail >= 79 bytes if the replace/search struct ever grows.
+The row equates also moved below `edb.rpl.free` so the reference resolves -
+xas99 does not do forward equate references.
+
+**Driver.** `edb.file.bufrow` (bank 8) formats the row: `film` clears the
+79 bytes with spaces, the length byte is 78 for putat, the count is
+right-aligned at +74 with no suffix copy, and the markers moved to +65 / +67.
+`dialog.bufs.show` (bank 3) is unchanged apart from the head/first/width
+equates.
+
+**Tests.** multifile 29/29. The three `/DSK1.X\s+3 lines/` row assertions
+relaxed to `/DSK1.X\s+3/` (the suffix is gone). Full suite 168/176 - the
+same eight pre-existing failures as the §15 / M2.5 baseline, no regressions.
+Bank report: no overflow (bank 3 spare 120, bank 8 spare 1712).
+
 ## 12. Step 4 — implementation plan (the coupled core)
 
 **Goal.** Up to 10 files open at once, each owning its own SAMS pages and

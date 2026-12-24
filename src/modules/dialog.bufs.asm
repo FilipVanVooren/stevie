@@ -13,8 +13,8 @@
 * restore would clobber the dialog pages (edb.table.asm's contract) -
 * so show turns the pages OFF before the rows run. Everything after
 * that point works from RAM: the rows from edb.diag.rowbuf (their
-* '(free)' / ' lines' suffixes are RAM strings in data.strings.asm,
-* not dialog-page strings), the footer from rambuf+24 - with its
+* '(free)' suffix is a RAM string in data.strings.asm, not a
+* dialog-page string), the footer from rambuf+24 - with its
 * 'SAMS free:' / 'pages' text likewise RAM strings - and the
 * command line from edb.file.name's rambuf copy.
 *
@@ -46,10 +46,10 @@
 *---------------------------------------------------------------
 * Rows of the buffer pane (the area above the command buffer)
 *---------------------------------------------------------------
-dialog.bufs.head    equ  0           ; Column header
-dialog.bufs.first   equ  2           ; First slot row
+dialog.bufs.head    equ  2           ; Column header (row 2, two rows of margin)
+dialog.bufs.first   equ  4           ; First slot row (head + 2: header, rule)
 dialog.bufs.rows    equ  10          ; Slots shown (Q10: all ten)
-dialog.bufs.width   equ  50          ; Rule / color bar width
+dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col screen)
 
 ***************************************************************
 * dialog.bufs

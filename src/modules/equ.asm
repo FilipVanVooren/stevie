@@ -606,12 +606,6 @@ edb.slot.num        equ  >ada4              ; Active slot number (resident)
 ; check_structs.py does not read it as an idx.struct-tail field.
 edb.table.limit     equ  >a6e4              ; Open-file cap (resident RAM word)
 edb.table.limit.def equ  10                 ; Boot default (FILES overrides)
-; Buffer-list dialog (M2.2): row formatter workspace in the fb tail
-; (fb.free = fb.struct+197, free up to 256). edb.file.bufrow (bank 8)
-; formats one row at a time; the dialog shows it with putat.
-edb.diag.rowbuf    equ  fb.free             ; Row buffer (49 bytes used)
-edb.diag.namemax   equ  28                  ; Filename field width in a row
-edb.diag.footrow   equ  12                  ; Footer row (first + rows)
 ; idx.clear.skip - one-shot skip flag for the index-page clear inside
 ; tv.reset (M1 step 4B). edb.file.prepare zeroes the new slot's index
 ; run itself (exact per-file range) and sets this word before calling
@@ -751,6 +745,27 @@ cfg.hist.resume   equ  free.acec + 180 ; Load the most recent file at startup
                                        ; (>ffff = on, the RESUME option)
 cfg.hist.pending  equ  free.acec + 182 ; History list changed; task.hist.save writes it
 edb.rpl.free      equ  free.acec + 184 ; **free** up to >adff (92 bytes)
+;-------------------------------------------------------------------------------
+; Buffer-list dialog (M2.2, reworked for long paths): row formatter
+; workspace. A row is 78 chars (drawn at column 2, so it spans the full
+; 80-column screen); the filename field is wide (namemax) for long paths,
+; and the line count is right-aligned at the far right with no " lines"
+; suffix. edb.file.bufrow (bank 8) formats one row at a time; the dialog
+; shows it with putat.
+;
+; The row needs 79 bytes (length + 78 chars), so it does NOT fit the 59-byte
+; fb tail (fb.free = fb.struct+197, >a3c5..>a3ff) - that would overflow into
+; the fh/dsrlnk workspace at >a400. It lives in the replace/search region's
+; free tail instead. NOTE: edb.rpl.free (>ada4) marks that tail, but its first
+; word >ada4..>ada5 is edb.slot.num (the active-slot mirror, written on every
+; buffer switch), so the row buffer starts at edb.rpl.free+2 = >ada6 and uses
+; 79 of the 90 free bytes to >adff (>ada6..>adf9). Nothing else is mapped in
+; >ada6..>adff (no symbols, no raw refs; the value stack is far below at
+; >a800..>a8ff and cpu.scrpad2 above at >ae00). Keep this tail >= 79 bytes if
+; the replace/search struct ever grows.
+edb.diag.rowbuf    equ  edb.rpl.free + 2    ; Row buffer (79 of the 90 free bytes)
+edb.diag.namemax   equ  60                  ; Filename field width in a row
+edb.diag.footrow   equ  15                  ; Footer row (first + rows + 1: blank line above)
 ;-------------------------------------------------------------------------------
 ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
 ;-------------------------------------------------------------------------------

@@ -136,8 +136,6 @@ txt.err.openbuf    stri 'File is open in buffer #'
                    even
 txt.bufs.free      stri '(free)'
                    even
-txt.bufs.lines     stri ' lines'
-                   even
 ; Buffer-list footer parts (M2.2) - RAM strings on purpose: the
 ; footer is built after the dialog pages are off (the rows' table
 ; window would clobber them), so 'SAMS free:' / 'pages' must live

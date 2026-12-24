@@ -1144,19 +1144,20 @@ fm.delfile.guard.exit:
 *          edb.diag.rowbuf (fb tail) - no pointer parameter.
 *--------------------------------------------------------------
 * OUTPUT
-* edb.diag.rowbuf = [48][chars...]: a fixed-column row. The
-* length byte is always 48; fields are space-padded, and
-* trailing spaces are invisible on screen - so the fixed layout
-* needs no character counter and assembles field by field:
+* edb.diag.rowbuf = [78][chars...]: a fixed-column row spanning the
+* full 80-column screen (drawn at column 2). The length byte is
+* always 78; fields are space-padded, and trailing spaces are
+* invisible on screen - so the fixed layout needs no character
+* counter and assembles field by field:
 *   [1]     '#'
-*   [2..3]  slot number, left-aligned ("1 " / "15")
+*   [2..3]  slot number, left-aligned ("1 " / "10")
 *   [4]     ' '
-*   [5..32] filename, truncated to edb.diag.namemax
-*   [33..34]" *" when dirty, else "  "
-*   [35..36]" L" when locked, else "  "
-*   [37]    ' '
-*   [38..42]line count (edb.lines + 1), right-aligned
-*   [43..48]" lines"
+*   [5..64] filename, truncated to edb.diag.namemax (60, for long paths)
+*   [65..66]" *" when dirty, else "  "
+*   [67..68]" L" when locked, else "  "
+*   [69..73] spaces - separator before the count column
+*   [74..78]line count (edb.lines + 1), right-aligned at the far
+*            right; no " lines" suffix (the header labels the column)
 * Free slots show "#N (free)" and leave the rest blank.
 *--------------------------------------------------------------
 * Register discipline
@@ -1185,10 +1186,10 @@ edb.file.bufrow:
         li      tmp0,edb.table.win + edb.table.slot0
         a       tmp0,tmp4                  ; tmp4 = &slot
         ;------------------------------------------------------
-        ; Clear the row to spaces (49 bytes: length + 48 chars)
+        ; Clear the row to spaces (79 bytes: length + 78 chars)
         ;------------------------------------------------------
         bl      @film
-              data edb.diag.rowbuf,>20,49
+              data edb.diag.rowbuf,>20,79
         ;------------------------------------------------------
         ; "#N " prefix - both paths need it, and it reads no
         ; slot fields, so it runs before the state branch.
@@ -1265,26 +1266,26 @@ edb.file.bufrow.namecopyloop:
         dec     tmp2
         jne     edb.file.bufrow.namecopyloop
 edb.file.bufrow.aftername:
-        ;---- dirty -> " *" at [33..34] ----
+        ;---- dirty -> " *" at [65..66] ----
         mov     tmp4,tmp0
         ai      tmp0,edb.dirty - edb.struct
         mov     *tmp0,tmp0
         ci      tmp0,>ffff
         jne     edb.file.bufrow.notdirty
-        li      tmp1,edb.diag.rowbuf+33
+        li      tmp1,edb.diag.rowbuf+65
         li      tmp2,>2000
         movb    tmp2,*tmp1
         inc     tmp1
         li      tmp2,>2a00                 ; '*'
         movb    tmp2,*tmp1
 edb.file.bufrow.notdirty:
-        ;---- locked -> " L" at [35..36] ----
+        ;---- locked -> " L" at [67..68] ----
         mov     tmp4,tmp0
         ai      tmp0,edb.locked - edb.struct
         mov     *tmp0,tmp0
         ci      tmp0,>ffff
         jne     edb.file.bufrow.notlocked
-        li      tmp1,edb.diag.rowbuf+35
+        li      tmp1,edb.diag.rowbuf+67
         li      tmp2,>2000
         movb    tmp2,*tmp1
         inc     tmp1
@@ -1300,7 +1301,9 @@ edb.file.bufrow.notlocked:
         mov     tmp0,*stack
         bl      @_edb.table.exit
         ;------------------------------------------------------
-        ; Unmapped: line count, " lines" suffix, length byte.
+        ; Unmapped: line count (right-aligned at the far right),
+        ; length byte. No " lines" suffix - the count is the column
+        ; and the header labels it.
         ;------------------------------------------------------
         mov     *stack+,tmp0
         mov     tmp0,@parm1                ; tv.uint16.unpack input
@@ -1310,8 +1313,8 @@ edb.file.bufrow.notlocked:
         srl     tmp0,8                     ; digit count (1..5)
         li      tmp2,5
         s       tmp0,tmp2                  ; 5 - len
-        li      tmp1,edb.diag.rowbuf+38
-        a       tmp2,tmp1                  ; dst = [38 + 5 - len]
+        li      tmp1,edb.diag.rowbuf+74
+        a       tmp2,tmp1                  ; dst = [74 + 5 - len]
         li      tmp2,uint16.unpacked
         inc     tmp2                       ; src = digits
 edb.file.bufrow.countloop:
@@ -1320,14 +1323,10 @@ edb.file.bufrow.countloop:
         inc     tmp1
         dec     tmp0
         jne     edb.file.bufrow.countloop
-        li      tmp0,txt.bufs.lines+1      ; skip the length byte
-        li      tmp1,edb.diag.rowbuf+43
-        li      tmp2,6
-        bl      @xpym2m
 edb.file.bufrow.done:
-        ;---- length byte = 48 (constant) ----
+        ;---- length byte = 78 (constant) ----
         li      tmp1,edb.diag.rowbuf
-        li      tmp2,>3000
+        li      tmp2,>4e00
         movb    tmp2,*tmp1
         .popregs 4
 

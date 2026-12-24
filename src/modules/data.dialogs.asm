@@ -268,13 +268,14 @@ col.keys.bufs      byte 0,5,14,4,27,3,37,2,40,5,47,2,>ff
 ; string segment (data.strings.asm) has no bank-0 headroom left.
 txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
                    even
-; Fixed-column header, aligned with edb.file.bufrow's row layout:
-; '#' + 2-char slot number + ' ' + 28-char filename + " *" + " L"
-; + ' ' + 5-char line count + ' lines'. The leading space puts the
-; '#' over the rows' '#' column (putat starts at column 1, the rows
-; at column 2). Trailing spaces pad the row out to the full width.
+; Fixed-column header, aligned with edb.file.bufrow's row layout
+; (reworked for long paths): '#' + 2-char slot number + ' ' + a
+; 60-char filename + " *" + " L" + a 5-space separator + the
+; 5-char line count (right-aligned, no " lines" suffix - the count
+; is the column). The leading space puts the '#' over the rows' '#'
+; column (putat starts at column 1, the rows at column 2).
 ; (A dialog-page string - read while the pages are mapped.)
-txt.bufs.columns   stri ' #   Filename                     * L Lines      '
+txt.bufs.columns   stri ' #   Filename                                                     * L     Lines'
 
 ;--------------------------------------------------------------
 ; Dialog "Favorites"
