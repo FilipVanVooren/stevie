@@ -138,6 +138,7 @@ id.dialog.bufs            equ  109     ; "Open buffers" - the buffer-list switch
 id.dialog.font            equ  110     ; "Configure font"
 id.dialog.shortcuts       equ  111     ; "Shortcuts"
 id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
+id.dialog.quit            equ  113     ; "Unsaved changes" - the quit confirm (WIP §17.5)
 ;-------------------------------------------------------------------------------
 ; Suffix characters for clipboards
 ;-------------------------------------------------------------------------------
@@ -623,6 +624,15 @@ idx.clear.skip      equ  >a6e6              ; One-shot skip (resident RAM word)
 ; ENTER bypass leaves the dialog without passing through the key
 ; action) and on both confirm outcomes.
 dialog.bufs.confirm equ  >a6e8              ; Close-confirm pending (resident RAM word)
+; dialog.quitmode - the quit-confirm gate's mode switch (WIP §17.5).
+; edk.act.quit.raise sets this resident word (>a6ea, next free pool
+; slot past dialog.bufs.confirm) before calling dialog.bufs and clears
+; it after: dialog.bufs reads it to draw the quit-confirm dialog
+; (header "Unsaved changes", the quit keys, ID 113) instead of the
+; buffer switcher. The buffer-list keymap path never sets it, so it
+; reads 0 there; the gate clears it right after the call, so its
+; lifetime is exactly the dialog.bufs invocation.
+dialog.quitmode     equ  >a6ea              ; Quit-confirm mode switch (resident RAM word)
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

@@ -3287,3 +3287,106 @@ Save All. Settled design, for the next increment:
   it papers over is noted, not fixed).
 - **Old M2.5 test** ("quitting with two dirty buffers lists both on
   the confirm panel") is rewritten for the dialog's rows/summary.
+
+## 18. Quit-confirm dialog — LANDED (Option C, through the buffer-list shell)
+
+### 18.1 What shipped
+
+`^Q` with dirty buffers no longer overwrites a single 76-char info line
+(the old `dialog.unsaved` flow, §13.5 - it truncates once ten long
+filenames are listed). It raises a dedicated quit-confirm dialog: the
+"Unsaved changes" header, the same ten-slot list the buffer switcher
+draws (dirty slots marked `*`, stable Q10 numbers), the free-pages
+footer, and a keys line `ENTER Save & quit  F6/SPACE Discard  F9 Back`.
+The dialog ID is 113 (`id.dialog.quit`, >= 100: no input prompt) and its
+four keys are dialog-scoped to `edk.act.quit.key` (bank 8, slot 29), the
+`dialog.bufs.key` single-dispatch idiom (it reads `@keycode1`).
+
+- **ENTER** - `edb.file.saveall`, then `edb.file.dirty.list`: none dirty
+  -> `edb.file.winrestore` + `tv.quit`; any remain -> the dialog stays up
+  (see 18.4).
+- **F6 / SPACE** - discard and quit: straight to `winrestore` + `tv.quit`
+  (no `proceed` re-execution; SAMS is volatile, so §11.20's
+  resident-dirty-clear trap does not apply).
+- **F9** - `cmdb.dialog.close`; the editor redraws over the rows.
+
+### 18.2 Why the buffer-list shell, not a bank-8 self-draw
+
+§17.5 left two options: reuse `dialog.bufs.show` (bank 3), or a bank-8
+driver over `bufrow`/`showfooter`. The bank-8 self-draw (a `quitopen`
+that sets the dialog state and draws) is **not viable**: the header and
+keys lines are drawn by `pane.cmdb.draw` (bank 4), which reads
+`@cmdb.panhead`/`@cmdb.pankeys` with **no null guard**, and those pointers
+must name the SAMS dialog pages (>b000) - bank 8 cannot produce a
+dialog-page address at assembly time (`data.dialogs.asm` assembles into
+banks 3 and E only), and a zeroed `panhead` would have the draw read
+through a null pointer. The dialog-page strings therefore have to be
+addressed from bank 3.
+
+So the dialog reuses the buffer-list shell: `dialog.bufs` grew a
+quit-mode branch keyed by a resident `dialog.quitmode` word (>a6ea, the
+next free pool slot past `dialog.bufs.confirm`; the gate sets it around
+the call and clears it after). In quit mode it sets the "Unsaved
+changes" header, `txt.keys.quit`/`col.keys.quit` (both new in
+data.dialogs.asm; the header is the existing `txt.head.unsaved` that
+`dialog.unsaved` already used, so there is no second definition) and ID
+113, then runs the proven `dialog.bufs.show` (clear, pane chrome, column
+header + rule, ten `bufrow` rows, footer) and hides the cursor - no
+selection bar (the keys act globally, not on a row). The gate
+(`edk.act.quit.raise`, bank 1) sets `dialog.quitmode`, calls `dialog.bufs`
+through the existing bank-3 slot-51 stub the keymap already uses, and
+clears the flag.
+
+### 18.3 The §11.21 active-slot refresh moved into `dirty.list`
+
+`bufrow`'s `*` marker reads the slot's FCB snapshot, which is **stale for
+the active slot** (its typed text and dirty flag live in the resident
+structures until the next flushrow/table.save). The old `quitopen`
+refreshed the active slot before drawing. Here the refresh lives at the
+top of `edb.file.dirty.list` (flushrow + table.save of `edb.slot.num-1`):
+the gate calls `dirty.list` right before raising the dialog, so the
+snapshot is current by the time `bufrow` runs - and the count walk already
+read the resident flag for the active slot, so the refresh is purely for
+the row display. `dirty.list`'s only callers are the quit gate and
+`quit.key`, so the side effect is contained to the quit flow. (The
+buffer-list switcher, which does not call `dirty.list`, still shows a
+stale marker for the active dirty slot - pre-existing, noted not fixed.)
+
+### 18.4 Deferred: the summary line and the re-raise redraw
+
+- **Summary line** ("N buffers have unsaved changes"): dropped. The count
+  needs a table walk, which remaps >1f and clobbers the dialog pages, and
+  the message string would then have to be a RAM string - and
+  data.strings.asm has no bank-0 headroom (§11.20). The `*` markers on the
+  rows carry the same information.
+- **Re-raise redraw** (ENTER when saveall skips a nameless New file or a
+  special file): `quit.key`'s raise arm is a no-op - the dialog stays up.
+  A redraw would need a bank-8 -> bank-3 stub for `dialog.bufs` (with its
+  `_trampoline.bank3` dependencies), and the bank-8 stub area is
+  range-tight (the `_trampoline.bank4.ret`/`bank6.ret` jmps sit at the
+  ±0x80 edge - adding stubs there pushed `fb.refresh`/`vdp.cursor.tat`
+  out of range during development). The saved buffers are saved regardless;
+  only the just-saved slots' `*` marks go stale until the dialog is
+  reopened. F6/SPACE and F9 are unaffected.
+
+### 18.5 Cleanup
+
+- `edb.file.quitopen` (the bank-8 self-draw attempt) and its five bank-8
+  stubs removed (pane.colorscheme.load, pane.cmdb.show, pane.cursor.hide,
+  mem.sams.dialogs.on/off, and the now-unused `helper banke`); bank-8 slot
+  26 is back to TRAP. The `cmdb.dialog.close` stub (bank 6) stays for F9.
+- The dead proceed re-execution short-circuit and `edk.act.quit.scan` are
+  gone from `edk.act.quit` (§17.5); the raise body is the quit-mode call.
+- Old M2.5 test rewritten: "quitting with two dirty buffers raises the
+  quit-confirm dialog listing both" - asserts the header, the keys line,
+  both slots listed with their `*` markers (the active one's via a
+  line-scoped RegExp) and `edb.table.limit` intact.
+
+### 18.6 Verification
+
+All four modes build. multifile 35/35. Full suite: the seven known
+pre-existing failures per mode (debug-frame-stack, 2 favorites-picker,
+big-file load, 3 stale tag-format assertions in resume/history); 4880 adds
+the linenum `^N` one (8) - no new regressions. Bank headroom: bank 3 went
+148 -> 70 B spare (the quit branch); bank 2 (4 B) and bank 4 (94 B) remain
+the tight banks.

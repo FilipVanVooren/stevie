@@ -78,6 +78,35 @@ dialog.bufs:
         ;------------------------------------------------------
         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
 
+        ;------------------------------------------------------
+        ; Quit-confirm mode? The quit gate (edk.act.quit.raise)
+        ; sets dialog.quitmode before the call and clears it after
+        ; (WIP §17.5): draw the "Unsaved changes" dialog - the
+        ; same ten slot rows, dirty ones marked - instead of the
+        ; buffer switcher. The buffer-list keymap path never sets
+        ; the flag, so it reads 0 there.
+        ;------------------------------------------------------
+        mov   @dialog.quitmode,tmp0
+        ci    tmp0,0
+        jeq   dialog.bufs.list
+        li    tmp0,id.dialog.quit
+        mov   tmp0,@cmdb.dialog
+        li    tmp0,txt.head.unsaved
+        mov   tmp0,@cmdb.panhead
+        clr   @cmdb.paninfo
+        clr   @cmdb.panhint         ; No hint - the keys line carries it
+        clr   @cmdb.panhint2
+        clr   @cmdb.panmarkers
+        li    tmp0,txt.keys.quit
+        mov   tmp0,@cmdb.pankeys
+        li    tmp0,col.keys.quit
+        mov   tmp0,@cmdb.keycolors
+        clr   @cmdb.dialog.var
+        clr   @dialog.bufs.confirm
+        bl    @dialog.bufs.show     ; Header, rule, rows and footer
+        bl    @pane.cursor.hide     ; No input prompt - hide the cursor
+        b     @dialog.bufs.exit
+dialog.bufs.list:
         li    tmp0,id.dialog.bufs
         mov   tmp0,@cmdb.dialog     ; Set dialog ID
 
@@ -112,6 +141,7 @@ dialog.bufs:
         bl    @dialog.bufs.mark     ; Color bar on the selected row
 
         bl    @pane.cursor.hide     ; No input prompt - hide the cursor
+dialog.bufs.exit:
         ;------------------------------------------------------
         ; Exit - show left the dialog pages off (they are off
         ; before the rows run), so there is nothing to restore

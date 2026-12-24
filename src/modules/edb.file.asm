@@ -2195,6 +2195,25 @@ _edb.file.find.exit:
 ********|*****|*********************|**************************
 edb.file.dirty.list:
         .pushregs 4
+        ;------------------------------------------------------
+        ; Refresh the active slot's snapshot first (§11.21):
+        ; while a slot is active its FCB snapshot is stale -
+        ; the typed text and the dirty flag live in the resident
+        ; structures, not in the table. flushrow packs the
+        ; current row and table.save writes the FCB, so
+        ; edb.file.bufrow's * marker - which reads the snapshot -
+        ; is true for the active buffer too. The count walk
+        ; below already reads the resident flag for the active
+        ; slot, so this is purely to make the row display
+        ; correct: the quit dialog is drawn right after this
+        ; routine returns (the gate), and it lists the slots
+        ; through bufrow.
+        ;------------------------------------------------------
+        bl      @_edb.file.flushrow
+        mov     @edb.slot.num,tmp0
+        dec     tmp0                       ; 0-based slot index
+        mov     tmp0,@parm1
+        bl      @edb.table.save            ; save(active slot)
         bl      @_edb.table.enter
         ;------------------------------------------------------
         ; Pass 1: count the dirty slots and measure the message
@@ -2892,3 +2911,69 @@ _sa.num.one:
 txt.saveall.saved   stri ' saved'
 txt.saveall.comma   stri ', '
 txt.saveall.skipped stri ' skipped'
+
+***************************************************************
+* edk.act.quit.key
+* Quit dialog keys (WIP §17.5)
+***************************************************************
+*  b   @edk.act.quit.key        (keyboard action, via vector;
+*                               bank 8, slot 29)
+*--------------------------------------------------------------
+* INPUT
+* @keycode1 = the scanned key (plain byte)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1 (.pushregs 2)
+*--------------------------------------------------------------
+* Remarks
+* ENTER: save all dirty buffers, then re-scan - none dirty ->
+* quit (winrestore + tv.quit, the quit.final body); any remain
+* (a nameless New file, a special file) -> re-raise with the
+* updated list. F6/SPACE: discard and quit - straight to
+* winrestore + tv.quit, no proceed re-execution (SAMS is
+* volatile; §11.20's resident-dirty-clear trap does not apply).
+* F9: back to the editor (cmdb.dialog.close restores the view
+* over the rows, the buffer dialog's F9 proves the mechanism).
+* Everything else is swallowed.
+********|*****|*********************|**************************
+edk.act.quit.key:
+        .pushregs 2
+        mov   @keycode1,tmp0
+        ci    tmp0,key.enter
+        jeq   edk.act.quit.key.enter
+        ci    tmp0,key.fctn.6
+        jeq   edk.act.quit.key.discard
+        ci    tmp0,key.space
+        jeq   edk.act.quit.key.discard
+        ci    tmp0,key.fctn.9
+        jeq   edk.act.quit.key.back
+        b     @edk.act.quit.key.exit
+edk.act.quit.key.discard:
+        bl    @edb.file.winrestore      ; same module
+        b     @tv.quit                  ; resident - leave for the monitor
+edk.act.quit.key.back:
+        bl    @cmdb.dialog.close        ; bank 6 stub
+        b     @edk.act.quit.key.exit
+edk.act.quit.key.enter:
+        bl    @edb.file.saveall         ; same module
+        bl    @edb.file.dirty.list      ; same module - outparm1 = dirty count
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jne   edk.act.quit.key.raise
+        bl    @edb.file.winrestore
+        b     @tv.quit
+edk.act.quit.key.raise:
+        ; Some buffers could not be saved - a nameless New
+        ; file or a special file, which saveall skips. The
+        ; list would need a redraw to clear the saved
+        ; buffers' marks; that is deferred (it needs a
+        ; bank-8 -> bank-3 stub for dialog.bufs, and the
+        ; bank-8 stub area is range-tight - WIP §17.5). The
+        ; dialog stays as it is - F6/SPACE discard and quit,
+        ; F9 goes back - and the saved buffers are saved
+        ; either way; only their marks are stale.
+edk.act.quit.key.exit:
+        .popregs 2

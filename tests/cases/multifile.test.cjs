@@ -775,35 +775,55 @@ test('FCTN+M with nothing dirty reports 0 saved', () => {
     assertions.screenContains(machine, '0 saved');
 });
 
-// M2.5 quit gate (WIP §13): quitting with two dirty buffers must compose the
-// dirty-list message and show it on the confirm panel's info line. This is the
-// §7 test-plan gap "quit-with-two-dirty confirmation", and the regression test
-// for the two bugs that broke it:
-//   1. `ci tmp0,edb.table.limit` compared against the *address* >a6e4 (CI is
-//      literal-only), so the dirty-list scans walked the FCB table off the end
-//      and clobbered edb.table.limit to >ffff.
-//   2. `bl @dialog.unsaved` tail-jumped into the bank-3 trampoline whose
-//      farjump return fell through to edk.act.cmdb.show, so the message-compose
-//      tail of edk.act.quit.raise was dead code and the drawer kept rendering
-//      the static "Warning! Unsaved changes in file." info line instead.
-test('quitting with two dirty buffers lists both on the confirm panel', () => {
+// M2.5 / WIP §17.5 quit gate: quitting with dirty buffers raises the
+// quit-confirm dialog - the same ten-slot list the buffer switcher
+// draws (dirty slots marked *), under the "Unsaved changes" header and
+// the quit keys line. ENTER saves all and quits when none remain,
+// F6/SPACE discard and quit, F9 goes back. This replaces the old
+// single-line info-panel message (the §13.5 dialog.unsaved flow),
+// which truncated once ten long filenames were listed. The active
+// slot's snapshot is refreshed before the list is drawn (§11.21), so
+// its * marker is true while it is the active buffer.
+test('quitting with two dirty buffers raises the quit-confirm dialog listing both', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
     machine.alphaLock(true).type('MARKER-A').run(20);   // #1 dirty
     machine.openFile('DSK1.BETA');
-    machine.alphaLock(true).type('MARKER-B').run(20);   // #2 dirty
+    machine.alphaLock(true).type('MARKER-B').run(20);   // #2 dirty (the active slot)
 
     machine.press('quit').run(40);
 
-    // The composed dirty list names both slots, in slot order, with the plural
-    // verb, on the info line.
-    assertions.screenContains(machine,
-        '#1 DSK1.ALPHA, #2 DSK1.BETA have unsaved changes');
-    // The panel chrome is up (header + hint), not just the info line.
+    // The quit-confirm dialog is up: its header and its keys line.
     assertions.screenContains(machine, 'Unsaved changes');
-    assertions.screenContains(machine, 'Press F6 or SPACE to proceed');
-    // Root cause #1 regression: the open-file cap survived the quit scan intact.
+    assertions.screenContains(machine, 'ENTER Save & quit');
+    assertions.screenContains(machine, 'F6/SPACE Discard');
+    assertions.screenContains(machine, 'F9 Back');
+    // Both dirty buffers are listed, each carrying the dirty marker -
+    // the active one (BETA) too, now its stale snapshot is refreshed.
+    assertions.screenContains(machine, /DSK1\.ALPHA[^\n]*\*/);
+    assertions.screenContains(machine, /DSK1\.BETA[^\n]*\*/);
+    // Root-cause regression (M2.5): the open-file cap survived the quit
+    // scan intact (CI is literal-only; the scan must not compare an address).
     assert.equal(machine.peek16(symbolAddress('edb.table.limit')), 10,
                  'edb.table.limit must still be the open-file cap (10)');
+});
+
+// The quit dialog's keys are dialog-scoped to edk.act.quit.key (bank 8,
+// slot 29) - the render test above never presses one, so this proves the
+// keymap -> dispatch wiring: F9 (the harness's 'esc') closes the dialog
+// and restores the editor, quitting nothing and discarding nothing.
+test('F9 in the quit-confirm dialog returns to the editor without quitting', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(20);   // #1 dirty
+
+    machine.press('quit').run(40);                       // raise the quit dialog
+    assertions.screenContains(machine, 'Unsaved changes');
+
+    machine.press('esc').run(60);                        // F9: back to the editor
+    assertions.screenLacks(machine, 'Unsaved changes');  // the dialog is gone
+    assertions.screenContains(machine, 'MARKER-A');      // the edit is intact
+    assert.equal(fcb(machine, 0).state, 0xffff,
+                 'the buffer must still be open - not quit, not discarded');
 });
 

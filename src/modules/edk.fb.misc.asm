@@ -47,22 +47,15 @@
 ********|*****|*********************|**************************
 edk.act.quit:
         ;-------------------------------------------------------
-        ; Inside the confirmation with the resident flag cleared?
-        ; (proceed ran and re-executed the pending action - the
-        ; user confirmed "discard & quit")
+        ; (The proceed re-execution short-circuit is gone: the
+        ; quit confirm is its own dialog now (WIP §17.5) and
+        ; never rides dialog.unsaved/proceed - its F6/SPACE goes
+        ; straight to winrestore + tv.quit. A stale
+        ; cmdb.action.ptr re-run hazard is noted, not fixed.)
         ;-------------------------------------------------------
-        mov   @cmdb.dialog,tmp0
-        ci    tmp0,id.dialog.unsaved
-        jne   edk.act.quit.scan
-        mov   @edb.dirty,tmp0
-        ci    tmp0,0
-        jne   edk.act.quit.scan
-        b     @edk.act.quit.final
+        ; Scan all open buffers (one temporary map); any dirty ->
+        ; raise the quit-confirm dialog
         ;-------------------------------------------------------
-        ; Scan all open buffers (one temporary map) and compose the
-        ; confirmation message; any dirty -> raise the dialog
-        ;-------------------------------------------------------
-edk.act.quit.scan:
         bl    @edb.file.dirty.list
         mov   @outparm1,tmp0
         ci    tmp0,0
@@ -78,48 +71,20 @@ edk.act.quit.scan:
         jne   edk.act.quit.raise
         b     @edk.act.quit.final
         ;-------------------------------------------------------
-        ; Show dialog "Unsaved changes" (static setup), then
-        ; overwrite the info line with the composed list and
-        ; disarm the drawer so later refreshes leave it alone.
+        ; Raise the quit-confirm dialog (WIP §17.5): set the
+        ; quit-mode flag and let dialog.bufs (bank 3, slot 51)
+        ; draw it - the same ten slot rows (dirty ones marked),
+        ; but with the "Unsaved changes" header and the quit
+        ; keys. ENTER saves all and quits when none remain,
+        ; F6/SPACE discard and quit, F9 back. The old info-line
+        ; overwrite of dialog.unsaved is gone: no 76-char
+        ; truncation. The dialog-page strings stay in bank 3 -
+        ; bank 8 cannot address them (WIP §17.5).
         ;-------------------------------------------------------
 edk.act.quit.raise:
-        ;-------------------------------------------------------
-        ; Set up the dialog state in bank 3 through the *returning*
-        ; trampoline. The bare dialog.unsaved stub tail-jumps into
-        ; _trampoline.bank3, whose farjump return address is
-        ; "b @edk.act.cmdb.show": that chain shows the pane, draws
-        ; the panel and re-enters keyscan, abandoning this caller.
-        ; Everything below the stub call would be dead code - the
-        ; original M2.5 bug (WIP §13.5): the drawer kept the static
-        ; warning on the info line and the composed list never
-        ; showed. _trampoline.bank3.ret saves R11 across the farjump
-        ; and returns here instead.
-        ;-------------------------------------------------------
-        mov   @dialog.unsaved.vector,@trmpvector
-        bl    @_trampoline.bank3.ret
-        ;-------------------------------------------------------
-        ; Show the pane exactly like edk.act.cmdb.show does (which
-        ; the bare trampoline would tail-jump into): the drawer
-        ; needs @cmdb.yxtop, which pane.cmdb.show computes. This
-        ; stub tail-calls _trampoline.bank4.ret, so it returns.
-        ;-------------------------------------------------------
-        clr   @cmdb.column
-        bl    @pane.cmdb.show
-        ;-------------------------------------------------------
-        ; Disarm the drawer's info render and overwrite the info
-        ; line with the composed dirty-list message that
-        ; edb.file.dirty.list parked at rambuf+32 ([len][chars]).
-        ; With paninfo=0 the drawer skips the info line, so the
-        ; message survives later refreshes.
-        ;-------------------------------------------------------
-        clr   @cmdb.paninfo
-        bl    @hchar
-              byte pane.botrow-cmdb.rows+2,2,32,76
-              data EOL
-        bl    @at
-              byte pane.botrow-cmdb.rows+2,2
-        li    tmp1,rambuf+32
-        bl    @xutst0
+        seto  @dialog.quitmode       ; Quit mode: dialog.bufs draws the
+        bl    @dialog.bufs           ; quit-confirm dialog, not the list
+        clr   @dialog.quitmode
         b     @edkey.keyscan.hook.debounce
         ;-------------------------------------------------------
         ; Leave: re-sync the window registers and the shadows from

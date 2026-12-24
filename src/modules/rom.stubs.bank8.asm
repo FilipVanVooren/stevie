@@ -120,6 +120,16 @@ sams.pool.allocix.vector:
         data  vec.30
 
 ***************************************************************
+* Stub for "cmdb.dialog.close"
+* bank6 vec.19
+********|*****|*********************|**************************
+cmdb.dialog.close:
+        mov   @cmdb.dialog.close.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; quit dialog F9: back to the editor (WIP §17.5)
+cmdb.dialog.close.vector:
+        data  vec.19
+
+***************************************************************
 * Stub for "error.display"
 * bank4 vec.35
 ********|*****|*********************|**************************

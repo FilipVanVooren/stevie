@@ -247,6 +247,16 @@ edk.act.save.all.vector:
         data  vec.28
 
 ***************************************************************
+* Stub for "edk.act.quit.key"
+* bank8 vec.29
+********|*****|*********************|**************************
+edk.act.quit.key:
+        mov   @edk.act.quit.key.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: quit dialog keys - ENTER/F6/SPACE/F9 (WIP §17.5)
+edk.act.quit.key.vector:
+        data  vec.29
+
+***************************************************************
 * Trampoline bank 2 with return
 ********|*****|*********************|**************************
 _trampoline.bank2.ret:

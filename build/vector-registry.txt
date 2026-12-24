@@ -329,7 +329,7 @@ slot 25 edk.act.buf.jump  Jump to the numbered buffer (Ctrl+digit chords, §3.8)
 slot 26 TRAP
 slot 27 edb.file.showfooter  Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
 slot 28 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
-slot 29 TRAP
+slot 29 edk.act.quit.key  Quit dialog keys: ENTER save-all+quit, F6/SPACE discard+quit, F9 back (WIP §17.5), bank 8
 slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
@@ -594,6 +594,7 @@ stub edb.file.dirty.list bank8 vec.24 trmp helper=_trampoline.bank8.ret form=jmp
 stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over"
 stub edk.act.buf.jump bank8 vec.25 lean form=jmp comment="keymap: Ctrl+digit buffer jump (§3.8 refinement)"
 stub edk.act.save.all bank8 vec.28 lean form=jmp comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)"
+stub edk.act.quit.key bank8 vec.29 lean form=jmp comment="keymap: quit dialog keys - ENTER/F6/SPACE/F9 (WIP §17.5)"
 helper bank2
 raw  bank1-01-dialog.help.next.blk bank3 vec.1
 stub dialog.help bank3 vec.1 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Help"
@@ -924,6 +925,7 @@ stub sams.pool.free bank6 vec.27 trmp helper=_trampoline.bank6.ret form=jmp comm
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub sams.pool.extend bank6 vec.29 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.ixensure: grow the index run one page"
 stub sams.pool.allocix bank6 vec.30 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.prepare: index run from the pool top"
+stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=jmp comment="quit dialog F9: back to the editor (WIP §17.5)"
 stub error.display bank4 vec.35 trmp helper=_trampoline.bank4.ret form=jmp comment="edb.file.prepare: resource-full message"
 helper bank1
 stub edb.line.pack.fb bank1 vec.3 trmp helper=_trampoline.bank1.ret form=jmp comment="edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot"

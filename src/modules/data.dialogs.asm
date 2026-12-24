@@ -268,6 +268,16 @@ col.keys.bufs      byte 0,5,14,4,27,3,37,2,40,5,47,2,>ff
 ; string segment (data.strings.asm) has no bank-0 headroom left.
 txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
                    even
+;--------------------------------------------------------------
+; Dialog "Unsaved changes" - the quit confirm (WIP §17.5). The
+; header names the dialog; the keys line names the three actions.
+; Colored markers: ENTER / F6 / SPACE / F9. The header is the
+; shared txt.head.unsaved (defined above - dialog.unsaved uses it
+; too), so there is no second definition here.
+;--------------------------------------------------------------
+txt.keys.quit      stri 'ENTER Save & quit  F6/SPACE Discard  F9 Back'
+col.keys.quit      byte 0,5,19,2,22,5,37,2,>ff
+                   even
 ; Fixed-column header, aligned with edb.file.bufrow's row layout
 ; (reworked for long paths): '#' + 2-char slot number + ' ' + a
 ; 60-char filename + " *" + " L" + a 5-space separator + the

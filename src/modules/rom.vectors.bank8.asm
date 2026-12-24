@@ -33,7 +33,7 @@ vec.25  data  edk.act.buf.jump      ; Jump to the numbered buffer (Ctrl+digit ch
 vec.26  data  0                     ;
 vec.27  data  edb.file.showfooter   ; Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
 vec.28  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
-vec.29  data  0                     ;
+vec.29  data  edk.act.quit.key      ; Quit dialog keys: ENTER save-all+quit, F6/SPACE discard+quit, F9 back (WIP §17.5), bank 8
 vec.30  data  0                     ;
 vec.31  data  0                     ;
 vec.32  data  0                     ;

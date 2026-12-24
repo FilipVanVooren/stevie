@@ -586,6 +586,26 @@ keymap_actions.cmdb:
         byte  key.fctn.9, id.dialog.bufs
         data  dialog.bufs.key
         ;-------------------------------------------------------
+        ; Dialog: Unsaved changes - the quit confirm (WIP §17.5).
+        ; One dispatch action serves ENTER / F6 / SPACE / F9: it
+        ; reads @keycode1 itself. ENTER saves all dirty buffers
+        ; and quits when none remain (else the dialog re-raises
+        ; with the updated list); F6/SPACE discard and quit; F9
+        ; back. The ID is >= 100: no prompt, and the bound keys
+        ; dispatch before the range's SPACE-closes fallback.
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.quit
+        data  edk.act.quit.key
+
+        byte  key.fctn.6, id.dialog.quit
+        data  edk.act.quit.key
+
+        byte  key.space, id.dialog.quit
+        data  edk.act.quit.key
+
+        byte  key.fctn.9, id.dialog.quit
+        data  edk.act.quit.key
+        ;-------------------------------------------------------
         ; Dialog: Options
         ;-------------------------------------------------------
         byte  key.uc.a, id.dialog.opt
