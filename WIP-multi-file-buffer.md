@@ -2856,3 +2856,112 @@ Full suite at landing: 175 tests, 167 pass, 8 fail:
   requires `../harness/stevie` without the `.cjs` suffix and calls APIs
   that do not exist (`machine.wait()`, `press('F10')`). Delete-or-rewrite
   decision pending.
+
+---
+
+## 15. Target-slot carve: a digit/chord on a FREE slot yields a New file — LANDED
+
+### 15.1 Design (Shape A — shared tail by label, no parallel entry)
+
+The stashed attempt #1 (dedicated `edb.file.carve` entry, bank-8 slot 26)
+was empirically broken (§15.2 of the stash log) and is superseded. Shape A
+passes the target slot as `@parm2` into `edb.file.prepare` and reaches the
+existing carve tail by label:
+
+- **Contract**: `@parm2 = >ffff` → normal open flow (dedupe/Q4/alloc);
+  `@parm2 = 0..limit-1` → claim that exact slot and carve it. Callers that
+  do not mean a target must set `>ffff` explicitly (fm.loadfile now does —
+  its callers leave `@parm2` undefined).
+- **0z prologue** (step 0, before anything else): reads and validates
+  `@parm2` immediately — the calls below clobber it (flushrow's bank-1 stub
+  alone writes the parm word) — then pushes the validated word *above* the
+  descriptor on the stack. Validation uses the `c @edb.table.limit,tmp0` +
+  `jle` idiom (see 15.2 bug 2).
+- **1c dispatch** (after flush/snapshot/rebuild): peeks and pops `[target]`
+  so both paths continue with the descriptor on top, exactly as the frame
+  was before the prologue's extra push — every epilogue stays put. Target:
+  `bl @_edb.file.claim` then `b @_edb.file.prepare.newslot.ok` (the shared
+  tail). No target: fall through to dedupe/Q4/alloc as before.
+- **`_edb.file.claim`** (private helper): input `tmp4` = slot, output
+  `tmp3` = 0 claimed / `>ffff` already in use. Writes `edb.fcb.state =
+  >ffff` and `edb.tbl.count++` with the table tail's proven single-pointer
+  idiom (`mov/sla/ai`), never the A-instruction form that corrupted state
+  in past attempts.
+- **Shared tail addition**: stacks `[txlen]`/`[ixlen]` and zeroes the text
+  page (`film >c000,>00,idx.size`) — the carve flow has no DSR load to
+  overwrite the page, so the zeroing must be explicit.
+- **`edb.file.showfooter`** moved from `dialog.bufs.asm` to `edb.file.asm`
+  (bank 8, vector slot 27); slot 26 stays `TRAP` (Shape A needs no carve
+  vector). Bank 3 went from overflow to 74 bytes spare after the move.
+- **Callers**: `edk.act.buf.jump`'s free-slot path (replacing the private
+  `create` transcription that corrupted resident state on its first live
+  run) and `dialog.bufs.key.free` (digit on a free slot: clears
+  `@cmdb.dialog` *before* `pane.cmdb.hide` — the §11.21 leak order — then
+  prepare, then `fb.restore` redraw on success).
+
+### 15.2 Bugs found and fixed (landing session)
+
+1. **`_edb.file.claim` spun forever: `bl @_edb.table.exit` + `b *r11`.**
+   `_edb.table.exit` is a *tail return*: it restores r11 and jumps through
+   it, so a `bl` inside a helper overwrites r11 with the post-bl address —
+   `b *r11` then jumped back into the helper itself (PC observed pinned at
+   the two instructions, r11 = the `b *r11` address). `edb.table.alloc`
+   dodges this with its `.popregs` epilogue; the helper now carries r11 and
+   the result on the stack across the exit, and the exit tail-calls into
+   the two pops. Symptom fingerprint (for future reference): slot claimed
+   (`state = >ffff`), no runs recorded, `free.cnt` unchanged, no error
+   message, dialog frozen on screen — the CPU was spinning between the
+   claim and the carve. The first-cut theory ("the exit clobbers tmp3")
+   was real but secondary; the spin was the killer.
+2. **`S`/`CI` sign flags do not drive `JLE` on negative results.**
+   `s tmp4,tmp0` (limit − slot) + `jle` failed to fire for slot 9 under
+   limit 3 (the chord carved the out-of-cap slot), while the zero case
+   (`^4`, result 0) correctly exited — EQ works, LT does not. Refreshing
+   with `ci tmp0,0` did *not* fix it either. The proven idiom is the
+   `cfg.fav.drop` compare: **`c @edb.table.limit,tmp4` + `jle`** (C's
+   flags behave as src−dst; consistent across `cfg.fav.drop`,
+   `cfg.hist.drop` and `cmdb.cmd`'s `c`+`jhe` guards). Applied at all
+   three cap checks: 0z validation, the chord range check, and the dialog
+   digit apply. Note `S` itself computes dst−src correctly (the rebuild
+   countdown and the chord's own arithmetic depend on it) — only its sign
+   flags are unreliable here.
+3. **Chord state-read clobbered across the table exit.**
+   `edk.act.buf.jump` read the slot state into `tmp0`, called
+   `bl @_edb.table.exit` (clobbers tmp0–tmp3), then compared `tmp0` —
+   garbage. In-use slots looked free, fell into the target path, hit
+   claim-busy → "Index full." → nothing happened (`^1`/`^2` dead). Fixed
+   by carrying the state word on the stack across the exit (same idiom as
+   the claim helper).
+
+### 15.3 §14 gating diagnosis corrected
+
+The 3 red chord tests were **not** engine gating. A per-frame state-word
+timeline (limit / slotNum / `@parm2` / `@cmdb.dialog` / `@keycode1` / slot
+states) showed `@keycode1 = >b3`/`>b0` — the chords *were* delivered and
+the handler ran. The real culprits were bugs 2 and 3 above. §14.2/§14.3's
+deferral rested on the misdiagnosis; the chords work now, and the
+"second Ctrl codepoint dropped" claim remains unverified but is no longer
+needed to explain any test failure.
+
+### 15.4 Test results
+
+- `multifile`: **28/28** (was 25/28 — the 3 chord tests green).
+- Full suite: **167/175**. HEAD baseline measured at **164/11** (same
+  build with this WIP stashed): net +3, zero regressions.
+- The remaining 8: the 5 recorded in §14.4 (3 stale tag assertions,
+  version mismatch, debug-frame-stack) plus **2 favorites-picker ENTER
+  tests and the big-file load test**, which broke somewhere between the
+  §14.4 record and HEAD (verified pre-existing by the stash test — not
+  caused by this work; investigate on their own branches).
+
+### 15.5 Probe methodology (for the next debugging session)
+
+- `machine.combo()` runs frames *internally* (`pressTiKeys` holds and
+  gaps) — sampling the PC after `combo` misses the whole dispatch. Sample
+  state words per frame instead.
+- Per-frame PC sampling is far too coarse (a frame is tens of thousands of
+  instructions); the state-word timeline pinpoints the failing layer in
+  one run.
+- `machine.regs()`/`machine.pc()` exist and work; a pinned PC bouncing
+  between two addresses with r11 = one of them is the tail-return spin
+  signature (bug 1).

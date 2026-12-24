@@ -111,6 +111,70 @@ edb.file.activate:
         ; Exit
         ;------------------------------------------------------
         .popregs 4
+
+***************************************************************
+* _edb.file.claim
+* Claim a specific free slot: state => in use, count++
+***************************************************************
+*  bl  @_edb.file.claim         (private - prepare's target path)
+*--------------------------------------------------------------
+* INPUT
+* tmp4    = Slot index (0..limit-1); the caller verified the slot
+*          free (slotsDirty / the table read).
+*--------------------------------------------------------------
+* OUTPUT
+* tmp3    = 0 - the slot is claimed (state => >ffff, count++);
+*          >ffff - the slot is in use, nothing was claimed.
+*--------------------------------------------------------------
+* Register usage
+* One table window; clobbers tmp0-tmp3 (the helpers' contract).
+* tmp4 (the slot) survives. r11 does NOT survive the table
+* exit: exit is a tail return (it restores r11 and jumps
+* through it), so a bl @_edb.table.exit inside this helper
+* overwrites r11 with the post-bl address - the same trap
+* edb.table.alloc dodges with its .popregs epilogue. Here the
+* helper carries r11 and the result on the stack across the
+* exit instead: exit tail-calls into the two pops below, which
+* reload both and return to the real caller. (The first cut of
+* this helper ended "bl exit / b *r11" and spun forever: r11
+* pointed back at the b itself - WIP §15.6.)
+*--------------------------------------------------------------
+* Remarks
+* The marker writes mirror edb.table.alloc's found branch word
+* for word; the slot addressing is the shared tail's proven
+* single-pointer idiom (mov/sla/ai - WIP §15.5), NOT the
+* A-instruction form attempt #1 used (§15.2): A leaves its sum
+* in the second operand, and the wrong operand order here is the
+* corruption class this codebase has hit twice before (the
+* dedupe-find draft, the allocix scan).
+********|*****|*********************|**************************
+_edb.file.claim:
+        dect    stack
+        mov     r11,*stack                  ; [r11] - survives the exit tail-call
+        bl      @_edb.table.enter           ; enter saves/restores r11 itself
+        mov     tmp4,tmp0
+        sla     tmp0,8                       ; slot * 256
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.state
+        mov     *tmp0,tmp3                   ; state word
+        ci      tmp3,0
+        jeq     _edb.file.claim.mark         ; Free: claim it
+        li      tmp3,>ffff                   ; In use: claim nothing
+        b       @_edb.file.claim.done
+_edb.file.claim.mark:
+        li      tmp3,>ffff
+        mov     tmp3,*tmp0                   ; state = in use
+        mov     @edb.tbl.count,tmp3
+        inc     tmp3
+        mov     tmp3,@edb.tbl.count          ; count++
+        clr     tmp3                         ; success
+_edb.file.claim.done:
+        dect    stack
+        mov     tmp3,*stack                  ; [result] - exit clobbers tmp0-tmp3
+        bl      @_edb.table.exit             ; tail-calls into the pops below
+        mov     *stack+,tmp3                 ; the result
+        mov     *stack+,r11                  ; the real return address
+        b       *r11
+
 ***************************************************************
 * edb.file.prepare
 * Prepare a slot for opening a file (dedupe, Q4, runs, reset)
@@ -119,7 +183,16 @@ edb.file.activate:
 *--------------------------------------------------------------
 * INPUT
 * @parm1 = Pointer to the length-prefixed filename descriptor
-*          (device + filename), as fm.loadfile receives it
+*          (device + filename), as fm.loadfile receives it.
+*          Carve callers have no descriptor: the word is
+*          carried on the stack and restored at exit, unused.
+* @parm2 = Target-slot request (WIP §15): >ffff - no target,
+*          the normal open flow; < edb.table.limit - carve that
+*          slot as a New file (the caller must have verified it
+*          free). Read in the prologue and stashed on the stack:
+*          the calls below (flushrow's bank-1 stub alone)
+*          clobber @parm2. Callers that do not use a target
+*          (fm.loadfile) must set >ffff explicitly.
 *--------------------------------------------------------------
 * OUTPUT
 * @outparm1 = Slot index (0..limit-1) of a freshly prepared
@@ -184,11 +257,48 @@ edb.file.activate:
 * The text run carries no content yet: the caller's load grows
 * it through sams.pool.extend; index-run growth (ixlen
 * maintenance) arrives with the loader rework.
+*
+* Target-slot requests (WIP §15, Shape A): @parm2 = >ffff means
+* "no target" - the normal flow above runs (dedupe -> Q4 ->
+* edb.table.alloc, the FIRST FREE slot). @parm2 <
+* edb.table.limit names a SPECIFIC slot: the prologue validates
+* it and stashes it on the stack; after the outgoing buffer is
+* preserved (steps 0/1) and the bitmap rebuilt (step 1b), step
+* 1c claims the target (_edb.file.claim) and runs the shared
+* carve tail from .newslot.ok. Dedupe and Q4 have nothing to say
+* about a slot the caller verified free, and no file loads into
+* it - the slot keeps its [New file] identity. The digit/chord
+* handlers are the callers; there is no second copy of the carve
+* algorithm - the tail is reached by label, so the entries cannot
+* diverge (the parallel-entry shape of attempt #1, WIP §15.2).
 ********|*****|*********************|**************************
 edb.file.prepare:
         .pushregs 4
+        ;------------------------------------------------------
+        ; 0z. Read + validate the target request NOW (WIP §15):
+        ;     the calls below clobber @parm2 (flushrow's bank-1
+        ;     stub alone writes it), so the request cannot be
+        ;     honoured later from the parm word. >ffff or a slot
+        ;     >= edb.table.limit: no target - step 1c runs the
+        ;     normal open flow. The validated word rides the
+        ;     stack ABOVE the descriptor (pushed second): step
+        ;     1c peeks and pops it before the dedupe peeks the
+        ;     descriptor, so both paths continue with the frame
+        ;     exactly as before and every epilogue stays put.
+        ;------------------------------------------------------
+        mov     @parm2,tmp0
+        ci      tmp0,>ffff
+        jeq     _edb.file.prepare.0z.done
+        c       @edb.table.limit,tmp0       ; target >= limit? (the cfg.fav
+        jle     _edb.file.prepare.0z.none   ; drop idiom: not addressable)
+        b       @_edb.file.prepare.0z.done
+_edb.file.prepare.0z.none:
+        li      tmp0,>ffff
+_edb.file.prepare.0z.done:
         dect  stack
         mov   @parm1,*stack                  ; [descriptor] - restore at exit
+        dect  stack
+        mov     tmp0,*stack                  ; [target] (>ffff = none)
         ;------------------------------------------------------
         ; 0. Flush the uncommitted framebuffer row into the SAMS
         ;    text run before the snapshot: the FCB carries
@@ -222,6 +332,32 @@ _edb.file.prepare.snapdone:
         ;     active buffer already grew into.
         ;------------------------------------------------------
         bl      @_edb.file.rebuild
+        ;------------------------------------------------------
+        ; 1c. Target-slot request? (WIP §15, Shape A) - the
+        ;     prologue validated @parm2 and stashed the result;
+        ;     the outgoing buffer is preserved (steps 0/1) and
+        ;     the bitmap rebuilt (step 1b), so the carve can run.
+        ;     Pop [target] first: both paths continue with the
+        ;     descriptor on top, exactly as the frame was before
+        ;     the prologue's extra push.
+        ;------------------------------------------------------
+        mov     *stack,tmp0                 ; [target] peek
+        ai      stack,2                      ; pop it
+        ci      tmp0,>ffff
+        jeq     _edb.file.prepare.normal     ; No target: the open flow
+        mov     tmp0,tmp4                   ; target slot survives the helpers
+        bl      @_edb.file.claim            ; state => in use, count++
+        ci      tmp3,>ffff
+        jeq     _edb.file.prepare.fail.busy ; In use: contract violation -
+        ;     the callers gate on the slot state (slotsDirty /
+        ;     the table read), so this cannot fire in practice.
+        ;     Report resource-full; nothing was claimed. (The
+        ;     trampoline keeps the jeq in range - fail.out sits
+        ;     past the whole tail.)
+        b       @_edb.file.prepare.newslot.ok
+_edb.file.prepare.fail.busy:
+        b       @_edb.file.prepare.fail.out
+_edb.file.prepare.normal:
         ;------------------------------------------------------
         ; 2. Dedupe: is the file already open? (find assumes
         ;    every in-use slot carries a valid edb image - the
@@ -285,7 +421,7 @@ _edb.file.prepare.switch:
         .popregs 4
 _edb.file.prepare.newslot:
         ;------------------------------------------------------
-        ; Take a free slot.
+        ; Take a free slot (the default: no target was given).
         ;------------------------------------------------------
         bl      @edb.table.alloc             ; @outparm1 = slot / >ffff
         mov     @outparm1,tmp4
@@ -388,9 +524,15 @@ _edb.file.prepare.windows:
         mov     tmp4,tmp0
         sla     tmp0,8
         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.ixlen
-        mov     *tmp0,tmp0                   ; tmp0 = ixlen
+        mov     *tmp0,tmp3                   ; tmp3 = ixlen
+        mov     tmp4,tmp0
+        sla     tmp0,8                       ; slot * 256
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txlen
+        mov     *tmp0,tmp0                   ; tmp0 = txlen
         dect    stack
-        mov     tmp0,*stack                  ; [ixlen]
+        mov     tmp0,*stack                  ; [txlen] (deepest of the four)
+        dect    stack
+        mov     tmp3,*stack                  ; [ixlen]
         dect    stack
         mov     tmp2,*stack                  ; [ixstart]
         dect    stack
@@ -420,9 +562,30 @@ _edb.file.prepare.windows:
         jeq     _edb.file.prepare.windows.noclear
         mov     @tv.sams.b000,tmp3           ; page runner = ixstart
         bl      @_edb.file.prepare.ixclear   ; pops [ixlen]
-        b       @_edb.file.prepare.skipflag
+        b       @_edb.file.prepare.windows.txzero
 _edb.file.prepare.windows.noclear:
         ai      stack,2                      ; pop [ixlen] (unreachable: >= 1)
+_edb.file.prepare.windows.txzero:
+        ;---- zero the text page through >c000 ----
+        ; A freshly prepared slot starts empty. The open flow's
+        ; DSR read overwrites the page anyway, but the carve flow
+        ; (a digit/chord on a free slot, WIP §15) has no load: an
+        ; unowned page can hold a previous tenant's tail, and a
+        ; New file must start empty - the discipline the chord's
+        ; private path carried (§14), now shared by every flow.
+        ; txlen is 1 at record time in every flow (the record
+        ; step writes 1; the reuse path only reaches an untouched
+        ; boot slot), so one page suffices; the 0 guard mirrors
+        ; ixclear's. film clobbers r11, but prepare's .popregs 4
+        ; restores the link from its frame - the inline-film
+        ; discipline the module already uses.
+        mov     *stack,tmp0                  ; [txlen] peek
+        ci      tmp0,0
+        jeq     _edb.file.prepare.windows.txdone
+        bl      @film
+              data >c000,>00,idx.size
+_edb.file.prepare.windows.txdone:
+        ai      stack,2                      ; pop [txlen]
         ;------------------------------------------------------
         ; The one-shot skip: tv.reset's idx.init -> sams.idx.clear
         ; must not run its single-file range clear (it could wipe
@@ -1169,6 +1332,81 @@ edb.file.bufrow.done:
         .popregs 4
 
 ***************************************************************
+* edb.file.showfooter
+* Show the free SAMS page count at the foot of the buffer list
+***************************************************************
+*  bl  @edb.file.showfooter     (generated stub: bank 8, slot 27)
+*--------------------------------------------------------------
+* INPUT
+* none (reads sams.pool.free.cnt)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2,tmp3 (.pushregs 3 - the table-driver convention)
+*--------------------------------------------------------------
+* Remarks
+* Moved here from dialog.bufs.asm (bank 3) under the rebalancing
+* playbook: the footer is the last piece of the buffer-list dialog's
+* fixed layout, and bank 3 sat at its bin limit (the digit-on-a-free-
+* slot work of WIP §15 needed the room).
+*
+* Fixed 21-char layout in rambuf, length byte constant: the count is
+* right-aligned in a 4-char field, so no character counter is needed
+* (the pool tops out at 1024 pages - SAMS4M/16M - four digits always
+* suffice). Same trick as edb.file.bufrow's row. rambuf[0..23] is
+* mknum's digit scratch (see the file header of the callers), so the
+* footer string lives at rambuf+24.
+********|*****|*********************|**************************
+edb.file.showfooter:
+        .pushregs 3
+        mov   @sams.pool.free.cnt,tmp0
+        mov   tmp0,@parm1           ; tv.uint16.unpack takes the value
+        bl    @tv.uint16.unpack     ; uint16.unpacked = [len][digits]
+        ;------------------------------------------------------
+        ; rambuf = [21]['SAMS free: '[11]][count 4 right-aligned][' pages']
+        ;------------------------------------------------------
+        ; rambuf+24 = the footer string (rambuf[0..23] is mknum's
+        ; digit scratch)
+        bl    @film
+              data rambuf+24,>20,22 ; spaces - the count's right-align
+                                    ; pad must not be stale rambuf
+        li    tmp1,rambuf+24
+        li    tmp2,>1500            ; length 21 (>15 hex), MSB-aligned
+        movb  tmp2,*tmp1
+        li    tmp0,txt.bufs.fpre+1         ; skip the length byte
+        li    tmp1,rambuf+25
+        li    tmp2,11
+        bl    @xpym2m               ; Prefix (clobbers tmp0-tmp2)
+        ;---- count right-aligned in [36..39] ----
+        li    tmp1,uint16.unpacked
+        movb  *tmp1,tmp0
+        srl   tmp0,8                ; digit count (1..4)
+        li    tmp2,4
+        s     tmp0,tmp2             ; 4 - len
+        li    tmp1,rambuf+36
+        a     tmp2,tmp1             ; dst = [36 + 4 - len]
+        li    tmp2,uint16.unpacked
+        inc   tmp2                  ; src = digits
+edb.file.showfooter.loop:
+        movb  *tmp2+,tmp3
+        movb  tmp3,*tmp1
+        inc   tmp1
+        dec   tmp0
+        jne   edb.file.showfooter.loop
+        ;---- suffix ----
+        li    tmp0,txt.bufs.fpost+1        ; skip the length byte
+        li    tmp1,rambuf+40
+        li    tmp2,6
+        bl    @xpym2m
+        ;---- show ----
+        bl    @putat
+              byte edb.diag.footrow,2
+              data rambuf+24
+        .popregs 3                  ; Pop registers and return to caller
+
+***************************************************************
 * edb.file.name
 * Copy a slot's full filename out of the FCB table (M2.2)
 ***************************************************************
@@ -1676,6 +1914,7 @@ _edb.file.rebuild.block:
         a       tmp1,tmp4                   ; tmp1 = &bitmap[index]
         li      tmp0,sams.pool.count
         s       tmp4,tmp0                   ; tmp0 = pages left to scan
+        ci      tmp0,0                      ; S's sign flags are unreliable - refresh
         jeq     _edb.file.rebuild.blocklast ; txend at the pool edge
 _edb.file.rebuild.blockscan:
         movb    *tmp1,tmp2                  ; byte (high half)

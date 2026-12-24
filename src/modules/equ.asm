@@ -611,6 +611,7 @@ edb.table.limit.def equ  10                 ; Boot default (FILES overrides)
 ; formats one row at a time; the dialog shows it with putat.
 edb.diag.rowbuf    equ  fb.free             ; Row buffer (49 bytes used)
 edb.diag.namemax   equ  28                  ; Filename field width in a row
+edb.diag.footrow   equ  12                  ; Footer row (first + rows)
 ; idx.clear.skip - one-shot skip flag for the index-page clear inside
 ; tv.reset (M1 step 4B). edb.file.prepare zeroes the new slot's index
 ; run itself (exact per-file range) and sets this word before calling

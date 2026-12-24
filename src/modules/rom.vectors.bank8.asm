@@ -31,7 +31,7 @@ vec.23  data  fb.get.nonblank       ; Get column of first non-blank character (m
 vec.24  data  edb.file.dirty.list   ; Compose the multi-buffer unsaved-changes message (M2.5), bank 8
 vec.25  data  edk.act.buf.jump      ; Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 vec.26  data  0                     ;
-vec.27  data  0                     ;
+vec.27  data  edb.file.showfooter   ; Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
 vec.28  data  0                     ;
 vec.29  data  0                     ;
 vec.30  data  0                     ;

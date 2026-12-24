@@ -29,11 +29,19 @@
 * action: dialog.bufs.command keeps the selected buffer's filename in
 * the command line, and fm.loadfile dedupes - an already-open choice
 * activates its slot instead of duplicating it (M1). A free slot
-* clears the command line, so ENTER on it does nothing.
+* clears the command line, so ENTER on it does nothing - but a digit
+* over it yields the slot as a New file (below).
 *
-* Digit keys 1-9 and 0 (= #10) jump straight to that slot (Q10):
-* one dialog-scoped keymap action per digit, all dispatching on
-* @keycode1 in dialog.bufs.key. F9 closes the dialog.
+* Digit keys 1-9 and 0 (= #10) address that slot (Q10): one
+* dialog-scoped keymap action per digit, all dispatching on
+* @keycode1 in dialog.bufs.key. An IN-USE slot selects its row (the
+* name rides the command line, ENTER switches - the M2.2b
+* contract). A FREE slot yields as a New file instead: the digit
+* leaves the dialog and releases the slot through edb.file.prepare's
+* target path (bank 8, WIP §15), which runs the identical carve tail
+* the open flow uses, snapshotting the outgoing buffer first. A
+* digit above the FILES cap stays silent, like the Ctrl+digit
+* chords. F9 closes the dialog.
 
 *---------------------------------------------------------------
 * Rows of the buffer pane (the area above the command buffer)
@@ -41,7 +49,6 @@
 dialog.bufs.head    equ  0           ; Column header
 dialog.bufs.first   equ  2           ; First slot row
 dialog.bufs.rows    equ  10          ; Slots shown (Q10: all ten)
-dialog.bufs.footer  equ  12          ; Footer row (first + rows)
 dialog.bufs.width   equ  50          ; Rule / color bar width
 
 ***************************************************************
@@ -201,8 +208,47 @@ dialog.bufs.key.normal:
 dialog.bufs.key.digit:
         ai    tmp0,-49              ; '1'..'9' -> 0..8
 dialog.bufs.key.apply:
-        mov   tmp0,tmp1
+        ;------------------------------------------------------
+        ; FILES cap: a digit above the limit names no buffer -
+        ; the same silence as the Ctrl+digit chords (WIP §15).
+        ;------------------------------------------------------
+        c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
+        jle   dialog.bufs.key.exit  ; cfg.fav drop idiom: slot >= limit)
+        ;------------------------------------------------------
+        ; Slot state: >fffe free / 0 clean / >ffff dirty. A free
+        ; slot yields as a New file through the shared machinery
+        ; (edb.file.prepare's target path, WIP §15); an in-use
+        ; slot selects its row (the M2.2b contract).
+        ;------------------------------------------------------
+        mov   tmp0,@parm2           ; target slot
+        bl    @edb.file.slotsDirty  ; bank-8 stub
+        mov   @outparm1,tmp1
+        ci    tmp1,>fffe
+        jeq   dialog.bufs.key.free
+        mov   tmp0,tmp1             ; the row -> dialog.bufs.set
         bl    @dialog.bufs.set      ; Select the row
+        jmp   dialog.bufs.key.exit
+        ;------------------------------------------------------
+        ; Free slot: yield it as a New file and leave the list.
+        ; prepare's target path snapshots the outgoing buffer
+        ; first (§3.5), zeroes the fresh runs and resets the
+        ; editor; the table runs with the dialog pages off -
+        ; show turned them off before the rows. The ID clears
+        ; before the hide, the same order as the load path
+        ; (§11.21 leak fix): a lingering ID would keep
+        ; dialog-scoped keys (digits, FCTN E/X, F6) dispatching
+        ; to the hidden dialog.
+        ;------------------------------------------------------
+dialog.bufs.key.free:
+        clr   @cmdb.dialog          ; Leave the dialog
+        bl    @pane.cmdb.hide       ; Hide the command pane
+        mov   tmp0,@parm2           ; target slot (@parm1 is
+        bl    @edb.file.prepare     ; unused on the target path)
+        mov   @outparm1,tmp1
+        ci    tmp1,>fffe
+        jeq   dialog.bufs.key.exit  ; failed: prepare reported
+        mov   @wyx,@parm1           ; cursor YX (the activate idiom)
+        bl    @fb.restore           ; redraw for the new file
         jmp   dialog.bufs.key.exit
 dialog.bufs.key.up:
         clr   @parm1                ; Move up in the list
@@ -411,79 +457,13 @@ dialog.bufs.show.loop:
         ci    tmp4,dialog.bufs.rows
         jlt   dialog.bufs.show.loop
         ;------------------------------------------------------
-        ; Footer: free SAMS pages (RAM strings, rambuf+24)
+        ; Footer: free SAMS pages (RAM strings, rambuf+24) -
+        ; edb.file.showfooter (bank 8, moved under the
+        ; rebalancing playbook: bank 3 sat at its bin limit)
         ;------------------------------------------------------
-        bl    @dialog.bufs.showfooter
+        bl    @edb.file.showfooter
         mov   *stack+,@wyx          ; Restore the caller's cursor position
         .popregs 4                  ; Pop registers and return to caller
-
-***************************************************************
-* dialog.bufs.showfooter
-* Show the free SAMS page count
-***************************************************************
-* bl  @dialog.bufs.showfooter
-*--------------------------------------------------------------
-* INPUT
-* none (reads sams.pool.free.cnt)
-*--------------------------------------------------------------
-* OUTPUT
-* none
-*--------------------------------------------------------------
-* Register usage
-* tmp0,tmp1,tmp2,tmp3
-*--------------------------------------------------------------
-* Remarks
-* Fixed 21-char layout in rambuf, length byte constant: the count is
-* right-aligned in a 4-char field, so no character counter is needed
-* (the pool tops out at 1024 pages - SAMS4M/16M - four digits always
-* suffice). Same trick as edb.file.bufrow's row.
-********|*****|*********************|**************************
-dialog.bufs.showfooter:
-        .pushregs 3
-        mov   @sams.pool.free.cnt,tmp0
-        mov   tmp0,@parm1           ; tv.uint16.unpack takes the value
-        bl    @tv.uint16.unpack     ; uint16.unpacked = [len][digits]
-        ;------------------------------------------------------
-        ; rambuf = [21]['SAMS free: '[11]][count 4 right-aligned][' pages']
-        ;------------------------------------------------------
-        ; rambuf+24 = the footer string (rambuf[0..23] is mknum's
-        ; digit scratch - see the file header)
-        bl    @film
-              data rambuf+24,>20,22 ; spaces - the count's right-align
-                                    ; pad must not be stale rambuf
-        li    tmp1,rambuf+24
-        li    tmp2,>1500            ; length 21 (>15 hex), MSB-aligned
-        movb  tmp2,*tmp1
-        li    tmp0,txt.bufs.fpre+1         ; skip the length byte
-        li    tmp1,rambuf+25
-        li    tmp2,11
-        bl    @xpym2m               ; Prefix (clobbers tmp0-tmp2)
-        ;---- count right-aligned in [36..39] ----
-        li    tmp1,uint16.unpacked
-        movb  *tmp1,tmp0
-        srl   tmp0,8                ; digit count (1..4)
-        li    tmp2,4
-        s     tmp0,tmp2             ; 4 - len
-        li    tmp1,rambuf+36
-        a     tmp2,tmp1             ; dst = [36 + 4 - len]
-        li    tmp2,uint16.unpacked
-        inc   tmp2                  ; src = digits
-dialog.bufs.showfooter.loop:
-        movb  *tmp2+,tmp3
-        movb  tmp3,*tmp1
-        inc   tmp1
-        dec   tmp0
-        jne   dialog.bufs.showfooter.loop
-        ;---- suffix ----
-        li    tmp0,txt.bufs.fpost+1        ; skip the length byte
-        li    tmp1,rambuf+40
-        li    tmp2,6
-        bl    @xpym2m
-        ;---- show ----
-        bl    @putat
-              byte dialog.bufs.footer,2
-              data rambuf+24
-        .popregs 3                  ; Pop registers and return to caller
 
 ***************************************************************
 * dialog.bufs.command

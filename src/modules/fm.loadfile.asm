@@ -38,6 +38,12 @@ fm.loadfile:
         ; message is shown by prepare. >ffff: switched. Both exit
         ; without loading.
         ;-------------------------------------------------------
+        ; prepare's target-slot contract (WIP §15): @parm2 = >ffff
+        ; - no target, the normal open flow. fm.loadfile's callers
+        ; leave @parm2 undefined, so set it explicitly.
+        ;-------------------------------------------------------
+        li    tmp0,>ffff
+        mov   tmp0,@parm2
         bl    @edb.file.prepare
         mov   @outparm1,tmp1
         ci    tmp1,>fffe
