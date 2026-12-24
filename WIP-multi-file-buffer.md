@@ -3087,3 +3087,72 @@ needed to explain any test failure.
 - `machine.regs()`/`machine.pc()` exist and work; a pinned PC bouncing
   between two addresses with r11 = one of them is the tail-return spin
   signature (bug 1).
+
+---
+
+## 16. Buffer-dialog rework — no prompt, ENTER acts on the row: LANDED
+
+The buffer-list dialog moves into the ID >= 100 range and becomes
+self-contained: ENTER acts on the selected row directly (switch, or New
+file on a free slot), and the command-line mechanism is gone.
+
+**The ID range change.** `id.dialog.bufs` 37 -> **109** (equ.asm, the next
+free slot in the >= 100 section between opt 108 and font 110). The range
+carries three behaviors (equ.asm's header comment, realized in
+`pane.cmdb.draw` and `edkey.key.process`): no input prompt (waux1 ->
+promptcmd skipped), typed characters are not buffered into the CMDB
+buffer, and SPACE closes the dialog (addbuffer -> edk.act.cmdb.close.dialog).
+Dialog-scoped keymap matching is unaffected — the scope byte is compared
+against the dialog ID regardless of range. `dialog.bufs` now hides the
+cursor (`pane.cursor.hide`, the dialog.unsaved idiom — there is no input
+line to point at).
+
+**ENTER is dialog-scoped now.** The keymap entry `key.enter,
+id.dialog.bufs` is re-bound from `edk.act.cmdb.load` to `dialog.bufs.key`
+(bank 1, same entry size). The new `dialog.bufs.key.enter` branch:
+FILES-cap check first (a row past the limit stays silent, the digit
+rule, WIP §15), then `edb.file.slotsDirty` on the selected row —
+**in use** -> clear `@cmdb.dialog` + `pane.cmdb.hide` (the §11.21 order)
++ `edb.file.activate` (the pure §3.6 switch: flushrow -> snapshot ->
+load -> rebuild -> remap -> redraw; self-contained per §11.6), **free**
+-> the shared carve tail `dialog.bufs.key.free` (the digit path, WIP
+§15 — a New file). The switch no longer rides fm.loadfile, so the
+§11.13 history-on-switch side effect does not apply: switching between
+open buffers is navigation, not an open (§3.6 "pure edb.file.activate").
+
+**The command-line machinery is removed.** `dialog.bufs.command` and its
+four call sites (open, move, set, redraw) are gone — with no prompt
+there is nothing to fill, and a stale `cmdb.cmd` after F9 was a latent
+quirk anyway. `edb.file.name` (bank 8, vec.20) and its bank-3 stub are
+now dead code — left in place per the dead-code norm (§11.17 trap 5);
+a future consumer (e.g. a status-line full-name display) may want it.
+The rambuf+32 command-line copy is gone; rambuf+24 (footer) stays.
+
+**A new bank-3 stub.** `edb.file.activate` (bank 8 vec.6) joins the
+`@stubs bank3` bank-8 section (form=jmp, same distance as its
+neighbours). Net bank effect: bank 3 **76 -> 148 B spare** (the removed
+command routine outweighs the ENTER handler + stub — bank 3 is no
+longer LOW); banks 1/2/4/7 unchanged (2 B / 4 B / 94 B / 138 B — still
+the tight set).
+
+**Out-of-range jumps (the §11.21 trap 1, again).** The inserted ENTER
+code pushed three pre-existing `jmp`s past ±0x80 (the confirm-swallow
+and redraw exits to `.key.exit`, and `.close.clean` -> `.key.redraw`):
+converted to `b @label`. The standing rule holds — `jmp` for the short
+form, `b @` whenever the target distance is not known to fit.
+
+**Tests** (`multifile.test.cjs`, 31 -> the suite now 32 cases with the
+new one): the ENTER-switch and digit-jump cases lose their
+command-line (`>DSK1.X`) assertions — selection is now white-box
+(`cmdb.dialog.var`); new case **ENTER on a selected free slot yields a
+New file** (FCTN X down to row #3, ENTER, tag #3 `[New file]`, slot in
+use, pool carved, dialog closed); the ENTER-bypass confirm test becomes
+the SPACE-bypass one (SPACE closes under the ID >= 100 range behavior,
+leaving the flag pending; dialog open clears it).
+
+**State.** Suite: 2480/3080/6080 — the 7 recorded pre-existing failures
+only; **4880 additionally fails `^N leaves the cursor on the row it was
+on` (linenum) — verified pre-existing by the stash test** (fails
+identically on the baseline tree; the recorded failure lists were
+measured at 3080 only). gen_vectors generate + check and check_structs
+green.

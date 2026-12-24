@@ -111,7 +111,6 @@ id.dialog.cat             equ  25      ; "Catalog"
 id.dialog.run             equ  30      ; "Run program file"
 id.dialog.hist            equ  35      ; "File history"
 id.dialog.fav             equ  36      ; "Favorites"
-id.dialog.bufs            equ  37      ; "Open buffers" - the buffer-list switcher
 ;-------------------------------------------------------------------------------
 ;   Dialog ID's > 30 means file catalog is unsupported
 ;-------------------------------------------------------------------------------
@@ -135,6 +134,7 @@ id.dialog.file            equ  105     ; "File"
 id.dialog.cart.type       equ  106     ; "Cartridge Type"
 id.dialog.basic           equ  107     ; "TI Basic"
 id.dialog.opt             equ  108     ; "Options"
+id.dialog.bufs            equ  109     ; "Open buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
 id.dialog.font            equ  110     ; "Configure font"
 id.dialog.shortcuts       equ  111     ; "Shortcuts"
 id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match

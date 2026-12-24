@@ -15,33 +15,31 @@
 * that point works from RAM: the rows from edb.diag.rowbuf (their
 * '(free)' suffix is a RAM string in data.strings.asm, not a
 * dialog-page string), the footer from rambuf+24 - with its
-* 'SAMS free:' / 'pages' text likewise RAM strings - and the
-* command line from edb.file.name's rambuf copy.
+* 'SAMS free:' / 'pages' text likewise RAM strings.
 *
 * rambuf[0..23] is reserved as scratch: tv.uint16.unpack hands
 * rambuf to mknum as its digit buffer (pane.topline does the same,
 * and fb.linenum documents "mknum formats its digits at rambuf+0"),
-* so the footer string lives at rambuf+24 and the command-line
-* copy at rambuf+32. edb.file.name copies the selected filename to
-* rambuf+32 for the same reason.
+* so the footer string lives at rambuf+24.
 *
-* ENTER is the regular "load the file named in the command line"
-* action: dialog.bufs.command keeps the selected buffer's filename in
-* the command line, and fm.loadfile dedupes - an already-open choice
-* activates its slot instead of duplicating it (M1). A free slot
-* clears the command line, so ENTER on it does nothing - but a digit
-* over it yields the slot as a New file (below).
+* The dialog ID is >= 100 (id.dialog.bufs = 109): no input prompt,
+* no characters buffered (equ.asm's range), and SPACE closes the
+* dialog (edkey.key.process). ENTER is dialog-scoped and acts on the
+* selected row directly: an IN-USE slot switches to it through the
+* pure edb.file.activate (§3.6 - no reload, no dirty prompt); a FREE
+* slot yields as a New file through edb.file.prepare's target path
+* (bank 8, WIP §15); a slot past the FILES cap stays silent, like a
+* digit over it.
 *
 * Digit keys 1-9 and 0 (= #10) address that slot (Q10): one
 * dialog-scoped keymap action per digit, all dispatching on
-* @keycode1 in dialog.bufs.key. An IN-USE slot selects its row (the
-* name rides the command line, ENTER switches - the M2.2b
-* contract). A FREE slot yields as a New file instead: the digit
-* leaves the dialog and releases the slot through edb.file.prepare's
-* target path (bank 8, WIP §15), which runs the identical carve tail
-* the open flow uses, snapshotting the outgoing buffer first. A
-* digit above the FILES cap stays silent, like the Ctrl+digit
-* chords. F9 closes the dialog.
+* @keycode1 in dialog.bufs.key. An IN-USE slot selects its row
+* (ENTER switches). A FREE slot yields as a New file instead: the
+* digit leaves the dialog and releases the slot through
+* edb.file.prepare's target path (bank 8, WIP §15), which runs the
+* identical carve tail the open flow uses, snapshotting the outgoing
+* buffer first. A digit above the FILES cap stays silent, like the
+* Ctrl+digit chords. F9 closes the dialog.
 
 *---------------------------------------------------------------
 * Rows of the buffer pane (the area above the command buffer)
@@ -86,7 +84,7 @@ dialog.bufs:
         li    tmp0,txt.head.bufs
         mov   tmp0,@cmdb.panhead    ; Header for dialog
 
-        clr   @cmdb.paninfo         ; No info message, do input prompt
+        clr   @cmdb.paninfo         ; No info message (the ID >= 100 hides the prompt)
 
         li    tmp0,txt.hint.bufs
         mov   tmp0,@cmdb.panhint    ; Hint in bottom line
@@ -112,9 +110,8 @@ dialog.bufs:
 
         bl    @dialog.bufs.show     ; Header, rule, rows and footer
         bl    @dialog.bufs.mark     ; Color bar on the selected row
-        bl    @dialog.bufs.command  ; Filename in the command line
 
-        bl    @pane.cursor.blink    ; Show cursor
+        bl    @pane.cursor.hide     ; No input prompt - hide the cursor
         ;------------------------------------------------------
         ; Exit - show left the dialog pages off (they are off
         ; before the rows run), so there is nothing to restore
@@ -139,18 +136,18 @@ dialog.bufs:
 *--------------------------------------------------------------
 * Notes
 * One action serves every dialog-scoped key: the dispatcher has no
-* per-entry payload, so the action reads the key itself. ENTER still
-* rides edk.act.cmdb.load (the command line carries the selected
-* buffer's name); F6 and F9 ride here since M2.4b, because F6 raises
-* the close-confirm and F9 has to cancel it.
+* per-entry payload, so the action reads the key itself. ENTER, F6
+* and F9 ride here (the dialog ID is >= 100: there is no command
+* line for ENTER to ride - it acts on the selected row directly).
 *
 * The confirm states (WIP M2.4): F6 on a dirty slot sets
 * dialog.bufs.confirm and swaps the hint; while it is set, F6
 * discards and F9 cancels, and every other key is swallowed - the
 * hint names exactly those two keys, and moving or switching under a
 * pending confirm would act on a slot the user is not looking at.
-* ENTER bypasses this routine (edk.act.cmdb.load), so a stale flag
-* is cleared on dialog open instead.
+* A stale flag can only enter through a path that leaves the dialog
+* without the key action seeing it (SPACE closes the dialog under
+* the ID >= 100 range behavior) - dialog.bufs clears it on open.
 ********|*****|*********************|**************************
 dialog.bufs.key:
         .pushregs 2
@@ -166,7 +163,7 @@ dialog.bufs.key:
         jeq   dialog.bufs.key.confirm.discard
         ci    tmp0,key.fctn.9
         jeq   dialog.bufs.key.confirm.cancel
-        jmp   dialog.bufs.key.exit
+        b     @dialog.bufs.key.exit
         ;------------------------------------------------------
         ; F6 confirmed the discard: close the selected slot, then fall
         ; into the shared redraw (the hint goes back to normal either way).
@@ -181,10 +178,7 @@ dialog.bufs.key.confirm.cancel:
         mov   tmp0,@cmdb.panhint    ; the normal hint back
 dialog.bufs.key.redraw:
         bl    @dialog.bufs.show     ; redraw the list with the hint
-        mov   @cmdb.dialog.var,tmp0
-        mov   tmp0,@parm2
-        bl    @dialog.bufs.command  ; the selection may now be free
-        jmp   dialog.bufs.key.exit
+        b     @dialog.bufs.key.exit
 dialog.bufs.key.normal:
         ci    tmp0,key.fctn.e
         jeq   dialog.bufs.key.up
@@ -194,6 +188,14 @@ dialog.bufs.key.normal:
         jeq   dialog.bufs.key.close
         ci    tmp0,key.fctn.9
         jeq   dialog.bufs.key.back
+        ;------------------------------------------------------
+        ; ENTER: act on the selected row (the dialog ID is
+        ; >= 100: there is no command line to ride). In use ->
+        ; pure activate (§3.6); free -> New file (the shared
+        ; carve tail); past the cap -> silence (the digit rule).
+        ;------------------------------------------------------
+        ci    tmp0,key.enter
+        jeq   dialog.bufs.key.enter
         ;------------------------------------------------------
         ; Digits '0'..'9': jump to slot #10 / #1..#9 (Q10)
         ;------------------------------------------------------
@@ -250,6 +252,33 @@ dialog.bufs.key.free:
         mov   @wyx,@parm1           ; cursor YX (the activate idiom)
         bl    @fb.restore           ; redraw for the new file
         jmp   dialog.bufs.key.exit
+        ;------------------------------------------------------
+        ; ENTER (the dialog ID is >= 100: no command line): act
+        ; on the selected row. In use -> leave the dialog (the ID
+        ; clears before the hide, the §11.21 order), then the pure
+        ; activate (§3.6): snapshot -> load -> rebuild -> remap ->
+        ; redraw. Free -> the shared carve tail (the digit path
+        ; above). Past the FILES cap -> silence (the digit rule,
+        ; WIP §15).
+        ;------------------------------------------------------
+dialog.bufs.key.enter:
+        mov   @cmdb.dialog.var,tmp0 ; the selected row
+        c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
+        jle   dialog.bufs.key.exit  ; cfg.fav drop idiom: slot >= limit)
+        mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
+        bl    @edb.file.slotsDirty  ; bank-8 stub: >fffe free / 0 / >ffff
+        mov   @outparm1,tmp1
+        ci    tmp1,>fffe
+        jeq   dialog.bufs.key.enter.free
+        clr   @cmdb.dialog          ; Leave the dialog (ID before hide)
+        bl    @pane.cmdb.hide       ; Hide the command pane
+        mov   @cmdb.dialog.var,tmp0 ; slotsDirty clobbered tmp0
+        mov   tmp0,@parm1           ; target slot
+        bl    @edb.file.activate    ; bank-8 stub: full switch, redraw included
+        jmp   dialog.bufs.key.exit
+dialog.bufs.key.enter.free:
+        mov   @cmdb.dialog.var,tmp0 ; the selected (free) slot
+        b     @dialog.bufs.key.free ; carve it as a New file (WIP §15)
 dialog.bufs.key.up:
         clr   @parm1                ; Move up in the list
         bl    @dialog.bufs.move
@@ -287,7 +316,7 @@ dialog.bufs.key.close.clean:
         mov   @cmdb.dialog.var,tmp0
         mov   tmp0,@parm1           ; the selected slot
         bl    @edb.file.close       ; bank-3 stub: free runs + release
-        jmp   dialog.bufs.key.redraw
+        b     @dialog.bufs.key.redraw
         ;------------------------------------------------------
         ; F9: close the dialog (the confirm flag is 0 here - a
         ; pending confirm never reaches the normal dispatch).
@@ -340,7 +369,6 @@ dialog.bufs.move.down:
 dialog.bufs.move.mark:
         mov   tmp1,@cmdb.dialog.var ; Selected row
         bl    @dialog.bufs.mark     ; Color bar on the new row
-        bl    @dialog.bufs.command  ; Filename in the command line
         .popregs 3                  ; Pop registers and return to caller
 
 ***************************************************************
@@ -369,7 +397,6 @@ dialog.bufs.set:
         mov   *stack+,tmp1
         mov   tmp1,@cmdb.dialog.var ; Selected row
         bl    @dialog.bufs.mark     ; Color bar on the new row
-        bl    @dialog.bufs.command  ; Filename in the command line
         .popregs 0                  ; Pop registers and return to caller
 
 ***************************************************************
@@ -464,58 +491,6 @@ dialog.bufs.show.loop:
         bl    @edb.file.showfooter
         mov   *stack+,@wyx          ; Restore the caller's cursor position
         .popregs 4                  ; Pop registers and return to caller
-
-***************************************************************
-* dialog.bufs.command
-* Show the selected buffer's filename in the command line
-***************************************************************
-* bl  @dialog.bufs.command
-*--------------------------------------------------------------
-* INPUT
-* @cmdb.dialog.var = Selected slot (base 0)
-*--------------------------------------------------------------
-* OUTPUT
-* none
-*--------------------------------------------------------------
-* Register usage
-* tmp0,tmp1
-*--------------------------------------------------------------
-* Notes
-* edb.file.name (bank 8) copies the full [len][filename] into rambuf
-* while the table window is mapped - the row buffer only holds a
-* 28-char truncation. A free slot clears the command line, so ENTER
-* on it does nothing.
-********|*****|*********************|**************************
-dialog.bufs.command:
-        .pushregs 1
-        mov   @cmdb.dialog.var,tmp0
-        mov   tmp0,@parm2           ; Slot -> edb.file.name
-        bl    @edb.file.name        ; bank-8 stub: rambuf = [len][filename]
-        mov   @outparm1,tmp0
-        ci    tmp0,>ffff
-        jeq   dialog.bufs.command.free
-        li    tmp0,rambuf+32        ; not rambuf[0]: mknum scratch
-        mov   tmp0,@parm1
-        bl    @cmdb.cmd.set         ; Set command value
-        bl    @cmdb.cmd.cursor_eol  ; Cursor at end of input
-        jmp   dialog.bufs.command.exit
-dialog.bufs.command.free:
-        li    tmp0,txt.hist.none    ; Empty string
-        mov   tmp0,@parm1
-        bl    @cmdb.cmd.set         ; Clear the command line
-        bl    @cmdb.cmd.cursor_eol  ; Cursor at the (empty) input
-dialog.bufs.command.exit:
-        ;------------------------------------------------------
-        ; cmdb.cmd.set only writes the buffer - the frame loop's
-        ; pane.vdpdump paints the command line when @cmdb.dirty
-        ; is set (the dialog-show trampoline's trailing
-        ; pane.cmdb.show did that with its 1timeonly flag; the
-        ; key dispatch rides the plain return trampoline since
-        ; M2.4b, so mark it here - the pane is already colorized,
-        ; a plain redraw suffices).
-        ;------------------------------------------------------
-        seto  @cmdb.dirty           ; Repaint the pane (command line)
-        .popregs 1                  ; Pop registers and return to caller
 
 ***************************************************************
 * dialog.bufs.mark

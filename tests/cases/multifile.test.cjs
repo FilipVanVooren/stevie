@@ -261,9 +261,8 @@ test('ENTER in the buffer dialog switches to the selected buffer', () => {
     const gamma = slotNum(machine);
     assert.notEqual(alpha, gamma, 'sanity: ALPHA and GAMMA in different slots');
     openBufs(machine);
-    // The dialog opens on slot #1 (ALPHA); its name rides in the command
-    // line (edb.file.name - the inverted state branch regression).
-    assertions.screenContains(machine, '>DSK1.ALPHA');
+    // The dialog opens on slot #1 (ALPHA) selected; ENTER acts on the
+    // selected row directly (the dialog ID is >= 100: no command line).
     machine.press('enter').run(120);
     assert.equal(slotNum(machine), alpha, 'ENTER must activate the ALPHA slot');
     machine.waitForText('ALPHA LINE ONE', {timeout: 300});
@@ -274,11 +273,33 @@ test('digit keys jump to a slot, F9 closes the dialog', () => {
     machine.openFile('DSK1.ALPHA');
     machine.openFile('DSK1.BETA');
     openBufs(machine);
-    machine.type('2').run(20);      // jump to #2 (BETA)
-    assertions.screenContains(machine, '>DSK1.BETA');
+    machine.type('2').run(20);      // select #2 (BETA)
+    assert.equal(machine.peek16(symbolAddress('cmdb.dialog.var')), 1,
+                 'the digit must select row #2');
     machine.press('esc').run(60);   // FCTN+9 closes the dialog
     assertions.screenLacks(machine, 'Open buffers');
     machine.waitForText('BETA LINE ONE', {timeout: 300});
+});
+
+// ENTER acts on the selected row: a free slot yields as a New file -
+// the same carve tail the digit keys use (WIP §15). Free rows are
+// selected with FCTN E/X (a digit over a free slot carves at once).
+test('ENTER on a selected free slot yields a New file', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    const before = freecnt(machine);
+    openBufs(machine);
+    machine.press('down').run(30);  // row #2 (BETA)
+    machine.press('down').run(30);  // row #3 (free)
+    machine.press('enter').run(120);
+    assert.equal(slotNum(machine), 3, 'ENTER must carve slot #3 as a New file');
+    assertTag(machine, '[New file]', 3);
+    assert.equal(machine.peek16(symbolAddress('cmdb.dialog')), 0,
+                 'the dialog must close');
+    assert.ok(freecnt(machine) < before, 'the carve must take pool pages');
+    assert.equal(fcb(machine, 2).state, 0xffff, 'slot 3 (index 2) must be in use');
+    assertions.screenLacks(machine, 'Open buffers');
 });
 
 test('the SAMS runs of every open file stay inside the pool', () => {
@@ -446,9 +467,10 @@ test('F6 confirmed on a dirty buffer discards it', () => {
     assertions.screenContains(machine, 'BETA LINE ONE');
 });
 
-// ENTER rides edk.act.cmdb.load (a bank-1 action), bypassing the key
-// dispatch - it must clear the dialog ID itself, or dialog-scoped keys
-// (digits, F6) keep dispatching to the hidden dialog.
+// ENTER is dialog-scoped (the ID is >= 100: no command line to ride) -
+// it must clear the dialog ID itself before hiding the pane, or
+// dialog-scoped keys (digits, F6) keep dispatching to the hidden
+// dialog (the §11.21 leak).
 test('ENTER in the buffer dialog clears the dialog ID', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
@@ -460,17 +482,19 @@ test('ENTER in the buffer dialog clears the dialog ID', () => {
     assertions.screenContains(machine, 'ALPHA LINE ONE');
 });
 
-// A confirm left pending by an ENTER bypass (the dialog never saw the
-// key) must not survive into the next dialog session.
-test('a confirm left pending by an ENTER bypass is cleared on dialog open', () => {
+// SPACE closes the dialog under the ID >= 100 range behavior
+// (edkey.key.process.addbuffer -> edk.act.cmdb.close.dialog), bypassing
+// the confirm state - a confirm left pending that way must not survive
+// into the next dialog session.
+test('a confirm left pending is cleared on dialog open', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
     machine.alphaLock(true).type('MARKER');       // dirty
     openBufs(machine);
     machine.press('f6').run(60);     // confirm up (#1 selected)
-    machine.press('enter').run(120); // ENTER bypasses the key action
+    machine.press('space').run(60);  // SPACE closes the dialog; the flag stays
     assert.equal(machine.peek16(symbolAddress('dialog.bufs.confirm')), 0xffff,
-                 'the bypass leaves the flag set');
+                 'closing under a pending confirm leaves the flag set');
     openBufs(machine);               // reopen
     assert.equal(machine.peek16(symbolAddress('dialog.bufs.confirm')), 0,
                  'dialog open must clear a stale confirm');
@@ -558,8 +582,8 @@ test('switching through the buffer dialog moves the tag with the slot', () => {
     machine.openFile('DSK1.BETA');
     machine.openFile('DSK1.GAMMA');
     openBufs(machine);
-    machine.type('2').run(20);      // jump to #2 (BETA)
-    machine.press('enter').run(120); // ENTER switches (the load path dedupes)
+    machine.type('2').run(20);      // select #2 (BETA)
+    machine.press('enter').run(120); // ENTER switches (pure activate - the row is in use)
     machine.run(60);
     assertTag(machine, 'DSK1.BETA', 2);
     // ... and back again: the tag follows the active slot, whichever way.

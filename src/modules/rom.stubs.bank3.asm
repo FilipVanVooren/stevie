@@ -549,6 +549,16 @@ edb.file.prepare.vector:
         data  vec.7
 
 ***************************************************************
+* Stub for "edb.file.activate"
+* bank8 vec.6
+********|*****|*********************|**************************
+edb.file.activate:
+        mov   @edb.file.activate.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)
+edb.file.activate.vector:
+        data  vec.6
+
+***************************************************************
 * Stub for "edb.file.showfooter"
 * bank8 vec.27
 ********|*****|*********************|**************************

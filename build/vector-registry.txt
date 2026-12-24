@@ -813,6 +813,7 @@ stub edb.file.name bank8 vec.20 lean form=jmp
 stub edb.file.close bank8 vec.21 lean form=jmp
 stub edb.file.slotsDirty bank8 vec.22 lean form=jmp
 stub edb.file.prepare bank8 vec.7 lean form=jmp comment="Dialog digit on a free slot: carve it as a New file (target path, WIP §15)"
+stub edb.file.activate bank8 vec.6 lean form=jmp comment="ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)"
 stub edb.file.showfooter bank8 vec.27 lean form=jmp comment="Buffer-list footer: free SAMS page count (moved from bank 3 - rebalancing playbook)"
 stub fb.restore bank4 vec.6 lean form=bindirect comment="Carve redraw: fb.restore after prepare's target path (bindirect: the jmp form is out of trampoline range at the section's tail)"
 
