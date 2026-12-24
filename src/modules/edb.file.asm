@@ -1660,8 +1660,13 @@ edb.file.close.scan:
         jmp     edb.file.close.frees
 edb.file.close.scan.next:
         inc     tmp1
-        ci      tmp1,edb.table.limit
-        jlt     edb.file.close.scan
+        c       @edb.table.limit,tmp1       ; i != limit -> keep looking.
+        jne     edb.file.close.scan         ; NB: CI is literal-only - it
+                                            ; would compare i against the
+                                            ; ADDRESS >a6e4, not its value
+                                            ; (WIP §13.5 runaway walk).
+                                            ; i counts up from 0 by 1, so
+                                            ; != is equivalent to <.
         ;---- defensive: no other slot (is_last was 0, so unreachable) ----
         bl      @_edb.table.exit
         mov     *stack+,tmp4
@@ -2243,8 +2248,9 @@ p1loop.sum:
 p1loop.next:
         inc     tmp1
         mov     tmp1,tmp0
-        ci      tmp0,edb.table.limit
-        jlt     p1loop
+        c       @edb.table.limit,tmp0       ; i != limit -> next slot
+        jne     p1loop                      ; (CI is literal-only; i
+                                            ; counts up from 0 by 1)
         ;---- separators + suffix ----
         ; total += 2 * (C - 1) + suffix (20 singular / 21 plural)
         mov     tmp3,tmp0
@@ -2288,8 +2294,10 @@ w2loop:
         mov   *stack+,tmp3                ; pop i
         ;---- done? ----
         mov   tmp3,tmp0
-        ci    tmp0,edb.table.limit
-        jhe   w2.done
+        c     @edb.table.limit,tmp0        ; i >= limit -> done (the
+        jle   w2.done                      ; cfg.fav drop idiom; CI is
+                                           ; literal-only and would
+                                           ; compare i against >a6e4)
         ;---- &slot ----
         mov   tmp3,tmp0
         sla   tmp0,8
@@ -2401,8 +2409,10 @@ w1loop:
         mov   *stack+,tmp3                ; pop i
         ;---- done? ----
         mov   tmp3,tmp0
-        ci    tmp0,edb.table.limit
-        jhe   w1.done
+        c     @edb.table.limit,tmp0        ; i >= limit -> done (the
+        jle   w1.done                      ; cfg.fav drop idiom; CI is
+                                           ; literal-only and would
+                                           ; compare i against >a6e4)
         ;---- &slot ----
         mov   tmp3,tmp0
         sla   tmp0,8

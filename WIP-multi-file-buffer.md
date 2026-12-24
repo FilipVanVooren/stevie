@@ -2671,13 +2671,15 @@ bump + index checks are exercised by every edit — the suite + js99er validate.
 
 ------------------------------------------------------------------------
 
-## 13. M2.5 debugging session log (paused)
+## 13. M2.5 quit gate - the dirty-buffer confirm panel: LANDED
 
-**Status:** PAUSED for later debugging rounds (§13.4 lists the options).
-The M2.5 quit-gate itself (`edk.act.quit`, `edb.file.dirty.list`) assembles
-clean in all four modes and the suite is green, but the live FCTN+= flow
-still renders the wrong screen with a corrupt message length byte; the
-session that produced this log ended without a resolved root cause.
+**Status:** LANDED (§13.5 records the resolution). The M2.5 quit gate
+(`edk.act.quit`, `edb.file.dirty.list`, `edk.act.quit.raise`) now composes the
+dirty-buffer list and renders it on the "Unsaved changes" confirm panel's info
+line, in all four modes, with the suite green. The suspect list and analysis
+log below (§13.1-§13.4) are kept as the historical record; the two root causes
+were outside all three suspects - the arithmetic and register roles were
+correct all along.
 
 ## §A M2.5 Debugging Session Log — 2024-XX-XX
 
@@ -2769,9 +2771,75 @@ When returning to debug this issue:
 - Compare against dialog.bufs.key.close (one proven caller of slot-status APIs)
 - Study how existing code maintains state across function calls
 
----
+### 13.5 The resolution - two root causes (LANDED)
 
-*End of M2.5 debugging log - paused pending future debugging rounds*
+The quit gate was *almost* correct; two independent defects broke the live
+FCTN+= flow. Both are fixed and covered by the regression test
+`quitting with two dirty buffers lists both on the confirm panel`
+(`multifile.test.cjs`, the §7 "quit-with-two-dirty" gap).
+
+**Root cause 1 - `CI` is literal-only (edb.file.asm).** The dirty-list scans
+(`p1loop`, `w1loop`, `w2loop`) bounded themselves with
+`ci tmp0,edb.table.limit`. `CI` takes a literal, not a resident word, so this
+assembled to a compare against the *address* `>a6e4` rather than the value 10.
+The bound never triggered, the scans walked the FCB table off the end, and the
+run clobbered `edb.table.limit` to `>ffff` and the message length byte to `>f3`
+(the "bogus length byte" of §13.1 / §13.2 Suspect 3 - the arithmetic was fine;
+the input it walked on was garbage). Fix: all four sites rewritten to the
+`cfg.fav` drop idiom - `c @edb.table.limit,tmp` + `jne`/`jle`. (Only C's flags
+are reliable here; the S sign flag does not drive `jle` for the negative
+deltas.) After the fix `edb.table.limit` stays 10 through the quit flow and the
+message bytes compose correctly.
+
+**Root cause 2 - the `dialog.unsaved` stub never returns (edk.fb.misc.asm).**
+`edk.act.quit.raise` composed the message and then raised the panel with
+`bl @dialog.unsaved`. That bank-3 stub tail-jumps into `_trampoline.bank3`,
+whose farjump return falls through to `b @edk.act.cmdb.show` ...
+`b @edkey.keyscan.hook.debounce`. So everything after the `bl` - the
+`clr @cmdb.paninfo` + `hchar` + `at` + `xutst0` tail that overwrites the info
+line with the composed list - was **dead code**, and the drawer kept rendering
+the static `txt.info.unsaved` ("Warning! Unsaved changes in file."). Proven
+with one-shot reachability markers: the byte after the `bl` never fired.
+Fix: `edk.act.quit.raise` now sets `mov @dialog.unsaved.vector,@trmpvector` and
+calls `bl @_trampoline.bank3.ret` (the variant that saves `r11` across the
+farjump and *returns*), then reproduces the rest of the bare chain that the
+tail-jump used to fall into:
+
+```asm
+        mov   @dialog.unsaved.vector,@trmpvector
+        bl    @_trampoline.bank3.ret      ; dialog state setup (returns)
+        clr   @cmdb.column                ; = edk.act.cmdb.show part 1
+        bl    @pane.cmdb.show             ; = edk.act.cmdb.show part 2 (returns;
+                                          ;   sets @cmdb.yxtop the drawer needs)
+        clr   @cmdb.paninfo               ; disarm the drawer's info render
+        bl    @hchar ...                  ; clear the info line
+        bl    @at ...                     ; position on the info line
+        li    tmp1,rambuf+32
+        bl    @xutst0                     ; render the composed dirty list
+        b     @edkey.keyscan.hook.debounce
+```
+
+The `bl @pane.cmdb.show` is essential: the pane drawer (vec.20) positions the
+panel header from `@cmdb.yxtop`, which only `pane.cmdb.show` computes. Without
+it the whole panel chrome (title/rule/footer) was blank and only the info line
+carried the message. With `paninfo` cleared *before* the message is rendered,
+later drawer refreshes skip the info line, so the composed message survives.
+
+**Conventions worth keeping (see also the §5 assembler notes):**
+- Never bound a scan with `ci tmp,edb.table.limit`; `CI` is literal-only. Use
+  `c @edb.table.limit,tmp` + `jle`/`jne` (the `cfg.fav` drop idiom).
+- `bl @dialog.<name>` on a bank-3 dialog stub does **not** return. When the
+  caller must continue, use `mov @dialog.<name>.vector,@trmpvector` +
+  `bl @_trampoline.bank3.ret`.
+- Show a CMDB dialog panel by reproducing `edk.act.cmdb.show`
+  (`clr @cmdb.column` + `bl @pane.cmdb.show`), never by tail-jumping into it.
+
+**Verification:** `edb.file.dirty.list` renders the singular form for one dirty
+buffer ("#1 DSK1.ALPHA has unsaved changes") and the plural form for two or
+more ("#1 DSK1.ALPHA, #2 DSK1.BETA have unsaved changes"); F9 returns to the
+main menu, F6/SPACE discards and quits, ENTER saves and quits. The multifile
+suite is 29/29; the full suite is 168/176 with the same 8 pre-existing failures
+as the post-§15 baseline (no regressions).
 
 ---
 

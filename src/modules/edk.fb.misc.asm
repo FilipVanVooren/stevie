@@ -83,7 +83,36 @@ edk.act.quit.scan:
         ; disarm the drawer so later refreshes leave it alone.
         ;-------------------------------------------------------
 edk.act.quit.raise:
-        bl    @dialog.unsaved
+        ;-------------------------------------------------------
+        ; Set up the dialog state in bank 3 through the *returning*
+        ; trampoline. The bare dialog.unsaved stub tail-jumps into
+        ; _trampoline.bank3, whose farjump return address is
+        ; "b @edk.act.cmdb.show": that chain shows the pane, draws
+        ; the panel and re-enters keyscan, abandoning this caller.
+        ; Everything below the stub call would be dead code - the
+        ; original M2.5 bug (WIP §13.5): the drawer kept the static
+        ; warning on the info line and the composed list never
+        ; showed. _trampoline.bank3.ret saves R11 across the farjump
+        ; and returns here instead.
+        ;-------------------------------------------------------
+        mov   @dialog.unsaved.vector,@trmpvector
+        bl    @_trampoline.bank3.ret
+        ;-------------------------------------------------------
+        ; Show the pane exactly like edk.act.cmdb.show does (which
+        ; the bare trampoline would tail-jump into): the drawer
+        ; needs @cmdb.yxtop, which pane.cmdb.show computes. This
+        ; stub tail-calls _trampoline.bank4.ret, so it returns.
+        ;-------------------------------------------------------
+        clr   @cmdb.column
+        bl    @pane.cmdb.show
+        ;-------------------------------------------------------
+        ; Disarm the drawer's info render and overwrite the info
+        ; line with the composed dirty-list message that
+        ; edb.file.dirty.list parked at rambuf+32 ([len][chars]).
+        ; With paninfo=0 the drawer skips the info line, so the
+        ; message survives later refreshes.
+        ;-------------------------------------------------------
+        clr   @cmdb.paninfo
         bl    @hchar
               byte pane.botrow-cmdb.rows+2,2,32,76
               data EOL
@@ -91,7 +120,6 @@ edk.act.quit.raise:
               byte pane.botrow-cmdb.rows+2,2
         li    tmp1,rambuf+32
         bl    @xutst0
-        clr   @cmdb.paninfo
         b     @edkey.keyscan.hook.debounce
         ;-------------------------------------------------------
         ; Leave: re-sync the window registers and the shadows from

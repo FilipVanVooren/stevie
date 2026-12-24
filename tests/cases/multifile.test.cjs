@@ -670,3 +670,35 @@ test('^K opens the buffer-list dialog', () => {
     assertions.screenLacks(machine, 'Open buffers');
 });
 
+// M2.5 quit gate (WIP §13): quitting with two dirty buffers must compose the
+// dirty-list message and show it on the confirm panel's info line. This is the
+// §7 test-plan gap "quit-with-two-dirty confirmation", and the regression test
+// for the two bugs that broke it:
+//   1. `ci tmp0,edb.table.limit` compared against the *address* >a6e4 (CI is
+//      literal-only), so the dirty-list scans walked the FCB table off the end
+//      and clobbered edb.table.limit to >ffff.
+//   2. `bl @dialog.unsaved` tail-jumped into the bank-3 trampoline whose
+//      farjump return fell through to edk.act.cmdb.show, so the message-compose
+//      tail of edk.act.quit.raise was dead code and the drawer kept rendering
+//      the static "Warning! Unsaved changes in file." info line instead.
+test('quitting with two dirty buffers lists both on the confirm panel', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(20);   // #1 dirty
+    machine.openFile('DSK1.BETA');
+    machine.alphaLock(true).type('MARKER-B').run(20);   // #2 dirty
+
+    machine.press('quit').run(40);
+
+    // The composed dirty list names both slots, in slot order, with the plural
+    // verb, on the info line.
+    assertions.screenContains(machine,
+        '#1 DSK1.ALPHA, #2 DSK1.BETA have unsaved changes');
+    // The panel chrome is up (header + hint), not just the info line.
+    assertions.screenContains(machine, 'Unsaved changes');
+    assertions.screenContains(machine, 'Press F6 or SPACE to proceed');
+    // Root cause #1 regression: the open-file cap survived the quit scan intact.
+    assert.equal(machine.peek16(symbolAddress('edb.table.limit')), 10,
+                 'edb.table.limit must still be the open-file cap (10)');
+});
+
