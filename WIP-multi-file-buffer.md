@@ -3380,7 +3380,11 @@ stale marker for the active dirty slot - pre-existing, noted not fixed.)
 - Old M2.5 test rewritten: "quitting with two dirty buffers raises the
   quit-confirm dialog listing both" - asserts the header, the keys line,
   both slots listed with their `*` markers (the active one's via a
-  line-scoped RegExp) and `edb.table.limit` intact.
+  line-scoped RegExp) and `edb.table.limit` intact. Two behavior tests
+  join it: **F9** returns to the editor without quitting (proving the
+  keymap -> `edk.act.quit.key` dispatch), and **ENTER** with an unsavable
+  New file keeps the dialog up (the raise arm - saveall shows no message
+  of its own, so nothing clobbers the list; the redraw is deferred).
 
 ### 18.6 Verification
 

@@ -827,3 +827,23 @@ test('F9 in the quit-confirm dialog returns to the editor without quitting', () 
                  'the buffer must still be open - not quit, not discarded');
 });
 
+// ENTER runs save-all then re-scans (WIP §17.5). A nameless New file
+// cannot be saved - saveall skips it - so the dirty count stays >0 and
+// the dialog must stay up (the raise arm is a no-op; the redraw is
+// deferred, §18.4). This also proves the ENTER arm's wiring runs without
+// clobbering the dialog: saveall displays no message of its own (that
+// lives in edk.act.save.all, the FCTN+M action), and dirty.list's table
+// remap only touches the dialog pages, not the rendered VDP screen.
+test('ENTER in the quit dialog with an unsavable New file keeps it up', () => {
+    const machine = boot({ALPHA});
+    machine.type('MARKER').run(20);                     // the boot New file, dirty, no name
+
+    machine.press('quit').run(40);                      // raise the quit dialog
+    assertions.screenContains(machine, 'Unsaved changes');
+
+    machine.press('enter').run(120);                    // ENTER: save-all + re-scan
+    assertions.screenContains(machine, 'Unsaved changes');  // still up - the New file is unsavable
+    assert.equal(machine.peek16(symbolAddress('edb.dirty')), 0xffff,
+                 'the unsavable New file must stay dirty');
+});
+
