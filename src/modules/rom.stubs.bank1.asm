@@ -237,6 +237,16 @@ edk.act.buf.jump.vector:
         data  vec.25
 
 ***************************************************************
+* Stub for "edk.act.save.all"
+* bank8 vec.28
+********|*****|*********************|**************************
+edk.act.save.all:
+        mov   @edk.act.save.all.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)
+edk.act.save.all.vector:
+        data  vec.28
+
+***************************************************************
 * Trampoline bank 2 with return
 ********|*****|*********************|**************************
 _trampoline.bank2.ret:

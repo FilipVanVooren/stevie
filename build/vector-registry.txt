@@ -328,7 +328,7 @@ slot 24 edb.file.dirty.list  Compose the multi-buffer unsaved-changes message (M
 slot 25 edk.act.buf.jump  Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 slot 26 TRAP
 slot 27 edb.file.showfooter  Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
-slot 28 TRAP
+slot 28 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
 slot 29 TRAP
 slot 30 TRAP
 slot 31 TRAP
@@ -593,6 +593,7 @@ stub edk.act.nword bank8 vec.18 lean form=jmp comment="keymap: next word (moved 
 stub edb.file.dirty.list bank8 vec.24 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number"
 stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over"
 stub edk.act.buf.jump bank8 vec.25 lean form=jmp comment="keymap: Ctrl+digit buffer jump (§3.8 refinement)"
+stub edk.act.save.all bank8 vec.28 lean form=jmp comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)"
 helper bank2
 raw  bank1-01-dialog.help.next.blk bank3 vec.1
 stub dialog.help bank3 vec.1 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Help"
@@ -763,7 +764,7 @@ stub sams.pool.free bank6 vec.27 lean form=jmp
 helper bank8
 stub edb.file.ixensure bank8 vec.8 trmp helper=_trampoline.bank8.ret form=jmp comment="Index run growth at page boundaries (loader)"
 stub edb.file.prepare bank8 vec.7 trmp helper=_trampoline.bank8.ret form=jmp comment="Open flow: prepare the target slot (dedupe/Q4/runs/reset)"
-stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Windows to the active file's mapping (load exits)"
+stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Windows to the active file's mapping (load/save exits)"
 stub edb.file.loaddone bank8 vec.11 trmp helper=_trampoline.bank8.ret form=jmp comment="Load epilogue: winrestore + FCB snapshot (EOF)"
 
 @stubs bank3
@@ -928,6 +929,7 @@ helper bank1
 stub edb.line.pack.fb bank1 vec.3 trmp helper=_trampoline.bank1.ret form=jmp comment="edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot"
 helper bank2
 stub fm.delfile bank2 vec.12 trmp helper=_trampoline.bank2.ret form=jmp comment="fm.delfile.guard: proceed path - the file is not open, delete it"
+stub fm.savefile bank2 vec.4 lean form=jmp comment="edb.file.saveall: save one buffer under its own descriptor"
 helper bank5
 stub edk.act.home bank1 vec.13 lean form=jmp comment="edk.fb.del: cursor home after a line delete"
 stub edk.act.up bank1 vec.14 lean form=jmp comment="edk.fb.del: cursor up after a line delete"

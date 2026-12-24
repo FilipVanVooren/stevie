@@ -339,6 +339,8 @@ function fcb(machine, slot) {
     return {
         state: u16(248), txstart: u16(238), txlen: u16(240), txend: u16(242),
         ixstart: u16(244), ixlen: u16(246),
+        /** The snapshot's dirty word (edb.fcb.edb + 6): >ffff dirty, 0 clean. */
+        dirty: u16(6),
         /** Pages the close frees: the text used extent + the index run. */
         get freedPages() { return (this.txend - this.txstart + 1) + this.ixlen; },
     };
@@ -712,6 +714,65 @@ test('^K opens the buffer-list dialog', () => {
     // F9 closes the dialog again (existing behaviour, unchanged by the chord).
     machine.press('f9').run(30);
     assertions.screenLacks(machine, 'Open buffers');
+});
+
+// ---------------------------------------------------------------------------
+// Save All (FCTN+M, WIP §17): save every dirty, savable buffer at once -
+// the editor scope and the Save dialog share the chord. (FCTN+A has no
+// hardware code - >00 is the unassigned marker in equ.keys - and every
+// Ctrl+letter is bound in the editor scope; of the free FCTN letters
+// M/N/Q only M is free of a ^Q-quit confusion.)
+// ---------------------------------------------------------------------------
+
+test('FCTN+M saves every dirty named buffer', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(20);   // #1 dirty
+    machine.openFile('DSK1.BETA');                      // snapshots ALPHA (dirty kept)
+    machine.alphaLock(true).type('MARKER-B').run(20);   // #2 dirty
+    // The active slot's dirty truth is the resident flag - the FCB
+    // snapshot only refreshes when the slot goes inactive (§11.21).
+    assert.equal(fcb(machine, 0).dirty, 0xffff, 'sanity: ALPHA dirty (snapshot)');
+    assert.equal(machine.peek16(symbolAddress('edb.dirty')), 0xffff,
+                 'sanity: BETA dirty (resident)');
+
+    machine.combo('fctn+m').run(150);
+
+    assertions.screenContains(machine, '2 saved');
+    assert.equal(fcb(machine, 0).dirty, 0, 'ALPHA must be saved');
+    assert.equal(fcb(machine, 1).dirty, 0, 'BETA must be saved');
+});
+
+test('FCTN+M works inside the Save dialog and leaves it open', () => {
+    const machine = boot({ALPHA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER').run(20);
+
+    machine.combo('ctrl+s').run(60);                    // open the Save dialog
+    assert.equal(machine.peek16(symbolAddress('cmdb.dialog')), 13,
+                 'sanity: the Save dialog is open');
+    machine.combo('fctn+m').run(150);                   // Save All from within
+
+    assert.equal(machine.peek16(symbolAddress('cmdb.dialog')), 13,
+                 'Save All must not close the Save dialog');
+    assert.equal(fcb(machine, 0).dirty, 0, 'the buffer must be saved');
+});
+
+test('FCTN+M skips a dirty New file - it needs the Save dialog', () => {
+    const machine = boot({ALPHA});
+    machine.type('MARKER').run(20);                     // the boot New file, dirty, no name
+
+    machine.combo('fctn+m').run(150);
+
+    assertions.screenContains(machine, '0 saved, 1 skipped');
+    assert.equal(machine.peek16(symbolAddress('edb.dirty')), 0xffff,
+                 'the skipped New file must stay dirty');
+});
+
+test('FCTN+M with nothing dirty reports 0 saved', () => {
+    const machine = boot({ALPHA});
+    machine.combo('fctn+m').run(150);
+    assertions.screenContains(machine, '0 saved');
 });
 
 // M2.5 quit gate (WIP §13): quitting with two dirty buffers must compose the

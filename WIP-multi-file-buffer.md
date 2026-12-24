@@ -3156,3 +3156,134 @@ on` (linenum) — verified pre-existing by the stash test** (fails
 identically on the baseline tree; the recorded failure lists were
 measured at 3080 only). gen_vectors generate + check and check_structs
 green.
+
+---
+
+## 17. Save All (FCTN+M) + the save-path window fix: LANDED
+
+### 17.1 The Save All core — `edb.file.saveall` (bank 8, module-internal)
+
+One walk over the FCB table, one verdict per slot, dual source like
+`slotsDirty`/`dirty.list`: the active slot's truth is the resident
+state, an inactive slot's is its FCB snapshot. The active index comes
+from the **resident mirror `edb.slot.num`** (= cur+1) — `edb.tbl.cur`
+itself is a table-header field behind the >b000 window and only
+readable while the table is mapped, which the verdict runs outside
+of (the first draft read it unmapped and compared against garbage —
+every scenario reported the same wrong counts).
+
+Savable slot (in use, dirty, named, not special): activate it (the
+outgoing buffer is flushed and snapshotted first), pack the uncommitted
+framebuffer row (`flushrow` — essential for the already-active slot,
+whose typed text never reaches the SAMS run until it packs, §11.16),
+save under the slot's own descriptor (`edb.filename`, parm2=0,
+parm3=edb.lines, parm4=id.file.savefile), snapshot the clean state
+back (`table.save` refreshes dirty + txend). Skipped (dirty but not
+savable silently): a New file without a name (it needs the Save
+dialog), or a special file (read-only / TI Basic — uncrunched, never
+written back as DV80). I/O errors: `fm.savefile` shows the fioerr
+message and clears `edb.dirty` unconditionally (pre-existing
+single-file semantics), so a failed save counts as saved — noted,
+not changed.
+
+**The counters ride `core1.free1` (>a04a, declared free), not the
+outparm words** — the save chain clobbers both: `fh.file.common`
+returns its result in `@outparm1` (every record write), and
+`idx.pointer` — the line-access hot path every saved line runs
+through — returns the resolved SAMS page in `@outparm2`. The first
+draft used the outparm words: the skipped counter ended up holding a
+page number (0x22 = >22, the first free page), and the saved counter
+always read 1 (last success 0 + inc). The private words are copied
+to `@outparm1`/`@outparm2` only after the walk ends, when nothing
+clobbers them any more. **Standing trap: nothing that runs a file
+operation may keep state in the parm/outparm words across it.**
+
+### 17.2 The save-path window fix — `fh.file.write.edb`
+
+All three exits (done / error / interrupt) restored the **boot layout**
+(`mem.sams.setup.stevie`: >b000<->>20, >c000<->>40, plus
+`edb.sams.lopage/hipage` reset to >40) — correct only while the active
+buffer lives on slot 0's pages. Saving any other slot left the windows
+and `edb.sams.*` pointing at slot 0's base, and the snapshot taken
+afterwards recorded a bogus `txend`. The read path got per-slot exits
+in §11.13 (`loaddone`/`winrestore`); the write path never did — a
+latent multi-file bug the Save All walk walked straight into. All
+three exits now call `edb.file.winrestore` (the existing bank-2 stub,
+same `bl` size — bank 2 unchanged at 4 B spare). This also repairs
+the save-then-new-file leak path (`edb.clear.sams` frees from
+`edb.sams.lopage`, which the reset had clobbered).
+
+### 17.3 The chord — FCTN+M, and why not FCTN+A
+
+Every Ctrl+letter is bound in the editor scope, and on the FCTN side
+**FCTN+A has no hardware code** — `key.fctn.a equ >00`, the unassigned
+marker in `equ.keys` (shared with fctn.c/f/g/i/o/p/r/t/u/z — the TI
+keyboard matrix produces no unique code for those combinations; >00
+also collides with the idle key value, so the action never fires).
+Of the remaining free FCTN letters with real codes — M (>c3), N
+(>c4), Q (>c5) — Q is too close to the ^Q quit. **FCTN+M** it is
+("A for All" unavailable; the help and the keymap comment record the
+reasoning). Bound in the editor scope and the Save dialog scope
+(`id.dialog.save`), one action (`edk.act.save.all`, bank 8, vec.28)
+via one bank-1 stub. The message: "<saved> saved[, <skipped> skipped]"
+on the error line, digits built by hand (`_sa.num`, 0..10), length
+byte = chars+1 for `error.display` (§11.17 trap 1), and `andi
+config,>7fff` after the odd-source copies (the cpyodd CONFIG bit-0
+leak, §11.19 bug 2).
+
+**Help text**: no dedicated line — the 2480 help pages are exactly
+full (page 1 ends at `fctn y Favorites`; page 3's license notice is
+the last line; a dedicated line anywhere pushed a neighbor off —
+verified by probe). The chord is merged into the existing Save line
+in all four modes: `ctrl s   ^s   Save file (fctn m all)` (36 chars,
+the column max). The favorites help test (first-page assertions)
+stays green.
+
+### 17.4 Tests
+
+`multifile.test.cjs` +4 (the `fcb()` helper gains the snapshot's
+dirty word at slot+6): two dirty named buffers -> "2 saved" and both
+snapshots clean; FCTN+M inside the Save dialog saves and leaves the
+dialog open; a dirty New file is skipped ("0 saved, 1 skipped", stays
+dirty); nothing dirty -> "0 saved". Sanity checks use the right dirty
+source (the active slot's resident flag — the snapshot only refreshes
+when the slot goes inactive, §11.21). Suite: 2480/3080/6080 — the 7
+recorded pre-existing failures only; 4880 additionally the recorded
+pre-existing `^N leaves the cursor` failure (§16). gen_vectors +
+check_structs green.
+
+### 17.5 The quit dialog (Option C) — APPROVED, not yet built
+
+The user approved the quit-confirmation rework (the truncated
+single-line dirty list vs. up to 10 long filenames) together with
+Save All. Settled design, for the next increment:
+
+- **A dedicated self-drawn dialog** (ID >= 100 — next free 113, after
+  `id.dialog.replace.confirm` 112), modeled on `dialog.bufs`: it draws
+  over the editor area like the buffer dialog does (not pane-bound),
+  so there is no drawer-clearing conflict and no mode-dependent row
+  budget. Reuse `dialog.bufs.show` (same bank) or a bank-8 driver over
+  `edb.file.bufrow`/`showfooter` if bank 3 (148 B) does not fit the
+  shell; header reuses `txt.head.unsaved`, a new `txt.keys.quit` +
+  `col.keys.quit` go to `data.dialogs.asm`.
+- **Rows**: the ten slots via `bufrow` (dirty `*` markers, stable Q10
+  numbers), a summary line ("N buffers have unsaved changes" — the
+  count from `edb.file.dirty.list`'s outparm1, or a private walk), the
+  free-pages footer.
+- **Keys** (dialog-scoped, one dispatch action reading `@keycode1`,
+  the `dialog.bufs.key` idiom): **ENTER** = `edb.file.saveall`, then
+  re-scan (`dirty.list`): none dirty -> `edk.act.quit.final`
+  (winrestore + tv.quit); any remain -> re-raise (the skipped New
+  file / special buffers keep the dialog up). **F6/SPACE** = discard
+  and quit — straight to `winrestore` + `tv.quit` (no `proceed`
+  re-execution, no resident-dirty-clear trap; SAMS is volatile).
+  **F9** = `cmdb.dialog.close` (the editor redraws over the rows, the
+  buffer dialog's F9 proves the mechanism).
+- **Gate rewire** (`edk.act.quit`, bank 1): keep the dual dirty-source
+  check and the `winrestore` hardening (§11.24); the raise body
+  becomes a bank-8 `quitopen` stub; the proceed re-execution
+  short-circuit (`cmdb.dialog == unsaved && dirty == 0`) becomes
+  dead for quit — remove it (the stale-`cmdb.action.ptr` re-run hazard
+  it papers over is noted, not fixed).
+- **Old M2.5 test** ("quitting with two dirty buffers lists both on
+  the confirm panel") is rewritten for the dialog's rows/summary.

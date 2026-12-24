@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261224-2003420
+0002               * BUILD: 261224-2137200
 0003               ***************************************************************
                    < stevie_b2.asm
 0025                       ;-----------------------------------------------------------------------
@@ -12276,54 +12276,54 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      66A4 61E2     
 0183                                                   ; the DSR scratchpad garbage
 0184               
-0185 66A6 06A0  32         bl    @mem.sams.setup.stevie   ; Restore SAMS windows
-     66A8 7E80     
-0186               
-0187 66AA C120  34         mov   @fh.callback4,tmp0       ; Get pointer to Callback "File I/O error"
+0185 66A6 06A0  32         bl    @edb.file.winrestore    ; Restore the ACTIVE FILE's windows - the
+     66A8 7E6C     
+0186                                                   ; boot layout would point >c000 at slot 0's
+0187                                                   ; base and reset edb.sams.* (WIP §17)
+0188               
+0189 66AA C120  34         mov   @fh.callback4,tmp0       ; Get pointer to Callback "File I/O error"
      66AC A456     
-0188 66AE 1314  14         jeq   fh.file.write.edb.prexit ; Skip callback
-0189 66B0 0694  24         bl    *tmp0                    ; Run callback function
-0190 66B2 1012  14         jmp   fh.file.write.edb.prexit
-0191                       ;------------------------------------------------------
-0192                       ; Step 3b: Next record
+0190 66AE 1314  14         jeq   fh.file.write.edb.prexit ; Skip callback
+0191 66B0 0694  24         bl    *tmp0                    ; Run callback function
+0192 66B2 1012  14         jmp   fh.file.write.edb.prexit
 0193                       ;------------------------------------------------------
-0194               fh.file.write.edb.nextrecord:
-0195 66B4 05A0  34         inc   @fh.records           ; Update counter
+0194                       ; Step 3b: Next record
+0195                       ;------------------------------------------------------
+0196               fh.file.write.edb.nextrecord:
+0197 66B4 05A0  34         inc   @fh.records           ; Update counter
      66B6 A43C     
-0196 66B8 10AF  14         jmp   fh.file.write.edb.record
-0197                       ;------------------------------------------------------
-0198                       ; Error handler
+0198 66B8 10AF  14         jmp   fh.file.write.edb.record
 0199                       ;------------------------------------------------------
-0200               fh.file.write.edb.error:
+0200                       ; Error handler
 0201                       ;------------------------------------------------------
-0202                       ; File error occured. @fh.pabstat holds the status code the
-0203                       ; DSR left in VDP PAB byte 1, right aligned (io.err.<code>).
-0204                       ;------------------------------------------------------
-0205 66BA 06A0  32         bl    @fh.file.close        ; Close file, clear fopmode and
+0202               fh.file.write.edb.error:
+0203                       ;------------------------------------------------------
+0204                       ; File error occured. @fh.pabstat holds the status code the
+0205                       ; DSR left in VDP PAB byte 1, right aligned (io.err.<code>).
+0206                       ;------------------------------------------------------
+0207 66BA 06A0  32         bl    @fh.file.close        ; Close file, clear fopmode and
      66BC 61E2     
-0206                                                   ; the DSR scratchpad garbage
-0207               
-0208 66BE 06A0  32         bl    @mem.sams.setup.stevie
-     66C0 7E80     
-0209                                                   ; Restore SAMS windows
-0210                       ;------------------------------------------------------
-0211                       ; Callback "File I/O error"
-0212                       ;------------------------------------------------------
-0213 66C2 C120  34         mov   @fh.callback4,tmp0    ; Get pointer to Callback "File I/O error"
+0208                                                   ; the DSR scratchpad garbage
+0209               
+0210 66BE 06A0  32         bl    @edb.file.winrestore  ; The active file's windows (WIP §17)
+     66C0 7E6C     
+0211                       ;------------------------------------------------------
+0212                       ; Callback "File I/O error"
+0213                       ;------------------------------------------------------
+0214 66C2 C120  34         mov   @fh.callback4,tmp0    ; Get pointer to Callback "File I/O error"
      66C4 A456     
-0214 66C6 0694  24         bl    *tmp0                 ; Run callback function
-0215 66C8 1007  14         jmp   fh.file.write.edb.prexit
-0216                       ;------------------------------------------------------
-0217                       ; All records written. Close file
-0218                       ;------------------------------------------------------
-0219               fh.file.write.edb.done:
-0220 66CA 06A0  32         bl    @fh.file.close        ; Close file, clear fopmode and
+0215 66C6 0694  24         bl    *tmp0                 ; Run callback function
+0216 66C8 1007  14         jmp   fh.file.write.edb.prexit
+0217                       ;------------------------------------------------------
+0218                       ; All records written. Close file
+0219                       ;------------------------------------------------------
+0220               fh.file.write.edb.done:
+0221 66CA 06A0  32         bl    @fh.file.close        ; Close file, clear fopmode and
      66CC 61E2     
-0221                                                   ; the DSR scratchpad garbage
-0222               
-0223 66CE 06A0  32         bl    @mem.sams.setup.stevie
-     66D0 7E80     
-0224                                                   ; Restore SAMS windows
+0222                                                   ; the DSR scratchpad garbage
+0223               
+0224 66CE 06A0  32         bl    @edb.file.winrestore  ; The active file's windows (WIP §17)
+     66D0 7E6C     
 0225                       ;------------------------------------------------------
 0226                       ; Callback "Close file"
 0227                       ;------------------------------------------------------
@@ -18429,7 +18429,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0520 7E6C C820  54         mov   @edb.file.winrestore.vector,@trmpvector
      7E6E 7E74     
      7E70 A034     
-0521 7E72 10E9  14         jmp   _trampoline.bank8.ret ; Windows to the active file's mapping (load exits)
+0521 7E72 10E9  14         jmp   _trampoline.bank8.ret ; Windows to the active file's mapping (load/save exits)
 0522               edb.file.winrestore.vector:
 0523 7E74 7F9A             data  vec.10
 0524               

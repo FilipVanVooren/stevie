@@ -2610,3 +2610,285 @@ wdone.mid:
         mov   tmp3,@outparm1
         bl      @_edb.table.exit              ; Restore >b000 from shadow
         .popregs 4
+
+***************************************************************
+* edb.file.saveall
+* Save every dirty, savable buffer - the Save All core (WIP §17)
+***************************************************************
+*  bl  @edb.file.saveall        (module-internal: edk.act.save.all
+*                               and the quit dialog's ENTER reach
+*                               it directly - no vector)
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = number of buffers saved
+* @outparm2 = number skipped - dirty but not savable silently:
+*             a New file without a name (it needs the Save
+*             dialog), or a special file (read-only / TI Basic -
+*             a TI Basic buffer is uncrunched, never written
+*             back as DV80)
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp4 (.pushregs 4). The walk index rides the stack for
+* the whole iteration - every call below clobbers tmp0-tmp3 -
+* and is reloaded after each one, the w2loop discipline.
+*--------------------------------------------------------------
+* Remarks
+* One walk over the table, one verdict per slot. The active
+* slot's truth is the resident state (dirty/special/name), an
+* inactive slot's is its FCB snapshot - the dual source of
+* edb.file.slotsDirty and edb.file.dirty.list. A savable slot
+* is activated (the outgoing buffer is flushed and snapshotted
+* first), its uncommitted framebuffer row packed (flushrow -
+* a no-op for a freshly activated slot, essential for the
+* already-active one), saved under its own descriptor
+* (edb.filename, [len][device.name]), and the clean state
+* snapshotted back (table.save refreshes dirty and txend).
+*
+* I/O errors: fm.savefile shows the fioerr message and clears
+* edb.dirty unconditionally (pre-existing single-file
+* semantics - a failed save reads clean afterwards), so a
+* failed save counts as saved here. Skipped buffers stay
+* dirty; the caller decides what they mean (the quit dialog
+* re-scans and re-raises while any remain.
+*
+* The counters ride core1.free1 (>a04a, declared free) - NOT the
+* outparm words: the save chain clobbers them (fh.file.common
+* returns its result in @outparm1, and idx.pointer - the line
+* access hot path every saved line runs through - returns the
+* resolved SAMS page in @outparm2). The private words are copied
+* to @outparm1/@outparm2 only after the walk ends, when nothing
+* clobbers them any more.
+********|*****|*********************|**************************
+sa.cnt.saved  equ  core1.free1
+sa.cnt.skip   equ  core1.free1 + 2
+edb.file.saveall:
+        .pushregs 4
+        clr   @sa.cnt.saved             ; saved = 0
+        clr   @sa.cnt.skip              ; skipped = 0
+        clr   tmp1
+        dect  stack
+        mov   tmp1,*stack               ; [i]
+sa.loop:
+        mov   *stack,tmp1               ; i (peek)
+        ;---- active slot: the resident state is the truth. The
+        ; active index comes from the resident mirror edb.slot.num
+        ; (= cur+1, refreshed by every table.load) - edb.tbl.cur
+        ; itself is a table-header field behind the >b000 window
+        ; and only readable while the table is mapped, which this
+        ; verdict runs outside of ----
+        mov   @edb.slot.num,tmp0
+        dec   tmp0
+        c     tmp0,tmp1
+        jeq   sa.active
+        ;---- inactive: one table map reads the verdict ----
+        bl      @_edb.table.enter
+        mov   *stack,tmp1               ; reload i (enter clobbers)
+        mov   tmp1,tmp0
+        sla   tmp0,8
+        li    tmp4,edb.table.win + edb.table.slot0
+        a     tmp0,tmp4                 ; tmp4 = &slot (sum -> op2)
+        ;---- in use? (state >ffff = in use) ----
+        mov   tmp4,tmp0
+        ai    tmp0,edb.fcb.state
+        mov   *tmp0,tmp0
+        ci    tmp0,>ffff
+        jne   sa.free
+        ;---- dirty? (snapshot word >ffff - the slotsDirty
+        ; source for an inactive slot) ----
+        mov   tmp4,tmp0
+        ai    tmp0,edb.fcb.edb + edb.dirty - edb.struct
+        mov   *tmp0,tmp0
+        ci    tmp0,>ffff
+        jne   sa.free
+        ;---- special file? (0 normal / 2 read-only / 3 TI
+        ; Basic - never savable silently) ----
+        mov   tmp4,tmp0
+        ai    tmp0,edb.fcb.edb + edb.special.file - edb.struct
+        mov   *tmp0,tmp0
+        ci    tmp0,0
+        jne   sa.skipped
+        ;---- named? (inline name length byte; 0 = New file) ----
+        mov   tmp4,tmp0
+        ai    tmp0,edb.fcb.edb + edb.filename - edb.struct
+        movb  *tmp0,tmp0
+        srl   tmp0,8
+        ci    tmp0,0
+        jeq   sa.skipped
+        bl      @_edb.table.exit
+        ;---- savable: switch to the slot (redraw included),
+        ; then save ----
+        mov   *stack,tmp1               ; reload i (exit clobbers)
+        mov   tmp1,@parm1
+        bl    @edb.file.activate
+        jmp   sa.save
+sa.free:
+        bl      @_edb.table.exit
+        jmp   sa.next
+sa.skipped:
+        bl      @_edb.table.exit
+        inc   @sa.cnt.skip
+        jmp   sa.next
+sa.active:
+        ;---- resident verdict: no map (the active slot is
+        ; resident) ----
+        mov   @edb.dirty,tmp0
+        ci    tmp0,>ffff
+        jne   sa.next                   ; clean
+        mov   @edb.special.file,tmp0
+        ci    tmp0,0
+        jne   sa.skipped.r              ; special file
+        li    tmp0,edb.filename
+        movb  *tmp0,tmp0
+        srl   tmp0,8
+        ci    tmp0,0
+        jeq   sa.skipped.r              ; New file without a name
+        jmp   sa.save
+sa.skipped.r:
+        inc   @sa.cnt.skip
+        jmp   sa.next
+sa.save:
+        ;---- pack the uncommitted framebuffer row (a no-op for
+        ; a freshly activated slot; essential for the
+        ; already-active one - typed text never reaches the SAMS
+        ; run until the row packs, WIP §11.16), save under the
+        ; slot's own descriptor, snapshot the clean state back ----
+        bl    @_edb.file.flushrow
+        li    tmp0,edb.filename
+        mov   tmp0,@parm1               ; [len][device.name]
+        clr   @parm2                    ; first line
+        mov   @edb.lines,tmp0
+        mov   tmp0,@parm3               ; last line
+        li    tmp0,id.file.savefile
+        mov   tmp0,@parm4
+        bl    @fm.savefile              ; bank-2 stub
+        inc   @sa.cnt.saved
+        mov   *stack,tmp1               ; reload i (save clobbers)
+        mov   tmp1,@parm1
+        bl    @edb.table.save           ; dirty=0 + txend refreshed
+sa.next:
+        mov   *stack,tmp1               ; i
+        inc   tmp1
+        mov   tmp1,*stack               ; [i] in place
+        mov   tmp1,tmp0
+        c     @edb.table.limit,tmp0     ; i != limit -> next slot
+        jne   sa.loop                   ; (the cfg.fav drop idiom;
+                                        ; CI is literal-only)
+        ;---- hand the counts over: the walk is done, nothing
+        ; clobbers the outparm words any more ----
+        mov   @sa.cnt.saved,tmp0
+        mov   tmp0,@outparm1            ; saved
+        mov   @sa.cnt.skip,tmp0
+        mov   tmp0,@outparm2            ; skipped
+        ai    stack,2                   ; pop [i] - balance
+        .popregs 4
+
+***************************************************************
+* edk.act.save.all
+* Save every dirty buffer - the FCTN+M chord (WIP §17). The
+* editor scope and the Save dialog share the chord; the quit
+* dialog's ENTER reaches the same core (edb.file.saveall).
+***************************************************************
+*  b   @edk.act.save.all        (keyboard action, via vector;
+*                               bank 8, slot 28 - the rebalancing
+*                               playbook: bank 1 sits at the
+*                               ceiling, the action lives with
+*                               the file machinery)
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* none - the message "<saved> saved[, <skipped> skipped]"
+* reports the outcome on the error line
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1 (.pushregs 2); the counts ride the outparm words
+* across the copies (xpym2m clobbers tmp0-tmp2 and advances
+* tmp0/tmp1 by the byte count)
+********|*****|*********************|**************************
+edk.act.save.all:
+        .pushregs 2
+        bl    @edb.file.saveall         ; same module
+        ;---- message at rambuf+24 (length byte +24, chars
+        ; +25.. - rambuf[0..23] stays the mknum scratch) ----
+        li    tmp1,rambuf+25            ; wp
+        mov   @outparm1,tmp0
+        bl    @_sa.num                  ; the digit(s)
+        li    tmp0,txt.saveall.saved+1  ; ' saved' (skip the
+        li    tmp2,6                    ; length byte)
+        bl    @xpym2m                   ; tmp1 advances by 6
+        mov   @outparm2,tmp0
+        ci    tmp0,0
+        jeq   _sa.msg.done
+        li    tmp0,txt.saveall.comma+1  ; ', '
+        li    tmp2,2
+        bl    @xpym2m
+        mov   @outparm2,tmp0
+        bl    @_sa.num
+        li    tmp0,txt.saveall.skipped+1 ; ' skipped'
+        li    tmp2,8
+        bl    @xpym2m
+_sa.msg.done:
+        ;---- length byte = chars + 1: error.display copies len
+        ; bytes total (the length byte + len-1 chars, WIP §11.17
+        ; trap 1) ----
+        mov   tmp1,tmp0
+        li    tmp2,rambuf+25
+        s     tmp2,tmp0                 ; chars (diff -> op2)
+        inc   tmp0
+        sla   tmp0,8
+        li    tmp1,rambuf+24
+        movb  tmp0,*tmp1
+        ;---- the odd-source copies above set CONFIG bit 0 and
+        ; never clear it (spectra2's cpyodd word-copy flag, WIP
+        ; §11.19 bug 2) - clear it before anything reads it
+        ; (the pane.topline idiom) ----
+        andi  config,>7fff
+        li    tmp0,rambuf+24
+        mov   tmp0,@parm1
+        bl    @error.display            ; bank-8 stub (trmp form)
+        .popregs 2
+
+***************************************************************
+* _sa.num
+* Append the decimal digits of N (0..10) at *tmp1, advance tmp1
+***************************************************************
+*  bl  @_sa.num                 (private - module callers only)
+*--------------------------------------------------------------
+* INPUT
+* tmp0 = N (0..10), tmp1 = write pointer
+*--------------------------------------------------------------
+* Notes
+* Characters are MSB-aligned and movb stores the high byte, so
+* the digit is built as '0' + (N << 8); A leaves its sum in the
+* second operand (the guard/bufrow idiom). N <= 10, so one or
+* two digits.
+********|*****|*********************|**************************
+_sa.num:
+        ci    tmp0,>000a
+        jlt   _sa.num.one               ; (xas99 has no JGE)
+        li    tmp2,>3100                ; '1'
+        movb  tmp2,*tmp1
+        inc   tmp1
+        li    tmp2,>3000                ; '0'
+        movb  tmp2,*tmp1
+        inc   tmp1
+        b     *r11
+_sa.num.one:
+        sla   tmp0,8                    ; N into the high byte
+        li    tmp2,>3000                ; '0'
+        a     tmp0,tmp2                 ; tmp2 <- '0' + N
+        movb  tmp2,*tmp1
+        inc   tmp1
+        b     *r11
+
+***************************************************************
+* Save All message fragments - the module's own data in bank 8
+* (the resident string segment has no headroom, WIP §11.20)
+***************************************************************
+txt.saveall.saved   stri ' saved'
+txt.saveall.comma   stri ', '
+txt.saveall.skipped stri ' skipped'

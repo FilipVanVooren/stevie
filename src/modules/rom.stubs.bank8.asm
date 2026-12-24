@@ -190,6 +190,16 @@ fm.delfile.vector:
         data  vec.12
 
 ***************************************************************
+* Stub for "fm.savefile"
+* bank2 vec.4
+********|*****|*********************|**************************
+fm.savefile:
+        mov   @fm.savefile.vector,@trmpvector
+        jmp   _trampoline.bank2.ret ; edb.file.saveall: save one buffer under its own descriptor
+fm.savefile.vector:
+        data  vec.4
+
+***************************************************************
 * Trampoline bank 5 with return
 ********|*****|*********************|**************************
 _trampoline.bank5.ret:

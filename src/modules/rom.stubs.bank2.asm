@@ -518,7 +518,7 @@ edb.file.prepare.vector:
 ********|*****|*********************|**************************
 edb.file.winrestore:
         mov   @edb.file.winrestore.vector,@trmpvector
-        jmp   _trampoline.bank8.ret ; Windows to the active file's mapping (load exits)
+        jmp   _trampoline.bank8.ret ; Windows to the active file's mapping (load/save exits)
 edb.file.winrestore.vector:
         data  vec.10
 

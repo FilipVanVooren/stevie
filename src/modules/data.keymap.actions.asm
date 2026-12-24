@@ -274,6 +274,16 @@ keymap_actions.editor:
         byte  key.ctrl.k, pane.focus.fb
         data  dialog.bufs
 
+        ; FCTN+M saves every dirty buffer at once (Save All,
+        ; WIP §17) - the editor and the Save dialog share the
+        ; chord. Every Ctrl+letter is bound in the editor scope,
+        ; and on the FCTN side FCTN+A (the mnemonic) has no
+        ; hardware code (>00 = unassigned in equ.keys, like
+        ; fctn.c/f/g/i/o/p/r/t/u/z); of the remaining free FCTN
+        ; letters M/N/Q, Q is too close to the ^Q quit.
+        byte  key.fctn.m, pane.focus.fb
+        data  edk.act.save.all
+
         ; FCTN-Y opens the favorites picker directly; ^Y is taken by
         ; the file history. The dialog.fav stub in this bank reaches
         ; the dialog in bank 3.
@@ -625,6 +635,9 @@ keymap_actions.cmdb:
 
         byte  key.fctn.6, id.dialog.save
         data  edk.act.cmdb.lineterm.toggle
+
+        byte  key.fctn.m, id.dialog.save
+        data  edk.act.save.all
         ;-------------------------------------------------------
         ; Dialog: Save block to file
         ;-------------------------------------------------------

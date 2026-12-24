@@ -60,7 +60,7 @@ dialog.help.data.page1:
         stri 'ctrl o   ^o   Open file'
         stri 'ctrl p   ^p   Print file'
         stri 'ctrl j   ^j   Run program image (EA5)'
-        stri 'ctrl s   ^s   Save file'
+        stri 'ctrl s   ^s   Save file (fctn m all)'
         stri 'ctrl y   ^y   File history'
         stri 'fctn y        Favorites'
         byte 36
