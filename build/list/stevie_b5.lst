@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261225-1437130
+0002               * BUILD: 261225-1837150
 0003               ***************************************************************
                    < stevie_b5.asm
 0025                       ;-----------------------------------------------------------------------
@@ -142,33 +142,37 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0011                   copy 'equ.vdp.3080.asm' ; Character cursor
-     **** ****     > equ.vdp.3080.asm
-0001               * FILE......: equ.vdp.3080.asm
-0002               * Purpose...: F18a/PICO9918 30x80 mode
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
+0021                   copy 'equ.vdp.6080.asm' ; Character cursor
+     **** ****     > equ.vdp.6080.asm
+0001               * FILE......: equ.vdp.6080.asm
+0002               * Purpose...: PICO9918 60x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie)
+0007               * Video mode configuration (stevie) - Graphics mode 48x80
 0008               *--------------------------------------------------------------
-0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
-0010      001D     pane.botrow               equ  29      ; Bottom row on screen
-0011      0050     colrow                    equ  80      ; Columns per row
-0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
-0013               
-0014               *--------------------------------------------------------------
-0015               * Video mode configuration (stevie) - Graphics mode 30x80
-0016               *--------------------------------------------------------------
-0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
-0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
-0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
+0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
+0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0014               
+0015               *--------------------------------------------------------------
+0016               * Video mode configuration (stevie)
+0017               *--------------------------------------------------------------
+0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
+0019      003B     pane.botrow               equ  59      ; Bottom row on screen
+0020      0050     colrow                    equ  80      ; Columns per row
+0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -194,10 +198,6 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_b5.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -6835,7 +6835,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      3176 A310     
 0033               
 0034 3178 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     317A 001C     
+     317A 003A     
 0035 317C C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      317E A320     
 0036               
@@ -7513,7 +7513,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 338C 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      338E A702     
 0030 3390 0204  20         li    tmp0,cmdb.rows
-     3392 0007     
+     3392 000C     
 0031 3394 C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      3396 A706     
 0032 3398 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7531,7 +7531,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 33AC 0204  20         li    tmp0,pane.botrow      ; \
-     33AE 001D     
+     33AE 003B     
 0042 33B0 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      33B2 A706     
 0043 33B4 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -11083,7 +11083,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      632A 2832     
 0061 632C 0032                   byte 0,50,32,20           ; Remove markers
      632E 2014     
-0062 6330 1D00                   byte pane.botrow,0,32,55  ; Remove block shortcuts
+0062 6330 3B00                   byte pane.botrow,0,32,55  ; Remove block shortcuts
      6332 2037     
 0063 6334 FFFF                   data eol
 0064                       ;------------------------------------------------------
@@ -11171,13 +11171,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0055               
 0056 6372 06A0  32         bl    @hchar
      6374 2832     
-0057 6376 1D00                   byte pane.botrow,0,32,55
+0057 6376 3B00                   byte pane.botrow,0,32,55
      6378 2037     
 0058 637A FFFF                   data eol              ; Remove markers and block shortcuts
 0059               
 0060 637C 06A0  32         bl    @putat
      637E 2442     
-0061 6380 1D00                   byte pane.botrow,0
+0061 6380 3B00                   byte pane.botrow,0
 0062 6382 39BC                   data txt.block.del    ; Display "Deleting block...."
 0063                       ;------------------------------------------------------
 0064                       ; Prepare for delete
@@ -11381,7 +11381,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0082               
 0083 6452 06A0  32         bl    @hchar
      6454 2832     
-0084 6456 1D00                   byte pane.botrow,0,32,55
+0084 6456 3B00                   byte pane.botrow,0,32,55
      6458 2037     
 0085 645A FFFF                   data eol              ; Remove markers and block shortcuts
 0086                       ;------------------------------------------------------
@@ -11393,14 +11393,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0092               
 0093 6460 06A0  32         bl    @putat
      6462 2442     
-0094 6464 1D00                   byte pane.botrow,0
+0094 6464 3B00                   byte pane.botrow,0
 0095 6466 39D0                   data txt.block.copy   ; Display "Copying block...."
 0096 6468 1004  14         jmp   edb.block.copy.prep
 0097               
 0098               edb.block.copy.msg2:
 0099 646A 06A0  32         bl    @putat
      646C 2442     
-0100 646E 1D00                   byte pane.botrow,0
+0100 646E 3B00                   byte pane.botrow,0
 0101 6470 39E2                   data txt.block.move   ; Display "Moving block...."
 0102                       ;------------------------------------------------------
 0103                       ; Prepare for copy
@@ -12045,12 +12045,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0084               
 0085 66C6 06A0  32         bl    @putat
      66C8 2442     
-0086 66CA 1D00                   byte pane.botrow,0
+0086 66CA 3B00                   byte pane.botrow,0
 0087 66CC 399C                   data txt.searching    ; Show "Searching..."
 0088               
 0089 66CE 06A0  32         bl    @putat
      66D0 2442     
-0090 66D2 1D0D                   byte pane.botrow,13
+0090 66D2 3B0D                   byte pane.botrow,13
 0091 66D4 A576                   data edb.srch.str     ; Show search string
 0092               
 0093               
@@ -12227,7 +12227,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0226               edb.find.scan.show:
 0227 679C 06A0  32         bl    @putnum
      679E 2A72     
-0228 67A0 1D48                   byte pane.botrow,72   ; Show lines processed
+0228 67A0 3B48                   byte pane.botrow,72   ; Show lines processed
 0229 67A2 A43C                   data fh.records,rambuf,>3020
      67A4 A100     
      67A6 3020     
@@ -12540,13 +12540,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0061               pane.clock.time.only:
 0062 68F8 06A0  32         bl    @cpym2v                     ; \ Display vertical line
      68FA 24E6     
-0063 68FC 0940                   data pane.botrow * 80 + 48  ; | i  p1 = Destination VDP address
+0063 68FC 12A0                   data pane.botrow * 80 + 48  ; | i  p1 = Destination VDP address
 0064 68FE 6954                   data txt.vtline             ; | i  p2 = Source RAM address
 0065 6900 0002                   data 2                      ; / i  p3 = Number of bytes to copy
 0066               
 0067 6902 06A0  32         bl    @cpym2v                     ; \ Copy time to VDP memory
      6904 24E6     
-0068 6906 0942                   data pane.botrow * 80 + 50  ; | i  p1 = Destination VDP address
+0068 6906 12A2                   data pane.botrow * 80 + 50  ; | i  p1 = Destination VDP address
 0069 6908 A4D3                   data fh.clock.datetime + 13 ; | i  p2 = Source RAM address
 0070 690A 0005                   data 5                      ; / i  p3 = Number of bytes to copy
 0071               
@@ -12557,7 +12557,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0076               pane.clock.time.date:
 0077 690E 06A0  32         bl    @cpym2v                     ; \ Display vertical line
      6910 24E6     
-0078 6912 0948                   data pane.botrow * 80 + 56  ; | i  p1 = Destination VDP address
+0078 6912 12A8                   data pane.botrow * 80 + 56  ; | i  p1 = Destination VDP address
 0079 6914 6954                   data txt.vtline             ; | i  p2 = Source RAM address
 0080 6916 0002                   data 2                      ; / i  p3 = Number of bytes to copy
 0081                       ;------------------------------------------------------
@@ -12574,7 +12574,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6928 6956     
 0089               
 0090 692A 0204  20         li    tmp0,pane.botrow * 80 + 58  ; Destination VDP address
-     692C 094A     
+     692C 12AA     
 0091 692E 0206  20         li    tmp2,3                      ; Number of bytes to copy
      6930 0003     
 0092 6932 06A0  32         bl    @xpym2v                     ; \ Copy day of week to VDP memory
@@ -12587,7 +12587,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0098                       ;------------------------------------------------------
 0099 6936 06A0  32         bl    @cpym2v                     ; \ Copy date to VDP memory
      6938 24E6     
-0100 693A 094E                   data pane.botrow * 80 + 62  ; | i  p1 = Destination VDP address
+0100 693A 12AE                   data pane.botrow * 80 + 62  ; | i  p1 = Destination VDP address
 0101 693C A4CA                   data fh.clock.datetime + 4  ; | i  p2 = Source RAM address
 0102 693E 0008                   data 8                      ; / i  p3 = Number of bytes to copy
 0103                       ;------------------------------------------------------
@@ -12595,7 +12595,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0105                       ;------------------------------------------------------
 0106 6940 06A0  32         bl    @cpym2v                     ; \ Copy time to VDP memory
      6942 24E6     
-0107 6944 0957                   data pane.botrow * 80 + 71  ; | i  p1 = Destination VDP address
+0107 6944 12B7                   data pane.botrow * 80 + 71  ; | i  p1 = Destination VDP address
 0108 6946 A4D3                   data fh.clock.datetime + 13 ; | i  p2 = Source RAM address
 0109 6948 0005                   data 5                      ; / i  p3 = Number of bytes to copy
 0110                       ;------------------------------------------------------
@@ -16023,7 +16023,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0046               
 0047 768A 06A0  32         bl    @putnum               ; Convert unsigned number to string
      768C 2A72     
-0048 768E 1C20                   byte pane.botrow-1,32 ; \ i  p0 = Cursor YX position
+0048 768E 3A20                   byte pane.botrow-1,32 ; \ i  p0 = Cursor YX position
 0049 7690 A438                   data fh.pabstat       ; | i  p1 = Pointer to status code
 0050 7692 A100                   data rambuf           ; | i  p2 = Pointer to work buffer (5)
 0051 7694 30                     byte 48               ; | i  p3H= ASCII offset
@@ -17429,7 +17429,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0045 7FC8 04              byte   >04
+0051 7FC8 0C              byte   >0c
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -17979,7 +17979,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >0007 :     
+    cmdb.rows........... >000c :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -18793,7 +18793,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     pane.botline.busy.off.vector >77a4 :     
     pane.botline.busy.on >7792 :     
     pane.botline.busy.on.vector >779a :     
-    pane.botrow......... >001d :     
+    pane.botrow......... >003b :     
     pane.clock.time..... >68b2 :     
     pane.clock.time.date >690e :     
     pane.clock.time.exit >694a :     
@@ -19237,21 +19237,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >0910 :     
-    vdp.botrow.tat...... >1bd0 :     
+    vdp.botrow.sit...... >1270 :     
+    vdp.botrow.tat...... >2530 :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >0960 :     
+    vdp.sit.size........ >12c0 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >0960 :     
+    vdp.tat.size........ >12c0 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >0c08 :     
+    vdpmode............. >17c0 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     

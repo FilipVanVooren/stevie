@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261225-1437130
+0002               * BUILD: 261225-1837150
 0003               ***************************************************************
                    < stevie_b2.asm
 0025                       ;-----------------------------------------------------------------------
@@ -142,33 +142,37 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0011                   copy 'equ.vdp.3080.asm' ; Character cursor
-     **** ****     > equ.vdp.3080.asm
-0001               * FILE......: equ.vdp.3080.asm
-0002               * Purpose...: F18a/PICO9918 30x80 mode
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
+0021                   copy 'equ.vdp.6080.asm' ; Character cursor
+     **** ****     > equ.vdp.6080.asm
+0001               * FILE......: equ.vdp.6080.asm
+0002               * Purpose...: PICO9918 60x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie)
+0007               * Video mode configuration (stevie) - Graphics mode 48x80
 0008               *--------------------------------------------------------------
-0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
-0010      001D     pane.botrow               equ  29      ; Bottom row on screen
-0011      0050     colrow                    equ  80      ; Columns per row
-0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
-0013               
-0014               *--------------------------------------------------------------
-0015               * Video mode configuration (stevie) - Graphics mode 30x80
-0016               *--------------------------------------------------------------
-0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
-0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
-0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
+0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
+0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0014               
+0015               *--------------------------------------------------------------
+0016               * Video mode configuration (stevie)
+0017               *--------------------------------------------------------------
+0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
+0019      003B     pane.botrow               equ  59      ; Bottom row on screen
+0020      0050     colrow                    equ  80      ; Columns per row
+0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -194,10 +198,6 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_b2.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -6852,7 +6852,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      3176 A310     
 0033               
 0034 3178 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     317A 001C     
+     317A 003A     
 0035 317C C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      317E A320     
 0036               
@@ -7530,7 +7530,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 338C 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      338E A702     
 0030 3390 0204  20         li    tmp0,cmdb.rows
-     3392 0007     
+     3392 000C     
 0031 3394 C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      3396 A706     
 0032 3398 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7548,7 +7548,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 33AC 0204  20         li    tmp0,pane.botrow      ; \
-     33AE 001D     
+     33AE 003B     
 0042 33B0 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      33B2 A706     
 0043 33B4 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -13481,7 +13481,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0025                                                   ; /
 0026 6CB4 06A0  32         bl    @putat
      6CB6 2442     
-0027 6CB8 1D00                   byte pane.botrow,0
+0027 6CB8 3B00                   byte pane.botrow,0
 0028 6CBA 3A32                   data txt.clearmem     ; Display "Clearing memory...."
 0029               *--------------------------------------------------------------
 0030               * Clear SAMS pages and exit editor
@@ -14169,7 +14169,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0117               fm.loadsave.cb.indicator1.savefile:
 0118 6F64 06A0  32         bl    @putat
      6F66 2442     
-0119 6F68 1D00                   byte pane.botrow,0
+0119 6F68 3B00                   byte pane.botrow,0
 0120 6F6A 3982                   data txt.saving       ; Display "Saving...."
 0121 6F6C 1022  14         jmp   fm.loadsave.cb.indicator1.filename
 0122                       ;------------------------------------------------------
@@ -14178,7 +14178,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0125               fm.loadsave.cb.indicator1.saveblock:
 0126 6F6E 06A0  32         bl    @putat
      6F70 2442     
-0127 6F72 1D00                   byte pane.botrow,0
+0127 6F72 3B00                   byte pane.botrow,0
 0128 6F74 39F4                   data txt.block.save   ; Display "Saving block...."
 0129               
 0130 6F76 1024  14         jmp   fm.loadsave.cb.indicator1.exit
@@ -14188,7 +14188,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0134               fm.loadsave.cb.indicator1.printfile:
 0135 6F78 06A0  32         bl    @putat
      6F7A 2442     
-0136 6F7C 1D00                   byte pane.botrow,0
+0136 6F7C 3B00                   byte pane.botrow,0
 0137 6F7E 398E                   data txt.printing    ; Display "Printing...."
 0138 6F80 101F  14         jmp   fm.loadsave.cb.indicator1.exit
 0139                       ;------------------------------------------------------
@@ -14197,7 +14197,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0142               fm.loadsave.cb.indicator1.printblock:
 0143 6F82 06A0  32         bl    @putat
      6F84 2442     
-0144 6F86 1D00                   byte pane.botrow,0
+0144 6F86 3B00                   byte pane.botrow,0
 0145 6F88 3A20                   data txt.block.print  ; Display "Printing block...."
 0146 6F8A 101A  14         jmp   fm.loadsave.cb.indicator1.exit
 0147                       ;------------------------------------------------------
@@ -14206,7 +14206,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0150               fm.loadsave.cb.indicator1.clipblock:
 0151 6F8C 06A0  32         bl    @putat
      6F8E 2442     
-0152 6F90 1D00                   byte pane.botrow,0
+0152 6F90 3B00                   byte pane.botrow,0
 0153 6F92 3A06                   data txt.block.clip  ; Display "Copying to clipboard...."
 0154 6F94 1015  14         jmp   fm.loadsave.cb.indicator1.exit
 0155               
@@ -14216,7 +14216,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0159               fm.loadsave.cb.indicator1.loading:
 0160 6F96 06A0  32         bl    @putat
      6F98 2442     
-0161 6F9A 1D00                   byte pane.botrow,0
+0161 6F9A 3B00                   byte pane.botrow,0
 0162 6F9C 3976                   data txt.loading      ; Display "Loading file...."
 0163               
 0164 6F9E C120  34         mov   @fh.temp1,tmp0
@@ -14237,7 +14237,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0175               fm.loadsave.cb.indicator1.filename:
 0176 6FB2 06A0  32         bl    @at
      6FB4 2726     
-0177 6FB6 1D0B                   byte pane.botrow,11   ; Cursor YX position
+0177 6FB6 3B0B                   byte pane.botrow,11   ; Cursor YX position
 0178               
 0179 6FB8 C160  34         mov   @parm1,tmp1           ; Get pointer to file descriptor
      6FBA A016     
@@ -14389,7 +14389,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0281               fm.loadsave.cb.indicator2.lines:
 0282 7054 06A0  32         bl    @putnum
      7056 2A72     
-0283 7058 1D48                   byte pane.botrow,72   ; Show lines processed
+0283 7058 3B48                   byte pane.botrow,72   ; Show lines processed
 0284 705A A43C                   data fh.records,rambuf,>3020
      705C A100     
      705E 3020     
@@ -14465,7 +14465,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0328               
 0329 70AA 06A0  32         bl    @putnum
      70AC 2A72     
-0330 70AE 1D48                   byte pane.botrow,72   ; Show lines processed
+0330 70AE 3B48                   byte pane.botrow,72   ; Show lines processed
 0331 70B0 A504                   data edb.lines,rambuf,>3020
      70B2 A100     
      70B4 3020     
@@ -14599,7 +14599,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0422                       ;------------------------------------------------------
 0423 713A 06A0  32         bl    @hchar
      713C 2832     
-0424 713E 1D00                   byte pane.botrow,0,32,80
+0424 713E 3B00                   byte pane.botrow,0,32,80
      7140 2050     
 0425 7142 FFFF                   data EOL              ; Erase loading/saving indicator
 0426                       ;------------------------------------------------------
@@ -14737,7 +14737,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0531               
 0532 71F2 06A0  32         bl    @putnum               ; Convert unsigned number to string
      71F4 2A72     
-0533 71F6 1C0C                   byte pane.botrow-1,12 ; \ i p0  = Cursor position
+0533 71F6 3A0C                   byte pane.botrow-1,12 ; \ i p0  = Cursor position
 0534 71F8 A438                   data fh.pabstat       ; | i p1  = Pointer to 16bit unsigned number
 0535 71FA A100                   data rambuf           ; | i p2  = Pointer to 5 byte string buffer
 0536 71FC 30                     byte 48               ; | i p3H = Offset for ASCII digit 0
@@ -14745,7 +14745,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0538               
 0539 71FE 06A0  32         bl    @putat                ; Display "I/O error code:"
      7200 2442     
-0540 7202 1C00                   byte pane.botrow-1,0  ; \  i @wyx = Cursor position
+0540 7202 3A00                   byte pane.botrow-1,0  ; \  i @wyx = Cursor position
 0541 7204 3DF8                   data txt.ioerr.code   ; /  i tmp1 = Pointer to length-prefixed string
 0542                       ;------------------------------------------------------
 0543                       ; Restore status line colors
@@ -14813,7 +14813,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0589                       ;------------------------------------------------------
 0590 7242 06A0  32         bl    @hchar
      7244 2832     
-0591 7246 1D00                   byte pane.botrow,0,32,55
+0591 7246 3B00                   byte pane.botrow,0,32,55
      7248 2037     
 0592 724A FFFF                   data EOL              ; Erase loading indicator
 0593                       ;------------------------------------------------------
@@ -14982,12 +14982,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0115               
 0116 7294 06A0  32         bl    @putat
      7296 2442     
-0117 7298 1D00                   byte pane.botrow,0
+0117 7298 3B00                   byte pane.botrow,0
 0118 729A 3A46                   data txt.readdir      ; Display "Reading catalog..."
 0119               
 0120 729C 06A0  32         bl    @at
      729E 2726     
-0121 72A0 1D13                   byte pane.botrow,19   ; Set cursor YX position
+0121 72A0 3B13                   byte pane.botrow,19   ; Set cursor YX position
 0122               
 0123 72A2 C160  34         mov   @fh.fname.ptr,tmp1    ; Get pointer to device/directory name
      72A4 A444     
@@ -15379,7 +15379,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0447               
 0448 7438 06A0  32         bl    @putnum               ; Show filecount
      743A 2A72     
-0449 743C 1D48                   byte pane.botrow,72   ; \ i p1 = Y,X
+0449 743C 3B48                   byte pane.botrow,72   ; \ i p1 = Y,X
 0450 743E E220                   data cat.filecount    ; | i p2 = Number to display
 0451 7440 A100                   data rambuf           ; | i p3 = Workbuffer for string conversion
 0452 7442 3020                   data >3020            ; / i p4 = ASCII offset, fill character
@@ -15641,7 +15641,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0023               fm.load.ea5.cb.indicator1.loading:
 0024 74F4 06A0  32         bl    @putat
      74F6 2442     
-0025 74F8 1D00                   byte pane.botrow,0
+0025 74F8 3B00                   byte pane.botrow,0
 0026 74FA 3976                   data txt.loading      ; Display "Loading file...."
 0027                       ;------------------------------------------------------
 0028                       ; Display device/filename
@@ -15649,7 +15649,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0030               fm.load.ea5.cb.indicator1.filename:
 0031 74FC 06A0  32         bl    @at
      74FE 2726     
-0032 7500 1D0B                   byte pane.botrow,11   ; Cursor YX position
+0032 7500 3B0B                   byte pane.botrow,11   ; Cursor YX position
 0033               
 0034 7502 C160  34         mov   @parm1,tmp1           ; Get pointer to file descriptor
      7504 A016     
@@ -15827,7 +15827,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0146               
 0147 75AE 06A0  32         bl    @hchar
      75B0 2832     
-0148 75B2 1D00                   byte pane.botrow,0,32,80
+0148 75B2 3B00                   byte pane.botrow,0,32,80
      75B4 2050     
 0149 75B6 FFFF                   data EOL              ; Erase loading/saving indicator
 0150                       ;------------------------------------------------------
@@ -15887,7 +15887,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0195               
 0196 75F6 06A0  32         bl    @putnum               ; Convert unsigned number to string
      75F8 2A72     
-0197 75FA 1C0C                   byte pane.botrow-1,12 ; \ i p0  = Cursor position
+0197 75FA 3A0C                   byte pane.botrow-1,12 ; \ i p0  = Cursor position
 0198 75FC A438                   data fh.pabstat       ; | i p1  = Pointer to 16bit unsigned number
 0199 75FE A100                   data rambuf           ; | i p2  = Pointer to 5 byte string buffer
 0200 7600 30                     byte 48               ; | i p3H = Offset for ASCII digit 0
@@ -15895,7 +15895,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0202               
 0203 7602 06A0  32         bl    @putat                ; Display "I/O error code:"
      7604 2442     
-0204 7606 1C00                   byte pane.botrow-1,0  ; \  i @wyx = Cursor position
+0204 7606 3A00                   byte pane.botrow-1,0  ; \  i @wyx = Cursor position
 0205 7608 3DF8                   data txt.ioerr.code   ; /  i tmp1 = Pointer to length-prefixed string
 0206                       ;------------------------------------------------------
 0207                       ; Restore status line colors
@@ -16019,7 +16019,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0032               
 0033 7664 06A0  32         bl    @putat
      7666 2442     
-0034 7668 1D00                   byte pane.botrow,0
+0034 7668 3B00                   byte pane.botrow,0
 0035 766A 39AA                   data txt.deleting     ; Display "Deleting file...."
 0036                       ;------------------------------------------------------
 0037                       ; Display device/filename
@@ -16027,7 +16027,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039               fm.delfile.callback1.filename:
 0040 766C 06A0  32         bl    @at
      766E 2726     
-0041 7670 1D12                   byte pane.botrow,18   ; Cursor YX position
+0041 7670 3B12                   byte pane.botrow,18   ; Cursor YX position
 0042               
 0043 7672 C160  34         mov   @fh.fname.ptr,tmp1    ; Get pointer to file descriptor
      7674 A444     
@@ -16720,7 +16720,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      78D4 228E     
 0047 78D6 0050                   data 80,32,(pane.botrow - cmdb.rows - 1) * 80
      78D8 0020     
-     78DA 0690     
+     78DA 0E60     
 0048                                                   ; Clear files list on screen
 0049               
 0050 78DC 0204  20         li    tmp0,vdp.tat.base + 80
@@ -16729,7 +16729,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      78E2 A218     
 0052 78E4 06C5  14         swpb  tmp1                  ; /
 0053 78E6 0206  20         li    tmp2,(pane.botrow - cmdb.rows - 1) * 80
-     78E8 0690     
+     78E8 0E60     
 0054               
 0055 78EA 06A0  32         bl    @xfilv                ; Fill colors
      78EC 2294     
@@ -18243,7 +18243,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0045 7FC8 04              byte   >04
+0051 7FC8 0C              byte   >0c
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -18587,7 +18587,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >0007 :     
+    cmdb.rows........... >000c :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -19594,7 +19594,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     pane.botline.busy.off.vector >7c86 :     
     pane.botline.busy.on >7c74 :     
     pane.botline.busy.on.vector >7c7c :     
-    pane.botrow......... >001d :     
+    pane.botrow......... >003b :     
     pane.cmdb.hide...... >7c88 :     
     pane.cmdb.hide.vector >7c90 :     
     pane.cmdb.show...... >7c56 :     
@@ -20044,8 +20044,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >0910 :     
-    vdp.botrow.tat...... >1bd0 :     
+    vdp.botrow.sit...... >1270 :     
+    vdp.botrow.tat...... >2530 :     
     vdp.colors.line..... >7d1a :     
     vdp.colors.line.vector >7d22 :     
     vdp.cursor.tat.cmdb.hide >7d24 :     
@@ -20056,15 +20056,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >0960 :     
+    vdp.sit.size........ >12c0 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >0960 :     
+    vdp.tat.size........ >12c0 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >0c08 :     
+    vdpmode............. >17c0 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     
