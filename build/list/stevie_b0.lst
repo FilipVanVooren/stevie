@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261225-1602140
+0002               * BUILD: 261225-1943120
 0003               ***************************************************************
                    < stevie_b0.asm
 0025                       ;-----------------------------------------------------------------------
@@ -10515,68 +10515,79 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7E7C 756C     
      7E7E 6C2E     
 0134                                  even
-0135 7E80 1846     txt.err.openbuf    stri 'File is open in buffer #'
-     7E82 696C     
-     7E84 6520     
-     7E86 6973     
-     7E88 206F     
-     7E8A 7065     
-     7E8C 6E20     
-     7E8E 696E     
-     7E90 2062     
-     7E92 7566     
-     7E94 6665     
-     7E96 7220     
-     7E98 23       
-0136                                  even
-0137 7E9A 0628     txt.bufs.free      stri '(free)'
-     7E9C 6672     
-     7E9E 6565     
-     7EA0 29       
-0138                                  even
-0139               ; Buffer-list footer parts (M2.2) - RAM strings on purpose: the
-0140               ; footer is built after the dialog pages are off (the rows' table
-0141               ; window would clobber them), so 'SAMS free:' / 'pages' must live
-0142               ; in RAM, not on the dialog pages. Fixed 21-char layout in rambuf:
-0143               ; [21]['SAMS free: '[11]][count 4 right-aligned][' pages'] - see
-0144               ; dialog.bufs.showfooter.
-0145 7EA2 0B53     txt.bufs.fpre      stri 'SAMS free: '
-     7EA4 414D     
-     7EA6 5320     
-     7EA8 6672     
-     7EAA 6565     
-     7EAC 3A20     
-0146                                  even
-0147 7EAE 0620     txt.bufs.fpost     stri ' pages'
-     7EB0 7061     
-     7EB2 6765     
-     7EB4 73       
-0148                                  even
-0149 7EB6 2C43     txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
-     7EB8 6F70     
-     7EBA 792F     
-     7EBC 4D6F     
-     7EBE 7665     
-     7EC0 2074     
-     7EC2 6172     
-     7EC4 6765     
-     7EC6 7420     
-     7EC8 6D75     
-     7ECA 7374     
-     7ECC 2062     
-     7ECE 6520     
-     7ED0 6F75     
-     7ED2 7473     
-     7ED4 6964     
-     7ED6 6520     
-     7ED8 4D31     
-     7EDA 2D4D     
-     7EDC 3220     
-     7EDE 7261     
-     7EE0 6E67     
-     7EE2 65       
-0150                                  even
-0151 7EE4 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
+0135               ; Shown when the open-file table (edb.table.limit / STEVCFG FILES) is
+0136               ; full - i.e. too many files are already open, NOT a SAMS/pool
+0137               ; exhaustion (that keeps txt.memfull.load). Same 16-byte footprint as
+0138               ; the txt.block.inside trim below, so the resident segment net size is
+0139               ; unchanged (it butts against main at >3ea6 with no slack).
+0140 7E80 0F54     txt.err.toomany    stri 'Too many files.'
+     7E82 6F6F     
+     7E84 206D     
+     7E86 616E     
+     7E88 7920     
+     7E8A 6669     
+     7E8C 6C65     
+     7E8E 732E     
+0141                                  even
+0142 7E90 1846     txt.err.openbuf    stri 'File is open in buffer #'
+     7E92 696C     
+     7E94 6520     
+     7E96 6973     
+     7E98 206F     
+     7E9A 7065     
+     7E9C 6E20     
+     7E9E 696E     
+     7EA0 2062     
+     7EA2 7566     
+     7EA4 6665     
+     7EA6 7220     
+     7EA8 23       
+0143                                  even
+0144 7EAA 0628     txt.bufs.free      stri '(free)'
+     7EAC 6672     
+     7EAE 6565     
+     7EB0 29       
+0145                                  even
+0146               ; Buffer-list footer parts (M2.2) - RAM strings on purpose: the
+0147               ; footer is built after the dialog pages are off (the rows' table
+0148               ; window would clobber them), so 'SAMS free:' / 'pages' must live
+0149               ; in RAM, not on the dialog pages. Fixed 21-char layout in rambuf:
+0150               ; [21]['SAMS free: '[11]][count 4 right-aligned][' pages'] - see
+0151               ; dialog.bufs.showfooter.
+0152 7EB2 0B53     txt.bufs.fpre      stri 'SAMS free: '
+     7EB4 414D     
+     7EB6 5320     
+     7EB8 6672     
+     7EBA 6565     
+     7EBC 3A20     
+0153                                  even
+0154 7EBE 0620     txt.bufs.fpost     stri ' pages'
+     7EC0 7061     
+     7EC2 6765     
+     7EC4 73       
+0155                                  even
+0156               ; Trimmed from 'Copy/Move target must be outside M1-M2 range' to free
+0157               ; 16 bytes for txt.err.toomany above (resident string RAM is full). The
+0158               ; block context makes "target" unambiguous; edb.block.copy copies it
+0159               ; with a fixed 53-byte count into the 80-byte tv.error.msg and the error
+0160               ; line is length-prefixed, so the shorter string just over-reads harmlessly.
+0161 7EC6 1C54     txt.block.inside   stri 'Target must be outside M1-M2'
+     7EC8 6172     
+     7ECA 6765     
+     7ECC 7420     
+     7ECE 6D75     
+     7ED0 7374     
+     7ED2 2062     
+     7ED4 6520     
+     7ED6 6F75     
+     7ED8 7473     
+     7EDA 6964     
+     7EDC 6520     
+     7EDE 4D31     
+     7EE0 2D4D     
+     7EE2 32       
+0162                                  even
+0163 7EE4 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
      7EE6 696C     
      7EE8 6520     
      7EEA 6F70     
@@ -10596,8 +10607,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7F06 7265     
      7F08 616B     
      7F0A 292E     
-0152                                  even
-0153 7F0C 0F49     txt.ioerr.code     stri 'I/O error code:'
+0164                                  even
+0165 7F0C 0F49     txt.ioerr.code     stri 'I/O error code:'
      7F0E 2F4F     
      7F10 2065     
      7F12 7272     
@@ -10605,29 +10616,29 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7F16 2063     
      7F18 6F64     
      7F1A 653A     
-0154                                  even
-0155               ;--------------------------------------------------------------
-0156               ; Strings for command buffer
-0157               ;--------------------------------------------------------------
-0158 7F1C 013E     txt.cmdb.prompt    stri '>'
-0159                                  even
-0160 7F1E 0D43     txt.colorscheme    stri 'Color scheme:'
+0166                                  even
+0167               ;--------------------------------------------------------------
+0168               ; Strings for command buffer
+0169               ;--------------------------------------------------------------
+0170 7F1C 013E     txt.cmdb.prompt    stri '>'
+0171                                  even
+0172 7F1E 0D43     txt.colorscheme    stri 'Color scheme:'
      7F20 6F6C     
      7F22 6F72     
      7F24 2073     
      7F26 6368     
      7F28 656D     
      7F2A 653A     
-0161                                  even
-0162               ;--------------------------------------------------------------
-0163               ; Strings for command buffer
-0164               ;--------------------------------------------------------------
-0165 7F2C 0102     txt.picker.icon1   byte 1,2
-0166                                  even
-0167 7F2E 0103     txt.picker.icon2   byte 1,3
-0168                                  even
-0169               
-0170               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
+0173                                  even
+0174               ;--------------------------------------------------------------
+0175               ; Strings for command buffer
+0176               ;--------------------------------------------------------------
+0177 7F2C 0102     txt.picker.icon1   byte 1,2
+0178                                  even
+0179 7F2E 0103     txt.picker.icon2   byte 1,3
+0180                                  even
+0181               
+0182               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
                    < ram.resident.asm
 0058                       copy  "data.defaults.asm"           ; Default values (devices, ...)
      **** ****     > data.defaults.asm
@@ -12264,13 +12275,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.block.clip...... >3a02 :     
     txt.block.copy...... >39cc :     
     txt.block.del....... >39b8 :     
-    txt.block.inside.... >3dd4 :     
+    txt.block.inside.... >3de4 :     
     txt.block.move...... >39de :     
     txt.block.print..... >3a1c :     
     txt.block.save...... >39f0 :     
-    txt.bufs.fpost...... >3dcc :     
-    txt.bufs.fpre....... >3dc0 :     
-    txt.bufs.free....... >3db8 :     
+    txt.bufs.fpost...... >3ddc :     
+    txt.bufs.fpre....... >3dd0 :     
+    txt.bufs.free....... >3dc8 :     
     txt.clearmem........ >3a2e :     
     txt.cmdb.prompt..... >3e3a :     
     txt.colorscheme..... >3e3c :     
@@ -12284,7 +12295,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.done.load....... >3a56 :     
     txt.done.print...... >3aaa :     
     txt.done.save....... >3a8a :     
-    txt.err.openbuf..... >3d9e :     
+    txt.err.openbuf..... >3dae :     
+    txt.err.toomany..... >3d9e :     
     txt.filetype.dv80... >3b58 :     
     txt.filetype.none... >3ce0 :     
     txt.io.nofile....... >3d7a :     

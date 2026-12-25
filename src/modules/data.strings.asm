@@ -132,6 +132,13 @@ txt.io.nofile      stri 'No filename specified.'
                    even
 txt.memfull.load   stri 'Index full.'
                    even
+; Shown when the open-file table (edb.table.limit / STEVCFG FILES) is
+; full - i.e. too many files are already open, NOT a SAMS/pool
+; exhaustion (that keeps txt.memfull.load). Same 16-byte footprint as
+; the txt.block.inside trim below, so the resident segment net size is
+; unchanged (it butts against main at >3ea6 with no slack).
+txt.err.toomany    stri 'Too many files.'
+                   even
 txt.err.openbuf    stri 'File is open in buffer #'
                    even
 txt.bufs.free      stri '(free)'
@@ -146,7 +153,12 @@ txt.bufs.fpre      stri 'SAMS free: '
                    even
 txt.bufs.fpost     stri ' pages'
                    even
-txt.block.inside   stri 'Copy/Move target must be outside M1-M2 range'
+; Trimmed from 'Copy/Move target must be outside M1-M2 range' to free
+; 16 bytes for txt.err.toomany above (resident string RAM is full). The
+; block context makes "target" unambiguous; edb.block.copy copies it
+; with a fixed 53-byte count into the 80-byte tv.error.msg and the error
+; line is length-prefixed, so the shorter string just over-reads harmlessly.
+txt.block.inside   stri 'Target must be outside M1-M2'
                    even
 txt.ioerr.break    stri 'File operation aborted by user (break).'
                    even

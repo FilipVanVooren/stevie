@@ -1,10 +1,12 @@
 # WIP — multiple files in the editor buffer (up to 10)
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
-Status: **plan — no code written. The open questions are settled:** the
-user adopted the plan's recommendations for Q1-Q9 and added Q10 (slot-number
-indicator), all recorded in §9; the Q1 sequencing decision is written back
-into wip-sams-scaling.md §9.8. This file captures the design analysis and
+Status: **implementation landed stage by stage — the live log is §11
+onward** (M0-M2 done, M3/M4 open; latest entry §22). The open questions
+were settled before coding began: the user adopted the plan's
+recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
+recorded in §9; the Q1 sequencing decision is written back into
+wip-sams-scaling.md §9.8. This file captures the design analysis and
 the staging plan so the work can be resumed later.
 
 Goal (user request): keep **up to 10 files in memory at the same time** — open
@@ -473,7 +475,8 @@ stub it if needed).
 - **Buffer list dialog** (new, bank 3 with the other dialogs — decision Q5):
   ten rows, one per slot, each prefixed with its number — `#1 DSK1.A *` ...
   `#10 (free)` (Q10: all ten slots shown, free ones marked, so the numbers
-  are a stable reference); name, dirty marker (`*`), lock marker, line count;
+  are a stable reference — **superseded by §22: the row count follows
+  `edb.table.limit`, a lower FILES cap shows fewer rows**); name, dirty marker (`*`), lock marker, line count;
   keys: ENTER switch, **digit keys 1-9 and 0 (= #10) jump straight to that
   slot** (in-dialog selection via the dialog's own key handler — no global
   keymap entry needed), F6/close, F9 back; footer shows free SAMS pages.
@@ -693,7 +696,7 @@ additionally written back into wip-sams-scaling.md §9.8.
 | Q7 | RESUME scope | **Most recent file only (as today)** — multi-file session restore (session file + run re-allocation at boot) is a later feature. | §1, §4 |
 | Q8 | GC (B3) pull-forward | **No — B3 stays after B1**, as planned; orphan pressure is mitigated by close + reload (Q6) and the freecnt display. | §1, §8 |
 | Q9 | Version/release | **2.3.0 on merge**, plus a **multi-file section in the user manual** (user-manual skill) at M4. | §5 M4 |
-| Q10 | Slot-number indicator (user follow-up) | **#1-#10 as in-memory file indicators**: every buffer lives in a numbered slot (index+1, first-free assignment, runtime-only); numbers shown in the buffer dialog (all ten rows, free marked), the top status line and messages (quit, delete refusal); digit keys in the dialog jump straight to a slot — global Ctrl/Function+digit shortcuts are unavailable (all combinations already bound, §3.8). | §1, §3.2, §3.3, §3.5, §3.6, §3.8, §4, §5 M2, §7 |
+| Q10 | Slot-number indicator (user follow-up) | **#1-#10 as in-memory file indicators**: every buffer lives in a numbered slot (index+1, first-free assignment, runtime-only); numbers shown in the buffer dialog (all ten rows, free marked; superseded — §22 trims the row count to the FILES cap), the top status line and messages (quit, delete refusal); digit keys in the dialog jump straight to a slot — global Ctrl/Function+digit shortcuts are unavailable (all combinations already bound, §3.8). | §1, §3.2, §3.3, §3.5, §3.6, §3.8, §4, §5 M2, §7 |
 
 ------------------------------------------------------------------------
 
@@ -3643,3 +3646,145 @@ swallowed fast keys are the known engine defect class (the missed-key
 symptom on real hardware). Recorded as a data point for the engine
 task: space -> f9 within ~5 frames after a prior dialog-key sequence,
 60-row mode; keycode1 latches on the previous code point.
+
+------------------------------------------------------------------------
+
+## 22. The FILES-cap bugs - the dialog's fixed ten rows and the doubled "Index full." message: LANDED
+
+User report, two symptoms: (a) frequent "Index full." errors, some right
+after startup; (b) the "Open buffers" dialog always lists ten rows,
+ignoring a lower STEVCFG FILES value. Both traced, both fixed within the
+diagnosed scope; the third trigger found on the way (the allocator's)
+is recorded below as open, deliberately not fixed in this increment.
+
+### 22.1 Diagnosis - one message, two triggers, two latent defects
+
+The string `txt.memfull.load` ('Index full.') was serving two distinct
+user-visible conditions, and tracing them surfaced a latent pair of
+defects in the same allocator code:
+
+- **Trigger 1 - table full (fixed here, §22.3).** Opening the
+  (FILES+1)-th file: `edb.table.alloc` walks only slots `0..limit-1`,
+  returns `>ffff`, and `prepare.fail.out` displayed the loader's
+  "Index full." - a file-COUNT limit reported as an index error.
+  Reproduced: `FILES = 3`, fourth open -> "Index full.". The dialog's
+  fixed ten rows hid the real cap (§22.2): rows #4-#10 can never hold a
+  file (alloc scans to the limit, digits above it stay silent per §15),
+  so they advertised capacity that does not exist.
+- **Trigger 2 - the allocix index-run ceiling (NOT fixed - open, M4).**
+  A >2048-line file opened into any NON-boot slot fails with a genuine
+  "Index full.": `sams.pool.allocix` packs index runs down from the pool
+  top (`>f2`, then `>f1`, ...), and index runs grow UPWARD through
+  `sams.pool.extend` - but the page above an allocix run is either
+  out-of-pool (`>f3`, dump-reserved) or the previous file's run, so
+  **every allocix-allocated index run is capped at one page**. Boot slot
+  0 escapes only because its index base `>20` has free pages above it.
+  Reproduced with the same 2200-line file: loads fine as the first open
+  (slot-0 reuse, ix grows `>20->+3`), fails as the second (ix pinned at
+  `>f2+1`). This is §11.12's anticipated consequence ("a >2048-line file
+  ... may need a fuller strategy (e.g. per-run growth reservations); noted
+  for M4") - now firing routinely, because multi-file is live and every
+  open after the first lands in a fresh slot. RESUME-at-startup is
+  unaffected (it reuses slot 0), so "even at startup" traces to trigger 1
+  (a low FILES cap hit early), not to resume.
+- **Latent defects found while tracing (NOT fixed - recorded for the
+  allocator session).** `_edb.file.rebuild`'s block-end scan and
+  `edb.file.ixensure` both put the RESULT register in the FIRST operand
+  of `A` (`a tmp2,tmp0` / `a tmp1,tmp4` where the comments expect the sum
+  in the first) - but the sum lands in the SECOND operand (§11.12's
+  allocix fix documents exactly this semantics), so both routines end up
+  addressing **slot 0 instead of the active slot**. Observable effect:
+  after any open/switch, `edb.block.end` is recomputed to `>20` - the
+  scan starts at `bitmap[0]`, which always carries slot 0's index mark -
+  i.e. BELOW the text run itself (`>40`), so the resident bump's bound
+  check (`edb.hipage.alloc` -> `cpu.crash`) misfires on the first
+  page-crossing EDIT growth. Invisible to the suite because loads grow
+  via `sams.pool.extend` (which also increments block.end from whatever
+  value it found - dumps showed `>28` after a 9-page load: `>20` + 8)
+  and no edit test crosses a 4K boundary. `ixensure` growing slot 0's run
+  instead of the active slot's is the same defect family.
+
+### 22.2 Fix 1 - the dialog's row count follows the cap (dialog.bufs.asm)
+
+`dialog.bufs.rows equ 10` is gone; the show loop, the wrap-around and the
+bounds check all read `@edb.table.limit` at runtime. Q10's "all ten shown"
+rationale (stable numbers) survives within the cap - slots past the limit
+can never be occupied, so their rows were pure noise. With the default
+FILES=10 the dialog is byte-for-byte behaviour-identical (ten rows).
+
+**Trap recorded - `ci reg,reg` mis-assembles.** The first attempt compared
+with `ci tmp4,tmp0`; the build accepted it but emitted a two-word
+instruction (`0288 0004`) and the loop drew limit+1 rows. The codebase's
+proven register-vs-register form is `c reg,reg` (`dialog.hist.show.loop`:
+bound reloaded per pass because the row calls clobber tmp0-tmp3, then
+`c tmp4,tmp0; jlt` - C computes first-minus-second, JLT = first < second);
+`ci` is the immediate form and is used nowhere else with two registers.
+The `c` encoding also came out 4 B smaller than the broken `ci` one.
+
+Navigation had to move with the rows, not just the drawing: FCTN-X past
+the last shown row wraps to #1 (never onto an undrawn row whose color bar
+would land on the footer), FCTN-E from #1 wraps to limit-1.
+
+### 22.3 Fix 2 - table-full names its own limit (data.strings.asm, edb.file.asm)
+
+New `txt.err.toomany` = 'Too many files.'; `prepare` grew a
+`fail.noslot` entry (table full) alongside `fail.out` (text/index pool
+exhaustion - `fail.tx`, `fail.ix`, `fail.busy` keep "Index full."),
+sharing the display+epilogue tail as `failmsg`. The old fail.out comment
+anticipated exactly this ("no dedicated string yet (M2/M4 may add one)").
+
+**The string-RAM wall and how it was paid for.** The resident segment is
+full: strings+defaults end at `def.fg99.fname` (`>3ea0`) with `main`
+butted against them at `>3ea6`, under data.strings.asm's standing
+"RAM MIGHT BE FULL AND STRINGS CHOPPED OFF" warning - and the hard
+boundary is bank 0's `.ifge $, >4000` guard (an overflow FAILS the build,
+which is what made attempting this safe). So the 16-byte message paid for
+itself exactly: `txt.block.inside` trimmed from 'Copy/Move target must be
+outside M1-M2 range' (46 B) to 'Target must be outside M1-M2' (30 B) -
+**net zero, nothing shifts**. The trim is benign for its consumer:
+edb.block.copy still `cpym2m`s a fixed 53 bytes into the 80-byte
+tv.error.msg, so the shorter string over-reads into the following strings'
+bytes - harmless, because the errline renders length-prefixed and the
+original already over-read by 8 B the same way.
+
+**Trap recorded - error.display clips the last character.** It copies
+`len` bytes (= length byte + len-1 chars) while `stri` stores len =
+char-count, so EVERY stri-based message rendered through it loses its
+final char: 'Too many files.' displays as "Too many files". Pre-existing
+and universal (fm.delfile.guard dodges it by hand-setting len = chars+1,
+e.g. `>1A00` for 25 chars). The trailing period was kept in the source so
+the clip eats the period, not the 's'; fixing the clip itself means
+touching error.display or every string - deliberately left alone.
+
+### 22.4 State & verification
+
+Files touched (working tree, on top of `13fabe64`): `dialog.bufs.asm`,
+`data.strings.asm`, `edb.file.asm`, `tests/cases/multifile.test.cjs`
+(+72/-16 incl. the new case).
+
+- New multifile case: 'the buffer dialog shows only edb.table.limit rows
+  and wraps within the cap' (FILES=3: `#3` renders, `#4` absent, three
+  FCTN-X moves wrap 0->1->2->0 via `cmdb.dialog.var`).
+- All four VDP modes build; bank 3 fits at **10 B spare** tall modes
+  (was 16 B after §20 - the next change there needs a rebalancing move
+  first, standing rule); bank 8 absorbed the routing at 1068 B.
+- Full suite 3080: **182/189** - the 7 failures are the recorded baseline
+  (debug-frame-stack, favorites-picker ENTER x2, big-file load, resume x2
+  + history x1 stale-tag assertions), verified name-by-name; no new ones.
+  multifile 42/42 in 6080; blocks 3/3; settings/navigation green.
+- Probes (deleted after use): FILES=3 boot -> limit=3, three dialog rows,
+  fourth open -> "Too many files"; default cap -> ten rows unchanged; the
+  2200-line-file first/second-open contrast above.
+
+### 22.5 What stays open (for the record)
+
+1. **Trigger 2 / allocix ceiling (§22.1)** - >2048-line files in fresh
+   slots; §11.12's growth-reservation note is the starting point; M4.
+2. **The rebuild/ixensure operand-order defects (§22.1)** - wrong-slot
+   addressing, bogus `edb.block.end`; the crash-on-edit-growth risk is
+   latent only because no test crosses a 4K boundary while editing.
+3. **error.display's last-char clip (§22.3)** - cosmetic, universal.
+4. Bank 3's 10 B headroom; banks 2 (4 B) and 4 unchanged.
+
+Per the user's scoping decision, the open code items above were
+diagnosed but NOT fixed in this increment; item 4 is recorded state.

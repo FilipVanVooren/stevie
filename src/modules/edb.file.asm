@@ -427,9 +427,10 @@ _edb.file.prepare.newslot:
         mov     @outparm1,tmp4
         ci      tmp4,>ffff
         jne     _edb.file.prepare.newslot.ok
-        b       @_edb.file.prepare.fail.out   ; Table full - show the
-        ;     resource-full message, then report >fffe. Nothing was
-        ;     allocated, so fail.out releases nothing first.
+        b       @_edb.file.prepare.fail.noslot ; Table full (the FILES
+        ;     cap) - show "Too many files.", not the pool's "Index full.";
+        ;     then report >fffe. Nothing was allocated, so no run/slot
+        ;     release happens first.
 _edb.file.prepare.newslot.ok:
         ;------------------------------------------------------
         ; 4. Carve the runs: 1-page text (ascending first fit),
@@ -647,10 +648,17 @@ _edb.file.prepare.fail.ix:
         mov     tmp4,@parm1
         bl      @edb.table.free
 _edb.file.prepare.fail.out:
-        ;---- The resource-full message (bank 4 stub): v1 reuses
-        ;     the loader's "Index full." (txt.memfull.load) - no
-        ;     dedicated string yet (M2/M4 may add one).
+        ;---- Pool exhausted (a text or index run could not be had):
+        ;     the loader's "Index full." (txt.memfull.load).
         li      tmp1,txt.memfull.load
+        b       @_edb.file.prepare.failmsg
+_edb.file.prepare.fail.noslot:
+        ;---- Open-file table full (edb.table.limit / STEVCFG FILES
+        ;     reached): "Too many files." - a file-COUNT limit, not SAMS
+        ;     exhaustion, so it names itself instead of reusing the pool's
+        ;     "Index full." (the dedicated string the old note anticipated).
+        li      tmp1,txt.err.toomany
+_edb.file.prepare.failmsg:
         mov     tmp1,@parm1
         bl      @error.display
         li      tmp1,>fffe

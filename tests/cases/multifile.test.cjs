@@ -233,6 +233,32 @@ test('the buffer dialog lists every slot with number, name and line count', () =
     machine.press('esc').run(60);   // F9 back out
 });
 
+// The row count follows the FILES cap (edb.table.limit), not a fixed ten:
+// slots past the cap can never hold a file, so showing them was misleading
+// (a low STEVCFG FILES value still drew ten rows, advertising capacity that
+// did not exist). Regression guard for the dialog.bufs.show/.move fix.
+test('the buffer dialog shows only edb.table.limit rows and wraps within the cap', () => {
+    const machine = boot({STEVCFG: ['FILES = 3'], ALPHA, BETA, GAMMA});
+    assert.equal(machine.option('files'), 3, 'sanity: the FILES cap took effect');
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    machine.openFile('DSK1.GAMMA');
+    openBufs(machine);
+    // Three occupied rows render; the cap stops the list at #3 - no #4 row.
+    assertions.screenContains(machine, '#3  DSK1.GAMMA');
+    assertions.screenLacks(machine, '#4');
+    // Navigation wraps inside the cap: from #1 (row 0), three moves down
+    // return to row 0 (0->1->2->wrap 0). A fixed-ten bound would leave the
+    // selection at row 3 instead of wrapping.
+    const selAddr = symbolAddress('cmdb.dialog.var');
+    machine.press('down').run(40);
+    machine.press('down').run(40);
+    machine.press('down').run(40);
+    assert.equal(machine.peek16(selAddr), 0,
+                 'FCTN-X past the last shown row must wrap to the first, not reach a hidden slot');
+    machine.press('esc').run(60);
+});
+
 test('the 79-byte row buffer sits in free RAM, clear of fh and edb.slot.num', () => {
     // The reworked buffer-dialog row is 78 chars + a length byte = 79 bytes.
     // Its workspace must not overlap the fh/dsrlnk structure at >a400 (the old

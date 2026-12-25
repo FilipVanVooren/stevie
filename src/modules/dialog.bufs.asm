@@ -1,8 +1,10 @@
 * FILE......: dialog.bufs.asm
 * Purpose...: Dialog "Open buffers" - list the open editor buffers, switch between them
 
-* The buffer-list switcher (WIP-multi-file-buffer.md §3.8/Q5/Q10). Ten
-* rows, one per slot, so the slot numbers are a stable reference: free
+* The buffer-list switcher (WIP-multi-file-buffer.md §3.8/Q5/Q10).
+* One row per openable slot - the count follows edb.table.limit (the
+* STEVCFG FILES cap, 1..10), so a lower cap shows fewer rows; the
+* slot numbers stay a stable reference within the cap, and free
 * slots show "(free)". Rows come from edb.file.bufrow (bank 8), which
 * formats one fixed-column row into edb.diag.rowbuf at a time.
 *
@@ -47,7 +49,10 @@
 *---------------------------------------------------------------
 dialog.bufs.head    equ  2           ; Column header (row 2, two rows of margin)
 dialog.bufs.first   equ  4           ; First slot row (head + 2: header, rule)
-dialog.bufs.rows    equ  10          ; Slots shown (Q10: all ten)
+; The row count is NOT a fixed ten: it follows edb.table.limit (the
+; FILES cap) at runtime, so a lower STEVCFG FILES value shows fewer
+; rows. (It used to be a hardcoded ten per Q10 - superseded: rows past
+; the cap can never hold a file, so showing them was misleading.)
 dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col screen)
 
 ***************************************************************
@@ -404,11 +409,13 @@ dialog.bufs.move:
         jlt   dialog.bufs.move.wrap ; Yes, wrap around
         jmp   dialog.bufs.move.mark
 dialog.bufs.move.wrap:
-        li    tmp1,dialog.bufs.rows-1 ; Continue at the last slot
+        mov   @edb.table.limit,tmp1 ; Last selectable row = limit-1
+        dec   tmp1
         jmp   dialog.bufs.move.mark
 dialog.bufs.move.down:
         inc   tmp1                  ; One row down
-        ci    tmp1,dialog.bufs.rows ; Past the last slot?
+        mov   @edb.table.limit,tmp0 ; Past the last shown slot? (tmp0 free here)
+        c     tmp1,tmp0             ; C-compare: jlt = tmp1 < limit
         jlt   dialog.bufs.move.mark ; No, keep the new row
         clr   tmp1                  ; Yes, continue at the first slot
 dialog.bufs.move.mark:
@@ -510,8 +517,9 @@ dialog.bufs.show:
         bl    @mem.sams.dialogs.off ; The strings are read - free
                                     ; >b000 for the table window
         ;------------------------------------------------------
-        ; The ten slots - one row per slot, so the slot numbers
-        ; are a stable reference (Q10). Not putlst: each row is
+        ; The shown slots - one row per slot up to the FILES cap
+        ; (edb.table.limit), so the slot numbers are a stable
+        ; reference within the cap. Not putlst: each row is
         ; formatted on demand by edb.file.bufrow into the one
         ; shared row buffer. The slot index rides tmp4 across the
         ; formatting and the display calls - bufrow's pushregs
@@ -533,8 +541,10 @@ dialog.bufs.show.loop:
         li    tmp1,edb.diag.rowbuf
         bl    @xutst0               ; Display the row
         inc   tmp4                  ; Next slot
-        ci    tmp4,dialog.bufs.rows
-        jlt   dialog.bufs.show.loop
+        mov   @edb.table.limit,tmp0 ; Rows shown = the FILES cap. tmp0 is
+        c     tmp4,tmp0             ; dead here (reloaded as the row each
+        jlt   dialog.bufs.show.loop ; pass); C-compare, jlt = tmp4 < limit
+        ;   (the dialog.hist.show.loop idiom - ci reg,reg mis-assembles)
         ;------------------------------------------------------
         ; Footer: free SAMS pages (RAM strings, rambuf+24) -
         ; edb.file.showfooter (bank 8, moved under the
