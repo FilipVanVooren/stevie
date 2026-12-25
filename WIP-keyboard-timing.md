@@ -255,6 +255,49 @@ cursor-only moves via TAT/putat, status-line field updates instead of full
 from ~3–6 ms to <1 ms and cuts latency. Independent of the scan engine;
 can land first or in parallel.
 
+### 6.5 The ring buffer is the keystone — ship it with the engine, not later
+
+Design question raised 2026-12-25: should the keypress ring buffer be an
+extra measure, or deferred until after the other measures land, with the
+engine only "prepared" for it? Decision: **ship it with the engine**.
+The other measures fix *detection* (rolls, taps, bounce); the queue fixes
+*delivery* — detection-only still sheds bursts at the single `>8375`-style
+latch (two keys confirmed in one frame window collide; at >30 keys/s with
+per-key processing + redraw, events pile up across frames and a depth-1
+latch drops the excess). It also decouples producer from consumer — the
+sampler keeps sampling while the hook processes, which is the actual
+cure for the 2021 busy-wait coupling and today's 4-frame latency. Cost is
+trivial (4–8 entries × 4 B, ~25 instructions), and deferring would mean
+rewriting the hook's event-consumption path twice (once against a latch
+interface, once against the queue) — two hardware bring-up cycles on the
+riskiest code. Calibration also needs burst scenarios, which a depth-1
+latch cannot pass regardless of debounce quality.
+
+What *is* deferred: the consumer-side sophistication. The engine ships
+with a simple drain (hook pops ≤N events/frame into the existing
+`edkey.key.process`); the repeat-state-machine rework (press/release
+events replacing the `>8375`/ANYKEY polling and its `>83c7` workaround)
+follows behind the same stable queue interface. During bring-up,
+`>8375`/`>837C`/ANYKEY mirror the queue head so unmodified Stevie paths
+run against the new engine; the build flag keeps it revertible.
+
+Design points settled now (cheap to decide, expensive to retrofit):
+
+- Entry format: 4 B — code word + modifier snapshot (SHIFT/FCTN/CTRL/ALPHA)
+  + raw matrix position.
+- **Down-edges only** in the queue; releases update per-key held-state
+  (modifier snapshots, repeat cancel) instead of queueing events.
+- Overflow: drop-newest + sticky counter; human input cannot fill 8
+  entries within a frame, so overflow is a bug indicator — peek-able for
+  the harness.
+- Context invalidation: flush queue + held-state on pane/dialog focus
+  change, mirroring `edkey.key.repeat`'s existing cancel rules — stale
+  events must not land in a dialog that opened after they were queued
+  (the bug class `probe-hold-fast.cjs` targets).
+- ANYKEY = queue-non-empty for existing consumers, but "consume" becomes
+  an API call that drops the pending event atomically with the flag
+  (`fm.resume`'s space-bar-hold skip depends on it).
+
 ## 7. Debounce calibration plan — "accomplish the same", rigorously
 
 1. **White-box trace the current ROM path** (harness-only, no source):
@@ -315,3 +358,147 @@ can land first or in parallel.
 4. §6.1–6.2 engine behind `rom0_kscan_on = 2` + hook drain — the fix, with
    the ROM path as fallback.
 5. §7.3 A/B calibration, then §7.4 hardware soak — sign-off.
+
+## 11. Implementation split and branch strategy
+
+Verified 2026-12-25 against the repos:
+
+- The keyboard modules (`edk.key.repeat.asm`, `edk.key.hook.asm`,
+  `edkey.key.process.asm`) are **identical on `master` and
+  `multi-file-buffer`**; the multi-file commits in that path range only
+  touched `tests/harness/disk.cjs`/`stevie.cjs`. Auto-repeat (`bd79f7f7`)
+  and the test harness (`d6d0cedc`) are both on `master`.
+- Spectra2 is a **separate repo** on a clean `master`; Stevie's build
+  includes `../../spectra2/src/{equates,modules}` by relative path — no
+  submodule, no pin. Stevie builds against whatever the sibling checkout
+  holds.
+
+Work split:
+
+| Workstream | Repo | Size | Notes |
+| --- | --- | --- | --- |
+| Scan engine (§6.1) | Spectra2 | ~400–700 lines new asm | Sampler, per-key registers, debounce, edges, ring queue, translation, shim, scheduling; the timing-critical part; hardware soak needed |
+| Consumer rewire (§6.2) | Stevie | ~100–250 lines changed | Hook drain + `edk.key.repeat` rework + atomic ANYKEY consume; smallest but most regression-sensitive |
+| Dirty-row redraw (§6.4) | Stevie | ~100–300 lines | `fb.*`/`pane.*` only, independent of the engine; improves latency even on the old scan |
+| Harness calibration (§7) | Stevie/tests | test-only JS | Bounce injection, fast-typing cases, white-box traces |
+
+Branch strategy:
+
+1. **Spectra2**: new branch off Spectra2 `master` (e.g.
+   `kbd-sample-engine`). Keep `rom0_kscan_on` default 1 there until the
+   engine is proven — the engine lands independently, and Stevie stays
+   buildable against plain Spectra2 master via the shim.
+2. **Stevie**: new branch off **`master`, not `multi-file-buffer`** — the
+   keyboard work needs none of the 76 multi-file commits (identical
+   keyboard code on both branches), and multi-file-buffer is a moving base
+   owned by another agent session (`01a2ac3d`, same parent dir). Merge-time
+   overlap is tiny: `equ.asm` (different struct regions) and possibly
+   `tests/harness/{disk,stevie}.cjs`.
+3. **Local dev**: Stevie `kbd-*` + Spectra2 `kbd-sample-engine` checked out
+   side by side; the include paths make that work, `rom0_kscan_on=2` is the
+   one-line switch.
+4. The redraw project can be a separate branch off master or sequenced on
+   the same Stevie branch — independent either way.
+
+If multi-file-buffer lands first, rebasing the keyboard branch onto it
+means small conflicts in `equ.asm` and the two harness files.
+
+## 12. Implementation status and the resident-region size wall (2026-12-25)
+
+Spectra2 side is implemented on branch `kbd-sample-engine`
+(commit `f9b56bd`): `keyb_engine.asm` (sampled per-key scan, 3-generation
+debounce, per-key edges, 3-entry ring queue, ROM-compatible delivery
+shim, `rkscan` alias for `fm.resume`), three-way dispatch in `runlib.asm`
+/ `timers_kthread.asm` (`rom0_kscan_on`: 2=engine, 1=ROM KSCAN, 0=realkb;
+flat conditionals — xas99pi mishandles nested `.ifeq`/`.else`). The engine
+assembles cleanly; the baseline path (on=1) still builds.
+
+**The engine cannot live in the resident region — two walls, measured:**
+
+| Constraint | Limit | Baseline usage | Engine (740 B) |
+| --- | --- | --- | --- |
+| Bank 0 ROM for `reloc.resident` (starts >60E2, image ends >8000) | 7966 B | 7866 B (**100 B spare**) | **640 B over** — the tail past >8000 is not even in the bank image; the 8K boot copy reads garbage → crash to title screen |
+| RAM region >2000->4000 (guard `.ifge $,>4000`, boot copy `li r2,512` = 8K hardcoded) | 8192 B | 7866 B (326 B spare) | 414 B over |
+
+The ROM wall is physical (8K bank) and binding: raising the RAM guard
+alone does not help. Spectra2-only trims (drop the queue ~-100 B, GROM
+console tables ~-160 B net, code golf ~-80 B) reach ~400 B — still over,
+with zero margin and added risk. Conclusion: **the engine must move out
+of the resident region.**
+
+**Viable architecture (needs Stevie-side changes — gated):** engine body
+in **bank 9** (8000 B free per the headroom report), called from the
+kernel thread through a small resident farjump stub — exactly the pattern
+Stevie's own keyboard hook already uses every frame for bank 8
+(`rom.farjump`). Pieces:
+
+1. `stevie_b9.asm`: `copy "keyb_engine.asm"` + a vector slot in
+   `rom.vectors.bank9.asm` for the entry.
+2. A resident stub (~15-30 B, fits the 100 B ROM headroom): the `kbscan`
+   entry kthread calls; farjumps to bank 9 and returns (farjump stack
+   restores the source bank — proven by the hook's per-frame use).
+3. `fm.resume`'s `bl @rkscan` needs the same stub treatment (the alias
+   cannot point at bank 9 code directly — bank 9 is not guaranteed
+   mapped when `fm.resume` runs).
+4. `rom0_kscan_on=2` dispatch in `timers_kthread.asm` stays as committed;
+   the engine's state (scratchpad >8342->836D) and shim are location-
+   independent (absolute addresses), so the body relocation is a
+   placement change, not a redesign.
+
+Alternative (rejected): splitting the boot copy across two banks at
+boot time — more delicate boot-stub surgery for the same result.
+
+**Test-harness note:** the committed harness probes
+`js99er/src/app/emulator/classes/ti994a.ts`, but js99er was updated
+today (merge of PR #123; `cf74d05 "Rename folder"` removed `classes/`),
+so the harness no longer boots any machine. Sandbox testing used a
+pre-rename js99er checkout (`/tmp/js99er-old` @ `ef99d3b`, node_modules
+symlinked). Whoever adapts the harness to the new js99er layout should
+re-point `config.cjs`'s probe (and `machine.cjs` imports if the rename
+moved modules the harness loads).
+
+**Sandbox:** `/tmp/kbd-sandbox/` holds stevie+spectra2 working copies
+with a raised guard/copy-length used only for measurement; the real
+stevie repo was not modified (build artifacts included). The engine
+image built there crashes at boot for the ROM-wall reason above —
+functional verification is blocked until the bank-9 placement lands.
+
+## 13. Bank-9 placement landed — kbd-bank9 branch (2026-12-25)
+
+Spectra2 moved on after §12: `c7fffe1` dropped the engine copy and the
+`rkscan` alias from runlib ("leave resident placement to consumer"), and
+`576eb40` fixed four boot-blocking engine bugs and got it running
+end-to-end on the js99er harness (with the sandbox's raised guards —
+emulator-only; the physical walls stand).
+
+The placement itself landed on stevie branch **`kbd-bank9`** (off
+`master` per §11, commit `9143f81f`; worktree at `/tmp/kbd-work/stevie`
+— the build scripts require the `<parent>/stevie` + `<parent>/spectra2`
+layout, hence the /tmp worktree instead of a repo sibling):
+
+1. `stevie_b9.asm`: `copy "keyb_engine.asm"` into bank 9 (ends >6398,
+   7152 B spare); bank 9 vector slot 1 = `kbe.scan` (registry + generated
+   `rom.vectors.bank9.asm`).
+2. `ram.resident.asm`: two resident tail-farjump stubs (16 B total):
+   `kbscan` for the kernel thread (source bank 1 — the bank mapped while
+   kthread runs) and `rkscan` for `fm.resume` (**source bank 2** —
+   fm.resume is bank 2 code via the bank 1 stub; the farjump must restore
+   the caller's mapped bank and the TMS9900 cannot query it, so one stub
+   per caller context. The bring-up never exercised this path: RESUME is
+   off by default, so fm.resume's `bl @rkscan` is skipped).
+3. `equ.rom.build.asm`: `rom0_kscan_on = 2`.
+
+Verification (js99er harness, `JS99ER_HOME=/tmp/js99er-old`, 3080):
+build clean, both resident guards pass; boot/editing/fileio and
+navigation/shortcuts/replace/hscroll/blocks/linenum pass/fail sets
+**identical to the `rom0_kscan_on=1` baseline** on the same tree — the
+pre-existing environmental failures (DSK1 I/O times out; some editing
+cases fail on master too) are unchanged. Boot/typing/ENTER/delete pass
+through the engine, i.e. every keystroke took the new farjump path.
+Not covered end-to-end: fm.resume → rkscan (disk-dependent resume tests
+are broken environment-wide); verified structurally only.
+
+Still open: §7 calibration (bounce injection, A/B matrix, **real-hardware
+soak** — the emulator cannot see the physical walls the placement works
+around), §6.2 multi-key drain, §6.4 dirty-row redraw, and the harness
+adaptation to the new js99er layout (§12 note above).
