@@ -505,7 +505,7 @@ dialog.bufs.show:
               byte dialog.bufs.head,1
               data txt.bufs.columns
         bl    @hchar
-              byte dialog.bufs.head+1,1,1,dialog.bufs.width
+              byte dialog.bufs.head+1,1,1,dialog.bufs.width + 1
               data EOL              ; Horizontal line below the header
         bl    @mem.sams.dialogs.off ; The strings are read - free
                                     ; >b000 for the table window

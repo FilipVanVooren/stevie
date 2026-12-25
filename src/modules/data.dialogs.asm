@@ -210,7 +210,7 @@ txt.info.menulock  stri 'File   Basic   Cart   Shortcuts   Options   Help   Unlo
 pos.info.menulock  byte 0,7,15,22,34,44,51,60,>ff
                    even
 txt.hint.menu      stri ''
-txt.keys.menu      stri 'F9 Close menu  SPACE Close menu'
+txt.keys.menu      stri 'F9 Close menu  SPACE Open Buffers'
 col.keys.menu      byte 0,2,15,5,>ff
                    even
 txt.keys.menu2     equ  txt.keys.menu
