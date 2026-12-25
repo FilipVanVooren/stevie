@@ -257,6 +257,16 @@ edk.act.quit.key.vector:
         data  vec.29
 
 ***************************************************************
+* Stub for "edb.file.tablefresh"
+* bank8 vec.31
+********|*****|*********************|**************************
+edb.file.tablefresh:
+        mov   @edb.file.tablefresh.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; boot: power-on-parity buffer tracking - drop the FCB table magic (WIP §24)
+edb.file.tablefresh.vector:
+        data  vec.31
+
+***************************************************************
 * Trampoline bank 2 with return
 ********|*****|*********************|**************************
 _trampoline.bank2.ret:

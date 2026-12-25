@@ -858,6 +858,80 @@ test('chords above the FILES cap name no buffer and are ignored', () => {
     assert.equal(slotNum(machine), 3, '^0 names no buffer under FILES=3');
 });
 
+// The dialog's own digit keys carry the same FILES gate as the chords
+// (WIP §24 bug 4: verified live that neither path reaches a slot past
+// the cap; this pins the dialog arm, which the chord case alone left
+// uncovered).
+test('digits above the FILES cap in the buffer dialog stay silent', () => {
+    const machine = boot({STEVCFG: ['FILES = 3'], ALPHA, BETA});
+    assert.equal(machine.option('files'), 3, 'sanity: the FILES cap took effect');
+
+    machine.openFile('DSK1.ALPHA');        // #1 (slot 0)
+    openBufs(machine);
+
+    machine.type('5').run(40);            // slot 4 >= limit: silence
+    assert.equal(slotNum(machine), 1, 'digit 5 names no buffer under FILES=3');
+    assertions.screenContains(machine, 'Open buffers');   // the dialog survives it
+
+    machine.type('0').run(40);            // #10, also above the cap
+    assert.equal(slotNum(machine), 1, 'digit 0 names no buffer under FILES=3');
+
+    // Within the cap the digit still carves a free slot as a New file
+    // (the §15 target path) - the gate narrows the range, it does not
+    // disable the shortcut.
+    machine.type('3').run(60);
+    assert.equal(slotNum(machine), 3, 'digit 3 within the cap carves slot #3');
+    assertions.screenContains(machine, '[New file]');
+});
+
+// WIP §24 bug 1: the cursor rides the FCB snapshot (fb.row at slot+250,
+// fb.column at +234) and activate rebuilds @wyx from the pair - before
+// the fix the cursor landed at the OUTGOING buffer's position.
+test('the cursor position survives a buffer switch', () => {
+    const lines = Array.from({length: 30}, (_, i) => `L${i + 1}`);
+    const machine = boot({LONG: lines, OTHER: ['O1', 'O2']});
+
+    machine.openFile('DSK1.LONG');
+    for (let i = 0; i < 3; i++) machine.press('down').run(4);
+    for (let i = 0; i < 4; i++) machine.press('right').run(4);
+    machine.run(20);
+    const g = n => machine.peek16(symbolAddress(n));
+    const want = {row: g('fb.row'), column: g('fb.column'), wyx: g('wyx')};
+
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.type('DSK1.OTHER').run(5);
+    machine.press('enter');
+    machine.run(200);
+    for (let i = 0; i < 2; i++) machine.press('up').run(4);   // move away
+    machine.run(20);
+
+    machine.combo('ctrl+1').run(40);      // back to #1
+    machine.run(40);
+    assert.equal(g('fb.row'), want.row, 'the cursor row comes back with the buffer');
+    assert.equal(g('fb.column'), want.column, 'the cursor column comes back with the buffer');
+    assert.equal(g('wyx'), want.wyx, 'and the resident cursor YX follows it');
+});
+
+// WIP §24 bug 2: the buffer dialog renders the FCB snapshot; the active
+// slot's snapshot is refreshed on open (edb.file.syncactive), so its * /
+// L markers and line count are live, not the state as of the last switch.
+test('the buffer dialog refreshes the active slot before drawing', () => {
+    const machine = boot({ALPHA, BETA});
+
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(20);   // dirty the active slot
+    machine.run(40);
+    assert.equal(machine.peek16(symbolAddress('edb.dirty')), 0xffff,
+                 'sanity: the resident buffer is dirty');
+
+    openBufs(machine);
+    // The dirty marker sits at fixed columns [65..66]; match it against
+    // the same row rather than a loose substring.
+    const row = machine.screen().find(r => /^#1\s+DSK1\.ALPHA/.test((r || '').trim()));
+    assert.ok(row, 'row #1 is drawn');
+    assert.match(row, /\*/, 'the active row carries the dirty marker');
+});
+
 test('^K opens the buffer-list dialog', () => {
     const machine = boot({ALPHA, BETA});
 

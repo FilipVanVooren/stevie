@@ -2,7 +2,7 @@
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
 Status: **implementation landed stage by stage — the live log is §11
-onward** (M0-M2 done, M3/M4 open; latest entry §23). The open questions
+onward** (M0-M2 done, M3/M4 open; latest entry §25). The open questions
 were settled before coding began: the user adopted the plan's
 recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
 recorded in §9; the Q1 sequencing decision is written back into
@@ -18,6 +18,16 @@ that section was designed for, §6.6.2 / §9.4 B1).
 ------------------------------------------------------------------------
 
 ## 0. Premise check — where the SAMS work actually stands
+
+> **HISTORICAL SNAPSHOT — SUPERSEDED.** This section records the state of
+> the tree when the WIP doc started (pre-M1); it is kept for the record
+> only. Current state (verified §24/§25): `sams.pool.asm` IS the production
+> allocator (alloc/free/freecnt/extend/allocix/allocg/init over a bitmap
+> ledger) and every allocation path - loader grows, open/close/switch,
+> index relocation - goes through it. The one piece still outstanding from
+> the bullets below: `edb.hipage.alloc` remains a *bounded* resident bump
+> (crash-on-bound instead of pool request) - see §25. Do not read the
+> bullets as present tense.
 
 The request was framed as "with the new SAMS memory allocator in place".
 **The allocator is not in the code yet.** Verified against the tree and the
@@ -3940,3 +3950,256 @@ h. Toolchain note: `b label` assembles as "branch to REGISTER" - local
 4. §11.12's per-run growth RESERVATIONS remain unimplemented by choice:
    relocation-on-demand covers index runs; text runs still grow
    contiguously and exhaust gracefully.
+
+## 24. User test report - four buffer-management bugs: plan and status
+
+User feedback after live testing (night task, filed verbatim in spirit):
+
+1. "Cursor position per buffer is not saved. For each buffer you should
+   honour edb line position and cursor YX."
+2. "The values in the open buffer dialog is not synced. When opening the
+   buffer dialog it seems behind and I do not understand the refresh
+   logic on locked file and number of lines. Always refresh when the
+   dialog is opened."
+3. "Quit does not reset the buffer list. There are leftovers in memory
+   and I think that can lead to corruption. You need to know that stuff
+   in SAMS memory is not automatically cleared as long as power is on.
+   It loses content only when computer power is turned off. So when
+   exiting stevie make sure the buffer tracking is cleaned."
+4. "Shortcuts #1 to #0 do not honor the FILES value in the config value."
+
+### 24.1 Diagnosis (probes, current build ae5665b3)
+
+**Bug 1 - CONFIRMED.** `edb.table.save` snapshots fb.topline/column/
+vwco (FCB +232/+234/+236) but NOT the cursor row (fb.row) or @wyx, and
+`edb.file.activate` step 5 passes the OUTGOING buffer's @wyx to
+fb.restore ("@wyx is global in v1", its own comment admits). Probe:
+ALPHA positioned at fb.row=3, switch to BETA, move, chord back ->
+fb.row=0, @wyx=0; fb.column and fb.topline round-trip fine. So the
+scroll position survives but the cursor lands at the outgoing
+buffer's position - off-line on the returning buffer.
+
+**Bug 2 - CONFIRMED, and the asymmetry the user sensed is real.**
+Rows render from the FCB snapshot (edb.file.bufrow reads state/name/
+dirty/+218-locked/lines out of the slot image). The ACTIVE buffer's
+snapshot is only refreshed by the SWITCH paths (prepare/activate/dirty.
+list §11.21) - so the quit-confirm dialog shows true markers (it runs
+dirty.list's flushrow+save first) while the plain buffer dialog shows
+the state as of the last switch: missing '*', missing 'L', stale line
+counts. Probe: type+ENTER in ALPHA (resident dirty=>ffff), open the
+buffer dialog -> row #1 carries NO '*' marker.
+
+**Bug 3 - CONFIRMED by design reading.** SAMS/RAM persist across a
+quit-to-monitor and re-entry (power stays on). The FCB table header is
+magic-marked and initialised lazily ONCE (_edb.table.enter), and
+sams.pool.init runs only on the "first call after power-on" (the
+idx.booted gate) - so after quit+re-enter the old slots stay marked
+in-use with their names/runs: phantom buffers (find() activates them),
+shrunken capacity, ledger mismatches. tv.quit itself only resets the
+F18A and loads the legacy SAMS layout; nothing cleans the tracking.
+Three exits reach the monitor: edk.act.quit.key.discard / .enter (bank
+8) and edk.act.quit.final (bank 1, edk.fb.misc.asm).
+
+**Bug 4 - DOES NOT REPRODUCE.** FILES=3 via DSK1.STEVCFG: limit=>3 at
+boot (cfg.load clamps 1..max); digit '5' in the dialog: silent (no
+slot change, no carve); ^4/^0 chords: silent; the existing regression
+test covers the chords with a poked cap. Both gates use the proven
+`c @edb.table.limit,slot / jle exit` idiom and both the ENTER and
+digit arms re-check. The clamp path (cfg.line.parse.apply reads the
+entry max = edb.table.max) bounds even a garbage FILES value. Working
+hypotheses for the report: a stale binary predating the §15 gates, or
+a STEVCFG that never parsed (silent fallback to the default 10 -
+cfg.load reports "file not available" in @outparm1 but nothing surfaces
+it). Action: add the missing regression test for the DIALOG digit arm
+(only the chords were covered), document, and ask the user to retest
+with exact steps if it persists.
+
+### 24.2 Fix plan
+
+**Fix 1 - cursor state per buffer (edb.table.asm, edb.file.asm, equ.asm).**
+- FCB slot bytes 250..255 are free (slot size 256, state ends at 249):
+  add `edb.fcb.fbrow equ 250` (cursor row). Column already rides +234.
+- table.save: store fb.row; table.load: restore fb.row.
+- activate step 5: compute @parm1 = fb.row<<8 | fb.column (the
+  fb.keep.cursor invariant, the dialog.bufs.key.free idiom) instead of
+  carrying @wyx over; fb.restore writes it back to @wyx.
+- MIGRATION: bump edb.table.magic.val (>5a73 -> >5a74). Tables written
+  by older builds lack the field (and would load a garbage row from
+  persistent SAMS); the bump forces the lazy init to rebuild - the
+  table is runtime-only by design, so dropping it is safe and matches
+  Fix 3's lifecycle.
+
+**Fix 2 - always refresh on dialog open (edb.file.asm, dialog.bufs.asm,
+vector-registry).** New bank-8 entry `edb.file.syncactive`: flushrow +
+(if cur != >ffff) table.save(cur) - the dirty.list §11.21 head, lifted
+into its own routine (dirty.list then calls it, one source of truth).
+Register bank 8 slot 30 + a bank-3 stub; dialog.bufs calls it as its
+FIRST action - before mem.sams.dialogs.on, because a table remap must
+not run under mapped dialog pages. That covers the list AND the
+quit-confirm mode (both enter through dialog.bufs). Bank 3 spare is
+56 B; the call fits without a rebalancing move.
+
+**Fix 3 - clean the tracking on quit (edb.file.asm, edk.fb.misc.asm,
+vector-registry).** New bank-8 routine `edb.file.quitclean`, called
+after winrestore (windows back to the active file first - the cleanup
+must not pull the mapping out from under it) and before tv.quit, from
+all three exits:
+1. Reset the FCB table: map it, zero every slot state (all edb.table.
+   max slots, not just the cap), count=0, cur=>ffff, magic ABSENT ->
+   the next session's first table access lazily reseeds slot 0 exactly
+   like power-on.
+2. Reseed the pool ledger: sams.pool.init (new vector, bank 6) - bitmap
+   zeroed + seed marks, bounds, free.cnt, limit/edslot.num seeds. The
+   next boot's cfg.load re-applies FILES over the limit seed, so the
+   reseed cannot clobber the config.
+3. Clear idx.booted so the next entry's tv.reset runs the full index
+   clear again - parity with power-on for the index pages the reseeded
+   slot 0 claims.
+Bank-8 callers use the private label directly; bank 1 (at the ceiling,
+194 B spare) gets the generated stub (~10 B). Register quitclean as
+bank 8 slot 31 (+ sams.pool.init bank 6 slot 33 if unregistered -
+check).
+
+**Fix 4 - tests + documentation only.** New multifile case: dialog
+digits above the cap under FILES=3 stay silent (and a within-cap digit
+still carves, guarding §15); the chords case already exists. WIP note:
+if the user still sees it, capture the exact STEVCFG contents and
+whether Stevie was restarted after editing it.
+
+### 24.3 Test plan
+
+- Bug 1: probe -> regression test: two files, position the cursor
+  (down/right) and scroll a >screen file, switch away via chord, move
+  elsewhere, switch back, assert fb.row/fb.column/fb.topline/@wyx all
+  restored (white-box peeks + a screen-row spot check).
+- Bug 2: regression test: dirty the active buffer (type+ENTER), open
+  the dialog, assert row #1 carries '*'; lock variant if the lock key
+  is reachable from the harness; also assert the line-count column
+  tracks the live count.
+- Bug 3: regression test: open two files, quit clean (FCTN+= with no
+  dirty buffers goes straight out), let the monitor take over, then
+  white-box peek SAMS page >1f: every slot state 0 and the magic
+  absent; freecnt back at the seeded value.
+- Bug 4: the new digit test above; existing chord test unchanged.
+- Whole-suite gate: 3080 baseline (the §23.5 seven failures) plus the
+  new cases green; 6080 multifile green; all modes build; gen_vectors
+  check + check_structs OK.
+
+### 24.4 Status and results (landed)
+
+- [x] **Fix 1 (cursor state)** - `edb.fcb.fbrow` (slot+250) saved/restored
+      beside the existing column field (+234); `edb.file.activate` rebuilds
+      the cursor YX from fb.row<<8|fb.column instead of carrying @wyx over;
+      table magic bumped >5a73 -> >5a74 so pre-existing tables (SAMS
+      persists across power!) reseed instead of loading a garbage row.
+      Probe: positioning in buffer A survives a round trip through B
+      exactly (row/column/wyx/topline). New case: 'the cursor position
+      survives a buffer switch'.
+- [x] **Fix 2 (dialog refresh)** - `edb.file.syncactive` (bank 8 slot 30,
+      bank-3 stub) = dirty.list's §11.21 head lifted into its own entry;
+      dialog.bufs calls it FIRST, before the dialog pages map (a table
+      remap under mapped dialog strings would clobber them). Covers the
+      list and the quit-confirm mode alike; dirty.list now shares the one
+      source. Probe: the active row shows '*' + live count after typing.
+      New case: 'the buffer dialog refreshes the active slot before
+      drawing'. Honesty note: the first probe verdict for this fix said
+      BROKEN - a bad regex in the probe (fixed-column marker matched
+      loosely); the fix worked on the first try.
+- [x] **Fix 3 (leftover tracking purged)** - landed as a BOOT-side clean,
+      not a quit-time hook: see §24.5 for the pivot and its forensics.
+      `edb.file.tablefresh` (bank 8 slot 31, bank-1 stub) drops the table
+      magic; main.asm clears idx.booted next to it right after
+      mem.sams.setup.stevie, before tv.init/tv.reset - so tv.reset runs
+      the power-on full index clear + sams.pool.init reseed, and the first
+      table access reseeds slot 0. Probe ('probe-fix3c', deleted after
+      use): phantom slots/states/marks seeded into raw SAMS BEFORE boot
+      are fully purged - magic gone, freecnt and bitmap back at seed
+      values, one slot per open after re-entry, editor boots normal. Quit
+      itself verified unchanged (monitor handover intact, pc lands in
+      GROM).
+- [x] **Fix 4 (digits vs FILES)** - verified NOT reproducible on the
+      current build: both gates present and effective (STEVCFG FILES=3
+      honored end to end; cfg.load clamps even garbage values). Added the
+      missing regression test for the dialog digit arm ('digits above the
+      FILES cap in the buffer dialog stay silent', including the
+      within-cap carve still working); the chord arm already had one. If
+      the report recurs, capture the exact STEVCFG contents and whether
+      Stevie was restarted after editing it - a STEVCFG that fails to
+      parse falls back to the default 10 silently (cfg.load reports "file
+      not available" in @outparm1; nothing surfaces it).
+
+Suite: 3080 full run 186/193 - same seven baseline failures name-for-name
+plus the three new cases green; multifile 46/46 in 3080 and 6080; all four
+modes build; gen_vectors check + check_structs OK. Bank costs: bank 3 42 B
+spare (syncactive stub), bank 1 ~170 B (tablefresh stub + two boot stores),
+bank 8 ~660 B; banks 2/4 unchanged LOW warnings.
+
+### 24.5 The quitclean pivot (recorded - the forensics mattered)
+
+The first implementation cleaned at QUIT (`edb.file.quitclean` called from
+all three monitor-bound exits after winrestore). It parked the CPU: every
+sample sat at the instruction after `_edb.table.enter` inside quitclean,
+r11 == pc, screen blank, table writes invisible - while the identical
+enter/save pattern runs healthy everywhere else in the session, and the
+baseline (no quitclean) quits fine (pc ends in GROM). Two orders tested
+(before/after winrestore), steps bisected (step 1 alone still parked),
+sentinel-instrumented (entry ran; window reads saw the true magic; the
+writes never landed). The tv.quit -> f18rst -> mem.sams.set.legacy
+handover (which copies code into the >8300 workspace region!) is hostile
+to anything running inside it on this emulator core; not worth owning.
+The boot-side clean gives the same guarantee on strictly safer ground and
+additionally covers crashes/kills, which a quit hook never sees. One
+honesty note: machine.reset() wipes SAMS, so a harness "soft re-entry" is
+impossible; the leftover purge was proven by seeding raw SAMS before boot
+instead, which exercises exactly the warm-state path.
+
+Landmines recorded along the way:
+- The bank-8 stub section sits at the trampoline-range edge - adding stubs
+  shifted existing `jmp _trampoline.bankN.ret` references out of xas99's
+  window (bank 3's fb.restore carries the same scar). Cure, already proven
+  there: `form=bindirect` on the affected stubs (emits `b @helper`). All
+  remaining form=jmp stubs in the bank-8 block were converted as part of
+  this work.
+- `gen_vectors.py check` rejects duplicate slot lines and vector
+  references inside comments without a '* bankN vec.M' header - keep
+  comments free of literal vec.N spellings.
+- Stash hygiene: a silenced `git stash pop` lost this section once mid-
+  night; recover with `git show 'stash@{N}:WIP-multi-file-buffer.md'`.
+  Never silence git output around stashes.
+
+## 25. Allocator status answer (user question on the §0 premise) - assessed
+
+User asked whether §0's "the allocator is not in the code yet" is still
+true, and made page allocation priority 1 unless already implemented.
+
+**Already implemented - yes.** `sams.pool.asm` is the production allocator:
+first-fit bitmap alloc, free/freecnt, extend (grow-a-run-by-one), allocix
+(top-pack for index runs), allocg (guarded top-down block, §23), init
+(seed/reseed). Consumers verified live tonight: loader text grows and
+index growth/relocation (§23 probes), open/close/switch carving, the
+buffer-dialog footer count, and the boot reseed path (§24 Fix 3). Every
+test suite green routes through it. So the priority-1 trigger ("unless
+already implemented") does not fire for the allocator itself.
+
+**The one surviving piece of the old §0 picture:** `edb.hipage.alloc` -
+the EDITOR's edit-growth path - is still a resident bump pointer, now
+*bounded*: it increments edb.sams.hipage and crashes (cpu.crash) if the
+bump passes edb.block.end (the rebuild-computed bound). Single-file, the
+bound is the pool end, so behaviour matches history until near-exhaustion.
+Multi-file, editing across a 4K boundary where the next page belongs to
+another slot crashes instead of growing gracefully - the latent gap §23.6
+item 3 flagged. It is crash-bounded, not corrupting, and no current test
+crosses a 4K boundary while editing in a non-boot slot.
+
+**Why it is not fixed in this increment:** the routine lives in the
+resident segment at its 8K bin limit ("cannot grow" per its own comment),
+so any inline change must be byte-neutral or move logic out of the segment
+(the far-call-swap sketch: replace the crash path's save-r11/cpu.crash
+words with a bl to a bank-8 helper that requests the next page through
+sams.pool.extend, updates the resident globals and shadow, and degrades
+to a memfull message instead of a crash on refusal). That is M4-shaped
+work with its own test cycle (edit-across-boundary in slot != 0); doing
+it blind at the tail of a night already spent on four other bugs risked
+more than it saved. Recorded here as the top open item; §11.12's
+per-run growth reservations remain superseded for index runs by the
+relocation strategy and unimplemented for text runs by choice.

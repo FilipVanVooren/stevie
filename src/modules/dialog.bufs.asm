@@ -75,6 +75,17 @@ dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col scree
 dialog.bufs:
         .pushregs 0
         ;------------------------------------------------------
+        ; WIP §24: refresh the ACTIVE slot's snapshot before any
+        ; row renders - bufrow reads the FCB image, and while a
+        ; slot is active the live state (typed row, dirty, locked,
+        ; line count) lives in the resident structures. Runs
+        ; first, before the dialog pages map: the save remaps
+        ; >b000 and its shadow restore would clobber mapped dialog
+        ; strings. Covers the list and the quit-confirm mode alike
+        ; (both enter through here).
+        ;------------------------------------------------------
+        bl    @edb.file.syncactive
+        ;------------------------------------------------------
         ; The dialog strings live on the SAMS dialog pages (the
         ; >b000 window), so they must be mapped while they are
         ; read - pane.cmdb.draw turns them off again, and

@@ -64,7 +64,7 @@ _trampoline.bank6.ret:
 ********|*****|*********************|**************************
 sams.pool.alloc:
         mov   @sams.pool.alloc.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
+        b     @_trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
 sams.pool.alloc.vector:
         data  vec.26
 
@@ -74,7 +74,7 @@ sams.pool.alloc.vector:
 ********|*****|*********************|**************************
 sams.pool.free:
         mov   @sams.pool.free.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; edb.file.prepare: return the text run if the index alloc fails
+        b     @_trampoline.bank6.ret ; edb.file.prepare: return the text run if the index alloc fails
 sams.pool.free.vector:
         data  vec.27
 
@@ -105,7 +105,7 @@ tv.reset.exit:
 ********|*****|*********************|**************************
 sams.pool.extend:
         mov   @sams.pool.extend.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
+        b     @_trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
 sams.pool.extend.vector:
         data  vec.29
 
@@ -115,7 +115,7 @@ sams.pool.extend.vector:
 ********|*****|*********************|**************************
 sams.pool.allocix:
         mov   @sams.pool.allocix.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
+        b     @_trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
 sams.pool.allocix.vector:
         data  vec.30
 
@@ -125,7 +125,7 @@ sams.pool.allocix.vector:
 ********|*****|*********************|**************************
 sams.pool.allocg:
         mov   @sams.pool.allocg.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; edb.file.ixreloc: guarded block for a relocated index run (WIP §23)
+        b     @_trampoline.bank6.ret ; edb.file.ixreloc: guarded block for a relocated index run (WIP §23)
 sams.pool.allocg.vector:
         data  vec.32
 
@@ -135,7 +135,7 @@ sams.pool.allocg.vector:
 ********|*****|*********************|**************************
 cmdb.dialog.close:
         mov   @cmdb.dialog.close.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; quit dialog F9: back to the editor (WIP §17.5)
+        b     @_trampoline.bank6.ret ; quit dialog F9: back to the editor (WIP §17.5)
 cmdb.dialog.close.vector:
         data  vec.19
 
@@ -145,7 +145,7 @@ cmdb.dialog.close.vector:
 ********|*****|*********************|**************************
 error.display:
         mov   @error.display.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; edb.file.prepare: resource-full message
+        b     @_trampoline.bank4.ret ; edb.file.prepare: resource-full message
 error.display.vector:
         data  bankx.exttab+4
 
@@ -175,7 +175,7 @@ _trampoline.bank1.ret:
 ********|*****|*********************|**************************
 edb.line.pack.fb:
         mov   @edb.line.pack.fb.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
+        b     @_trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
 edb.line.pack.fb.vector:
         data  vec.3
 
@@ -205,7 +205,7 @@ _trampoline.bank2.ret:
 ********|*****|*********************|**************************
 fm.delfile:
         mov   @fm.delfile.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; fm.delfile.guard: proceed path - the file is not open, delete it
+        b     @_trampoline.bank2.ret ; fm.delfile.guard: proceed path - the file is not open, delete it
 fm.delfile.vector:
         data  vec.12
 
@@ -215,7 +215,7 @@ fm.delfile.vector:
 ********|*****|*********************|**************************
 fm.savefile:
         mov   @fm.savefile.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; edb.file.saveall: save one buffer under its own descriptor
+        b     @_trampoline.bank2.ret ; edb.file.saveall: save one buffer under its own descriptor
 fm.savefile.vector:
         data  vec.4
 
@@ -245,7 +245,7 @@ _trampoline.bank5.ret:
 ********|*****|*********************|**************************
 edk.act.home:
         mov   @edk.act.home.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; edk.fb.del: cursor home after a line delete
+        b     @_trampoline.bank1.ret ; edk.fb.del: cursor home after a line delete
 edk.act.home.vector:
         data  vec.13
 
@@ -255,7 +255,7 @@ edk.act.home.vector:
 ********|*****|*********************|**************************
 edk.act.up:
         mov   @edk.act.up.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; edk.fb.del: cursor up after a line delete
+        b     @_trampoline.bank1.ret ; edk.fb.del: cursor up after a line delete
 edk.act.up.vector:
         data  vec.14
 
@@ -265,7 +265,7 @@ edk.act.up.vector:
 ********|*****|*********************|**************************
 fb.refresh:
         mov   @fb.refresh.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; edk.fb.del: refresh after deleting at end of buffer
+        b     @_trampoline.bank4.ret ; edk.fb.del: refresh after deleting at end of buffer (bindirect: the jmp form fell out of trampoline range once the §24 stubs shifted the section)
 fb.refresh.vector:
         data  vec.7
 
@@ -275,7 +275,7 @@ fb.refresh.vector:
 ********|*****|*********************|**************************
 edb.line.del:
         mov   @edb.line.del.vector,@trmpvector
-        jmp   _trampoline.bank5.ret ; edk.fb.del: delete the line in the editor buffer
+        b     @_trampoline.bank5.ret ; edk.fb.del: delete the line in the editor buffer
 edb.line.del.vector:
         data  vec.9
 
@@ -285,7 +285,7 @@ edb.line.del.vector:
 ********|*****|*********************|**************************
 edb.clear.sams:
         mov   @edb.clear.sams.vector,@trmpvector
-        jmp   _trampoline.bank5.ret ; edb.file.close: the last buffer closed becomes a New file
+        b     @_trampoline.bank5.ret ; edb.file.close: the last buffer closed becomes a New file
 edb.clear.sams.vector:
         data  vec.1
 
@@ -295,6 +295,6 @@ edb.clear.sams.vector:
 ********|*****|*********************|**************************
 vdp.cursor.tat:
         mov   @vdp.cursor.tat.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
+        b     @_trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
 vdp.cursor.tat.vector:
         data  vec.5

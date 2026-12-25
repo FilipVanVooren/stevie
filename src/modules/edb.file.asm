@@ -101,11 +101,19 @@ edb.file.activate:
         ;------------------------------------------------------
         ; 5. Redraw for the new file. fb.restore is bank 4 - the
         ;    bank-8 stub trampolines to it. @parm1 carries the
-        ;    cursor YX (RAM survives the farjump); @wyx is global
-        ;    in v1 (not part of the FCB snapshot) so it carries
-        ;    over unchanged.
+        ;    cursor YX (RAM survives the farjump). The YX is
+        ;    REBUILT from the restored view state (WIP §24): the
+        ;    slot now carries fb.row (+250) beside fb.column (+234),
+        ;    and carrying @wyx over instead would place the cursor
+        ;    at the OUTGOING buffer's position. The invariant is
+        ;    @wyx = fb.row<<8 | fb.column (the fb.keep.cursor
+        ;    formula; the same rebuild the free-slot carve paths
+        ;    use); fb.restore writes @parm1 back to @wyx.
         ;------------------------------------------------------
-        mov   @wyx,@parm1                   ; @parm1 = cursor YX
+        mov   @fb.row,tmp0                  ; \ rebuild the cursor YX
+        sla   tmp0,8
+        a     @fb.column,tmp0               ; / A leaves the sum in op2
+        mov   tmp0,@parm1                   ; @parm1 = cursor YX
         bl    @fb.restore                   ; Redraw the framebuffer
         ;------------------------------------------------------
         ; Exit
@@ -2448,6 +2456,79 @@ _edb.file.find.exit:
         .popregs 4
 
 ***************************************************************
+* edb.file.syncactive
+* Refresh the active slot's FCB snapshot from resident state
+***************************************************************
+*  bl  @edb.file.syncactive      (farjump: bank 8, slot 30;
+*                                 bank-8 callers bl the label)
+*--------------------------------------------------------------
+* INPUT / OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp1 (.pushregs 3 - the module convention).
+*--------------------------------------------------------------
+* Remarks
+* While a slot is active its FCB snapshot is stale: the typed row,
+* the dirty flag, the lock flag and the line count live in the
+* resident structures, not in the table. flushrow packs the current
+* framebuffer row, table.save writes the FCB (dirty.list's §11.21
+* head, lifted into its own entry so the buffer-list dialog can
+* refresh on open too - WIP §24 bug 2), and every table reader -
+* bufrow's * / L markers and count column, the quit gate's message,
+* the close prompt - sees the live buffer. The dialog must call this
+* BEFORE mapping the dialog pages: the save remaps >b000 and the
+* shadow restore would clobber mapped dialog strings.
+********|*****|*********************|**************************
+edb.file.syncactive:
+        .pushregs 3
+        bl      @_edb.file.flushrow           ; pack the uncommitted row first
+        mov     @edb.slot.num,tmp0
+        dec     tmp0                          ; 0-based slot index
+        mov     tmp0,@parm1
+        bl      @edb.table.save               ; same-bank label (bank 8)
+        .popregs 3
+
+***************************************************************
+* edb.file.tablefresh
+* Force the FCB table back to its lazy-init state
+***************************************************************
+*  bl  @edb.file.tablefresh      (farjump: bank 8, slot 31;
+*                                 bank-1 boot caller via stub)
+*--------------------------------------------------------------
+* INPUT / OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* (.pushregs 3 - the enter/exit helpers clobber tmp0-tmp3)
+*--------------------------------------------------------------
+* Remarks
+* SAMS persists across a quit-to-monitor or any soft re-entry while
+* the machine stays powered, and the table header is magic-marked:
+* the lazy init in _edb.table.enter runs ONCE per power cycle. A
+* previous session's slots would therefore survive as phantom
+* buffers (find() activates them) with shrunken capacity (WIP §24
+* bug 3). Boot calls this before anything touches the table: the
+* magic goes absent and the first access reseeds slot 0 exactly
+* like power-on. Slot images stay but go invisible - every walk
+* gates on the state word. The pool ledger follows through the
+* idx.booted clear in main.asm (tv.reset then runs the full index
+* clear + sams.pool.init reseed, the power-on path).
+*
+* Why not clean at quit instead (the first attempt, §24.5): a
+* cleanup running inside the quit-key hand-off parked the CPU in
+* testing - the tv.quit/set.legacy boundary is hostile territory -
+* while the boot-side clear covers crashes and kills too, which a
+* quit-time hook never sees. Same guarantee, safer ground.
+********|*****|*********************|**************************
+edb.file.tablefresh:
+        .pushregs 3
+        bl      @_edb.table.enter             ; map the table page
+        clr     @edb.tbl.magic                ; absent -> lazy reseed on first use
+        bl      @_edb.table.exit
+        .popregs 3
+
+***************************************************************
 * edb.file.dirty.list
 * Compose the multi-buffer unsaved-changes message (M2.5)
 ***************************************************************
@@ -2503,11 +2584,8 @@ edb.file.dirty.list:
         ; routine returns (the gate), and it lists the slots
         ; through bufrow.
         ;------------------------------------------------------
-        bl      @_edb.file.flushrow
-        mov     @edb.slot.num,tmp0
-        dec     tmp0                       ; 0-based slot index
-        mov     tmp0,@parm1
-        bl      @edb.table.save            ; save(active slot)
+        bl      @edb.file.syncactive          ; §11.21 refresh - the lifted head
+                                              ; (WIP §24): flushrow + save(cur)
         bl      @_edb.table.enter
         ;------------------------------------------------------
         ; Pass 1: count the dirty slots and measure the message

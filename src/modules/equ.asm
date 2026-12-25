@@ -548,13 +548,17 @@ idx.free             equ  idx.struct + 226      ; >a6e2 end of used idx memory
 ; is free, and all consumers are flow-level, never per-keystroke.
 ;
 ; Header (8 bytes):
-;   +0  magic   >5a73 once initialized
+;   +0  magic   >5a74 once initialized
 ;   +2  count   slots in use
 ;   +4  cur     active slot index (>ffff = none)
 ;-------------------------------------------------------------------------------
 edb.table.page      equ  >1f                ; SAMS page holding the table
 edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
-edb.table.magic.val equ  >5a73              ; Header magic once initialized
+edb.table.magic.val equ  >5a74              ; Header magic once initialized
+; (>5a74: bumped from >5a73 with the fbrow field below - tables written
+; by older builds lack it and SAMS persists across sessions, so the
+; bump forces the lazy init to rebuild rather than load a garbage
+; cursor row. WIP §24.)
 ; edb.table.max is the PHYSICAL slot count the table is sized for: the
 ; FILES setting can move the runtime cap (edb.table.limit) within 1..this,
 ; and the table must hold that many slots on its single 4K page (10 * 256 + 8
@@ -564,7 +568,7 @@ edb.table.magic.val equ  >5a73              ; Header magic once initialized
 edb.table.max       equ  10                 ; Physical FCB slots
 ; Header offsets, from edb.table.win (NOT CPU addresses - the table is a
 ; SAMS page reached through the >b000 window, so fields are window-relative):
-edb.tbl.hdr.magic   equ  0                  ; >5a73 once initialized
+edb.tbl.hdr.magic   equ  0                  ; >5a74 once initialized
 edb.tbl.hdr.count   equ  2                  ; Slots in use
 edb.tbl.hdr.cur     equ  4                  ; Active slot index (>ffff none)
 ; Absolute (window-based) addresses of the header fields, for direct access
@@ -595,6 +599,9 @@ edb.fcb.txend       equ  242                ; text block end page (bound)
 edb.fcb.ixstart     equ  244                ; index run start page
 edb.fcb.ixlen       equ  246                ; index run length (pages)
 edb.fcb.state       equ  248                ; slot state (>ffff in use)
+edb.fcb.fbrow       equ  250                ; fb.row - the cursor row (WIP §24;
+                                            ; column rides +234, @wyx is rebuilt
+                                            ; from the pair on activate)
 ; Resident mirror of the active slot's number (1-10) for the top status line
 ; and messages, so they never touch the SAMS table per redraw. Free pool:
 ; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one

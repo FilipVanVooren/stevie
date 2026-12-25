@@ -341,6 +341,15 @@ _edb.table.save.copy:
         mov   @fb.vwco,tmp2
         mov   tmp2,*tmp1
         ;------------------------------------------------------
+        ; Cursor row -> slot+250 (WIP §24): the column rides the
+        ; +234 field above; @wyx itself is rebuilt from fb.row +
+        ; fb.column on activate, so the pair is all a slot needs.
+        ;------------------------------------------------------
+        mov   tmp3,tmp1
+        ai    tmp1,edb.fcb.fbrow
+        mov   @fb.row,tmp2
+        mov   tmp2,*tmp1
+        ;------------------------------------------------------
         ; Text-block end for the resident bound check -> slot+242
         ;------------------------------------------------------
         mov   tmp3,tmp1
@@ -424,6 +433,14 @@ _edb.table.load.copy:
         ai    tmp1,edb.fcb.vwco
         mov   *tmp1,tmp2
         mov   tmp2,@fb.vwco
+        ;------------------------------------------------------
+        ; Cursor row <- slot+250 (WIP §24); activate rebuilds
+        ; @wyx from fb.row + fb.column after this.
+        ;------------------------------------------------------
+        mov   tmp3,tmp1
+        ai    tmp1,edb.fcb.fbrow
+        mov   *tmp1,tmp2
+        mov   tmp2,@fb.row
         ;------------------------------------------------------
         ; Mark active: cur = i, resident slot number = i+1
         ;------------------------------------------------------

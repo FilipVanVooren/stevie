@@ -569,6 +569,16 @@ edb.file.showfooter.vector:
         data  vec.27
 
 ***************************************************************
+* Stub for "edb.file.syncactive"
+* bank8 vec.30
+********|*****|*********************|**************************
+edb.file.syncactive:
+        mov   @edb.file.syncactive.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Buffer dialog opens on live data: refresh the active slot's snapshot first (WIP §24)
+edb.file.syncactive.vector:
+        data  vec.30
+
+***************************************************************
 * Stub for "fb.restore"
 * bank4 vec.6
 ********|*****|*********************|**************************

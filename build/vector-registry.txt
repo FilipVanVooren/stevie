@@ -330,8 +330,8 @@ slot 26 TRAP
 slot 27 edb.file.showfooter  Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
 slot 28 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
 slot 29 edk.act.quit.key  Quit dialog keys: ENTER save-all+quit, F6/SPACE discard+quit, F9 back (WIP §17.5), bank 8
-slot 30 TRAP
-slot 31 TRAP
+slot 30 edb.file.syncactive  Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
+slot 31 edb.file.tablefresh  Force the FCB table back to lazy-init state at boot (WIP §24), bank 8
 slot 32 TRAP
 
 @vectors bank9   # 0/52 slots used
@@ -595,6 +595,7 @@ stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp
 stub edk.act.buf.jump bank8 vec.25 lean form=jmp comment="keymap: Ctrl+digit buffer jump (§3.8 refinement)"
 stub edk.act.save.all bank8 vec.28 lean form=jmp comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)"
 stub edk.act.quit.key bank8 vec.29 lean form=jmp comment="keymap: quit dialog keys - ENTER/F6/SPACE/F9 (WIP §17.5)"
+stub edb.file.tablefresh bank8 vec.31 lean form=jmp comment="boot: power-on-parity buffer tracking - drop the FCB table magic (WIP §24)"
 helper bank2
 raw  bank1-01-dialog.help.next.blk bank3 vec.1
 stub dialog.help bank3 vec.1 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Help"
@@ -817,6 +818,7 @@ stub edb.file.slotsDirty bank8 vec.22 lean form=jmp
 stub edb.file.prepare bank8 vec.7 lean form=jmp comment="Dialog digit on a free slot: carve it as a New file (target path, WIP §15)"
 stub edb.file.activate bank8 vec.6 lean form=jmp comment="ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)"
 stub edb.file.showfooter bank8 vec.27 lean form=jmp comment="Buffer-list footer: free SAMS page count (moved from bank 3 - rebalancing playbook)"
+stub edb.file.syncactive bank8 vec.30 lean form=jmp comment="Buffer dialog opens on live data: refresh the active slot's snapshot first (WIP §24)"
 stub fb.restore bank4 vec.6 lean form=bindirect comment="Carve redraw: fb.restore after prepare's target path (bindirect: the jmp form is out of trampoline range at the section's tail)"
 
 @stubs bank4
@@ -920,23 +922,23 @@ helper bank6
 helper bank4
 stub fb.restore bank4 vec.6 lean form=bindirect
 helper bank6
-stub sams.pool.alloc bank6 vec.26 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.prepare: carve a file's text/index runs"
-stub sams.pool.free bank6 vec.27 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.prepare: return the text run if the index alloc fails"
+stub sams.pool.alloc bank6 vec.26 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.prepare: carve a file's text/index runs"
+stub sams.pool.free bank6 vec.27 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.prepare: return the text run if the index alloc fails"
 stub tv.reset bank7 vec.7 inline variant=exitlabel
-stub sams.pool.extend bank6 vec.29 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.ixensure: grow the index run one page"
-stub sams.pool.allocix bank6 vec.30 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.prepare: index run from the pool top"
-stub sams.pool.allocg bank6 vec.32 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.ixreloc: guarded block for a relocated index run (WIP §23)"
-stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=jmp comment="quit dialog F9: back to the editor (WIP §17.5)"
-stub error.display bank4 vec.35 trmp helper=_trampoline.bank4.ret form=jmp comment="edb.file.prepare: resource-full message"
+stub sams.pool.extend bank6 vec.29 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.ixensure: grow the index run one page"
+stub sams.pool.allocix bank6 vec.30 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.prepare: index run from the pool top"
+stub sams.pool.allocg bank6 vec.32 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.ixreloc: guarded block for a relocated index run (WIP §23)"
+stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=bindirect comment="quit dialog F9: back to the editor (WIP §17.5)"
+stub error.display bank4 vec.35 trmp helper=_trampoline.bank4.ret form=bindirect comment="edb.file.prepare: resource-full message"
 helper bank1
-stub edb.line.pack.fb bank1 vec.3 trmp helper=_trampoline.bank1.ret form=jmp comment="edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot"
+stub edb.line.pack.fb bank1 vec.3 trmp helper=_trampoline.bank1.ret form=bindirect comment="edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot"
 helper bank2
-stub fm.delfile bank2 vec.12 trmp helper=_trampoline.bank2.ret form=jmp comment="fm.delfile.guard: proceed path - the file is not open, delete it"
-stub fm.savefile bank2 vec.4 lean form=jmp comment="edb.file.saveall: save one buffer under its own descriptor"
+stub fm.delfile bank2 vec.12 trmp helper=_trampoline.bank2.ret form=bindirect comment="fm.delfile.guard: proceed path - the file is not open, delete it"
+stub fm.savefile bank2 vec.4 lean form=bindirect comment="edb.file.saveall: save one buffer under its own descriptor"
 helper bank5
-stub edk.act.home bank1 vec.13 lean form=jmp comment="edk.fb.del: cursor home after a line delete"
-stub edk.act.up bank1 vec.14 lean form=jmp comment="edk.fb.del: cursor up after a line delete"
-stub fb.refresh bank4 vec.7 lean form=jmp comment="edk.fb.del: refresh after deleting at end of buffer"
-stub edb.line.del bank5 vec.9 lean form=jmp comment="edk.fb.del: delete the line in the editor buffer"
-stub edb.clear.sams bank5 vec.1 lean form=jmp comment="edb.file.close: the last buffer closed becomes a New file"
-stub vdp.cursor.tat bank6 vec.5 lean form=jmp comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"
+stub edk.act.home bank1 vec.13 lean form=bindirect comment="edk.fb.del: cursor home after a line delete"
+stub edk.act.up bank1 vec.14 lean form=bindirect comment="edk.fb.del: cursor up after a line delete"
+stub fb.refresh bank4 vec.7 lean form=bindirect comment="edk.fb.del: refresh after deleting at end of buffer (bindirect: the jmp form fell out of trampoline range once the §24 stubs shifted the section)"
+stub edb.line.del bank5 vec.9 lean form=bindirect comment="edk.fb.del: delete the line in the editor buffer"
+stub edb.clear.sams bank5 vec.1 lean form=bindirect comment="edb.file.close: the last buffer closed becomes a New file"
+stub vdp.cursor.tat bank6 vec.5 lean form=bindirect comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"
