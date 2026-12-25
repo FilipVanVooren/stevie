@@ -2,7 +2,7 @@
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
 Status: **implementation landed stage by stage — the live log is §11
-onward** (M0-M2 done, M3/M4 open; latest entry §26). The open questions
+onward** (M0-M2 done, M3/M4 open; latest entry §27). The open questions
 were settled before coding began: the user adopted the plan's
 recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
 recorded in §9; the Q1 sequencing decision is written back into
@@ -4303,3 +4303,167 @@ path only fires near exhaustion or in tight adjacency.
    peeks outside a mapped table read garbage; use edb.slot.num or a
    mapped read. And geometry assumptions in tests must not hardcode the
    standard-mode pane layout.
+
+## 27. The edit-growth adjacency crash - bring-up night, NOT shipped
+
+User report, triaged urgent: growing an edited buffer past a 4K boundary
+crashed instead of relocating (§26.4 M4). This section records one long
+bring-up night: the mechanism research that now works, four real bugs
+found and fixed inside it, and the one failure that kept the feature out
+of the tree. Everything below was reverted at dawn; the full
+implementation survives as a patch artifact (§27.6) so the next session
+resumes from a working half instead of a blank page.
+
+Also closed this night by user request: the digits-vs-FILES report is
+WITHDRAWN for retest - the reporter is unsure it ever happened and will
+re-run it. It never reproduced here on any build; keep it off the open
+list until their retest says otherwise.
+
+### 27.1 The repro, and why it is not an edge case
+
+Slot 0's text run is pinned at `sams.tx.base` (>40); later slots carve
+from the pool bottom-up (first fit), so consecutive opens land
+ADJACENT: MID took >22, LAST >23 in the probe. Growing MID past its page
+boundary walks `edb.sams.hipage` into LAST's first page, which is by
+construction >= `edb.block.end` - the old code crashed there
+(`probe-textgrow.cjs`: burst 3 of 12-line bursts, crash near >3844 with
+the caller in bank 1). Two small files plus typing in the lower one was
+enough. Not pathological: the common multi-file flow.
+
+### 27.2 Mechanism research (keep - this part is solid)
+
+- Resident (low MEMEXP RAM) code can far-call any bank via
+  `bl @xrom.farjump` with tmp0 = target bank write address, tmp1 =
+  vector slot ADDRESS, tmp2 = SOURCE bank write address; proven by
+  `idx.entry.insert` (resident -> bank 6 reorg driver). r11 and
+  tmp0-tmp3 survive the trip; the vector word is dereferenced INSIDE
+  the target bank window after the switch, so `vec.NN` equates are
+  plain slot offsets and every bank may fill them independently.
+- The source-bank write address does not need plumbing through call
+  chains: every bank image carries `ROM#n` at >7fea (digit byte at
+  >7eee), so resident code can name the currently mapped window at
+  runtime (~10 instructions) and hand it to the far jump. Bank select
+  addresses stride 2 (`bankN.rom` = >6000+2N).
+- `.pushregs n` / `.popregs n` push/pop tmp0..tmpn PLUS r11, and
+  popregs ends in `b *r11`. A routine reached via farjump's `bl *tmp0`
+  saves/restores exactly those (see `sams.idx.shift.up`).
+- Conditional branches are SHORT (+/-0x83). A helper body that outgrows
+  the window must invert: branch to the ADJACENT success label and let
+  the failure fall through (`jge` does not exist on this CPU - use
+  jhe/jlt around the comparison).
+- **Source files must stay valid UTF-8.** The house `§` is C2 A7. A
+  lone A7 (what a latin-1 python rewrite emits) derails xas99 mid-file
+  and explodes into hundreds of bogus "syntax error / duplicate symbol"
+  cascades pointing at innocent copy boundaries. Check bytes before
+  blaming code: `python3 -c "...count(b'\xa7') - count(b'\xc2\xa7')"`.
+- gen_vectors comment contract: far-jump targets document themselves as
+  `*  bl  @label   (called via rom.farjump: bank N, slot M)`; anything
+  else trips `gen_vectors.py check`.
+- Scratch-probe hygiene paid off again: stage markers poked into
+  @>ffce (the crash-save word, inert outside crashes) plus parm2/parm3
+  as value carriers located every defect below within one rebuild cycle
+  each. Note cpu.crash OVERWRITES @>ffce, so banner-less deaths hide
+  the last marker.
+
+### 27.3 What was built (artifact: §27.6)
+
+`edb.textgrow`, bank 8, vec.32, called from the resident
+`edb.hipage.alloc` overflow path through the ID-probe far jump:
+
+1. Mark the WHOLE current run first (`_edb.file.mark`): pages consumed
+   by resident bumps above txend are UNMARKED in the bitmap, so a
+   guarded allocator would happily hand out an overlapping block, and
+   ixmove's ascending copy corrupts on overlap.
+2. Take a fresh contiguous block, top-down, with a free page below
+   (allocg policy), minimum TWO pages (a one-page ask starved the
+   guarded scan during bring-up - see 27.5).
+3. Copy the run wholesale with `_edb.file.ixmove` (>b000 src / >c000
+   dst ping-pong; tmp4 survives it - documented clobber set is
+   tmp0-tmp3).
+4. Shift every flat-index entry's page field: entries are
+   [MSB SAMS page | LSB offset x16], so adding delta<<8 per word
+   touches only the page byte. Walk [idx.sams.lopage..hipage]; if the
+   bounds are inconsistent the loop skips itself.
+5. Commit the FCB: txstart = new, txlen = ALLOCATED size max(k+1,2)
+   (recording content size leaves the headroom page unmarked and the
+   next bump meets a wall of its own), txend = content top.
+6. Move residents lopage/hipage/page + tv.sams.c000; leave
+   edb.next_free.ptr to the caller, which resets it to edb.top.ptr
+   exactly as after a plain bump (lines pack contiguously, so the
+   discarded tail gap holds no data).
+7. `_edb.file.rebuild` reconciles bitmap / freecnt / block.end from the
+   committed records. No flushrow anywhere: the uncommitted fb row
+   lives in VRAM/cmdb, survives the move, and packs into the new page
+   through the reset cursor - packing it first would re-enter
+   hipage.alloc and recurse.
+
+The resident surgery replaces the inc/bound/crash block: ID probe,
+far jump, status test (`ci tmp0,0 / jeq crash` - refusal stays an
+honest last resort), cursor reset, fall-through to map the new page.
+Net +~40 B against ~328 B of resident slack; all banks assemble with
+the usual under-128-B warnings unchanged elsewhere.
+
+### 27.4 Bugs found and fixed inside it (lessons retained)
+
+1. ORPHAN LINE: a leftover `mov tmp1,tmp4` from the stub-call era sat
+   after the success label; by then tmp1 held the mark-walk POINTER,
+   so the new base register was overwritten with a bitmap address and
+   every downstream commit wrote pointers into FCB/residents
+   (hipage => a6d8 class symptoms). One deleted line; found by dumping
+   the converted value at accept time and comparing with what landed.
+2. INVERTED STATUS TEST: `ci tmp0,1 / jeq crash` jumps on SUCCESS
+   (CI sets Z on equality). Refusal fell through as if relocated.
+3. Short-branch window: the helper body outgrew +/-0x83 from its fail
+   label (see 27.2).
+4. FCB txlen must record the allocated size, not the content size
+   (headroom pages stay marked or the bound regrows into them).
+5. Toolchain traps re-confirmed the hard way: `b label` is
+   branch-to-register (needs `b @label`), no JGE mnemonic, and the
+   UTF-8 lesson of 27.2.
+
+### 27.5 The failure that kept it out (open)
+
+With all of the above in, the first relocation commits correctly and
+returns - then continued typing dies silently: edb.lines frozen, NO
+crash banner, @>ffce holding >3846 = the caller saved from
+`edb.line.mappage.lookup`'s `bl @idx.pointer.get`, and shortly after,
+the PC wanders into the VDP-table region with ST deep (>d400), which
+smells of runaway rather than a clean assert. Bisected once: skipping
+the final rebuild changes nothing, so the death sits in the walk /
+commit / residents window or in the continuation packing against the
+new geometry. Secondary anomaly, probably the same root: the nested
+`sams.pool.allocg` stub call rejected EVERY candidate at N=1 while the
+identical bitmap accepts in simulation (N=2 accepted) - and this helper
+is the first code in the tree to call a far stub from INSIDE its own
+far-jump context (ixreloc's allocg calls never actually nested on
+shipped paths), which makes far-jump stack discipline the prime suspect
+even though an inline scan (allocg algorithm verbatim, no far call)
+did not cure the continuation death either.
+
+Resume plan, in order:
+1. Poll machine.regs().pc across the dying burst to catch the first
+   wild transition (probe already samples state at freeze).
+2. Bisect the helper tail by early-returning after ixmove / after the
+   index walk / after commit / after residents; note which return stops
+   the death.
+3. Dump tv.fj.stackpnt before and around the helper call to prove or
+   kill the nesting-corruption theory.
+4. Only then re-enable the nested allocg question; the inline scan is
+   the safe default either way.
+5. Re-run probe-textgrow.cjs (committed) until growth continues past
+   two consecutive relocations, then promote its scenario into
+   cases/multifile.test.cjs and sweep the suite.
+
+### 27.6 Artifacts and state at revert
+
+- Full implementation (inline scan included): preserved at
+  /tmp/tg-wip2/edb.file.asm.final-broken plus the matching
+  edb.hipage.alloc.asm / rom.vectors.bank8.asm / vector-registry edits
+  in the session transcript; regenerate by re-applying §27.3 to HEAD.
+- tests/probe-textgrow.cjs is committed: boots three disk files, peeks
+  FCB raw SAMS (header 8 B, 256 B/slot, slot.num 1-based), floods the
+  middle buffer, dumps bitmap/shadows/regs at the freeze point.
+- Tree reverted to HEAD for src/ and build/: binaries rebuilt, vectors
+  registry untouched, sams.pool.asm pristine again (all debug residue
+  removed - grep DBG proves it). Suite re-run at revert: baseline
+  unchanged (see §26.5 numbers; the revert touched no behaviour).
