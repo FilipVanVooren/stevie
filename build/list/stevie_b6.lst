@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261225-1943120
+0002               * BUILD: 261225-2051220
 0003               ***************************************************************
                    < stevie_b6.asm
 0025                       ;-----------------------------------------------------------------------
@@ -142,37 +142,33 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
-0021                   copy 'equ.vdp.6080.asm' ; Character cursor
-     **** ****     > equ.vdp.6080.asm
-0001               * FILE......: equ.vdp.6080.asm
-0002               * Purpose...: PICO9918 60x80 mode
+0011                   copy 'equ.vdp.3080.asm' ; Character cursor
+     **** ****     > equ.vdp.3080.asm
+0001               * FILE......: equ.vdp.3080.asm
+0002               * Purpose...: F18a/PICO9918 30x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie) - Graphics mode 48x80
+0007               * Video mode configuration (stevie)
 0008               *--------------------------------------------------------------
-0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
-0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
-0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
-0014               
-0015               *--------------------------------------------------------------
-0016               * Video mode configuration (stevie)
-0017               *--------------------------------------------------------------
-0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
-0019      003B     pane.botrow               equ  59      ; Bottom row on screen
-0020      0050     colrow                    equ  80      ; Columns per row
-0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
+0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
+0010      001D     pane.botrow               equ  29      ; Bottom row on screen
+0011      0050     colrow                    equ  80      ; Columns per row
+0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
+0013               
+0014               *--------------------------------------------------------------
+0015               * Video mode configuration (stevie) - Graphics mode 30x80
+0016               *--------------------------------------------------------------
+0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
+0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
+0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -198,6 +194,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_b6.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -7121,7 +7121,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      31C6 A310     
 0033               
 0034 31C8 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     31CA 003A     
+     31CA 001C     
 0035 31CC C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      31CE A320     
 0036               
@@ -7689,7 +7689,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 3366 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      3368 A702     
 0030 336A 0204  20         li    tmp0,cmdb.rows
-     336C 000C     
+     336C 0007     
 0031 336E C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      3370 A706     
 0032 3372 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7707,7 +7707,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 3386 0204  20         li    tmp0,pane.botrow      ; \
-     3388 003B     
+     3388 001D     
 0042 338A 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      338C A706     
 0043 338E 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -10536,7 +10536,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 6008 06A0  32         bl    @cpym2v
      600A 24E6     
 0030 600C 2808                   data vdp.pdt.base+8,patterns,30*8
-     600E 72A4     
+     600E 7364     
      6010 00F0     
 0031                                                   ; Start with ASCII >01
 0032                       ;-------------------------------------------------------
@@ -11035,7 +11035,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      61DC A016     
 0191               
 0192 61DE 06A0  32         bl    @edb.block.match      ; Check if line within block markers M1-M2
-     61E0 71EE     
+     61E0 72AE     
 0193                                                   ; \ i  parm1 = row to check
 0194                                                   ; | o  outparm1 = >0000 if outside block
 0195                                                   ; /               >ffff if within block
@@ -11047,7 +11047,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0200                       ; Use FG/BG color of block marking
 0201                       ;------------------------------------------------------
 0202 61E8 06A0  32         bl    @pane.colorscheme.index
-     61EA 7124     
+     61EA 71E4     
 0203                                                   ; Get colorscheme address
 0204                                                   ; \ i  @pane.colorscheme.index = Colorscheme
 0205                                                   ; | o  @outparm1 = Word 0 ABCD
@@ -11067,7 +11067,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0216                       ; Use FG/BG color of framebuffer
 0217                       ;------------------------------------------------------
 0218 61FA 06A0  32 !       bl    @pane.colorscheme.index
-     61FC 7124     
+     61FC 71E4     
 0219                                                   ; Get colorscheme address
 0220                                                   ; \ i  @pane.colorscheme.index = Colorscheme
 0221                                                   ; | o  @outparm1 = Word 0 ABCD
@@ -11330,7 +11330,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0045 62CC 3920  74         mpy   @parm1,tmp0           ; Result is in tmp1
      62CE A016     
 0046 62D0 0225  22         ai    tmp1,font1            ; Add font base address
-     62D2 7394     
+     62D2 7454     
 0047 62D4 C805  38         mov   tmp1,@tv.font.ptr     ; Set pointer
      62D6 A228     
 0048                       ;------------------------------------------------------
@@ -11388,7 +11388,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0017                                                   ; Calculate filename on page
 0018               
 0019 62FC 06A0  32         bl   @pane.filebrowser.hilight
-     62FE 71D8     
+     62FE 7298     
 0020                                                   ; Highlight filename
 0021                       ;-------------------------------------------------------
 0022                       ; Check if on supported dialog for filename display
@@ -11411,7 +11411,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0036                       ;-------------------------------------------------------
 0037               edk.act.filebrowser.prevcol.page.display:
 0038 6310 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
-     6312 7164     
+     6312 7224     
 0039                                                   ; \ i  @tv.devpath = Current device name
 0040                                                   ; | i  @cat.shortcut.idx = Index in catalog
 0041                                                   ; |        filename pointerlist
@@ -11427,9 +11427,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0048                                                   ; Copy filename from command line to buffer
 0049               
 0050 631E 06A0  32         bl    @cmdb.refresh_prompt  ; Refresh command line
-     6320 71B2     
+     6320 7272     
 0051 6322 06A0  32         bl    @cmdb.cmd.cursor_eol  ; Cursor at end of input
-     6324 71A8     
+     6324 7268     
 0052                       ;-------------------------------------------------------
 0053                       ; Exit
 0054                       ;-------------------------------------------------------
@@ -11506,7 +11506,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0035                                                   ; Calculate filename on page
 0036               
 0037 635E 06A0  32         bl   @pane.filebrowser.hilight
-     6360 71D8     
+     6360 7298     
 0038                                                   ; Highlight filename
 0039                       ;-------------------------------------------------------
 0040                       ; Check if on supported dialog for filename display
@@ -11529,7 +11529,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0054                       ;-------------------------------------------------------
 0055               edk.act.filebrowser.nextcol.page.display:
 0056 6372 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
-     6374 7164     
+     6374 7224     
 0057                                                   ; \ i  @tv.devpath = Current device name
 0058                                                   ; | i  @cat.shortcut.idx = Index in catalog
 0059                                                   ; |        filename pointerlist
@@ -11545,9 +11545,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0066                                                   ; Copy filename from command line to buffer
 0067               
 0068 6380 06A0  32         bl    @cmdb.refresh_prompt  ; Refresh command line
-     6382 71B2     
+     6382 7272     
 0069 6384 06A0  32         bl    @cmdb.cmd.cursor_eol  ; Cursor at end of input
-     6386 71A8     
+     6386 7268     
 0070                       ;-------------------------------------------------------
 0071                       ; Exit
 0072                       ;-------------------------------------------------------
@@ -11610,7 +11610,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0022                                                   ; Make it same for highlighter
 0023               
 0024 63B6 06A0  32         bl    @pane.filebrowser     ; Show filebrowser
-     63B8 71CE     
+     63B8 728E     
 0025                       ;-------------------------------------------------------
 0026                       ; Check if on supported dialog for filename display
 0027                       ;-------------------------------------------------------
@@ -11632,7 +11632,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0040                       ;-------------------------------------------------------
 0041               edk.act.filebrowser.prevpage.page.display:
 0042 63CA 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
-     63CC 7164     
+     63CC 7224     
 0043                                                   ; \ i  @tv.devpath = Current device name
 0044                                                   ; | i  @cat.shortcut.idx = Index in catalog
 0045                                                   ; |        filename pointerlist
@@ -11648,9 +11648,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0052                                                   ; Copy filename from command line to buffer
 0053               
 0054 63D8 06A0  32         bl    @cmdb.refresh_prompt  ; Refresh command line
-     63DA 71B2     
+     63DA 7272     
 0055 63DC 06A0  32         bl    @cmdb.cmd.cursor_eol  ; Cursor at end of input
-     63DE 71A8     
+     63DE 7268     
 0056                       ;-------------------------------------------------------
 0057                       ; Exit
 0058                       ;-------------------------------------------------------
@@ -11713,7 +11713,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0021                                                   ; Make it same for highlighter
 0022               
 0023 640E 06A0  32         bl    @pane.filebrowser     ; Show filebrowser
-     6410 71CE     
+     6410 728E     
 0024                       ;-------------------------------------------------------
 0025                       ; Check if on supported dialog for filename display
 0026                       ;-------------------------------------------------------
@@ -11735,7 +11735,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ;-------------------------------------------------------
 0040               edk.act.filebrowser.nextpage.page.display:
 0041 6422 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
-     6424 7164     
+     6424 7224     
 0042                                                   ; \ i  @tv.devpath = Current device name
 0043                                                   ; | i  @cat.shortcut.idx = Index in catalog
 0044                                                   ; |        filename pointerlist
@@ -11751,9 +11751,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0051                                                   ; Copy filename from command line to buffer
 0052               
 0053 6430 06A0  32         bl    @cmdb.refresh_prompt  ; Refresh command line
-     6432 71B2     
+     6432 7272     
 0054 6434 06A0  32         bl    @cmdb.cmd.cursor_eol  ; Cursor at end of input
-     6436 71A8     
+     6436 7268     
 0055                       ;-------------------------------------------------------
 0056                       ; Exit
 0057                       ;-------------------------------------------------------
@@ -11825,7 +11825,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0031                       ; are restored by pane.filebrowser)
 0032                       ;------------------------------------------------------
 0033 6470 06A0  32         bl    @pane.filebrowser     ; \ stub -> bank 4
-     6472 71CE     
+     6472 728E     
 0034                                                   ; /
 0035                       ;------------------------------------------------------
 0036                       ; Arm (on) or drop (off) the preview request
@@ -11834,7 +11834,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6476 FF22     
 0039 6478 1303  14         jeq   edk.act.filebrowser.preview.off
 0040 647A 06A0  32         bl    @fm.browse.fname.set  ; \ stub -> bank 2
-     647C 7164     
+     647C 7224     
 0041                                                   ; / arms the preview via its
 0042                                                   ;   exit hook
 0043 647E 1002  14         jmp   edk.act.filebrowser.preview.exit
@@ -11919,7 +11919,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      64A2 006A     
 0042                                                   ; Row 1, column 27
 0043 64A4 0208  20         li    tmp4,pane.botrow - cmdb.rows - 1
-     64A6 002E     
+     64A6 0015     
 0044                                                   ; Rows to erase
 0045               pane.filebrowser.preview.sit:
 0046 64A8 C107  18         mov   tmp3,tmp0
@@ -11939,7 +11939,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0056 64BE 0207  20         li    tmp3,vdp.tat.base + 80 + 26
      64C0 132A     
 0057 64C2 0208  20         li    tmp4,pane.botrow - cmdb.rows - 1
-     64C4 002E     
+     64C4 0015     
 0058               pane.filebrowser.preview.tat:
 0059 64C6 C107  18         mov   tmp3,tmp0
 0060 64C8 C160  34         mov   @tv.color,tmp1
@@ -12149,7 +12149,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0118 65AA C804  38         mov   tmp0,@fh.ram.ptr      ; Record destination
      65AC A4DE     
 0119 65AE 06A0  32         bl    @fh.file.open         ; \ stub -> bank 2
-     65B0 7178     
+     65B0 7238     
 0120                                                   ; / o  @outparm1, @fh.pabstat
 0121 65B2 C120  34         mov   @outparm1,tmp0
      65B4 A018     
@@ -12176,7 +12176,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0137                       ; Read one record
 0138                       ;------------------------------------------------------
 0139 65D4 06A0  32         bl    @fh.file.read.rec     ; \ stub -> bank 2
-     65D6 7182     
+     65D6 7242     
 0140                                                   ; / o  @outparm1, @fh.reclen
 0141 65D8 C120  34         mov   @outparm1,tmp0
      65DA A018     
@@ -12230,7 +12230,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0174                       ;------------------------------------------------------
 0175               fm.browse.preview.operr:
 0176 6620 06A0  32         bl    @fh.file.close        ; Clear the operation state
-     6622 718C     
+     6622 724C     
 0177 6624 06A0  32         bl    @putat
      6626 2442     
 0178 6628 031A                   byte 3,26
@@ -12252,7 +12252,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0191                       ;------------------------------------------------------
 0192               fm.browse.preview.close:
 0193 663C 06A0  32         bl    @fh.file.close
-     663E 718C     
+     663E 724C     
 0194 6640 0460  28         b     @fm.browse.preview.exit
      6642 6652     
 0195                       ;------------------------------------------------------
@@ -12510,7 +12510,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0022 6724 04E0  34         clr   @cmdb.dialog          ; Reset dialog ID
      6726 A71E     
 0023 6728 06A0  32         bl    @pane.cmdb.hide       ; Hide command buffer pane
-     672A 71E2     
+     672A 72A2     
 0024 672C 0720  34         seto  @fb.status.dirty      ; Trigger status lines update
      672E A31C     
 0025 6730 0720  34         seto  @fb.dirty             ; Trigger frame buffer refresh: a dialog
@@ -13048,7 +13048,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      68F6 A44A     
 0356               
 0357 68F8 06A0  32         bl    @file.vmem            ; Setup VDP memory ranges
-     68FA 716E     
+     68FA 722E     
 0358               
 0359 68FC 0204  20         li    tmp0,io.seq.out.dis.var
      68FE 0012     
@@ -13061,7 +13061,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      690A A970     
 0364               
 0365 690C 06A0  32         bl    @cfg.file.open        ; \ i  @parm1 = File type/mode
-     690E 7226     
+     690E 72E6     
 0366                                                   ; / o  @outparm1 = Result of open operation
 0367 6910 04E0  34         clr   @cfg.fname.ptr        ; Back to the settings file from here on
      6912 A970     
@@ -13087,11 +13087,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0381 6930 1312  14         jeq   cfg.fav.save.entries  ; Yes, write the paths
 0382               
 0383 6932 06A0  32         bl    @cfg.line.clear       ; Start with an empty work line (bank 5)
-     6934 721C     
+     6934 72DC     
 0384 6936 06A0  32         bl    @cfg.fav.puts         ; Append the remark (this bank's ROM)
      6938 6B12     
 0385 693A 06A0  32         bl    @cfg.save.record      ; Write the work line to the file
-     693C 723A     
+     693C 72FA     
 0386               
 0387 693E C120  34         mov   @outparm1,tmp0        ; Get result of the write operation
      6940 A018     
@@ -13120,7 +13120,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0403 6962 1411  14         jhe   cfg.fav.save.close    ; Yes, the file is complete
 0404               
 0405 6964 06A0  32         bl    @cfg.line.clear       ; Start with an empty work line
-     6966 721C     
+     6966 72DC     
 0406               
 0407 6968 06A0  32         bl    @cfg.fav.entry        ; Pointer to that entry
      696A 676A     
@@ -13128,7 +13128,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0409 696E 06A0  32         bl    @cfg.fav.puts         ; Append it to the work line
      6970 6B12     
 0410 6972 06A0  32         bl    @cfg.save.record      ; Write the work line to the file
-     6974 723A     
+     6974 72FA     
 0411               
 0412 6976 C120  34         mov   @outparm1,tmp0        ; Get result of the write operation
      6978 A018     
@@ -13143,7 +13143,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0419                       ;------------------------------------------------------
 0420               cfg.fav.save.close:
 0421 6986 06A0  32         bl    @cfg.file.close       ; Close the favorites file
-     6988 7230     
+     6988 72F0     
 0422               cfg.fav.save.exit:
 0423 698A 04E0  34         clr   @fh.fopmode           ; Set FOP mode to idle operation
      698C A44A     
@@ -13210,7 +13210,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      69B4 A44A     
 0466               
 0467 69B6 06A0  32         bl    @file.vmem            ; Setup VDP memory ranges
-     69B8 716E     
+     69B8 722E     
 0468               
 0469 69BA 0204  20         li    tmp0,io.seq.inp.dis.var
      69BC 0014     
@@ -13226,7 +13226,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      69CC A972     
 0476               
 0477 69CE 06A0  32         bl    @cfg.file.open        ; \ i  @parm1 = File type/mode
-     69D0 7226     
+     69D0 72E6     
 0478                                                   ; / o  @outparm1 = Result of open operation
 0479 69D2 04E0  34         clr   @cfg.fname.ptr        ; Back to the settings file from here on
      69D4 A970     
@@ -13244,7 +13244,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0488                       ;------------------------------------------------------
 0489               cfg.fav.load.read:
 0490 69E6 06A0  32         bl    @cfg.line.read        ; Read next line of the favorites file
-     69E8 7212     
+     69E8 72D2     
 0491               
 0492 69EA C120  34         mov   @outparm1,tmp0        ; Get result of the read operation
      69EC A018     
@@ -13330,7 +13330,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0552 6A60 04E0  34         clr   @cfg.keepcase         ; Records are uppercased again
      6A62 A972     
 0553 6A64 06A0  32         bl    @cfg.file.close       ; Close the favorites file
-     6A66 7230     
+     6A66 72F0     
 0554               cfg.fav.load.exit:
 0555 6A68 04E0  34         clr   @fh.fopmode           ; Set FOP mode to idle operation
      6A6A A44A     
@@ -14160,7 +14160,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0396                       ; (the clear loop's page counter) intact.
 0397                       ;------------------------------------------------------
 0398 6D90 06A0  32         bl    @sams.pool.init       ; Seed bitmap + bounds + free.cnt
-     6D92 7044     
+     6D92 7104     
 0399               _sams.idx.clear.count:
 0400                       ;------------------------------------------------------
 0401                       ; Clear tmp2 pages one at a time through >b000
@@ -14826,148 +14826,281 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0017 7042 045B  20         b     *r11                  ; Return
                    < sams.pool.asm
 0313               ***************************************************************
-0314               * sams.pool.init
-0315               * Seed the pool struct with the boot state
+0314               * sams.pool.allocg
+0315               * Allocate N contiguous free pages, TOP-DOWN, with a FREE page below
 0316               ***************************************************************
-0317               *  bl  @sams.pool.init         (direct call: lives in bank 6)
+0317               *  bl  @sams.pool.allocg        (called via rom.farjump: bank 6, slot 32)
 0318               *--------------------------------------------------------------
 0319               * INPUT
-0320               * none
+0320               * @parm1    = Number of pages to allocate (1..255)
 0321               *--------------------------------------------------------------
 0322               * OUTPUT
-0323               * none
-0324               *--------------------------------------------------------------
-0325               * Remarks
-0326               * Called from the first-call-after-power-on branch of
-0327               * sams.idx.clear (bank 6, same bank - a direct bl, no stub):
-0328               * that routine already detects boot via @idx.booted, and bank 1
-0329               * - the only bank that runs before any load - has no bytes left
-0330               * for a call + stub of its own. The seed lands at power-on and
-0331               * on the corrupted-state full-clear fallback; the loader's abort
-0332               * paths free their partial pages instead (fh.file.read.edb).
-0333               * It seeds the bitmap with the 4B boot state:
-0334               *   - every pool page >20->f2 free,
-0335               *   - slot 0's index base page >20 allocated (the index run
-0336               *     starts at one page and grows through extend - the 4A
-0337               *     static >20->3f reservation is gone, §12.7),
-0338               *   - slot 0's text base page >40 allocated,
-0339               *   - free.cnt = count - 2 = 209,
-0340               *   - resident bounds reset: edb.block.end = >41 (text run {>40,1}),
-0341               *     idx.run.end = >40 (index run {>20,1}).
-0342               * No magic, no resync: after this the struct is authoritative.
-0343               * The FCB table's slot-0 run record arrives with M1 step 4B
-0344               * (edb.file.activate); 4A keeps the boot state resident-only.
-0345               ********|*****|*********************|**************************
-0346               sams.pool.init:
-0347                       .pushregs 2
+0323               * @outparm1 = Start (lowest) page of the allocated run, or 0 when
+0324               *             the pool cannot satisfy the request
+0325               *--------------------------------------------------------------
+0326               * Remarks
+0327               * The scan runs from the pool TOP down - the mirror image of
+0328               * sams.pool.allocix and for the same reason: text runs ascend from
+0329               * their bases while index runs grow upward through extend, so an
+0330               * index block placed in the middle of the pool sits directly in a
+0331               * text run's growth corridor and caps it at whatever headroom is
+0332               * left (the §11.12 adjacency pathology - a relocated 1-page run at
+0333               * the bottom killed a 2200-line load at line ~500 when the text
+0334               * run reached it). Top-down placement keeps index runs clustered
+0335               * above everyone's text until the pool nears exhaustion, where
+0336               * "Index full." is then honest. One extra rule on top of alloc's
+0337               * placement: the page DIRECTLY BELOW the run (start-1; waived when
+0338               * the run starts at the pool base) must be free, so a moved run
+0339               * never lands directly above another run's top and caps ITS growth.
+0340               * A rejected candidate resumes the scan one page below its start,
+0341               * so overlapping lower runs stay in play. Same marking as alloc:
+0342               * >0100 bytes over the run, free.cnt -= N. Uses tmp0-tmp4
+0343               * (.pushregs 4), the pool-module convention. Register discipline
+0344               * inside the scan: tmp0 = N until the guard sacrifices it (N is
+0345               * recoverable as tmp1), tmp1 = consecutive-free count, tmp2 = scan
+0346               * pointer, tmp3 = top page of the current candidate, tmp4 = clean
+0347               * byte scratch (the loop's free test compares the whole word!).
+0348               ********|*****|*********************|**************************
+0349               sams.pool.allocg:
+0350                       .pushregs 4
      **** ****     > PUSHREGS
-0001 7044 0229  22         ai    stack,-(2 * 2 + 4)   ; Make room on stack for registers
-     7046 FFF8     
-0009 7048 CE46  34         mov   tmp2,*stack+          ; Push tmp2
-0012 704A CE45  34         mov   tmp1,*stack+          ; Push tmp1
-0015 704C CE44  34         mov   tmp0,*stack+          ; Push tmp0
-0017 704E C64B  30         mov   r11,*stack            ; Push return address
-0018 7050 0229  22         ai    stack,-(2 * 2 + 2)   ; Set stack pointer back to original position
-     7052 FFFA     
+0001 7044 0229  22         ai    stack,-(4 * 2 + 4)   ; Make room on stack for registers
+     7046 FFF4     
+0003 7048 CE48  34         mov   tmp4,*stack+          ; Push tmp4
+0006 704A CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 704C CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 704E CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 7050 CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 7052 C64B  30         mov   r11,*stack            ; Push return address
+0018 7054 0229  22         ai    stack,-(4 * 2 + 2)   ; Set stack pointer back to original position
+     7056 FFF6     
                    < sams.pool.asm
-0348                       ;------------------------------------------------------
-0349                       ; Clear the whole bitmap (every page free)
-0350                       ;------------------------------------------------------
-0351 7054 0204  20         li    tmp0,sams.pool.count          ; 211 pages
-     7056 00D3     
-0352 7058 0205  20         li    tmp1,sams.pool.bitmap
-     705A A60A     
-0353 705C 04C6  14         clr   tmp2
-0354               sams.pool.init.clear:
-0355 705E DD46  32         movb  tmp2,*tmp1+
-0356 7060 0604  14         dec   tmp0
-0357 7062 16FD  14         jne   sams.pool.init.clear
-0358                       ;------------------------------------------------------
-0359                       ; Mark the two boot pages (4B per-file model, §12.5 /
-0360                       ; §12.7): slot 0's index base >20 (bitmap[0]) and text
-0361                       ; base >40 (bitmap[>40 - >20] = bitmap[32]). Each run
-0362                       ; starts at a single page and grows through extend -
-0363                       ; the index range is no longer statically reserved (the
-0364                       ; 4A M0 semantics are gone). A stored 1 is >0100 (byte
-0365                       ; in the register's HIGH byte).
-0366                       ;------------------------------------------------------
-0367 7064 0206  20         li    tmp2,>0100
-     7066 0100     
-0368 7068 0205  20         li    tmp1,sams.pool.bitmap
-     706A A60A     
-0369 706C D546  30         movb  tmp2,*tmp1                    ; bitmap[0]  = index base >20
-0370 706E 0205  20         li    tmp1,sams.pool.bitmap + 32
-     7070 A62A     
-0371 7072 D546  30         movb  tmp2,*tmp1                    ; bitmap[32] = text base >40
-0372                       ;------------------------------------------------------
-0373                       ; free.cnt = count - 2 = 209 (index base + text base)
-0374                       ;------------------------------------------------------
-0375 7074 0205  20         li    tmp1,sams.pool.count - 2
-     7076 00D1     
-0376 7078 C805  38         mov   tmp1,@sams.pool.free.cnt
-     707A A608     
-0377                       ;------------------------------------------------------
-0378                       ; Resident bounds: edb.block.end = the pool end - the
-0379                       ; bump is unbounded above the boot buffer up to the pool
-0380                       ; edge (single-file semantics; _edb.file.rebuild narrows
-0381                       ; it to the first marked page above the active top once
-0382                       ; files are switched/prepared). idx.run.end: index run
-0383                       ; {>20,1}, end exclusive = >21 (not read yet - the
-0384                       ; index-run bound arrives with the ixensure wiring).
-0385                       ;------------------------------------------------------
-0386 707C 0205  20         li    tmp1,sams.pool.last
-     707E 00F3     
-0387 7080 C805  38         mov   tmp1,@edb.block.end
-     7082 A6DE     
-0388 7084 0205  20         li    tmp1,sams.pool.base + 1
-     7086 0021     
-0389 7088 C805  38         mov   tmp1,@idx.run.end
-     708A A6E0     
-0390                       ;------------------------------------------------------
-0391                       ; FCB table buffer cap (FILES): seed the runtime limit
-0392                       ; to its boot default. sams.pool.init is the established
-0393                       ; "seed resident multi-file state at boot" point (it
-0394                       ; seeds the bound words above); the slot-walk loops read
-0395                       ; edb.table.limit. The FILES=X config option (data.cfg.asm)
-0396                       ; overrides this word at boot, clamped 1..edb.table.max.
-0397                       ;------------------------------------------------------
-0398 708C 0205  20         li    tmp1,edb.table.limit.def
-     708E 000A     
-0399 7090 C805  38         mov   tmp1,@edb.table.limit
-     7092 A6E4     
-0400                       ;------------------------------------------------------
-0401                       ; Active slot number for the top status line tag (M2.1,
-0402                       ; Q10): the boot buffer is slot 0 = buffer #1. Every
-0403                       ; switch/open refreshes the mirror through edb.table.load;
-0404                       ; edb.file.slottag refuses out-of-range values, so a path
-0405                       ; that never runs this seed draws no tag rather than a
-0406                       ; garbage one.
-0407                       ;------------------------------------------------------
-0408 7094 0205  20         li    tmp1,1
-     7096 0001     
-0409 7098 C805  38         mov   tmp1,@edb.slot.num
-     709A ADA4     
-0410                       ;------------------------------------------------------
-0411                       ; idx.clear.skip: 0 at boot. sams.idx.clear only reads
-0412                       ; the flag after the booted test (the power-on full
-0413                       ; clear must never be skipped), but the first post-boot
-0414                       ; lazy clear would - seed it so RAM garbage cannot skip
-0415                       ; a legitimate clear. edb.file.prepare sets it as a
-0416                       ; one-shot before tv.reset (M1 step 4B).
-0417                       ;------------------------------------------------------
-0418 709C 04E0  34         clr   @idx.clear.skip
-     709E A6E6     
-0419                       ;------------------------------------------------------
-0420                       ; Exit
-0421                       ;------------------------------------------------------
-0422               sams.pool.init.exit:
-0423                       .popregs 2
+0351 7058 C120  34         mov   @parm1,tmp0                   ; tmp0 = N
+     705A A016     
+0352 705C 0284  22         ci    tmp0,0                        ; MOV leaves the flags stale - compare
+     705E 0000     
+0353                                                           ; for real before testing N (WIP §23)
+0354 7060 1348  14         jeq   sams.pool.allocg.none         ; N == 0 -> fail
+0355 7062 04C5  14         clr   tmp1                          ; tmp1 = consecutive-free count
+0356 7064 0206  20         li    tmp2,sams.pool.bitmap + sams.pool.count
+     7066 A6DD     
+0357 7068 0606  14         dec   tmp2                          ; topmost bitmap byte (page >f2)
+0358 706A 04C8  14         clr   tmp4                          ; byte scratch (high byte stays 0)
+0359               sams.pool.allocg.loop:
+0360 706C 0286  22         ci    tmp2,sams.pool.bitmap         ; pointer past the bottom?
+     706E A60A     
+0361 7070 1140  14         jlt   sams.pool.allocg.none         ; yes -> no fit
+0362 7072 D216  26         movb  *tmp2,tmp4                    ; tmp4 = byte
+0363 7074 0288  22         ci    tmp4,0                        ; page free?
+     7076 0000     
+0364 7078 160A  14         jne   sams.pool.allocg.reset        ; allocated -> step down, restart
+0365                       ;---- free byte ----
+0366 707A 0285  22         ci    tmp1,0                        ; first byte of a new run?
+     707C 0000     
+0367 707E 1601  14         jne   sams.pool.allocg.cont
+0368 7080 C1C6  18         mov   tmp2,tmp3                     ; yes -> remember the run top
+0369               sams.pool.allocg.cont:
+0370 7082 0585  14         inc   tmp1
+0371 7084 8105  18         c     tmp1,tmp0                     ; count >= N?
+0372 7086 1407  14         jhe   sams.pool.allocg.found        ; yes -> placement check
+0373 7088 0606  14         dec   tmp2
+0374 708A 0460  28         b     @sams.pool.allocg.loop
+     708C 706C     
+0375               sams.pool.allocg.reset:
+0376 708E 04C5  14         clr   tmp1                          ; run broken: count = 0
+0377 7090 0606  14         dec   tmp2
+0378 7092 0460  28         b     @sams.pool.allocg.loop
+     7094 706C     
+0379               sams.pool.allocg.found:
+0380                       ;---- Candidate = [low .. top]: tmp3 = top byte, count = N.
+0381                       ; Recover low = top - (N-1) into tmp2; tmp1 keeps N.
+0382 7096 C187  18         mov   tmp3,tmp2
+0383 7098 C204  18         mov   tmp0,tmp4
+0384 709A 0608  14         dec   tmp4                          ; N-1 (tmp4 dies here anyway)
+0385 709C 6188  18         s     tmp4,tmp2                     ; tmp2 = top - (N-1) = low
+0386                       ;---- Guard: the page below the run must be free, unless the
+0387                       ; run starts at the pool base. Scratch: tmp0 (N, spent) and
+0388                       ; tmp4 - tmp1 (count) and the ends must survive a reject.
+0389 709E 0286  22         ci    tmp2,sams.pool.bitmap         ; Run at the pool base?
+     70A0 A60A     
+0390 70A2 1307  14         jeq   sams.pool.allocg.accept       ; Yes -> nothing to check
+0391 70A4 C106  18         mov   tmp2,tmp0
+0392 70A6 0604  14         dec   tmp0                          ; &bitmap[low-1]
+0393 70A8 04C8  14         clr   tmp4
+0394 70AA D214  26         movb  *tmp0,tmp4                    ; Below-page byte
+0395 70AC 0288  22         ci    tmp4,0
+     70AE 0000     
+0396 70B0 161B  14         jne   sams.pool.allocg.reject       ; Occupied -> bad placement
+0397               sams.pool.allocg.accept:
+0398                       ; tmp2 = low pointer, tmp1 = N
+0399 70B2 C206  18         mov   tmp2,tmp4                     ; page = base + (low - bitmap)
+0400 70B4 0204  20         li    tmp0,sams.pool.bitmap
+     70B6 A60A     
+0401 70B8 6204  18         s     tmp0,tmp4
+0402 70BA 0228  22         ai    tmp4,sams.pool.base
+     70BC 0020     
+0403 70BE C808  38         mov   tmp4,@outparm1                ; result = start page
+     70C0 A018     
+0404                       ; free.cnt -= N
+0405 70C2 C220  34         mov   @sams.pool.free.cnt,tmp4
+     70C4 A608     
+0406 70C6 6205  18         s     tmp1,tmp4
+0407 70C8 C808  38         mov   tmp4,@sams.pool.free.cnt
+     70CA A608     
+0408                       ; Mark the N pages allocated: store >0100 (high byte = 1)
+0409 70CC C105  18         mov   tmp1,tmp0
+0410 70CE 0208  20         li    tmp4,>0100
+     70D0 0100     
+0411               sams.pool.allocg.mark:
+0412 70D2 D588  30         movb  tmp4,*tmp2
+0413 70D4 0586  14         inc   tmp2
+0414 70D6 0604  14         dec   tmp0
+0415 70D8 16FC  14         jne   sams.pool.allocg.mark
+0416                       .popregs 4
      **** ****     > POPREGS
-0008 70A0 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
-0011 70A2 C179  30         mov   *stack+,tmp1          ; Pop tmp1
-0014 70A4 C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 70A6 C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 70A8 045B  20         b     *r11                  ; Return
+0002 70DA C239  30         mov   *stack+,tmp4          ; Pop tmp4
+0005 70DC C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 70DE C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 70E0 C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 70E2 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 70E4 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 70E6 045B  20         b     *r11                  ; Return
+                   < sams.pool.asm
+0417               sams.pool.allocg.reject:
+0418                       ; Free run, occupied page below: resume scanning one page
+0419                       ; below the rejected start so lower runs stay in play. tmp4
+0420                       ; must go back to a clean zero-high-byte scratch: the guard
+0421                       ; left a pointer in it, and the loop's 'ci tmp4,0' free test
+0422                       ; would then read every page as allocated (WIP §23).
+0423 70E8 04C8  14         clr   tmp4
+0424 70EA 04C5  14         clr   tmp1                          ; count = 0
+0425 70EC 0606  14         dec   tmp2                          ; Resume at low-1
+0426 70EE 0460  28         b     @sams.pool.allocg.loop
+     70F0 706C     
+0427               sams.pool.allocg.none:
+0428 70F2 04E0  34         clr   @outparm1
+     70F4 A018     
+0429                       .popregs 4
+     **** ****     > POPREGS
+0002 70F6 C239  30         mov   *stack+,tmp4          ; Pop tmp4
+0005 70F8 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 70FA C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 70FC C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 70FE C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 7100 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 7102 045B  20         b     *r11                  ; Return
+                   < sams.pool.asm
+0430               ********|*****|*********************|**************************
+0431               sams.pool.init:
+0432                       .pushregs 2
+     **** ****     > PUSHREGS
+0001 7104 0229  22         ai    stack,-(2 * 2 + 4)   ; Make room on stack for registers
+     7106 FFF8     
+0009 7108 CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 710A CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 710C CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 710E C64B  30         mov   r11,*stack            ; Push return address
+0018 7110 0229  22         ai    stack,-(2 * 2 + 2)   ; Set stack pointer back to original position
+     7112 FFFA     
+                   < sams.pool.asm
+0433                       ;------------------------------------------------------
+0434                       ; Clear the whole bitmap (every page free)
+0435                       ;------------------------------------------------------
+0436 7114 0204  20         li    tmp0,sams.pool.count          ; 211 pages
+     7116 00D3     
+0437 7118 0205  20         li    tmp1,sams.pool.bitmap
+     711A A60A     
+0438 711C 04C6  14         clr   tmp2
+0439               sams.pool.init.clear:
+0440 711E DD46  32         movb  tmp2,*tmp1+
+0441 7120 0604  14         dec   tmp0
+0442 7122 16FD  14         jne   sams.pool.init.clear
+0443                       ;------------------------------------------------------
+0444                       ; Mark the two boot pages (4B per-file model, §12.5 /
+0445                       ; §12.7): slot 0's index base >20 (bitmap[0]) and text
+0446                       ; base >40 (bitmap[>40 - >20] = bitmap[32]). Each run
+0447                       ; starts at a single page and grows through extend -
+0448                       ; the index range is no longer statically reserved (the
+0449                       ; 4A M0 semantics are gone). A stored 1 is >0100 (byte
+0450                       ; in the register's HIGH byte).
+0451                       ;------------------------------------------------------
+0452 7124 0206  20         li    tmp2,>0100
+     7126 0100     
+0453 7128 0205  20         li    tmp1,sams.pool.bitmap
+     712A A60A     
+0454 712C D546  30         movb  tmp2,*tmp1                    ; bitmap[0]  = index base >20
+0455 712E 0205  20         li    tmp1,sams.pool.bitmap + 32
+     7130 A62A     
+0456 7132 D546  30         movb  tmp2,*tmp1                    ; bitmap[32] = text base >40
+0457                       ;------------------------------------------------------
+0458                       ; free.cnt = count - 2 = 209 (index base + text base)
+0459                       ;------------------------------------------------------
+0460 7134 0205  20         li    tmp1,sams.pool.count - 2
+     7136 00D1     
+0461 7138 C805  38         mov   tmp1,@sams.pool.free.cnt
+     713A A608     
+0462                       ;------------------------------------------------------
+0463                       ; Resident bounds: edb.block.end = the pool end - the
+0464                       ; bump is unbounded above the boot buffer up to the pool
+0465                       ; edge (single-file semantics; _edb.file.rebuild narrows
+0466                       ; it to the first marked page above the active top once
+0467                       ; files are switched/prepared). idx.run.end: index run
+0468                       ; {>20,1}, end exclusive = >21 (not read yet - the
+0469                       ; index-run bound arrives with the ixensure wiring).
+0470                       ;------------------------------------------------------
+0471 713C 0205  20         li    tmp1,sams.pool.last
+     713E 00F3     
+0472 7140 C805  38         mov   tmp1,@edb.block.end
+     7142 A6DE     
+0473 7144 0205  20         li    tmp1,sams.pool.base + 1
+     7146 0021     
+0474 7148 C805  38         mov   tmp1,@idx.run.end
+     714A A6E0     
+0475                       ;------------------------------------------------------
+0476                       ; FCB table buffer cap (FILES): seed the runtime limit
+0477                       ; to its boot default. sams.pool.init is the established
+0478                       ; "seed resident multi-file state at boot" point (it
+0479                       ; seeds the bound words above); the slot-walk loops read
+0480                       ; edb.table.limit. The FILES=X config option (data.cfg.asm)
+0481                       ; overrides this word at boot, clamped 1..edb.table.max.
+0482                       ;------------------------------------------------------
+0483 714C 0205  20         li    tmp1,edb.table.limit.def
+     714E 000A     
+0484 7150 C805  38         mov   tmp1,@edb.table.limit
+     7152 A6E4     
+0485                       ;------------------------------------------------------
+0486                       ; Active slot number for the top status line tag (M2.1,
+0487                       ; Q10): the boot buffer is slot 0 = buffer #1. Every
+0488                       ; switch/open refreshes the mirror through edb.table.load;
+0489                       ; edb.file.slottag refuses out-of-range values, so a path
+0490                       ; that never runs this seed draws no tag rather than a
+0491                       ; garbage one.
+0492                       ;------------------------------------------------------
+0493 7154 0205  20         li    tmp1,1
+     7156 0001     
+0494 7158 C805  38         mov   tmp1,@edb.slot.num
+     715A ADA4     
+0495                       ;------------------------------------------------------
+0496                       ; idx.clear.skip: 0 at boot. sams.idx.clear only reads
+0497                       ; the flag after the booted test (the power-on full
+0498                       ; clear must never be skipped), but the first post-boot
+0499                       ; lazy clear would - seed it so RAM garbage cannot skip
+0500                       ; a legitimate clear. edb.file.prepare sets it as a
+0501                       ; one-shot before tv.reset (M1 step 4B).
+0502                       ;------------------------------------------------------
+0503 715C 04E0  34         clr   @idx.clear.skip
+     715E A6E6     
+0504                       ;------------------------------------------------------
+0505                       ; Exit
+0506                       ;------------------------------------------------------
+0507               sams.pool.init.exit:
+0508                       .popregs 2
+     **** ****     > POPREGS
+0008 7160 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 7162 C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 7164 C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 7166 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 7168 045B  20         b     *r11                  ; Return
                    < sams.pool.asm
                    < stevie_b6.asm
 0107                       ;-----------------------------------------------------------------------
@@ -15040,35 +15173,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0062               edb.file.slottag:
 0063                       .pushregs 0
      **** ****     > PUSHREGS
-0001 70AA 0229  22         ai    stack,-(0 * 2 + 4)   ; Make room on stack for registers
-     70AC FFFC     
-0015 70AE CE44  34         mov   tmp0,*stack+          ; Push tmp0
-0017 70B0 C64B  30         mov   r11,*stack            ; Push return address
-0018 70B2 0229  22         ai    stack,-(0 * 2 + 2)   ; Set stack pointer back to original position
-     70B4 FFFE     
+0001 716A 0229  22         ai    stack,-(0 * 2 + 4)   ; Make room on stack for registers
+     716C FFFC     
+0015 716E CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 7170 C64B  30         mov   r11,*stack            ; Push return address
+0018 7172 0229  22         ai    stack,-(0 * 2 + 2)   ; Set stack pointer back to original position
+     7174 FFFE     
                    < edb.file.slottag.asm
 0064                       ;------------------------------------------------------
 0065                       ; Search-message mode? The tag belongs to the filename
 0066                       ; display only - same test pane.topline uses to pick
 0067                       ; the branch (abs sets the flags; matches = 0 -> file).
 0068                       ;------------------------------------------------------
-0069 70B6 0760  38         abs   @edb.srch.matches
-     70B8 A5CE     
-0070 70BA 1631  14         jne   edb.file.slottag.exit
+0069 7176 0760  38         abs   @edb.srch.matches
+     7178 A5CE     
+0070 717A 1631  14         jne   edb.file.slottag.exit
 0071                       ;------------------------------------------------------
 0072                       ; Slot number validity: 1..edb.table.max. After boot
 0073                       ; sams.pool.init seeds 1 and edb.table.load keeps the
 0074                       ; mirror fresh; an out-of-range word (RAM garbage on a
 0075                       ; path that never ran the seed) draws nothing.
 0076                       ;------------------------------------------------------
-0077 70BC C120  34         mov   @edb.slot.num,tmp0
-     70BE ADA4     
-0078 70C0 0284  22         ci    tmp0,1
-     70C2 0001     
-0079 70C4 1A2C  14         jl    edb.file.slottag.exit          ; 0 or negative
-0080 70C6 0284  22         ci    tmp0,edb.table.max
-     70C8 000A     
-0081 70CA 1B29  14         jh    edb.file.slottag.exit          ; above the maximum
+0077 717C C120  34         mov   @edb.slot.num,tmp0
+     717E ADA4     
+0078 7180 0284  22         ci    tmp0,1
+     7182 0001     
+0079 7184 1A2C  14         jl    edb.file.slottag.exit          ; 0 or negative
+0080 7186 0284  22         ci    tmp0,edb.table.max
+     7188 000A     
+0081 718A 1B29  14         jh    edb.file.slottag.exit          ; above the maximum
 0082                       ;------------------------------------------------------
 0083                       ; Build the fixed 3-column field in rambuf: '#' followed
 0084                       ; by the digit(s), space-padded when N is single-digit so
@@ -15077,63 +15210,63 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0087                       ; column 3), so an unpadded tag would leave stale
 0088                       ; characters behind.
 0089                       ;------------------------------------------------------
-0090 70CC 0205  20         li    tmp1,rambuf
-     70CE A100     
-0091 70D0 0207  20         li    tmp3,>0300
-     70D2 0300     
-0092 70D4 D547  30         movb  tmp3,*tmp1               ; rambuf[0] = length (3)
-0093 70D6 0585  14         inc   tmp1
-0094 70D8 0207  20         li    tmp3,>2300              ; '#'
-     70DA 2300     
-0095 70DC D547  30         movb  tmp3,*tmp1               ; rambuf[1] = '#'
-0096 70DE 0585  14         inc   tmp1
-0097 70E0 0284  22         ci    tmp0,>000a
-     70E2 000A     
-0098 70E4 140A  14         jhe   edb.file.slottag.two
-0099 70E6 0A84  32         sla   tmp0,8                  ; N into the high byte
-0100 70E8 0206  20         li    tmp2,>3000              ; '0'
-     70EA 3000     
-0101 70EC A184  18         a     tmp0,tmp2               ; tmp2 <- '0' + N
-0102 70EE D546  30         movb  tmp2,*tmp1               ; rambuf[2] = digit
-0103 70F0 0585  14         inc   tmp1
-0104 70F2 0207  20         li    tmp3,>2000              ; ' ' - pad the field
-     70F4 2000     
-0105 70F6 D547  30         movb  tmp3,*tmp1               ; rambuf[3] = ' '
-0106 70F8 100B  14         jmp   edb.file.slottag.show
+0090 718C 0205  20         li    tmp1,rambuf
+     718E A100     
+0091 7190 0207  20         li    tmp3,>0300
+     7192 0300     
+0092 7194 D547  30         movb  tmp3,*tmp1               ; rambuf[0] = length (3)
+0093 7196 0585  14         inc   tmp1
+0094 7198 0207  20         li    tmp3,>2300              ; '#'
+     719A 2300     
+0095 719C D547  30         movb  tmp3,*tmp1               ; rambuf[1] = '#'
+0096 719E 0585  14         inc   tmp1
+0097 71A0 0284  22         ci    tmp0,>000a
+     71A2 000A     
+0098 71A4 140A  14         jhe   edb.file.slottag.two
+0099 71A6 0A84  32         sla   tmp0,8                  ; N into the high byte
+0100 71A8 0206  20         li    tmp2,>3000              ; '0'
+     71AA 3000     
+0101 71AC A184  18         a     tmp0,tmp2               ; tmp2 <- '0' + N
+0102 71AE D546  30         movb  tmp2,*tmp1               ; rambuf[2] = digit
+0103 71B0 0585  14         inc   tmp1
+0104 71B2 0207  20         li    tmp3,>2000              ; ' ' - pad the field
+     71B4 2000     
+0105 71B6 D547  30         movb  tmp3,*tmp1               ; rambuf[3] = ' '
+0106 71B8 100B  14         jmp   edb.file.slottag.show
 0107               
 0108               edb.file.slottag.two:
-0109 70FA 0206  20         li    tmp2,>3100              ; '1' (N is 10)
-     70FC 3100     
-0110 70FE D546  30         movb  tmp2,*tmp1               ; rambuf[2] = '1'
-0111 7100 0585  14         inc   tmp1
-0112 7102 0224  22         ai    tmp0,-10                ; Unit digit 0
-     7104 FFF6     
-0113 7106 0A84  32         sla   tmp0,8
-0114 7108 0206  20         li    tmp2,>3000              ; '0'
-     710A 3000     
-0115 710C A184  18         a     tmp0,tmp2               ; tmp2 <- '0' + unit
-0116 710E D546  30         movb  tmp2,*tmp1               ; rambuf[3] = unit
+0109 71BA 0206  20         li    tmp2,>3100              ; '1' (N is 10)
+     71BC 3100     
+0110 71BE D546  30         movb  tmp2,*tmp1               ; rambuf[2] = '1'
+0111 71C0 0585  14         inc   tmp1
+0112 71C2 0224  22         ai    tmp0,-10                ; Unit digit 0
+     71C4 FFF6     
+0113 71C6 0A84  32         sla   tmp0,8
+0114 71C8 0206  20         li    tmp2,>3000              ; '0'
+     71CA 3000     
+0115 71CC A184  18         a     tmp0,tmp2               ; tmp2 <- '0' + unit
+0116 71CE D546  30         movb  tmp2,*tmp1               ; rambuf[3] = unit
 0117               
 0118               edb.file.slottag.show:
 0119                       ;------------------------------------------------------
 0120                       ; Display the field at column 0 (@wyx = 0,0).
 0121                       ;------------------------------------------------------
-0122 7110 04C8  14         clr   tmp4                    ; x = 0 - the field is fixed
-0123 7112 C808  30         mov   tmp4,@wyx                ; y = 0 in the high byte
-     7114 832A     
-0124 7116 0205  20         li    tmp1,rambuf
-     7118 A100     
-0125 711A 06A0  32         bl    @xutst0                 ; \ i  tmp1 = string, @wyx = position
-     711C 2420     
+0122 71D0 04C8  14         clr   tmp4                    ; x = 0 - the field is fixed
+0123 71D2 C808  30         mov   tmp4,@wyx                ; y = 0 in the high byte
+     71D4 832A     
+0124 71D6 0205  20         li    tmp1,rambuf
+     71D8 A100     
+0125 71DA 06A0  32         bl    @xutst0                 ; \ i  tmp1 = string, @wyx = position
+     71DC 2420     
 0126                       ;------------------------------------------------------
 0127                       ; Exit
 0128                       ;------------------------------------------------------
 0129               edb.file.slottag.exit:
 0130                       .popregs 0
      **** ****     > POPREGS
-0014 711E C139  30         mov   *stack+,tmp0          ; Pop tmp0
-0016 7120 C2F9  30         mov   *stack+,r11           ; Pop r11
-0017 7122 045B  20         b     *r11                  ; Return
+0014 71DE C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 71E0 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 71E2 045B  20         b     *r11                  ; Return
                    < edb.file.slottag.asm
                    < stevie_b6.asm
 0112                       ;-----------------------------------------------------------------------
@@ -15156,340 +15289,340 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0013               * bank4 vec.33
 0014               ********|*****|*********************|**************************
 0015               pane.colorscheme.index:
-0016 7124 0649  14         dect  stack
-0017 7126 C64B  30         mov   r11,*stack            ; Save return address
+0016 71E4 0649  14         dect  stack
+0017 71E6 C64B  30         mov   r11,*stack            ; Save return address
 0018                       ;------------------------------------------------------
 0019                       ; Call function in bank 4
 0020                       ;------------------------------------------------------
-0021 7128 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     712A 30EA     
-0022 712C 6008                   data bank4.rom        ; | i  p0 = bank address
-0023 712E 7F60                   data bankx.exttab+0   ; | i  p1 = Vector in bankx.exttab (slot 33)
-0024 7130 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0021 71E8 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     71EA 30EA     
+0022 71EC 6008                   data bank4.rom        ; | i  p0 = bank address
+0023 71EE 7F60                   data bankx.exttab+0   ; | i  p1 = Vector in bankx.exttab (slot 33)
+0024 71F0 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0025                       ;------------------------------------------------------
 0026                       ; Exit
 0027                       ;------------------------------------------------------
-0028 7132 C2F9  30         mov   *stack+,r11           ; Pop r11
-0029 7134 045B  20         b     *r11                  ; Return to caller
+0028 71F2 C2F9  30         mov   *stack+,r11           ; Pop r11
+0029 71F4 045B  20         b     *r11                  ; Return to caller
 0030               
 0031               ***************************************************************
 0032               * Trampoline bank 1 with return
 0033               ********|*****|*********************|**************************
 0034               _trampoline.bank1.ret:
-0035 7136 0649  14         dect  stack
-0036 7138 C64B  30         mov   r11,*stack            ; Save return address
+0035 71F6 0649  14         dect  stack
+0036 71F8 C64B  30         mov   r11,*stack            ; Save return address
 0037                       ;------------------------------------------------------
 0038                       ; Call routine in bank 1
 0039                       ;------------------------------------------------------
-0040 713A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     713C 30EA     
-0041 713E 6002                   data bank1.rom        ; | i  p0 = bank address
-0042 7140 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0040 71FA 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     71FC 30EA     
+0041 71FE 6002                   data bank1.rom        ; | i  p0 = bank address
+0042 7200 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0043                                                   ; |         (deref @trmpvector)
-0044 7142 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0044 7202 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0045                       ;------------------------------------------------------
 0046                       ; Exit
 0047                       ;------------------------------------------------------
-0048 7144 C2F9  30         mov   *stack+,r11           ; Pop r11
-0049 7146 045B  20         b     *r11                  ; Return to caller
+0048 7204 C2F9  30         mov   *stack+,r11           ; Pop r11
+0049 7206 045B  20         b     *r11                  ; Return to caller
 0050               
 0051               ***************************************************************
 0052               * Stub for "edkey.keyscan.hook.debounce"
 0053               * bank1 vec.12
 0054               ********|*****|*********************|**************************
 0055               edkey.keyscan.hook.debounce:
-0056 7148 C820  54         mov   @edkey.keyscan.hook.debounce.vector,@trmpvector
-     714A 7150     
-     714C A034     
-0057 714E 10F3  14         jmp   _trampoline.bank1.ret ; Longjump
+0056 7208 C820  54         mov   @edkey.keyscan.hook.debounce.vector,@trmpvector
+     720A 7210     
+     720C A034     
+0057 720E 10F3  14         jmp   _trampoline.bank1.ret ; Longjump
 0058               edkey.keyscan.hook.debounce.vector:
-0059 7150 7F9E             data  vec.12
+0059 7210 7F9E             data  vec.12
 0060               
 0061               ***************************************************************
 0062               * Trampoline bank 2 with return
 0063               ********|*****|*********************|**************************
 0064               _trampoline.bank2.ret:
-0065 7152 0649  14         dect  stack
-0066 7154 C64B  30         mov   r11,*stack            ; Save return address
+0065 7212 0649  14         dect  stack
+0066 7214 C64B  30         mov   r11,*stack            ; Save return address
 0067                       ;------------------------------------------------------
 0068                       ; Call routine in bank 2
 0069                       ;------------------------------------------------------
-0070 7156 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7158 30EA     
-0071 715A 6004                   data bank2.rom        ; | i  p0 = bank address
-0072 715C FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0070 7216 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7218 30EA     
+0071 721A 6004                   data bank2.rom        ; | i  p0 = bank address
+0072 721C FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0073                                                   ; |         (deref @trmpvector)
-0074 715E 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0074 721E 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0075                       ;------------------------------------------------------
 0076                       ; Exit
 0077                       ;------------------------------------------------------
-0078 7160 C2F9  30         mov   *stack+,r11           ; Pop r11
-0079 7162 045B  20         b     *r11                  ; Return to caller
+0078 7220 C2F9  30         mov   *stack+,r11           ; Pop r11
+0079 7222 045B  20         b     *r11                  ; Return to caller
 0080               
 0081               ***************************************************************
 0082               * Stub for "fm.browse.fname.set"
 0083               * bank2 vec.9
 0084               ********|*****|*********************|**************************
 0085               fm.browse.fname.set:
-0086 7164 C820  54         mov   @fm.browse.fname.set.vector,@trmpvector
-     7166 716C     
-     7168 A034     
-0087 716A 10F3  14         jmp   _trampoline.bank2.ret ; Longjump
+0086 7224 C820  54         mov   @fm.browse.fname.set.vector,@trmpvector
+     7226 722C     
+     7228 A034     
+0087 722A 10F3  14         jmp   _trampoline.bank2.ret ; Longjump
 0088               fm.browse.fname.set.vector:
-0089 716C 7F98             data  vec.9
+0089 722C 7F98             data  vec.9
 0090               
 0091               ***************************************************************
 0092               * Stub for "file.vmem"
 0093               * bank2 vec.13
 0094               ********|*****|*********************|**************************
 0095               file.vmem:
-0096 716E C820  54         mov   @file.vmem.vector,@trmpvector
-     7170 7176     
-     7172 A034     
-0097 7174 10EE  14         jmp   _trampoline.bank2.ret ; Longjump
+0096 722E C820  54         mov   @file.vmem.vector,@trmpvector
+     7230 7236     
+     7232 A034     
+0097 7234 10EE  14         jmp   _trampoline.bank2.ret ; Longjump
 0098               file.vmem.vector:
-0099 7176 7FA0             data  vec.13
+0099 7236 7FA0             data  vec.13
 0100               
 0101               ***************************************************************
 0102               * Stub for "fh.file.open"
 0103               * bank2 vec.14
 0104               ********|*****|*********************|**************************
 0105               fh.file.open:
-0106 7178 C820  54         mov   @fh.file.open.vector,@trmpvector
-     717A 7180     
-     717C A034     
-0107 717E 10E9  14         jmp   _trampoline.bank2.ret ; Longjump
+0106 7238 C820  54         mov   @fh.file.open.vector,@trmpvector
+     723A 7240     
+     723C A034     
+0107 723E 10E9  14         jmp   _trampoline.bank2.ret ; Longjump
 0108               fh.file.open.vector:
-0109 7180 7FA2             data  vec.14
+0109 7240 7FA2             data  vec.14
 0110               
 0111               ***************************************************************
 0112               * Stub for "fh.file.read.rec"
 0113               * bank2 vec.15
 0114               ********|*****|*********************|**************************
 0115               fh.file.read.rec:
-0116 7182 C820  54         mov   @fh.file.read.rec.vector,@trmpvector
-     7184 718A     
-     7186 A034     
-0117 7188 10E4  14         jmp   _trampoline.bank2.ret ; Longjump
+0116 7242 C820  54         mov   @fh.file.read.rec.vector,@trmpvector
+     7244 724A     
+     7246 A034     
+0117 7248 10E4  14         jmp   _trampoline.bank2.ret ; Longjump
 0118               fh.file.read.rec.vector:
-0119 718A 7FA4             data  vec.15
+0119 724A 7FA4             data  vec.15
 0120               
 0121               ***************************************************************
 0122               * Stub for "fh.file.close"
 0123               * bank2 vec.17
 0124               ********|*****|*********************|**************************
 0125               fh.file.close:
-0126 718C C820  54         mov   @fh.file.close.vector,@trmpvector
-     718E 7194     
-     7190 A034     
-0127 7192 10DF  14         jmp   _trampoline.bank2.ret ; Longjump
+0126 724C C820  54         mov   @fh.file.close.vector,@trmpvector
+     724E 7254     
+     7250 A034     
+0127 7252 10DF  14         jmp   _trampoline.bank2.ret ; Longjump
 0128               fh.file.close.vector:
-0129 7194 7FA8             data  vec.17
+0129 7254 7FA8             data  vec.17
 0130               
 0131               ***************************************************************
 0132               * Trampoline bank 3 with return
 0133               ********|*****|*********************|**************************
 0134               _trampoline.bank3.ret:
-0135 7196 0649  14         dect  stack
-0136 7198 C64B  30         mov   r11,*stack            ; Save return address
+0135 7256 0649  14         dect  stack
+0136 7258 C64B  30         mov   r11,*stack            ; Save return address
 0137                       ;------------------------------------------------------
 0138                       ; Call routine in bank 3
 0139                       ;------------------------------------------------------
-0140 719A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     719C 30EA     
-0141 719E 6006                   data bank3.rom        ; | i  p0 = bank address
-0142 71A0 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0140 725A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     725C 30EA     
+0141 725E 6006                   data bank3.rom        ; | i  p0 = bank address
+0142 7260 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0143                                                   ; |         (deref @trmpvector)
-0144 71A2 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0144 7262 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0145                       ;------------------------------------------------------
 0146                       ; Exit
 0147                       ;------------------------------------------------------
-0148 71A4 C2F9  30         mov   *stack+,r11           ; Pop r11
-0149 71A6 045B  20         b     *r11                  ; Return to caller
+0148 7264 C2F9  30         mov   *stack+,r11           ; Pop r11
+0149 7266 045B  20         b     *r11                  ; Return to caller
 0150               
 0151               ***************************************************************
 0152               * Stub for "cmdb.cmd.cursor_eol"
 0153               * bank3 vec.26
 0154               ********|*****|*********************|**************************
 0155               cmdb.cmd.cursor_eol:
-0156 71A8 C820  54         mov   @cmdb.cmd.cursor_eol.vector,@trmpvector
-     71AA 71B0     
-     71AC A034     
-0157 71AE 10F3  14         jmp   _trampoline.bank3.ret ; Longjump
+0156 7268 C820  54         mov   @cmdb.cmd.cursor_eol.vector,@trmpvector
+     726A 7270     
+     726C A034     
+0157 726E 10F3  14         jmp   _trampoline.bank3.ret ; Longjump
 0158               cmdb.cmd.cursor_eol.vector:
-0159 71B0 7FBA             data  vec.26
+0159 7270 7FBA             data  vec.26
 0160               
 0161               ***************************************************************
 0162               * Stub for "cmdb.refresh_prompt"
 0163               * bank3 vec.21
 0164               ********|*****|*********************|**************************
 0165               cmdb.refresh_prompt:
-0166 71B2 C820  54         mov   @cmdb.refresh_prompt.vector,@trmpvector
-     71B4 71BA     
-     71B6 A034     
-0167 71B8 10EE  14         jmp   _trampoline.bank3.ret ; Longjump
+0166 7272 C820  54         mov   @cmdb.refresh_prompt.vector,@trmpvector
+     7274 727A     
+     7276 A034     
+0167 7278 10EE  14         jmp   _trampoline.bank3.ret ; Longjump
 0168               cmdb.refresh_prompt.vector:
-0169 71BA 7FB0             data  vec.21
+0169 727A 7FB0             data  vec.21
 0170               
 0171               ***************************************************************
 0172               * Trampoline bank 4 with return
 0173               ********|*****|*********************|**************************
 0174               _trampoline.bank4.ret:
-0175 71BC 0649  14         dect  stack
-0176 71BE C64B  30         mov   r11,*stack            ; Save return address
+0175 727C 0649  14         dect  stack
+0176 727E C64B  30         mov   r11,*stack            ; Save return address
 0177                       ;------------------------------------------------------
 0178                       ; Call routine in bank 4
 0179                       ;------------------------------------------------------
-0180 71C0 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     71C2 30EA     
-0181 71C4 6008                   data bank4.rom        ; | i  p0 = bank address
-0182 71C6 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0180 7280 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7282 30EA     
+0181 7284 6008                   data bank4.rom        ; | i  p0 = bank address
+0182 7286 FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0183                                                   ; |         (deref @trmpvector)
-0184 71C8 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0184 7288 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0185                       ;------------------------------------------------------
 0186                       ; Exit
 0187                       ;------------------------------------------------------
-0188 71CA C2F9  30         mov   *stack+,r11           ; Pop r11
-0189 71CC 045B  20         b     *r11                  ; Return to caller
+0188 728A C2F9  30         mov   *stack+,r11           ; Pop r11
+0189 728C 045B  20         b     *r11                  ; Return to caller
 0190               
 0191               ***************************************************************
 0192               * Stub for "pane.filebrowser"
 0193               * bank4 vec.37
 0194               ********|*****|*********************|**************************
 0195               pane.filebrowser:
-0196 71CE C820  54         mov   @pane.filebrowser.vector,@trmpvector
-     71D0 71D6     
-     71D2 A034     
-0197 71D4 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
+0196 728E C820  54         mov   @pane.filebrowser.vector,@trmpvector
+     7290 7296     
+     7292 A034     
+0197 7294 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
 0198               pane.filebrowser.vector:
-0199 71D6 7F68             data  bankx.exttab+8
+0199 7296 7F68             data  bankx.exttab+8
 0200               
 0201               ***************************************************************
 0202               * Stub for "pane.filebrowser.hilight"
 0203               * bank4 vec.38
 0204               ********|*****|*********************|**************************
 0205               pane.filebrowser.hilight:
-0206 71D8 C820  54         mov   @pane.filebrowser.hilight.vector,@trmpvector
-     71DA 71E0     
-     71DC A034     
-0207 71DE 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
+0206 7298 C820  54         mov   @pane.filebrowser.hilight.vector,@trmpvector
+     729A 72A0     
+     729C A034     
+0207 729E 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
 0208               pane.filebrowser.hilight.vector:
-0209 71E0 7F6A             data  bankx.exttab+10
+0209 72A0 7F6A             data  bankx.exttab+10
 0210               
 0211               ***************************************************************
 0212               * Stub for "pane.cmdb.hide"
 0213               * bank4 vec.36
 0214               ********|*****|*********************|**************************
 0215               pane.cmdb.hide:
-0216 71E2 C820  54         mov   @pane.cmdb.hide.vector,@trmpvector
-     71E4 71EC     
-     71E6 A034     
-0217 71E8 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     71EA 71BC     
+0216 72A2 C820  54         mov   @pane.cmdb.hide.vector,@trmpvector
+     72A4 72AC     
+     72A6 A034     
+0217 72A8 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     72AA 727C     
 0218               pane.cmdb.hide.vector:
-0219 71EC 7F66             data  bankx.exttab+6
+0219 72AC 7F66             data  bankx.exttab+6
 0220               
 0221               ***************************************************************
 0222               * Stub for "edb.block.match"
 0223               * bank5 vec.10
 0224               ********|*****|*********************|**************************
 0225               edb.block.match:
-0226 71EE 0649  14         dect  stack
-0227 71F0 C64B  30         mov   r11,*stack            ; Save return address
+0226 72AE 0649  14         dect  stack
+0227 72B0 C64B  30         mov   r11,*stack            ; Save return address
 0228                       ;------------------------------------------------------
 0229                       ; Call function in bank 5
 0230                       ;------------------------------------------------------
-0231 71F2 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     71F4 30EA     
-0232 71F6 600A                   data bank5.rom        ; | i  p0 = bank address
-0233 71F8 7F9A                   data vec.10           ; | i  p1 = Vector with target address
-0234 71FA 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0231 72B2 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     72B4 30EA     
+0232 72B6 600A                   data bank5.rom        ; | i  p0 = bank address
+0233 72B8 7F9A                   data vec.10           ; | i  p1 = Vector with target address
+0234 72BA 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0235                       ;------------------------------------------------------
 0236                       ; Exit
 0237                       ;------------------------------------------------------
-0238 71FC C2F9  30         mov   *stack+,r11           ; Pop r11
-0239 71FE 045B  20         b     *r11                  ; Return to caller
+0238 72BC C2F9  30         mov   *stack+,r11           ; Pop r11
+0239 72BE 045B  20         b     *r11                  ; Return to caller
 0240               
 0241               ***************************************************************
 0242               * Trampoline bank 5 with return
 0243               ********|*****|*********************|**************************
 0244               _trampoline.bank5.ret:
-0245 7200 0649  14         dect  stack
-0246 7202 C64B  30         mov   r11,*stack            ; Save return address
+0245 72C0 0649  14         dect  stack
+0246 72C2 C64B  30         mov   r11,*stack            ; Save return address
 0247                       ;------------------------------------------------------
 0248                       ; Call routine in bank 5
 0249                       ;------------------------------------------------------
-0250 7204 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7206 30EA     
-0251 7208 600A                   data bank5.rom        ; | i  p0 = bank address
-0252 720A FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0250 72C4 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     72C6 30EA     
+0251 72C8 600A                   data bank5.rom        ; | i  p0 = bank address
+0252 72CA FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0253                                                   ; |         (deref @trmpvector)
-0254 720C 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0254 72CC 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0255                       ;------------------------------------------------------
 0256                       ; Exit
 0257                       ;------------------------------------------------------
-0258 720E C2F9  30         mov   *stack+,r11           ; Pop r11
-0259 7210 045B  20         b     *r11                  ; Return to caller
+0258 72CE C2F9  30         mov   *stack+,r11           ; Pop r11
+0259 72D0 045B  20         b     *r11                  ; Return to caller
 0260               
 0261               ***************************************************************
 0262               * Stub for "cfg.line.read"
 0263               * bank5 vec.23
 0264               ********|*****|*********************|**************************
 0265               cfg.line.read:
-0266 7212 C820  54         mov   @cfg.line.read.vector,@trmpvector
-     7214 721A     
-     7216 A034     
-0267 7218 10F3  14         jmp   _trampoline.bank5.ret ; Longjump
+0266 72D2 C820  54         mov   @cfg.line.read.vector,@trmpvector
+     72D4 72DA     
+     72D6 A034     
+0267 72D8 10F3  14         jmp   _trampoline.bank5.ret ; Longjump
 0268               cfg.line.read.vector:
-0269 721A 7FB4             data  vec.23
+0269 72DA 7FB4             data  vec.23
 0270               
 0271               ***************************************************************
 0272               * Stub for "cfg.line.clear"
 0273               * bank5 vec.24
 0274               ********|*****|*********************|**************************
 0275               cfg.line.clear:
-0276 721C C820  54         mov   @cfg.line.clear.vector,@trmpvector
-     721E 7224     
-     7220 A034     
-0277 7222 10EE  14         jmp   _trampoline.bank5.ret ; Longjump
+0276 72DC C820  54         mov   @cfg.line.clear.vector,@trmpvector
+     72DE 72E4     
+     72E0 A034     
+0277 72E2 10EE  14         jmp   _trampoline.bank5.ret ; Longjump
 0278               cfg.line.clear.vector:
-0279 7224 7FB6             data  vec.24
+0279 72E4 7FB6             data  vec.24
 0280               
 0281               ***************************************************************
 0282               * Stub for "cfg.file.open"
 0283               * bank5 vec.26
 0284               ********|*****|*********************|**************************
 0285               cfg.file.open:
-0286 7226 C820  54         mov   @cfg.file.open.vector,@trmpvector
-     7228 722E     
-     722A A034     
-0287 722C 10E9  14         jmp   _trampoline.bank5.ret ; Longjump
+0286 72E6 C820  54         mov   @cfg.file.open.vector,@trmpvector
+     72E8 72EE     
+     72EA A034     
+0287 72EC 10E9  14         jmp   _trampoline.bank5.ret ; Longjump
 0288               cfg.file.open.vector:
-0289 722E 7FBA             data  vec.26
+0289 72EE 7FBA             data  vec.26
 0290               
 0291               ***************************************************************
 0292               * Stub for "cfg.file.close"
 0293               * bank5 vec.27
 0294               ********|*****|*********************|**************************
 0295               cfg.file.close:
-0296 7230 C820  54         mov   @cfg.file.close.vector,@trmpvector
-     7232 7238     
-     7234 A034     
-0297 7236 10E4  14         jmp   _trampoline.bank5.ret ; Longjump
+0296 72F0 C820  54         mov   @cfg.file.close.vector,@trmpvector
+     72F2 72F8     
+     72F4 A034     
+0297 72F6 10E4  14         jmp   _trampoline.bank5.ret ; Longjump
 0298               cfg.file.close.vector:
-0299 7238 7FBC             data  vec.27
+0299 72F8 7FBC             data  vec.27
 0300               
 0301               ***************************************************************
 0302               * Stub for "cfg.save.record"
 0303               * bank5 vec.28
 0304               ********|*****|*********************|**************************
 0305               cfg.save.record:
-0306 723A C820  54         mov   @cfg.save.record.vector,@trmpvector
-     723C 7242     
-     723E A034     
-0307 7240 10DF  14         jmp   _trampoline.bank5.ret ; Longjump
+0306 72FA C820  54         mov   @cfg.save.record.vector,@trmpvector
+     72FC 7302     
+     72FE A034     
+0307 7300 10DF  14         jmp   _trampoline.bank5.ret ; Longjump
 0308               cfg.save.record.vector:
-0309 7242 7FBE             data  vec.28
+0309 7302 7FBE             data  vec.28
                    < stevie_b6.asm
 0116                       copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
      **** ****     > rom.stubs.bankx.asm
@@ -15503,21 +15636,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * bank1 vec.1
 0010               ********|*****|*********************|**************************
 0011               mem.sams.setup.stevie:
-0012 7244 0649  14         dect  stack
-0013 7246 C64B  30         mov   r11,*stack            ; Save return address
+0012 7304 0649  14         dect  stack
+0013 7306 C64B  30         mov   r11,*stack            ; Save return address
 0014                       ;------------------------------------------------------
 0015                       ; Call function in bank 1
 0016                       ;------------------------------------------------------
-0017 7248 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     724A 30EA     
-0018 724C 6002                   data bank1.rom        ; | i  p0 = bank address
-0019 724E 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0020 7250 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0017 7308 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     730A 30EA     
+0018 730C 6002                   data bank1.rom        ; | i  p0 = bank address
+0019 730E 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0020 7310 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0021                       ;------------------------------------------------------
 0022                       ; Exit
 0023                       ;------------------------------------------------------
-0024 7252 C2F9  30         mov   *stack+,r11           ; Pop r11
-0025 7254 045B  20         b     *r11                  ; Return to caller
+0024 7312 C2F9  30         mov   *stack+,r11           ; Pop r11
+0025 7314 045B  20         b     *r11                  ; Return to caller
 0027               
 0028               
 0031               
@@ -15526,21 +15659,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034               * bank7 vec.1
 0035               ********|*****|*********************|**************************
 0036               mem.sams.set.legacy:
-0037 7256 0649  14         dect  stack
-0038 7258 C64B  30         mov   r11,*stack            ; Save return address
+0037 7316 0649  14         dect  stack
+0038 7318 C64B  30         mov   r11,*stack            ; Save return address
 0039                       ;------------------------------------------------------
 0040                       ; Dump VDP patterns
 0041                       ;------------------------------------------------------
-0042 725A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     725C 30EA     
-0043 725E 600E                   data bank7.rom        ; | i  p0 = bank address
-0044 7260 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0045 7262 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0042 731A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     731C 30EA     
+0043 731E 600E                   data bank7.rom        ; | i  p0 = bank address
+0044 7320 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0045 7322 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0046                       ;------------------------------------------------------
 0047                       ; Exit
 0048                       ;------------------------------------------------------
-0049 7264 C2F9  30         mov   *stack+,r11           ; Pop r11
-0050 7266 045B  20         b     *r11                  ; Return to caller
+0049 7324 C2F9  30         mov   *stack+,r11           ; Pop r11
+0050 7326 045B  20         b     *r11                  ; Return to caller
 0051               
 0052               
 0053               ***************************************************************
@@ -15549,21 +15682,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0056               * bank7 vec.2
 0057               ********|*****|*********************|**************************
 0058               mem.sams.set.boot:
-0059 7268 0649  14         dect  stack
-0060 726A C64B  30         mov   r11,*stack            ; Save return address
+0059 7328 0649  14         dect  stack
+0060 732A C64B  30         mov   r11,*stack            ; Save return address
 0061                       ;------------------------------------------------------
 0062                       ; Dump VDP patterns
 0063                       ;------------------------------------------------------
-0064 726C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     726E 30EA     
-0065 7270 600E                   data bank7.rom        ; | i  p0 = bank address
-0066 7272 7F8A                   data vec.2            ; | i  p1 = Vector with target address
-0067 7274 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0064 732C 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     732E 30EA     
+0065 7330 600E                   data bank7.rom        ; | i  p0 = bank address
+0066 7332 7F8A                   data vec.2            ; | i  p1 = Vector with target address
+0067 7334 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0068                       ;------------------------------------------------------
 0069                       ; Exit
 0070                       ;------------------------------------------------------
-0071 7276 C2F9  30         mov   *stack+,r11           ; Pop r11
-0072 7278 045B  20         b     *r11                  ; Return to caller
+0071 7336 C2F9  30         mov   *stack+,r11           ; Pop r11
+0072 7338 045B  20         b     *r11                  ; Return to caller
 0073               
 0074               
 0075               ***************************************************************
@@ -15571,21 +15704,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0077               * bank7 vec.3
 0078               ********|*****|*********************|**************************
 0079               mem.sams.set.stevie:
-0080 727A 0649  14         dect  stack
-0081 727C C64B  30         mov   r11,*stack            ; Save return address
+0080 733A 0649  14         dect  stack
+0081 733C C64B  30         mov   r11,*stack            ; Save return address
 0082                       ;------------------------------------------------------
 0083                       ; Dump VDP patterns
 0084                       ;------------------------------------------------------
-0085 727E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7280 30EA     
-0086 7282 600E                   data bank7.rom        ; | i  p0 = bank address
-0087 7284 7F8C                   data vec.3            ; | i  p1 = Vector with target address
-0088 7286 600C                   data bankid           ; / i  p2 = Source ROM bank for return
+0085 733E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7340 30EA     
+0086 7342 600E                   data bank7.rom        ; | i  p0 = bank address
+0087 7344 7F8C                   data vec.3            ; | i  p1 = Vector with target address
+0088 7346 600C                   data bankid           ; / i  p2 = Source ROM bank for return
 0089                       ;------------------------------------------------------
 0090                       ; Exit
 0091                       ;------------------------------------------------------
-0092 7288 C2F9  30         mov   *stack+,r11           ; Pop r11
-0093 728A 045B  20         b     *r11                  ; Return to caller
+0092 7348 C2F9  30         mov   *stack+,r11           ; Pop r11
+0093 734A 045B  20         b     *r11                  ; Return to caller
 0094               
                    < stevie_b6.asm
 0117                       ;-----------------------------------------------------------------------
@@ -15600,947 +15733,947 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0005               ; Sprite patterns
 0006               ;--------------------------------------------------------------
 0007               cursors:
-0008 728C 1C1C             byte  >1c,>1c,>1c,>1c,>1c,>1c,>1c,>00 ; Cursor
-     728E 1C1C     
-     7290 1C1C     
-     7292 1C00     
-0009 7294 0001             byte  >00,>01,>03,>07,>07,>03,>01,>00 ; Current line indicator    <
-     7296 0307     
-     7298 0703     
-     729A 0100     
-0010 729C 1C08             byte  >1c,>08,>00,>00,>00,>00,>00,>00 ; Current column indicator  v
-     729E 0000     
-     72A0 0000     
-     72A2 0000     
+0008 734C 1C1C             byte  >1c,>1c,>1c,>1c,>1c,>1c,>1c,>00 ; Cursor
+     734E 1C1C     
+     7350 1C1C     
+     7352 1C00     
+0009 7354 0001             byte  >00,>01,>03,>07,>07,>03,>01,>00 ; Current line indicator    <
+     7356 0307     
+     7358 0703     
+     735A 0100     
+0010 735C 1C08             byte  >1c,>08,>00,>00,>00,>00,>00,>00 ; Current column indicator  v
+     735E 0000     
+     7360 0000     
+     7362 0000     
 0011               
 0012               ;--------------------------------------------------------------
 0013               ; Character patterns
 0014               ;--------------------------------------------------------------
 0015               patterns:
-0016 72A4 0000             data  >0000,>0000,>ff00,>0000 ; 01. Single line (top)
-     72A6 0000     
-     72A8 FF00     
-     72AA 0000     
-0017 72AC F0F0             data  >F0F0,>C0C0,>C0C0,>F0F0 ; 02. Marker [
-     72AE C0C0     
-     72B0 C0C0     
-     72B2 F0F0     
-0018 72B4 3C3C             data  >3C3C,>0C0C,>0C0C,>3C3C ; 03. Marker ]
-     72B6 0C0C     
-     72B8 0C0C     
-     72BA 3C3C     
+0016 7364 0000             data  >0000,>0000,>ff00,>0000 ; 01. Single line (top)
+     7366 0000     
+     7368 FF00     
+     736A 0000     
+0017 736C F0F0             data  >F0F0,>C0C0,>C0C0,>F0F0 ; 02. Marker [
+     736E C0C0     
+     7370 C0C0     
+     7372 F0F0     
+0018 7374 3C3C             data  >3C3C,>0C0C,>0C0C,>3C3C ; 03. Marker ]
+     7376 0C0C     
+     7378 0C0C     
+     737A 3C3C     
 0019               
 0020               patterns.box:
-0021 72BC 0000             data  >0000,>0000,>ff80,>8080 ; 04. Top left corner
-     72BE 0000     
-     72C0 FF80     
-     72C2 8080     
-0022 72C4 0000             data  >0000,>0000,>ff04,>ff04 ; 05. Top right corner
-     72C6 0000     
-     72C8 FF04     
-     72CA FF04     
-0023 72CC 8080             data  >8080,>8080,>8080,>8080 ; 06. Left vertical single line
-     72CE 8080     
-     72D0 8080     
-     72D2 8080     
-0024 72D4 0404             data  >0404,>0404,>0404,>0404 ; 07. Right vertical single line
-     72D6 0404     
-     72D8 0404     
-     72DA 0404     
-0025 72DC 8080             data  >8080,>8080,>8080,>ff00 ; 08. Bottom left corner
-     72DE 8080     
-     72E0 8080     
-     72E2 FF00     
-0026 72E4 0404             data  >0404,>0404,>0404,>ff00 ; 09. Bottom right corner
-     72E6 0404     
-     72E8 0404     
-     72EA FF00     
-0027 72EC 0000             data  >0000,>0000,>0000,>ff00 ; 10. Single line (bottom)
-     72EE 0000     
-     72F0 0000     
-     72F2 FF00     
-0028 72F4 0000             data  >0000,>0f0f,>0f0f,>0000 ; 11. Double line top right corner
-     72F6 0F0F     
-     72F8 0F0F     
-     72FA 0000     
+0021 737C 0000             data  >0000,>0000,>ff80,>8080 ; 04. Top left corner
+     737E 0000     
+     7380 FF80     
+     7382 8080     
+0022 7384 0000             data  >0000,>0000,>ff04,>ff04 ; 05. Top right corner
+     7386 0000     
+     7388 FF04     
+     738A FF04     
+0023 738C 8080             data  >8080,>8080,>8080,>8080 ; 06. Left vertical single line
+     738E 8080     
+     7390 8080     
+     7392 8080     
+0024 7394 0404             data  >0404,>0404,>0404,>0404 ; 07. Right vertical single line
+     7396 0404     
+     7398 0404     
+     739A 0404     
+0025 739C 8080             data  >8080,>8080,>8080,>ff00 ; 08. Bottom left corner
+     739E 8080     
+     73A0 8080     
+     73A2 FF00     
+0026 73A4 0404             data  >0404,>0404,>0404,>ff00 ; 09. Bottom right corner
+     73A6 0404     
+     73A8 0404     
+     73AA FF00     
+0027 73AC 0000             data  >0000,>0000,>0000,>ff00 ; 10. Single line (bottom)
+     73AE 0000     
+     73B0 0000     
+     73B2 FF00     
+0028 73B4 0000             data  >0000,>0f0f,>0f0f,>0000 ; 11. Double line top right corner
+     73B6 0F0F     
+     73B8 0F0F     
+     73BA 0000     
 0029               
 0030               
 0031               patterns.cr:
-0032 72FC 6C48             data  >6c48,>6c48,>4800,>7c00 ; 12. FF (Form Feed)
-     72FE 6C48     
-     7300 4800     
-     7302 7C00     
-0033 7304 0024             data  >0024,>64fc,>6020,>0000 ; 13. CR (Carriage return) - arrow
-     7306 64FC     
-     7308 6020     
-     730A 0000     
+0032 73BC 6C48             data  >6c48,>6c48,>4800,>7c00 ; 12. FF (Form Feed)
+     73BE 6C48     
+     73C0 4800     
+     73C2 7C00     
+0033 73C4 0024             data  >0024,>64fc,>6020,>0000 ; 13. CR (Carriage return) - arrow
+     73C6 64FC     
+     73C8 6020     
+     73CA 0000     
 0034               
 0035               
 0036               alphalock:
-0037 730C FFC0             data  >ffc0,>8894,>9c94,>c0ff ; 14. alpha lock down - char1
-     730E 8894     
-     7310 9C94     
-     7312 C0FF     
-0038 7314 FC0C             data  >fc0c,>4444,>4474,>0cfc ; 15. alpha lock down - char2
-     7316 4444     
-     7318 4474     
-     731A 0CFC     
+0037 73CC FFC0             data  >ffc0,>8894,>9c94,>c0ff ; 14. alpha lock down - char1
+     73CE 8894     
+     73D0 9C94     
+     73D2 C0FF     
+0038 73D4 FC0C             data  >fc0c,>4444,>4474,>0cfc ; 15. alpha lock down - char2
+     73D6 4444     
+     73D8 4474     
+     73DA 0CFC     
 0039               
 0040               
 0041               vertline:
-0042 731C 1010             data  >1010,>1010,>1010,>1010 ; 16. Vertical line
-     731E 1010     
-     7320 1010     
-     7322 1010     
-0043 7324 0000             data  >0000,>0030,>3030,>3030 ; 17. Tab indicator
-     7326 0030     
-     7328 3030     
-     732A 3030     
+0042 73DC 1010             data  >1010,>1010,>1010,>1010 ; 16. Vertical line
+     73DE 1010     
+     73E0 1010     
+     73E2 1010     
+0043 73E4 0000             data  >0000,>0030,>3030,>3030 ; 17. Tab indicator
+     73E6 0030     
+     73E8 3030     
+     73EA 3030     
 0044               
 0045               
 0046               low.digits:                           ; digits 1-4 (18-21)
-0047 732C 0000             byte >00,>00,>00,>10,>30,>10,>10,>38
-     732E 0010     
-     7330 3010     
-     7332 1038     
-0048 7334 0000             byte >00,>00,>00,>38,>08,>38,>20,>38
-     7336 0038     
-     7338 0838     
-     733A 2038     
-0049 733C 0000             byte >00,>00,>00,>38,>08,>38,>08,>38
-     733E 0038     
-     7340 0838     
-     7342 0838     
-0050 7344 0000             byte >00,>00,>00,>28,>28,>38,>08,>08
-     7346 0028     
-     7348 2838     
-     734A 0808     
+0047 73EC 0000             byte >00,>00,>00,>10,>30,>10,>10,>38
+     73EE 0010     
+     73F0 3010     
+     73F2 1038     
+0048 73F4 0000             byte >00,>00,>00,>38,>08,>38,>20,>38
+     73F6 0038     
+     73F8 0838     
+     73FA 2038     
+0049 73FC 0000             byte >00,>00,>00,>38,>08,>38,>08,>38
+     73FE 0038     
+     7400 0838     
+     7402 0838     
+0050 7404 0000             byte >00,>00,>00,>28,>28,>38,>08,>08
+     7406 0028     
+     7408 2838     
+     740A 0808     
 0051                                                     ; digits 5-8 (22-25)
-0052 734C 0000             byte >00,>00,>00,>38,>20,>38,>08,>38
-     734E 0038     
-     7350 2038     
-     7352 0838     
-0053 7354 0000             byte >00,>00,>00,>38,>20,>38,>28,>38
-     7356 0038     
-     7358 2038     
-     735A 2838     
-0054 735C 0000             byte >00,>00,>00,>38,>08,>10,>20,>20
-     735E 0038     
-     7360 0810     
-     7362 2020     
-0055 7364 0000             byte >00,>00,>00,>38,>28,>38,>28,>38
-     7366 0038     
-     7368 2838     
-     736A 2838     
+0052 740C 0000             byte >00,>00,>00,>38,>20,>38,>08,>38
+     740E 0038     
+     7410 2038     
+     7412 0838     
+0053 7414 0000             byte >00,>00,>00,>38,>20,>38,>28,>38
+     7416 0038     
+     7418 2038     
+     741A 2838     
+0054 741C 0000             byte >00,>00,>00,>38,>08,>10,>20,>20
+     741E 0038     
+     7420 0810     
+     7422 2020     
+0055 7424 0000             byte >00,>00,>00,>38,>28,>38,>28,>38
+     7426 0038     
+     7428 2838     
+     742A 2838     
 0056               
-0057 736C 007F     cursor: data  >007f,>7f7f,>7f7f,>7f7f ; 26. Cursor
-     736E 7F7F     
-     7370 7F7F     
-     7372 7F7F     
-0058 7374 0000     arrow:  data  >0000,>0010,>08fc,>0810 ; 27. Arrow
-     7376 0010     
-     7378 08FC     
-     737A 0810     
-0059 737C 00FF     hline:  data  >00ff,>0000,>0000,>0000 ; 28. Key marker
-     737E 0000     
-     7380 0000     
-     7382 0000     
-0060 7384 0070     lock:   data  >0070,>8888,>F8F8,>D8F8 ; 29. Lock
-     7386 8888     
-     7388 F8F8     
-     738A D8F8     
-0061 738C 0000             data  >0000,>0000,>0000,>0000 ; 30. FREE
-     738E 0000     
-     7390 0000     
-     7392 0000     
+0057 742C 007F     cursor: data  >007f,>7f7f,>7f7f,>7f7f ; 26. Cursor
+     742E 7F7F     
+     7430 7F7F     
+     7432 7F7F     
+0058 7434 0000     arrow:  data  >0000,>0010,>08fc,>0810 ; 27. Arrow
+     7436 0010     
+     7438 08FC     
+     743A 0810     
+0059 743C 00FF     hline:  data  >00ff,>0000,>0000,>0000 ; 28. Key marker
+     743E 0000     
+     7440 0000     
+     7442 0000     
+0060 7444 0070     lock:   data  >0070,>8888,>F8F8,>D8F8 ; 29. Lock
+     7446 8888     
+     7448 F8F8     
+     744A D8F8     
+0061 744C 0000             data  >0000,>0000,>0000,>0000 ; 30. FREE
+     744E 0000     
+     7450 0000     
+     7452 0000     
                    < stevie_b6.asm
 0121                       ;-----------------------------------------------------------------------
 0122                       ; Fonts
 0123                       ;-----------------------------------------------------------------------
-0124 7394 0000     font1   bcopy "FONTX.bin"            ; Default font as of Stevie 1.4A
-     7396 0000     
-     7398 0000     
-     739A 0000     
-     739C 0000     
-     739E 0000     
-     73A0 0000     
-     73A2 0000     
-     73A4 0000     
-     73A6 0000     
-     73A8 0000     
-     73AA 0000     
-     73AC 0010     
-     73AE 1010     
-     73B0 1010     
-     73B2 0010     
-     73B4 0028     
-     73B6 2828     
-     73B8 0000     
-     73BA 0000     
-     73BC 0028     
-     73BE 287C     
-     73C0 287C     
-     73C2 2828     
-     73C4 0038     
-     73C6 5450     
-     73C8 3814     
-     73CA 5438     
-     73CC 0060     
-     73CE 6408     
-     73D0 1020     
-     73D2 4C0C     
-     73D4 0020     
-     73D6 5050     
-     73D8 2054     
-     73DA 4834     
-     73DC 0008     
-     73DE 0810     
-     73E0 0000     
-     73E2 0000     
-     73E4 0008     
-     73E6 1020     
-     73E8 2020     
-     73EA 1008     
-     73EC 0020     
-     73EE 1008     
-     73F0 0808     
-     73F2 1020     
-     73F4 0000     
-     73F6 2810     
-     73F8 7C10     
-     73FA 2800     
-     73FC 0000     
-     73FE 1010     
-     7400 7C10     
-     7402 1000     
-     7404 0000     
-     7406 0000     
-     7408 0030     
-     740A 1020     
-     740C 0000     
-     740E 0000     
-     7410 7C00     
-     7412 0000     
-     7414 0000     
-     7416 0000     
-     7418 0000     
-     741A 3030     
-     741C 0000     
-     741E 0408     
-     7420 1020     
-     7422 4000     
-     7424 0038     
-     7426 4444     
-     7428 5444     
-     742A 4438     
-     742C 0010     
-     742E 3010     
-     7430 1010     
-     7432 1038     
-     7434 0038     
-     7436 4404     
-     7438 0810     
-     743A 207C     
-     743C 0038     
-     743E 4404     
-     7440 1804     
-     7442 4438     
-     7444 0008     
-     7446 1828     
-     7448 487C     
-     744A 0808     
-     744C 007C     
-     744E 4078     
-     7450 0404     
-     7452 4438     
-     7454 0018     
-     7456 2040     
-     7458 7844     
-     745A 4438     
-     745C 007C     
-     745E 0408     
-     7460 1020     
-     7462 2020     
-     7464 0038     
-     7466 4444     
-     7468 3844     
-     746A 4438     
-     746C 0038     
-     746E 4444     
-     7470 3C04     
-     7472 0830     
-     7474 0000     
-     7476 3030     
-     7478 0030     
-     747A 3000     
-     747C 0000     
-     747E 3030     
-     7480 0030     
-     7482 1020     
-     7484 0008     
-     7486 1020     
-     7488 4020     
-     748A 1008     
-     748C 0000     
-     748E 007C     
-     7490 007C     
-     7492 0000     
+0124 7454 0000     font1   bcopy "FONTX.bin"            ; Default font as of Stevie 1.4A
+     7456 0000     
+     7458 0000     
+     745A 0000     
+     745C 0000     
+     745E 0000     
+     7460 0000     
+     7462 0000     
+     7464 0000     
+     7466 0000     
+     7468 0000     
+     746A 0000     
+     746C 0010     
+     746E 1010     
+     7470 1010     
+     7472 0010     
+     7474 0028     
+     7476 2828     
+     7478 0000     
+     747A 0000     
+     747C 0028     
+     747E 287C     
+     7480 287C     
+     7482 2828     
+     7484 0038     
+     7486 5450     
+     7488 3814     
+     748A 5438     
+     748C 0060     
+     748E 6408     
+     7490 1020     
+     7492 4C0C     
      7494 0020     
-     7496 1008     
-     7498 0408     
-     749A 1020     
-     749C 0038     
-     749E 4404     
-     74A0 0810     
-     74A2 0010     
-     74A4 0038     
-     74A6 445C     
-     74A8 545C     
-     74AA 4038     
-     74AC 0038     
-     74AE 4444     
-     74B0 7C44     
-     74B2 4444     
-     74B4 0078     
-     74B6 2424     
-     74B8 3824     
-     74BA 2478     
-     74BC 0038     
-     74BE 4440     
-     74C0 4040     
-     74C2 4438     
-     74C4 0078     
-     74C6 2424     
-     74C8 2424     
-     74CA 2478     
-     74CC 007C     
-     74CE 4040     
-     74D0 7840     
-     74D2 407C     
-     74D4 007C     
-     74D6 4040     
-     74D8 7840     
-     74DA 4040     
-     74DC 003C     
-     74DE 4040     
-     74E0 5C44     
-     74E2 4438     
-     74E4 0044     
+     7496 5050     
+     7498 2054     
+     749A 4834     
+     749C 0008     
+     749E 0810     
+     74A0 0000     
+     74A2 0000     
+     74A4 0008     
+     74A6 1020     
+     74A8 2020     
+     74AA 1008     
+     74AC 0020     
+     74AE 1008     
+     74B0 0808     
+     74B2 1020     
+     74B4 0000     
+     74B6 2810     
+     74B8 7C10     
+     74BA 2800     
+     74BC 0000     
+     74BE 1010     
+     74C0 7C10     
+     74C2 1000     
+     74C4 0000     
+     74C6 0000     
+     74C8 0030     
+     74CA 1020     
+     74CC 0000     
+     74CE 0000     
+     74D0 7C00     
+     74D2 0000     
+     74D4 0000     
+     74D6 0000     
+     74D8 0000     
+     74DA 3030     
+     74DC 0000     
+     74DE 0408     
+     74E0 1020     
+     74E2 4000     
+     74E4 0038     
      74E6 4444     
-     74E8 7C44     
-     74EA 4444     
-     74EC 0038     
-     74EE 1010     
+     74E8 5444     
+     74EA 4438     
+     74EC 0010     
+     74EE 3010     
      74F0 1010     
      74F2 1038     
-     74F4 0004     
-     74F6 0404     
-     74F8 0404     
-     74FA 4438     
-     74FC 0044     
-     74FE 4850     
-     7500 6050     
-     7502 4844     
-     7504 0040     
-     7506 4040     
-     7508 4040     
-     750A 407C     
-     750C 0044     
-     750E 6C54     
-     7510 5444     
-     7512 4444     
-     7514 0044     
-     7516 6464     
-     7518 544C     
-     751A 4C44     
-     751C 0038     
-     751E 4444     
-     7520 4444     
-     7522 4438     
-     7524 0078     
+     74F4 0038     
+     74F6 4404     
+     74F8 0810     
+     74FA 207C     
+     74FC 0038     
+     74FE 4404     
+     7500 1804     
+     7502 4438     
+     7504 0008     
+     7506 1828     
+     7508 487C     
+     750A 0808     
+     750C 007C     
+     750E 4078     
+     7510 0404     
+     7512 4438     
+     7514 0018     
+     7516 2040     
+     7518 7844     
+     751A 4438     
+     751C 007C     
+     751E 0408     
+     7520 1020     
+     7522 2020     
+     7524 0038     
      7526 4444     
-     7528 7840     
-     752A 4040     
+     7528 3844     
+     752A 4438     
      752C 0038     
      752E 4444     
-     7530 4454     
-     7532 4834     
-     7534 0078     
-     7536 4444     
-     7538 7850     
-     753A 4844     
-     753C 0038     
-     753E 4440     
-     7540 3804     
-     7542 4438     
-     7544 007C     
-     7546 1010     
-     7548 1010     
-     754A 1010     
-     754C 0044     
-     754E 4444     
-     7550 4444     
-     7552 4438     
-     7554 0044     
-     7556 4444     
-     7558 2828     
-     755A 1010     
-     755C 0044     
-     755E 4444     
-     7560 5454     
-     7562 5428     
-     7564 0044     
-     7566 4428     
-     7568 1028     
-     756A 4444     
-     756C 0044     
-     756E 4428     
-     7570 1010     
-     7572 1010     
-     7574 007C     
-     7576 0408     
-     7578 1020     
-     757A 407C     
+     7530 3C04     
+     7532 0830     
+     7534 0000     
+     7536 3030     
+     7538 0030     
+     753A 3000     
+     753C 0000     
+     753E 3030     
+     7540 0030     
+     7542 1020     
+     7544 0008     
+     7546 1020     
+     7548 4020     
+     754A 1008     
+     754C 0000     
+     754E 007C     
+     7550 007C     
+     7552 0000     
+     7554 0020     
+     7556 1008     
+     7558 0408     
+     755A 1020     
+     755C 0038     
+     755E 4404     
+     7560 0810     
+     7562 0010     
+     7564 0038     
+     7566 445C     
+     7568 545C     
+     756A 4038     
+     756C 0038     
+     756E 4444     
+     7570 7C44     
+     7572 4444     
+     7574 0078     
+     7576 2424     
+     7578 3824     
+     757A 2478     
      757C 0038     
-     757E 2020     
-     7580 2020     
-     7582 2038     
-     7584 0000     
-     7586 4020     
-     7588 1008     
-     758A 0400     
-     758C 0038     
-     758E 0808     
-     7590 0808     
-     7592 0838     
-     7594 0000     
-     7596 1028     
-     7598 4400     
-     759A 0000     
-     759C 0000     
-     759E 0000     
-     75A0 0000     
-     75A2 007C     
-     75A4 0000     
-     75A6 2010     
-     75A8 0800     
-     75AA 0000     
-     75AC 0000     
-     75AE 0038     
-     75B0 043C     
-     75B2 443C     
-     75B4 0040     
-     75B6 4078     
-     75B8 4444     
-     75BA 4478     
-     75BC 0000     
-     75BE 003C     
-     75C0 4040     
-     75C2 403C     
-     75C4 0004     
-     75C6 043C     
-     75C8 4444     
-     75CA 443C     
-     75CC 0000     
-     75CE 0038     
-     75D0 447C     
-     75D2 403C     
-     75D4 0018     
-     75D6 2420     
-     75D8 7820     
-     75DA 2020     
-     75DC 0000     
-     75DE 003C     
-     75E0 443C     
-     75E2 0438     
-     75E4 0040     
-     75E6 4078     
-     75E8 4444     
-     75EA 4444     
-     75EC 0010     
-     75EE 0030     
-     75F0 1010     
-     75F2 1038     
-     75F4 0008     
-     75F6 0008     
-     75F8 0808     
-     75FA 4830     
-     75FC 0040     
-     75FE 4044     
-     7600 4870     
-     7602 4844     
-     7604 0030     
+     757E 4440     
+     7580 4040     
+     7582 4438     
+     7584 0078     
+     7586 2424     
+     7588 2424     
+     758A 2478     
+     758C 007C     
+     758E 4040     
+     7590 7840     
+     7592 407C     
+     7594 007C     
+     7596 4040     
+     7598 7840     
+     759A 4040     
+     759C 003C     
+     759E 4040     
+     75A0 5C44     
+     75A2 4438     
+     75A4 0044     
+     75A6 4444     
+     75A8 7C44     
+     75AA 4444     
+     75AC 0038     
+     75AE 1010     
+     75B0 1010     
+     75B2 1038     
+     75B4 0004     
+     75B6 0404     
+     75B8 0404     
+     75BA 4438     
+     75BC 0044     
+     75BE 4850     
+     75C0 6050     
+     75C2 4844     
+     75C4 0040     
+     75C6 4040     
+     75C8 4040     
+     75CA 407C     
+     75CC 0044     
+     75CE 6C54     
+     75D0 5444     
+     75D2 4444     
+     75D4 0044     
+     75D6 6464     
+     75D8 544C     
+     75DA 4C44     
+     75DC 0038     
+     75DE 4444     
+     75E0 4444     
+     75E2 4438     
+     75E4 0078     
+     75E6 4444     
+     75E8 7840     
+     75EA 4040     
+     75EC 0038     
+     75EE 4444     
+     75F0 4454     
+     75F2 4834     
+     75F4 0078     
+     75F6 4444     
+     75F8 7850     
+     75FA 4844     
+     75FC 0038     
+     75FE 4440     
+     7600 3804     
+     7602 4438     
+     7604 007C     
      7606 1010     
      7608 1010     
-     760A 1038     
-     760C 0000     
-     760E 0068     
-     7610 5454     
-     7612 5454     
-     7614 0000     
-     7616 0058     
-     7618 6444     
-     761A 4444     
-     761C 0000     
-     761E 0038     
-     7620 4444     
-     7622 4438     
-     7624 0000     
-     7626 0078     
-     7628 4478     
-     762A 4040     
-     762C 0000     
-     762E 003C     
-     7630 443C     
-     7632 0404     
-     7634 0000     
-     7636 0058     
-     7638 6440     
-     763A 4040     
-     763C 0000     
-     763E 003C     
-     7640 4038     
-     7642 0478     
-     7644 0020     
-     7646 2078     
-     7648 2020     
-     764A 2418     
-     764C 0000     
-     764E 0044     
-     7650 4444     
-     7652 443C     
+     760A 1010     
+     760C 0044     
+     760E 4444     
+     7610 4444     
+     7612 4438     
+     7614 0044     
+     7616 4444     
+     7618 2828     
+     761A 1010     
+     761C 0044     
+     761E 4444     
+     7620 5454     
+     7622 5428     
+     7624 0044     
+     7626 4428     
+     7628 1028     
+     762A 4444     
+     762C 0044     
+     762E 4428     
+     7630 1010     
+     7632 1010     
+     7634 007C     
+     7636 0408     
+     7638 1020     
+     763A 407C     
+     763C 0038     
+     763E 2020     
+     7640 2020     
+     7642 2038     
+     7644 0000     
+     7646 4020     
+     7648 1008     
+     764A 0400     
+     764C 0038     
+     764E 0808     
+     7650 0808     
+     7652 0838     
      7654 0000     
-     7656 0044     
-     7658 4428     
-     765A 2810     
+     7656 1028     
+     7658 4400     
+     765A 0000     
      765C 0000     
-     765E 0044     
-     7660 4454     
-     7662 5428     
+     765E 0000     
+     7660 0000     
+     7662 007C     
      7664 0000     
-     7666 0044     
-     7668 2810     
-     766A 2844     
+     7666 2010     
+     7668 0800     
+     766A 0000     
      766C 0000     
-     766E 0044     
-     7670 443C     
-     7672 0438     
-     7674 0000     
-     7676 007C     
-     7678 0810     
-     767A 207C     
-     767C 0018     
-     767E 2020     
-     7680 4020     
-     7682 2018     
-     7684 0010     
-     7686 1010     
-     7688 0010     
-     768A 1010     
-     768C 0030     
-     768E 0808     
-     7690 0408     
-     7692 0830     
-     7694 0000     
-     7696 0020     
-     7698 5408     
-     769A 0000     
-     769C 007C     
-     769E 7C7C     
-     76A0 7C7C     
-     76A2 7C7C     
-0125 76A4 0000     font2   bcopy "FONT7.bin"            ; Default font (Stevie 1.0 - 1.3Q)
-     76A6 0000     
-     76A8 0000     
-     76AA 0000     
-     76AC 0000     
-     76AE 0000     
-     76B0 0000     
-     76B2 0000     
-     76B4 0000     
-     76B6 0000     
-     76B8 0000     
-     76BA 0000     
-     76BC 0010     
-     76BE 1010     
-     76C0 1010     
-     76C2 0010     
-     76C4 0028     
-     76C6 2828     
-     76C8 0000     
-     76CA 0000     
-     76CC 0028     
-     76CE 287C     
-     76D0 287C     
-     76D2 2828     
-     76D4 0038     
-     76D6 5450     
-     76D8 3814     
-     76DA 5438     
-     76DC 0060     
-     76DE 6408     
-     76E0 1020     
-     76E2 4C0C     
-     76E4 0020     
-     76E6 5050     
-     76E8 2054     
-     76EA 4834     
-     76EC 0008     
-     76EE 0810     
-     76F0 0000     
-     76F2 0000     
-     76F4 0008     
-     76F6 1020     
-     76F8 2020     
-     76FA 1008     
-     76FC 0020     
-     76FE 1008     
-     7700 0808     
-     7702 1020     
-     7704 0000     
-     7706 2810     
-     7708 7C10     
-     770A 2800     
+     766E 0038     
+     7670 043C     
+     7672 443C     
+     7674 0040     
+     7676 4078     
+     7678 4444     
+     767A 4478     
+     767C 0000     
+     767E 003C     
+     7680 4040     
+     7682 403C     
+     7684 0004     
+     7686 043C     
+     7688 4444     
+     768A 443C     
+     768C 0000     
+     768E 0038     
+     7690 447C     
+     7692 403C     
+     7694 0018     
+     7696 2420     
+     7698 7820     
+     769A 2020     
+     769C 0000     
+     769E 003C     
+     76A0 443C     
+     76A2 0438     
+     76A4 0040     
+     76A6 4078     
+     76A8 4444     
+     76AA 4444     
+     76AC 0010     
+     76AE 0030     
+     76B0 1010     
+     76B2 1038     
+     76B4 0008     
+     76B6 0008     
+     76B8 0808     
+     76BA 4830     
+     76BC 0040     
+     76BE 4044     
+     76C0 4870     
+     76C2 4844     
+     76C4 0030     
+     76C6 1010     
+     76C8 1010     
+     76CA 1038     
+     76CC 0000     
+     76CE 0068     
+     76D0 5454     
+     76D2 5454     
+     76D4 0000     
+     76D6 0058     
+     76D8 6444     
+     76DA 4444     
+     76DC 0000     
+     76DE 0038     
+     76E0 4444     
+     76E2 4438     
+     76E4 0000     
+     76E6 0078     
+     76E8 4478     
+     76EA 4040     
+     76EC 0000     
+     76EE 003C     
+     76F0 443C     
+     76F2 0404     
+     76F4 0000     
+     76F6 0058     
+     76F8 6440     
+     76FA 4040     
+     76FC 0000     
+     76FE 003C     
+     7700 4038     
+     7702 0478     
+     7704 0020     
+     7706 2078     
+     7708 2020     
+     770A 2418     
      770C 0000     
-     770E 1010     
-     7710 7C10     
-     7712 1000     
+     770E 0044     
+     7710 4444     
+     7712 443C     
      7714 0000     
-     7716 0000     
-     7718 0030     
-     771A 1020     
+     7716 0044     
+     7718 4428     
+     771A 2810     
      771C 0000     
-     771E 0000     
-     7720 7C00     
-     7722 0000     
+     771E 0044     
+     7720 4454     
+     7722 5428     
      7724 0000     
-     7726 0000     
-     7728 0000     
-     772A 3030     
+     7726 0044     
+     7728 2810     
+     772A 2844     
      772C 0000     
-     772E 0408     
-     7730 1020     
-     7732 4000     
-     7734 0038     
-     7736 4444     
-     7738 4444     
-     773A 4438     
-     773C 0010     
-     773E 3010     
-     7740 1010     
-     7742 1038     
-     7744 0038     
-     7746 4404     
-     7748 0810     
-     774A 207C     
-     774C 0038     
-     774E 4404     
-     7750 1804     
-     7752 4438     
-     7754 0008     
-     7756 1828     
-     7758 487C     
-     775A 0808     
+     772E 0044     
+     7730 443C     
+     7732 0438     
+     7734 0000     
+     7736 007C     
+     7738 0810     
+     773A 207C     
+     773C 0018     
+     773E 2020     
+     7740 4020     
+     7742 2018     
+     7744 0010     
+     7746 1010     
+     7748 0010     
+     774A 1010     
+     774C 0030     
+     774E 0808     
+     7750 0408     
+     7752 0830     
+     7754 0000     
+     7756 0020     
+     7758 5408     
+     775A 0000     
      775C 007C     
-     775E 4078     
-     7760 0404     
-     7762 4438     
-     7764 0018     
-     7766 2040     
-     7768 7844     
-     776A 4438     
-     776C 007C     
-     776E 0408     
-     7770 1020     
-     7772 2020     
-     7774 0038     
-     7776 4444     
-     7778 3844     
-     777A 4438     
-     777C 0038     
-     777E 4444     
-     7780 3C04     
-     7782 0830     
-     7784 0000     
-     7786 3030     
-     7788 0030     
-     778A 3000     
-     778C 0000     
-     778E 3030     
-     7790 0030     
-     7792 1020     
-     7794 0008     
-     7796 1020     
-     7798 4020     
-     779A 1008     
-     779C 0000     
-     779E 007C     
-     77A0 007C     
-     77A2 0000     
+     775E 7C7C     
+     7760 7C7C     
+     7762 7C7C     
+0125 7764 0000     font2   bcopy "FONT7.bin"            ; Default font (Stevie 1.0 - 1.3Q)
+     7766 0000     
+     7768 0000     
+     776A 0000     
+     776C 0000     
+     776E 0000     
+     7770 0000     
+     7772 0000     
+     7774 0000     
+     7776 0000     
+     7778 0000     
+     777A 0000     
+     777C 0010     
+     777E 1010     
+     7780 1010     
+     7782 0010     
+     7784 0028     
+     7786 2828     
+     7788 0000     
+     778A 0000     
+     778C 0028     
+     778E 287C     
+     7790 287C     
+     7792 2828     
+     7794 0038     
+     7796 5450     
+     7798 3814     
+     779A 5438     
+     779C 0060     
+     779E 6408     
+     77A0 1020     
+     77A2 4C0C     
      77A4 0020     
-     77A6 1008     
-     77A8 0408     
-     77AA 1020     
-     77AC 0038     
-     77AE 4404     
-     77B0 0810     
-     77B2 0010     
-     77B4 0038     
-     77B6 445C     
-     77B8 545C     
-     77BA 4038     
-     77BC 0038     
-     77BE 4444     
-     77C0 7C44     
-     77C2 4444     
-     77C4 0078     
-     77C6 2424     
-     77C8 3824     
-     77CA 2478     
-     77CC 0038     
-     77CE 4440     
-     77D0 4040     
-     77D2 4438     
-     77D4 0078     
-     77D6 2424     
-     77D8 2424     
-     77DA 2478     
-     77DC 007C     
-     77DE 4040     
-     77E0 7840     
-     77E2 407C     
-     77E4 007C     
-     77E6 4040     
-     77E8 7840     
-     77EA 4040     
-     77EC 003C     
-     77EE 4040     
-     77F0 5C44     
-     77F2 4438     
-     77F4 0044     
+     77A6 5050     
+     77A8 2054     
+     77AA 4834     
+     77AC 0008     
+     77AE 0810     
+     77B0 0000     
+     77B2 0000     
+     77B4 0008     
+     77B6 1020     
+     77B8 2020     
+     77BA 1008     
+     77BC 0020     
+     77BE 1008     
+     77C0 0808     
+     77C2 1020     
+     77C4 0000     
+     77C6 2810     
+     77C8 7C10     
+     77CA 2800     
+     77CC 0000     
+     77CE 1010     
+     77D0 7C10     
+     77D2 1000     
+     77D4 0000     
+     77D6 0000     
+     77D8 0030     
+     77DA 1020     
+     77DC 0000     
+     77DE 0000     
+     77E0 7C00     
+     77E2 0000     
+     77E4 0000     
+     77E6 0000     
+     77E8 0000     
+     77EA 3030     
+     77EC 0000     
+     77EE 0408     
+     77F0 1020     
+     77F2 4000     
+     77F4 0038     
      77F6 4444     
-     77F8 7C44     
-     77FA 4444     
-     77FC 0038     
-     77FE 1010     
+     77F8 4444     
+     77FA 4438     
+     77FC 0010     
+     77FE 3010     
      7800 1010     
      7802 1038     
-     7804 0004     
-     7806 0404     
-     7808 0404     
-     780A 4438     
-     780C 0044     
-     780E 4850     
-     7810 6050     
-     7812 4844     
-     7814 0040     
-     7816 4040     
-     7818 4040     
-     781A 407C     
-     781C 0044     
-     781E 6C54     
-     7820 5444     
-     7822 4444     
-     7824 0044     
-     7826 6464     
-     7828 544C     
-     782A 4C44     
+     7804 0038     
+     7806 4404     
+     7808 0810     
+     780A 207C     
+     780C 0038     
+     780E 4404     
+     7810 1804     
+     7812 4438     
+     7814 0008     
+     7816 1828     
+     7818 487C     
+     781A 0808     
+     781C 007C     
+     781E 4078     
+     7820 0404     
+     7822 4438     
+     7824 0018     
+     7826 2040     
+     7828 7844     
+     782A 4438     
      782C 007C     
-     782E 4444     
-     7830 4444     
-     7832 447C     
-     7834 0078     
+     782E 0408     
+     7830 1020     
+     7832 2020     
+     7834 0038     
      7836 4444     
-     7838 7840     
-     783A 4040     
+     7838 3844     
+     783A 4438     
      783C 0038     
      783E 4444     
-     7840 4454     
-     7842 4834     
-     7844 0078     
-     7846 4444     
-     7848 7850     
-     784A 4844     
-     784C 0038     
-     784E 4440     
-     7850 3804     
-     7852 4438     
-     7854 007C     
-     7856 1010     
-     7858 1010     
-     785A 1010     
-     785C 0044     
-     785E 4444     
-     7860 4444     
-     7862 4438     
-     7864 0044     
-     7866 4444     
-     7868 2828     
-     786A 1010     
-     786C 0044     
-     786E 4444     
-     7870 5454     
-     7872 5428     
-     7874 0044     
-     7876 4428     
-     7878 1028     
-     787A 4444     
-     787C 0044     
-     787E 4428     
-     7880 1010     
-     7882 1010     
-     7884 007C     
-     7886 0408     
-     7888 1020     
-     788A 407C     
+     7840 3C04     
+     7842 0830     
+     7844 0000     
+     7846 3030     
+     7848 0030     
+     784A 3000     
+     784C 0000     
+     784E 3030     
+     7850 0030     
+     7852 1020     
+     7854 0008     
+     7856 1020     
+     7858 4020     
+     785A 1008     
+     785C 0000     
+     785E 007C     
+     7860 007C     
+     7862 0000     
+     7864 0020     
+     7866 1008     
+     7868 0408     
+     786A 1020     
+     786C 0038     
+     786E 4404     
+     7870 0810     
+     7872 0010     
+     7874 0038     
+     7876 445C     
+     7878 545C     
+     787A 4038     
+     787C 0038     
+     787E 4444     
+     7880 7C44     
+     7882 4444     
+     7884 0078     
+     7886 2424     
+     7888 3824     
+     788A 2478     
      788C 0038     
-     788E 2020     
-     7890 2020     
-     7892 2038     
-     7894 0000     
-     7896 4020     
-     7898 1008     
-     789A 0400     
-     789C 0038     
-     789E 0808     
-     78A0 0808     
-     78A2 0838     
-     78A4 0000     
-     78A6 1028     
-     78A8 4400     
-     78AA 0000     
-     78AC 0000     
-     78AE 0000     
-     78B0 0000     
-     78B2 007C     
-     78B4 0000     
-     78B6 2010     
-     78B8 0800     
-     78BA 0000     
-     78BC 0000     
-     78BE 0038     
-     78C0 447C     
-     78C2 4444     
-     78C4 0000     
-     78C6 0078     
-     78C8 2438     
-     78CA 2478     
-     78CC 0000     
-     78CE 003C     
-     78D0 4040     
-     78D2 403C     
-     78D4 0000     
-     78D6 0078     
-     78D8 2424     
-     78DA 2478     
-     78DC 0000     
-     78DE 007C     
-     78E0 4078     
-     78E2 407C     
-     78E4 0000     
-     78E6 007C     
-     78E8 4078     
-     78EA 4040     
-     78EC 0000     
-     78EE 003C     
-     78F0 405C     
-     78F2 4438     
-     78F4 0000     
-     78F6 0044     
-     78F8 447C     
-     78FA 4444     
-     78FC 0000     
-     78FE 0038     
-     7900 1010     
-     7902 1038     
-     7904 0000     
-     7906 0008     
-     7908 0808     
-     790A 4830     
-     790C 0000     
-     790E 0024     
-     7910 2830     
-     7912 2824     
-     7914 0000     
-     7916 0040     
-     7918 4040     
-     791A 407C     
-     791C 0000     
-     791E 0044     
-     7920 6C54     
-     7922 4444     
-     7924 0000     
-     7926 0044     
-     7928 6454     
-     792A 4C44     
-     792C 0000     
-     792E 007C     
-     7930 4444     
-     7932 447C     
-     7934 0000     
-     7936 0078     
-     7938 4478     
-     793A 4040     
-     793C 0000     
-     793E 0038     
-     7940 4454     
-     7942 4834     
-     7944 0000     
-     7946 0078     
-     7948 4478     
-     794A 4844     
-     794C 0000     
-     794E 003C     
-     7950 4038     
-     7952 0478     
+     788E 4440     
+     7890 4040     
+     7892 4438     
+     7894 0078     
+     7896 2424     
+     7898 2424     
+     789A 2478     
+     789C 007C     
+     789E 4040     
+     78A0 7840     
+     78A2 407C     
+     78A4 007C     
+     78A6 4040     
+     78A8 7840     
+     78AA 4040     
+     78AC 003C     
+     78AE 4040     
+     78B0 5C44     
+     78B2 4438     
+     78B4 0044     
+     78B6 4444     
+     78B8 7C44     
+     78BA 4444     
+     78BC 0038     
+     78BE 1010     
+     78C0 1010     
+     78C2 1038     
+     78C4 0004     
+     78C6 0404     
+     78C8 0404     
+     78CA 4438     
+     78CC 0044     
+     78CE 4850     
+     78D0 6050     
+     78D2 4844     
+     78D4 0040     
+     78D6 4040     
+     78D8 4040     
+     78DA 407C     
+     78DC 0044     
+     78DE 6C54     
+     78E0 5444     
+     78E2 4444     
+     78E4 0044     
+     78E6 6464     
+     78E8 544C     
+     78EA 4C44     
+     78EC 007C     
+     78EE 4444     
+     78F0 4444     
+     78F2 447C     
+     78F4 0078     
+     78F6 4444     
+     78F8 7840     
+     78FA 4040     
+     78FC 0038     
+     78FE 4444     
+     7900 4454     
+     7902 4834     
+     7904 0078     
+     7906 4444     
+     7908 7850     
+     790A 4844     
+     790C 0038     
+     790E 4440     
+     7910 3804     
+     7912 4438     
+     7914 007C     
+     7916 1010     
+     7918 1010     
+     791A 1010     
+     791C 0044     
+     791E 4444     
+     7920 4444     
+     7922 4438     
+     7924 0044     
+     7926 4444     
+     7928 2828     
+     792A 1010     
+     792C 0044     
+     792E 4444     
+     7930 5454     
+     7932 5428     
+     7934 0044     
+     7936 4428     
+     7938 1028     
+     793A 4444     
+     793C 0044     
+     793E 4428     
+     7940 1010     
+     7942 1010     
+     7944 007C     
+     7946 0408     
+     7948 1020     
+     794A 407C     
+     794C 0038     
+     794E 2020     
+     7950 2020     
+     7952 2038     
      7954 0000     
-     7956 007C     
-     7958 1010     
-     795A 1010     
-     795C 0000     
-     795E 0044     
-     7960 4444     
-     7962 4438     
+     7956 4020     
+     7958 1008     
+     795A 0400     
+     795C 0038     
+     795E 0808     
+     7960 0808     
+     7962 0838     
      7964 0000     
-     7966 0044     
-     7968 4428     
-     796A 2810     
+     7966 1028     
+     7968 4400     
+     796A 0000     
      796C 0000     
-     796E 0044     
-     7970 4454     
-     7972 5428     
+     796E 0000     
+     7970 0000     
+     7972 007C     
      7974 0000     
-     7976 0044     
-     7978 2810     
-     797A 2844     
+     7976 2010     
+     7978 0800     
+     797A 0000     
      797C 0000     
-     797E 0044     
-     7980 2810     
-     7982 1010     
+     797E 0038     
+     7980 447C     
+     7982 4444     
      7984 0000     
-     7986 007C     
-     7988 0810     
-     798A 207C     
-     798C 0018     
-     798E 2020     
-     7990 4020     
-     7992 2018     
-     7994 0010     
-     7996 1010     
-     7998 0010     
-     799A 1010     
-     799C 0030     
-     799E 0808     
-     79A0 0408     
-     79A2 0830     
+     7986 0078     
+     7988 2438     
+     798A 2478     
+     798C 0000     
+     798E 003C     
+     7990 4040     
+     7992 403C     
+     7994 0000     
+     7996 0078     
+     7998 2424     
+     799A 2478     
+     799C 0000     
+     799E 007C     
+     79A0 4078     
+     79A2 407C     
      79A4 0000     
-     79A6 2054     
-     79A8 0800     
-     79AA 0000     
-     79AC 007C     
-     79AE 7C7C     
-     79B0 7C7C     
-     79B2 7C7C     
+     79A6 007C     
+     79A8 4078     
+     79AA 4040     
+     79AC 0000     
+     79AE 003C     
+     79B0 405C     
+     79B2 4438     
+     79B4 0000     
+     79B6 0044     
+     79B8 447C     
+     79BA 4444     
+     79BC 0000     
+     79BE 0038     
+     79C0 1010     
+     79C2 1038     
+     79C4 0000     
+     79C6 0008     
+     79C8 0808     
+     79CA 4830     
+     79CC 0000     
+     79CE 0024     
+     79D0 2830     
+     79D2 2824     
+     79D4 0000     
+     79D6 0040     
+     79D8 4040     
+     79DA 407C     
+     79DC 0000     
+     79DE 0044     
+     79E0 6C54     
+     79E2 4444     
+     79E4 0000     
+     79E6 0044     
+     79E8 6454     
+     79EA 4C44     
+     79EC 0000     
+     79EE 007C     
+     79F0 4444     
+     79F2 447C     
+     79F4 0000     
+     79F6 0078     
+     79F8 4478     
+     79FA 4040     
+     79FC 0000     
+     79FE 0038     
+     7A00 4454     
+     7A02 4834     
+     7A04 0000     
+     7A06 0078     
+     7A08 4478     
+     7A0A 4844     
+     7A0C 0000     
+     7A0E 003C     
+     7A10 4038     
+     7A12 0478     
+     7A14 0000     
+     7A16 007C     
+     7A18 1010     
+     7A1A 1010     
+     7A1C 0000     
+     7A1E 0044     
+     7A20 4444     
+     7A22 4438     
+     7A24 0000     
+     7A26 0044     
+     7A28 4428     
+     7A2A 2810     
+     7A2C 0000     
+     7A2E 0044     
+     7A30 4454     
+     7A32 5428     
+     7A34 0000     
+     7A36 0044     
+     7A38 2810     
+     7A3A 2844     
+     7A3C 0000     
+     7A3E 0044     
+     7A40 2810     
+     7A42 1010     
+     7A44 0000     
+     7A46 007C     
+     7A48 0810     
+     7A4A 207C     
+     7A4C 0018     
+     7A4E 2020     
+     7A50 4020     
+     7A52 2018     
+     7A54 0010     
+     7A56 1010     
+     7A58 0010     
+     7A5A 1010     
+     7A5C 0030     
+     7A5E 0808     
+     7A60 0408     
+     7A62 0830     
+     7A64 0000     
+     7A66 2054     
+     7A68 0800     
+     7A6A 0000     
+     7A6C 007C     
+     7A6E 7C7C     
+     7A70 7C7C     
+     7A72 7C7C     
 0126                       ;-----------------------------------------------------------------------
 0127                       ; Bank full check
 0128                       ;-----------------------------------------------------------------------
@@ -16611,7 +16744,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0051 7FC8 0C              byte   >0c
+0045 7FC8 04              byte   >04
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -16721,8 +16854,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0035 7FBE 6FB8     vec.28  data  sams.pool.freecnt     ; Free SAMS pool page count, bank 6
 0036 7FC0 6F46     vec.29  data  sams.pool.extend      ; Grow a run by one page if the page above is free, bank 6
 0037 7FC2 6FD2     vec.30  data  sams.pool.allocix     ; Allocate one SAMS page from the pool top (index runs), bank 6
-0038 7FC4 70AA     vec.31  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
-0039 7FC6 2026     vec.32  data  cpu.crash             ;
+0038 7FC4 716A     vec.31  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
+0039 7FC6 7044     vec.32  data  sams.pool.allocg      ; Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
 0040               
 0041               *--------------------------------------------------------------
 0042               * ROM identification string for CPU crash
@@ -16734,9 +16867,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FEE 2336     
                    < stevie_b6.asm
 0144                                                   ; Vector table bank 6
-    alphalock........... >730c :     
+    alphalock........... >73cc :     
     anykey.............. >200a :     
-    arrow............... >7374 :     
+    arrow............... >7434 :     
     at.................. >2726 :     
     bank0.ram........... >6800 :     
     bank0.rom........... >6000 :     
@@ -16937,10 +17070,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.fav.toggle.exit. >6888 :     
     cfg.fav.toggle.full. >6880 :     
     cfg.fav.walk........ >ff1a :     
-    cfg.file.close...... >7230 :     
-    cfg.file.close.vector >7238 :     
-    cfg.file.open....... >7226 :     
-    cfg.file.open.vector >722e :     
+    cfg.file.close...... >72f0 :     
+    cfg.file.close.vector >72f8 :     
+    cfg.file.open....... >72e6 :     
+    cfg.file.open.vector >72ee :     
     cfg.fname.ptr....... >a970 :     
     cfg.free............ >a97c :     
     cfg.hist.count...... >aa02 :     
@@ -16969,19 +17102,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cfg.kind.number..... >0001 :     
     cfg.kind.string..... >0002 :     
     cfg.line............ >a900 :     
-    cfg.line.clear...... >721c :     
-    cfg.line.clear.vector >7224 :     
+    cfg.line.clear...... >72dc :     
+    cfg.line.clear.vector >72e4 :     
     cfg.line.max........ >0050 :     
-    cfg.line.read....... >7212 :     
-    cfg.line.read.vector >721a :     
+    cfg.line.read....... >72d2 :     
+    cfg.line.read.vector >72da :     
     cfg.linelen......... >a950 :     
     cfg.list.ptr........ >a95e :     
     cfg.number.......... >a966 :     
     cfg.numbuf.......... >a968 :     
     cfg.rem.ptr......... >a96e :     
     cfg.rem.width....... >0019 :     
-    cfg.save.record..... >723a :     
-    cfg.save.record.vector >7242 :     
+    cfg.save.record..... >72fa :     
+    cfg.save.record.vector >7302 :     
     cfg.sep.ptr......... >a95a :     
     cfg.string.max...... >003c :     
     cfg.struct.......... >a900 :     
@@ -16996,8 +17129,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     clslot.............. >3010 :     
     cmdb.action.ptr..... >a730 :     
     cmdb.cmd............ >a733 :     
-    cmdb.cmd.cursor_eol. >71a8 :     
-    cmdb.cmd.cursor_eol.vector >71b0 :     
+    cmdb.cmd.cursor_eol. >7268 :     
+    cmdb.cmd.cursor_eol.vector >7270 :     
     cmdb.cmdall......... >a732 :     
     cmdb.cmdlen......... >a732 :     
     cmdb.column......... >a716 :     
@@ -17025,9 +17158,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.refresh_prompt. >71b2 :     
-    cmdb.refresh_prompt.vector >71ba :     
-    cmdb.rows........... >000c :     
+    cmdb.refresh_prompt. >7272 :     
+    cmdb.refresh_prompt.vector >727a :     
+    cmdb.rows........... >0007 :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -17114,8 +17247,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cpymz............... >2592 :     
     cpyodd.............. >2594 :     
     cpyv2m.............. >2518 :     
-    cursor.............. >736c :     
-    cursors............. >728c :     
+    cursor.............. >742c :     
+    cursors............. >734c :     
     debug............... >0000 :     
     def.clip.fname.a.... >3e55 :     
     def.clip.fname.b.... >3e60 :     
@@ -17168,7 +17301,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.block.end....... >a6de :     
     edb.block.m1........ >a50e :     
     edb.block.m2........ >a510 :     
-    edb.block.match..... >71ee :     
+    edb.block.match..... >72ae :     
     edb.block.var....... >a512 :     
     edb.diag.footrow.... >000f :     
     edb.diag.namemax.... >003c :     
@@ -17190,10 +17323,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.fcb.txlen....... >00f0 :     
     edb.fcb.txstart..... >00ee :     
     edb.fcb.vwco........ >00ec :     
-    edb.file.slottag.... >70aa :     
-    edb.file.slottag.exit >711e :     
-    edb.file.slottag.show >7110 :     
-    edb.file.slottag.two >70fa :     
+    edb.file.slottag.... >716a :     
+    edb.file.slottag.exit >71de :     
+    edb.file.slottag.show >71d0 :     
+    edb.file.slottag.two >71ba :     
     edb.filename........ >a526 :     
     edb.filename.ptr.... >a514 :     
     edb.filetype.ptr.... >a516 :     
@@ -17296,8 +17429,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edk.act.filebrowser.prevpage.exit >63e0 :     
     edk.act.filebrowser.prevpage.page >63aa :     
     edk.act.filebrowser.prevpage.page.display >63ca :     
-    edkey.keyscan.hook.debounce >7148 :     
-    edkey.keyscan.hook.debounce.vector >7150 :     
+    edkey.keyscan.hook.debounce >7208 :     
+    edkey.keyscan.hook.debounce.vector >7210 :     
     enknl............... >200e :     
     enusr............... >2012 :     
     eol................. >ffff :     
@@ -17370,12 +17503,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fh.ea5.startaddr.... >a474 :     
     fh.ea5.vdpbuf....... >0000 :     
     fh.ea5.vdpsrc....... >a46e :     
-    fh.file.close....... >718c :     
-    fh.file.close.vector >7194 :     
-    fh.file.open........ >7178 :     
-    fh.file.open.vector. >7180 :     
-    fh.file.read.rec.... >7182 :     
-    fh.file.read.rec.vector >718a :     
+    fh.file.close....... >724c :     
+    fh.file.close.vector >7254 :     
+    fh.file.open........ >7238 :     
+    fh.file.open.vector. >7240 :     
+    fh.file.read.rec.... >7242 :     
+    fh.file.read.rec.vector >724a :     
     fh.filebuf.......... >2000 :     
     fh.filetype......... >a44c :     
     fh.fname.ptr........ >a444 :     
@@ -17428,14 +17561,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     file.record.write... >2e38 :     
     file.rename......... >2e7e :     
     file.status......... >2e82 :     
-    file.vmem........... >716e :     
-    file.vmem.vector.... >7176 :     
+    file.vmem........... >722e :     
+    file.vmem.vector.... >7236 :     
     film................ >2236 :     
     filv................ >228e :     
     filzz............... >22b4 :     
     fj.bottom........... >b000 :     
-    fm.browse.fname.set. >7164 :     
-    fm.browse.fname.set.vector >716c :     
+    fm.browse.fname.set. >7224 :     
+    fm.browse.fname.set.vector >722c :     
     fm.browse.preview... >6502 :     
     fm.browse.preview.blank >6618 :     
     fm.browse.preview.clear >665c :     
@@ -17470,8 +17603,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fnopt7.............. >800c :     
     fnopt8.............. >8012 :     
     fntadr.............. >2900 :     
-    font1............... >7394 :     
-    font2............... >76a4 :     
+    font1............... >7454 :     
+    font2............... >7764 :     
     free.acec........... >acec :     
     free.size........... >0084 :     
     free3............... >a004 :     
@@ -17498,7 +17631,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     hcharx.............. >2838 :     
     heap.free........... >f8e0 :     
     heap.top............ >f700 :     
-    hline............... >737c :     
+    hline............... >743c :     
     hookok.............. >2f2e :     
     id.dialog.append.... >000c :     
     id.dialog.basic..... >006b :     
@@ -17811,18 +17944,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     ldfnt4.............. >23da :     
     linenum.width....... >0006 :     
     loadmc.............. >221a :     
-    lock................ >7384 :     
-    low.digits.......... >732c :     
+    lock................ >7444 :     
+    low.digits.......... >73ec :     
     macvar1............. >a000 :     
     macvar2............. >a002 :     
     main................ >6000 :     
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
-    mem.sams.set.boot... >7268 :     
-    mem.sams.set.legacy. >7256 :     
-    mem.sams.set.stevie. >727a :     
-    mem.sams.setup.stevie >7244 :     
+    mem.sams.set.boot... >7328 :     
+    mem.sams.set.legacy. >7316 :     
+    mem.sams.set.stevie. >733a :     
+    mem.sams.setup.stevie >7304 :     
     mkhex............... >29c8 :     
     mkhex1.............. >29e0 :     
     mkhex1.digit09...... >29f6 :     
@@ -17857,22 +17990,22 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm6............ >a022 :     
     outparm7............ >a024 :     
     palon............... >201c :     
-    pane.botrow......... >003b :     
-    pane.cmdb.hide...... >71e2 :     
-    pane.cmdb.hide.vector >71ec :     
-    pane.colorscheme.index >7124 :     
+    pane.botrow......... >001d :     
+    pane.cmdb.hide...... >72a2 :     
+    pane.cmdb.hide.vector >72ac :     
+    pane.colorscheme.index >71e4 :     
     pane.cursor.blink... >6700 :     
     pane.cursor.blink.exit >670e :     
     pane.cursor.hide.... >6712 :     
     pane.cursor.hide.exit >671c :     
-    pane.filebrowser.... >71ce :     
-    pane.filebrowser.hilight >71d8 :     
-    pane.filebrowser.hilight.vector >71e0 :     
+    pane.filebrowser.... >728e :     
+    pane.filebrowser.hilight >7298 :     
+    pane.filebrowser.hilight.vector >72a0 :     
     pane.filebrowser.preview >648a :     
     pane.filebrowser.preview.exit >64f0 :     
     pane.filebrowser.preview.sit >64a8 :     
     pane.filebrowser.preview.tat >64c6 :     
-    pane.filebrowser.vector >71d6 :     
+    pane.filebrowser.vector >7296 :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >3850 :     
@@ -17886,9 +18019,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     parm7............... >a00a :     
     parm8............... >a008 :     
     parm9............... >a006 :     
-    patterns............ >72a4 :     
-    patterns.box........ >72bc :     
-    patterns.cr......... >72fc :     
+    patterns............ >7364 :     
+    patterns.box........ >737c :     
+    patterns.cr......... >73bc :     
     pctadr.............. >12c0 :     
     popr0............... >2230 :     
     popr1............... >222e :     
@@ -18026,6 +18159,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     sams.pool.alloc.mark >6ec4 :     
     sams.pool.alloc.none >6eda :     
     sams.pool.alloc.reset >6e9c :     
+    sams.pool.allocg.... >7044 :     
+    sams.pool.allocg.accept >70b2 :     
+    sams.pool.allocg.cont >7082 :     
+    sams.pool.allocg.found >7096 :     
+    sams.pool.allocg.loop >706c :     
+    sams.pool.allocg.mark >70d2 :     
+    sams.pool.allocg.none >70f2 :     
+    sams.pool.allocg.reject >70e8 :     
+    sams.pool.allocg.reset >708e :     
     sams.pool.allocix... >6fd2 :     
     sams.pool.base...... >0020 :     
     sams.pool.bitmap.... >a60a :     
@@ -18039,9 +18181,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     sams.pool.free.exit. >6f38 :     
     sams.pool.free.next. >6f28 :     
     sams.pool.freecnt... >6fb8 :     
-    sams.pool.init...... >7044 :     
-    sams.pool.init.clear >705e :     
-    sams.pool.init.exit. >70a0 :     
+    sams.pool.init...... >7104 :     
+    sams.pool.init.clear >711e :     
+    sams.pool.init.exit. >7160 :     
     sams.pool.last...... >00f3 :     
     sams.tx.base........ >0040 :     
     scroff.............. >26e6 :     
@@ -18343,8 +18485,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >1270 :     
-    vdp.botrow.tat...... >2530 :     
+    vdp.botrow.sit...... >0910 :     
+    vdp.botrow.tat...... >1bd0 :     
     vdp.colors.line..... >6044 :     
     vdp.colors.line.exit >607c :     
     vdp.cursor.tat...... >608e :     
@@ -18375,15 +18517,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >12c0 :     
+    vdp.sit.size........ >0960 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >12c0 :     
+    vdp.tat.size........ >0960 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >17c0 :     
+    vdpmode............. >0c08 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     
@@ -18425,7 +18567,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vec.7............... >7f94 :     
     vec.8............... >7f96 :     
     vec.9............... >7f98 :     
-    vertline............ >731c :     
+    vertline............ >73dc :     
     vgetb............... >22e2 :     
     vidta1.............. >2314 :     
     vidtab.............. >22f8 :     
@@ -18553,8 +18695,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     _sams.idx.up.lop1... >6c12 :     
     _sams.pool.allocix.found >7014 :     
     _sams.pool.allocix.loop >6ff4 :     
-    _trampoline.bank1.ret >7136 :     
-    _trampoline.bank2.ret >7152 :     
-    _trampoline.bank3.ret >7196 :     
-    _trampoline.bank4.ret >71bc :     
-    _trampoline.bank5.ret >7200 :     
+    _trampoline.bank1.ret >71f6 :     
+    _trampoline.bank2.ret >7212 :     
+    _trampoline.bank3.ret >7256 :     
+    _trampoline.bank4.ret >727c :     
+    _trampoline.bank5.ret >72c0 :     

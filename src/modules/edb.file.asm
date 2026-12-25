@@ -622,6 +622,18 @@ _edb.file.prepare.skipflag:
         bl      @edb.table.load              ; load(slot): cur, slot.num
         bl      @_edb.file.rebuild           ; Mark the new slot's runs
         ;------------------------------------------------------
+        ; 8. Resync the loader's text-run top to the freshly
+        ;    activated buffer. fh.file.read.edb sizes its grow
+        ;    calls as fh.sams.hipage - edb.sams.lopage + 1, but
+        ;    indicator1 copies edb.sams.hipage into
+        ;    fh.sams.hipage BEFORE this switch runs - so without
+        ;    this the first grow of a multi-file load asked for
+        ;    (stale_top - new_base + 1) pages, found them taken,
+        ;    and died with "Index full." two records in (WIP §23).
+        ;------------------------------------------------------
+        mov     @edb.sams.hipage,tmp0
+        mov     tmp0,@fh.sams.hipage
+        ;------------------------------------------------------
         ; Report: fresh slot prepared - the caller loads into it.
         ;------------------------------------------------------
         mov     tmp4,@outparm1
@@ -789,11 +801,15 @@ edb.file.ixensure:
         mov     @edb.tbl.cur,tmp0
         ci      tmp0,>ffff
         jeq     _edb.file.ixensure.fail     ; No active slot ([needed] only)
-        mov     tmp0,tmp2
-        sla     tmp2,8                      ; cur * 256
-        li      tmp3,edb.table.win + edb.table.slot0
-        a       tmp3,tmp2                   ; tmp3 = &slot
-        ai      tmp3,edb.fcb.ixstart
+        ; Addressing: AI-idiom (the find/bufrow pattern) - the OLD
+        ; 'li tmp3,win+slot0; a tmp3,tmp2' left the bare base in tmp3
+        ; (A's sum lands in the SECOND operand, §11.12), so every slot
+        ; but 0 read slot 0's run and grew THE WRONG FILE'S index (and
+        ; on a full pool reported "Index full." for this file) -
+        ; WIP §22.1/§23.
+        mov     tmp0,tmp3
+        sla     tmp3,8                      ; cur * 256
+        ai      tmp3,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
         mov     *tmp3,tmp0                  ; tmp0 = ixstart
         ai      tmp3,2                      ; -> ixlen field
         mov     *stack,tmp1                 ; tmp1 = needed (peek)
@@ -808,7 +824,25 @@ _edb.file.ixensure.loop:
         bl      @sams.pool.extend           ; @outparm1 = 1 taken / 0 none
         mov     @outparm1,tmp3
         ci      tmp3,0
-        jeq     _edb.file.ixensure.fail2    ; Pool exhausted
+        jne     _edb.file.ixensure.extok    ; Page taken
+        ;------------------------------------------------------
+        ; Extend failed - the page above the run is taken or past
+        ; the pool edge (the allocix top-pack guarantees this for
+        ; fresh slots). RELOCATE (§23): a bigger guarded block
+        ; elsewhere, pages copied wholesale, FCB + resident state
+        ; committed. ixreloc leaves the table UNMAPPED and its own
+        ; stack frame balanced; on success coverage is satisfied
+        ; (want >= needed), so straight to the report.
+        ;------------------------------------------------------
+        bl      @_edb.file.ixreloc          ; tmp0=old tmp1=needed tmp2=ixlen
+        mov     @outparm1,tmp3
+        ci      tmp3,0
+        jeq     _edb.file.ixensure.fail2    ; No guarded block fits
+        ai      stack,4                     ; Pop [&ixlen] + [needed]
+        li      tmp1,1
+        mov     tmp1,@outparm1
+        .popregs 3
+_edb.file.ixensure.extok:
         inc     tmp2                        ; The run grew by one page
         b       @_edb.file.ixensure.loop
 _edb.file.ixensure.done:
@@ -824,11 +858,235 @@ _edb.file.ixensure.fail:                    ; cur = >ffff: [needed] only
         ai      stack,2
         clr     @outparm1
         .popregs 3
-_edb.file.ixensure.fail2:                   ; extend failed: [needed][&ixlen]
-        bl      @_edb.table.exit
+_edb.file.ixensure.fail2:                   ; extend/relocate failed: [needed][&ixlen]
+        bl      @_edb.table.exit            ; (ixreloc already exited - idempotent)
         ai      stack,4
         clr     @outparm1
         .popregs 3
+***************************************************************
+* _edb.file.ixreloc
+* Relocate the active slot's index run when it cannot grow
+***************************************************************
+*  bl  @_edb.file.ixreloc       (private - bank 8 callers only)
+*--------------------------------------------------------------
+* INPUT
+* tmp0 = current ixstart of the active slot's index run
+* tmp1 = pages needed (the caller's needed count)
+* tmp2 = current ixlen (pages to copy)
+* The table is MAPPED (the caller's invariant from
+* _edb.table.enter).
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = 1 - run relocated: FCB (ixstart/ixlen/idxhi), the
+*             resident idx.sams.*, tv.sams.b000 and idx.run.end
+*             are committed; the table is left UNMAPPED and
+*             shadow-consistent (>b000 shows the run's new
+*             current page)
+*            0 - no guarded block fits; nothing changed
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp3 only (the table-driver convention); temporaries ride
+* the working stack and are popped before returning. The caller's
+* [needed]/[&ixlen] slots are untouched.
+*--------------------------------------------------------------
+* Remarks
+* Why relocate (WIP §23): sams.pool.allocix packs index runs down
+* from the pool TOP and runs grow UPWARD through extend - the page
+* above an allocix run is out-of-pool (>f3) or another file's run,
+* so a fresh-slot run is capped at one page and a file crossing
+* 2048 lines died with "Index full." (before the operand fix it
+* grew SLOT 0's run instead of its own). The fix: on extend
+* failure take a fresh contiguous block of max(needed, 2*ixlen)
+* pages - doubling amortises repeat moves - through
+* sams.pool.allocg, which additionally requires the page BELOW the
+* block to be free, so a relocated run never lands directly above
+* anyone's run top and caps its growth (the §11.12 adjacency
+* pathology). Then: copy the pages wholesale (>b000 source /
+* >c000 destination ping-pong, text window borrowed and restored
+* from the shadow), free the old run, shift idx.sams.* /
+* tv.sams.b000 / idx.run.end by the delta, and commit the FCB.
+* idxhi commits as the run end (new+want-1): over-marking the
+* unused tail is harmless (the run is allocated whole anyway) and
+* edb.table.save re-establishes the true used top at the next
+* snapshot. edb.block.end is NOT refreshed here - loaddone runs a
+* full rebuild once the load lands.
+* Failure is honest: no guarded block of the requested size fits
+* (exhaustion or fragmentation) -> 0, and the caller shows
+* "Index full."; compaction is B3/GC territory.
+********|*****|*********************|**************************
+_edb.file.ixreloc:
+        ; r11 rides the frame: the allocg/free calls below leave
+        ; the pool module's return point in r11 (the far-stub
+        ; convention), so the exits must restore it from the stack -
+        ; the bare 'b *r11' form jumped back into the middle of the
+        ; allocg continuation and spun there (WIP §23).
+        .pushregs 3
+        ;---- want = max(needed, 2*ixlen) ----
+        mov     tmp2,tmp3
+        sla     tmp3,1                      ; 2 * ixlen
+        c       tmp1,tmp3                   ; needed vs 2x (flags: needed-2x)
+        jlt     _edb.file.ixreloc.want      ; needed < 2x -> want = 2x
+        mov     tmp1,tmp3                   ; want = needed
+_edb.file.ixreloc.want:
+        dect    stack
+        mov     tmp3,*stack                 ; [want] across everything below
+        bl      @_edb.table.exit            ; Free >b000 for the move (shadow-consistent)
+        mov     tmp3,@parm1
+        bl      @sams.pool.allocg           ; @outparm1 = start / 0
+        mov     @outparm1,tmp1              ; tmp1 = newstart
+        ci      tmp1,0
+        jeq     _edb.file.ixreloc.fail      ; No guarded block fits
+        ;---- Copy the pages, then free the old run. The three
+        ; values spill across ixmove (which clobbers tmp0-tmp3);
+        ; the pops are LIFO: pages/new/old.
+        dect    stack
+        mov     tmp0,*stack                 ; [old]
+        dect    stack
+        mov     tmp1,*stack                 ; [new]
+        dect    stack
+        mov     tmp2,*stack                 ; [pages]
+        bl      @_edb.file.ixmove           ; tmp0=old tmp1=new tmp2=pages
+        mov     *stack+,tmp2                ; pages
+        mov     *stack+,tmp1                ; new
+        mov     *stack+,tmp0                ; old
+        ;---- The old run goes back to the pool (marked pages only
+        ; count - it was marked when carved).
+        mov     tmp0,@parm1
+        mov     tmp2,@parm2
+        bl      @sams.pool.free             ; Preserves tmp0-tmp2
+        ;---- Shift the resident index state + shadow by
+        ; delta = new - old (signed word arithmetic; pages fit).
+        mov     tmp1,tmp3
+        s       tmp0,tmp3                   ; tmp3 = delta (dst-src, dst=op2)
+        mov     @idx.sams.lopage,tmp0
+        a       tmp3,tmp0                   ; lopage + delta (sum -> op2)
+        mov     tmp0,@idx.sams.lopage
+        mov     @idx.sams.hipage,tmp0
+        a       tmp3,tmp0
+        mov     tmp0,@idx.sams.hipage
+        mov     @idx.sams.page,tmp0
+        a       tmp3,tmp0
+        mov     tmp0,@idx.sams.page         ; New current index page
+        mov     tmp0,@tv.sams.b000          ; Shadow follows the resident
+        ;---- idx.run.end = new + want (exclusive end, the
+        ; pool.init/sams.idx.clear semantics).
+        mov     *stack,tmp0                ; want (peek; [want] is top)
+        a       tmp1,tmp0                   ; tmp0 = new + want (sum -> op2)
+        mov     tmp0,@idx.run.end
+        ;---- Commit the FCB: ixstart=new, ixlen=want,
+        ; idxhi=end-1. [new] spills across table.enter (which
+        ; clobbers tmp0-tmp3); [want] stays under it.
+        dect    stack
+        mov     tmp1,*stack                 ; [new] above [want]
+        bl      @_edb.table.enter           ; Map >1f
+        mov     *stack+,tmp1                ; new (top=[want])
+        mov     *stack,tmp0                ; want (peek)
+        mov     @edb.tbl.cur,tmp2
+        sla     tmp2,8                      ; cur * 256
+        ai      tmp2,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
+        mov     tmp1,*tmp2                  ; ixstart = new
+        ai      tmp2,2                      ; -> ixlen field
+        mov     tmp0,*tmp2                  ; ixlen = want
+        ai      tmp2,-18                    ; -> idxhi field (offset 228)
+        mov     tmp1,tmp3
+        a       tmp0,tmp3                   ; tmp3 = new + want
+        dec     tmp3
+        mov     tmp3,*tmp2                  ; idxhi = run end - 1 (inclusive)
+        bl      @_edb.table.exit            ; >b000 <- shadow = new current page
+        ai      stack,2                     ; Pop [want]
+        li      tmp1,1
+        mov     tmp1,@outparm1
+        .popregs 3
+_edb.file.ixreloc.fail:
+        ai      stack,2                     ; Pop [want]
+        clr     @outparm1
+        .popregs 3
+***************************************************************
+* _edb.file.ixmove
+* Copy whole SAMS pages from one run to another (window ping-pong)
+***************************************************************
+*  bl  @_edb.file.ixmove        (private - bank 8 callers only)
+*--------------------------------------------------------------
+* INPUT
+* tmp0 = source run start page
+* tmp1 = destination run start page
+* tmp2 = number of pages to copy (>= 1)
+*--------------------------------------------------------------
+* OUTPUT
+* none - each destination page holds a byte-exact copy of its
+* source counterpart
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp3 only (the caller's frame is .pushregs 3); one stack
+* slot carries the paired running page numbers packed as
+* (old<<8)|new. Both numbers stay <= >f2, so the per-iteration
+* >0101 increment can never carry from the low byte into the high.
+*--------------------------------------------------------------
+* Remarks
+* Per page: map the source into >b000 (idx.top) and the destination
+* into >c000 - borrowing the TEXT window - and copy 4 KB word-wise.
+* xsams.page.set takes its inputs in tmp0/tmp1 and preserves tmp2+
+* (the reorg's mapwindow loop relies on exactly that), so the page
+* counter survives the calls. The borrow is invisible outside this
+* routine: mapping calls never update the shadow table, and >c000
+* is reloaded from tv.sams.c000 before returning (the same
+* discipline as mem.sams.dialogs.on/off and the reorg window). The
+* caller must guarantee nothing touches the text window between the
+* call and the restore - true on the only path (the loader's
+* ixensure): the line's record already sits in the text page and the
+* next text access happens after ixensure returns. >b000 is left on
+* the last source page; the caller re-points it through the shadow
+* (ixreloc's table.exit).
+********|*****|*********************|**************************
+_edb.file.ixmove:
+        dect    stack
+        mov     r11,*stack                 ; [r11] - the xsams.page.set BLs
+                                           ; below are plain calls into the
+                                           ; RAM library (>25d6): each one
+                                           ; overwrites r11 with its own
+                                           ; return point, so the real
+                                           ; return address must ride the
+                                           ; stack (WIP §23)
+        sla     tmp0,8
+        a       tmp1,tmp0                   ; tmp0 = (old<<8)|new (sum -> op2)
+        dect    stack
+        mov     tmp0,*stack                 ; [packed]
+_edb.file.ixmove.loop:
+        ;---- Map the source page -> >b000 ----
+        mov     *stack,tmp0
+        srl     tmp0,8                      ; tmp0 = old page number
+        li      tmp1,idx.top                ; >b000
+        bl      @xsams.page.set
+        ;---- Map the destination page -> >c000 (borrowed) ----
+        mov     *stack,tmp0
+        sla     tmp0,8                      ; Low byte -> high
+        swpb    tmp0                        ; tmp0 = new page number
+        li      tmp1,>c000
+        bl      @xsams.page.set
+        ;---- Copy 4 KB: >b000 -> >c000, 2048 words ----
+        li      tmp0,idx.top
+        li      tmp1,>c000
+        li      tmp3,>800                   ; 2048 words
+_edb.file.ixmove.cp:
+        mov     *tmp0,*tmp1
+        ai      tmp0,2
+        ai      tmp1,2
+        dec     tmp3
+        jne     _edb.file.ixmove.cp
+        ;---- Advance both page numbers; next page ----
+        mov     *stack,tmp3
+        ai      tmp3,>0101                  ; +1 to each byte (no cross-carry)
+        mov     tmp3,*stack
+        dec     tmp2
+        jne     _edb.file.ixmove.loop
+        ;---- Restore the borrowed text window from the shadow ----
+        ai      stack,2                     ; Pop [packed]
+        mov     @tv.sams.c000,tmp0
+        li      tmp1,>c000
+        bl      @xsams.page.set
+        mov     *stack+,r11                 ; Real return address (the BL
+                                            ; above left its own in r11)
+        b       *r11
 ***************************************************************
 * edb.file.ixfree
 * Free the active slot's index run above its base page
@@ -861,11 +1119,13 @@ edb.file.ixfree:
         mov     @edb.tbl.cur,tmp0
         ci      tmp0,>ffff
         jeq     _edb.file.ixfree.exit       ; No active slot
-        mov     tmp0,tmp2
-        sla     tmp2,8                      ; cur * 256
-        li      tmp3,edb.table.win + edb.table.slot0
-        a       tmp3,tmp2                   ; tmp3 = &slot
-        ai      tmp3,edb.fcb.ixstart
+        ; AI-idiom addressing - the old 'li/a' pair left the bare base
+        ; in tmp3 (sum lands in op2), freeing SLOT 0's run however many
+        ; slots were active: ^N on any buffer but #1 corrupted the boot
+        ; buffer's record and leaked its pages (WIP §23).
+        mov     tmp0,tmp3
+        sla     tmp3,8                      ; cur * 256
+        ai      tmp3,edb.table.win + edb.table.slot0 + edb.fcb.ixstart
         mov     *tmp3,tmp0                  ; tmp0 = ixstart
         ai      tmp3,2                      ; -> ixlen field
         mov     *tmp3,tmp1                  ; tmp1 = ixlen
@@ -918,10 +1178,12 @@ edb.file.reseed:
         mov     @edb.tbl.cur,tmp0
         ci      tmp0,>ffff
         jeq     _edb.file.reseed.exit       ; No active slot
-        mov     tmp0,tmp1
-        sla     tmp1,8                      ; cur * 256
-        li      tmp3,edb.table.win + edb.table.slot0
-        a       tmp3,tmp1                   ; tmp3 = &slot
+        ; AI-idiom addressing - same inverted-operand defect as ixfree:
+        ; reseed reset SLOT 0's record no matter which slot was active
+        ; (WIP §23).
+        mov     tmp0,tmp3
+        sla     tmp3,8                      ; cur * 256
+        ai      tmp3,edb.table.win + edb.table.slot0
         ;---- Clear the inline filename: length byte -> 0 ----
         mov     tmp3,tmp1
         ai      tmp1,edb.fcb.edb + edb.filename - edb.struct
@@ -1030,6 +1292,16 @@ edb.file.loaddone:
         bl      @edb.table.save              ; save(cur)
 _edb.file.loaddone.exit:
         bl      @_edb.table.exit
+        ;------------------------------------------------------
+        ; Recompute the pool bitmap, freecnt and the resident bump
+        ; bound from the authoritative run records now that the load
+        ; has landed (WIP §23): a relocated index run changed the
+        ; marks mid-load, and the loader's per-page block.end bumps
+        ; only approximate the true bound until the next prepare.
+        ; rebuild is self-contained (own table enter/exit) and cheap
+        ; at flow level.
+        ;------------------------------------------------------
+        bl      @_edb.file.rebuild
         .popregs 3
 ***************************************************************
 * fm.delfile.guard
@@ -1924,18 +2196,22 @@ _edb.file.rebuild.block:
         jeq     _edb.file.rebuild.blocknone
         mov     tmp1,tmp0
         sla     tmp0,8                      ; slot * 256
-        li      tmp2,edb.table.win + edb.table.slot0
-        a       tmp2,tmp0                   ; tmp2 = &slot
-        ai      tmp2,edb.fcb.txend
-        mov     *tmp2,tmp4                  ; tmp4 = active txend
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txend
+        mov     *tmp0,tmp4                  ; tmp4 = ACTIVE slot's txend
         bl      @_edb.table.exit            ; (clobbers tmp0-1 only)
         inc     tmp4                        ; first candidate = txend+1
-        li      tmp2,sams.pool.base
-        s       tmp2,tmp4                   ; tmp4 = bitmap index
-        li      tmp1,sams.pool.bitmap
-        a       tmp1,tmp4                   ; tmp1 = &bitmap[index]
-        li      tmp0,sams.pool.count
-        s       tmp4,tmp0                   ; tmp0 = pages left to scan
+        ; &bitmap[index] = (txend+1) + (bitmap - base): the folded
+        ; constant rides tmp1 and A's sum (op2) lands the POINTER back
+        ; in tmp1 where the scan expects it. The old form put the sum
+        ; in the wrong register twice over - the scan started at
+        ; bitmap[0], immediately hit slot 0's always-marked index base,
+        ; and set edb.block.end to >20 for EVERY active slot: below the
+        ; text run itself, a latent crash-on-edit-growth via
+        ; edb.hipage.alloc (WIP §22.1/§23).
+        li      tmp1,sams.pool.bitmap - sams.pool.base
+        a       tmp4,tmp1                   ; tmp1 = &bitmap[index] (sum -> op2)
+        li      tmp0,sams.pool.bitmap + sams.pool.count
+        s       tmp1,tmp0                   ; tmp0 = count - index = pages left
         ci      tmp0,0                      ; S's sign flags are unreliable - refresh
         jeq     _edb.file.rebuild.blocklast ; txend at the pool edge
 _edb.file.rebuild.blockscan:

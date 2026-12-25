@@ -424,6 +424,62 @@ test('the SAMS runs of every open file stay inside the pool', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Index-run relocation (WIP §23): a file whose index outgrows its first page
+// must load even as a SECOND buffer - the fresh slot's index run starts as a
+// single allocix page at the pool top with nowhere to extend into, so the
+// growth path relocates it. Before the fix this died with "Index full." a
+// couple of records in (stale-loader-top sizing) and then again mid-load.
+// ---------------------------------------------------------------------------
+
+test('a file larger than one index page loads as a second buffer', () => {
+    const lines = Array.from({length: 2200}, (_, i) => `L${i + 1}`);
+    const machine = boot({SMALL: ['S1', 'S2'], BIGFILE: lines});
+
+    machine.openFile('DSK1.SMALL');
+    machine.openFile('DSK1.BIGFILE');   // waits for the name on the top line
+
+    assert.equal(machine.ioFailure(), null,
+                 assertions.describe(machine, 'Loading a >2048-line file as the second buffer must not fail.'));
+    // NB: no top-line "Load completed" assertion here - the completion
+    // banner occasionally loses its first character to the slot-tag redraw
+    // (pre-existing; the fileio big-file case documents it). The record
+    // count below is the real completion proof.
+    assert.equal(machine.peek16(symbolAddress('edb.lines')), 2200,
+                 'All 2200 records must reach the editor buffer.');
+
+    // The relocation moved pages around mid-load; the pool ledger must still
+    // balance exactly: free.cnt + marked bitmap bytes === the pool size.
+    const ram = machine.memory().sams.ram;
+    const bitmap = symbolAddress('sams.pool.bitmap');
+    let marked = 0;
+    for (let p = 0x20; p <= 0xf2; p++) {
+        if (machine.peek8(bitmap + (p - 0x20))) marked++;
+    }
+    assert.equal(freecnt(machine) + marked, 0xf3 - 0x20,
+                 'free.cnt and the bitmap disagree after an index relocation.');
+
+    // And both buffers' runs stay inside the pool, never overlapping.
+    const small = fcb(machine, 0);
+    const big = fcb(machine, 1);
+    for (const [name, rec] of [['SMALL', small], ['BIGFILE', big]]) {
+        assert.ok(rec.txstart >= 0x20 && rec.txstart <= 0xf2 &&
+                  rec.ixstart >= 0x20 && rec.ixstart <= 0xf2,
+                  `${name} runs must start inside the pool`);
+    }
+    const spans = [
+        [small.txstart, small.txend], [small.ixstart, small.ixstart + small.ixlen - 1],
+        [big.txstart, big.txend], [big.ixstart, big.ixstart + big.ixlen - 1],
+    ];
+    for (let i = 0; i < spans.length; i++) {
+        for (let j = i + 1; j < spans.length; j++) {
+            const overlap = spans[i][0] <= spans[j][1] && spans[j][0] <= spans[i][1];
+            assert.ok(!overlap, `runs >${spans[i][0].toString(16)}..>${spans[i][1].toString(16)} and ` +
+                      `>${spans[j][0].toString(16)}..>${spans[j][1].toString(16)} overlap`);
+        }
+    }
+});
+
+// ---------------------------------------------------------------------------
 // M2.4b: closing a buffer (F6 in the buffer dialog) and the dialog-ID leak
 // ---------------------------------------------------------------------------
 

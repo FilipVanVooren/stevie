@@ -311,37 +311,122 @@ _sams.pool.allocix.found:
         mov     tmp3,@sams.pool.free.cnt
         .popregs 4
 ***************************************************************
-* sams.pool.init
-* Seed the pool struct with the boot state
+* sams.pool.allocg
+* Allocate N contiguous free pages, TOP-DOWN, with a FREE page below
 ***************************************************************
-*  bl  @sams.pool.init         (direct call: lives in bank 6)
+*  bl  @sams.pool.allocg        (called via rom.farjump: bank 6, slot 32)
 *--------------------------------------------------------------
 * INPUT
-* none
+* @parm1    = Number of pages to allocate (1..255)
 *--------------------------------------------------------------
 * OUTPUT
-* none
+* @outparm1 = Start (lowest) page of the allocated run, or 0 when
+*             the pool cannot satisfy the request
 *--------------------------------------------------------------
 * Remarks
-* Called from the first-call-after-power-on branch of
-* sams.idx.clear (bank 6, same bank - a direct bl, no stub):
-* that routine already detects boot via @idx.booted, and bank 1
-* - the only bank that runs before any load - has no bytes left
-* for a call + stub of its own. The seed lands at power-on and
-* on the corrupted-state full-clear fallback; the loader's abort
-* paths free their partial pages instead (fh.file.read.edb).
-* It seeds the bitmap with the 4B boot state:
-*   - every pool page >20->f2 free,
-*   - slot 0's index base page >20 allocated (the index run
-*     starts at one page and grows through extend - the 4A
-*     static >20->3f reservation is gone, §12.7),
-*   - slot 0's text base page >40 allocated,
-*   - free.cnt = count - 2 = 209,
-*   - resident bounds reset: edb.block.end = >41 (text run {>40,1}),
-*     idx.run.end = >40 (index run {>20,1}).
-* No magic, no resync: after this the struct is authoritative.
-* The FCB table's slot-0 run record arrives with M1 step 4B
-* (edb.file.activate); 4A keeps the boot state resident-only.
+* The scan runs from the pool TOP down - the mirror image of
+* sams.pool.allocix and for the same reason: text runs ascend from
+* their bases while index runs grow upward through extend, so an
+* index block placed in the middle of the pool sits directly in a
+* text run's growth corridor and caps it at whatever headroom is
+* left (the §11.12 adjacency pathology - a relocated 1-page run at
+* the bottom killed a 2200-line load at line ~500 when the text
+* run reached it). Top-down placement keeps index runs clustered
+* above everyone's text until the pool nears exhaustion, where
+* "Index full." is then honest. One extra rule on top of alloc's
+* placement: the page DIRECTLY BELOW the run (start-1; waived when
+* the run starts at the pool base) must be free, so a moved run
+* never lands directly above another run's top and caps ITS growth.
+* A rejected candidate resumes the scan one page below its start,
+* so overlapping lower runs stay in play. Same marking as alloc:
+* >0100 bytes over the run, free.cnt -= N. Uses tmp0-tmp4
+* (.pushregs 4), the pool-module convention. Register discipline
+* inside the scan: tmp0 = N until the guard sacrifices it (N is
+* recoverable as tmp1), tmp1 = consecutive-free count, tmp2 = scan
+* pointer, tmp3 = top page of the current candidate, tmp4 = clean
+* byte scratch (the loop's free test compares the whole word!).
+********|*****|*********************|**************************
+sams.pool.allocg:
+        .pushregs 4
+        mov   @parm1,tmp0                   ; tmp0 = N
+        ci    tmp0,0                        ; MOV leaves the flags stale - compare
+                                            ; for real before testing N (WIP §23)
+        jeq   sams.pool.allocg.none         ; N == 0 -> fail
+        clr   tmp1                          ; tmp1 = consecutive-free count
+        li    tmp2,sams.pool.bitmap + sams.pool.count
+        dec   tmp2                          ; topmost bitmap byte (page >f2)
+        clr   tmp4                          ; byte scratch (high byte stays 0)
+sams.pool.allocg.loop:
+        ci    tmp2,sams.pool.bitmap         ; pointer past the bottom?
+        jlt   sams.pool.allocg.none         ; yes -> no fit
+        movb  *tmp2,tmp4                    ; tmp4 = byte
+        ci    tmp4,0                        ; page free?
+        jne   sams.pool.allocg.reset        ; allocated -> step down, restart
+        ;---- free byte ----
+        ci    tmp1,0                        ; first byte of a new run?
+        jne   sams.pool.allocg.cont
+        mov   tmp2,tmp3                     ; yes -> remember the run top
+sams.pool.allocg.cont:
+        inc   tmp1
+        c     tmp1,tmp0                     ; count >= N?
+        jhe   sams.pool.allocg.found        ; yes -> placement check
+        dec   tmp2
+        b     @sams.pool.allocg.loop
+sams.pool.allocg.reset:
+        clr   tmp1                          ; run broken: count = 0
+        dec   tmp2
+        b     @sams.pool.allocg.loop
+sams.pool.allocg.found:
+        ;---- Candidate = [low .. top]: tmp3 = top byte, count = N.
+        ; Recover low = top - (N-1) into tmp2; tmp1 keeps N.
+        mov   tmp3,tmp2
+        mov   tmp0,tmp4
+        dec   tmp4                          ; N-1 (tmp4 dies here anyway)
+        s     tmp4,tmp2                     ; tmp2 = top - (N-1) = low
+        ;---- Guard: the page below the run must be free, unless the
+        ; run starts at the pool base. Scratch: tmp0 (N, spent) and
+        ; tmp4 - tmp1 (count) and the ends must survive a reject.
+        ci    tmp2,sams.pool.bitmap         ; Run at the pool base?
+        jeq   sams.pool.allocg.accept       ; Yes -> nothing to check
+        mov   tmp2,tmp0
+        dec   tmp0                          ; &bitmap[low-1]
+        clr   tmp4
+        movb  *tmp0,tmp4                    ; Below-page byte
+        ci    tmp4,0
+        jne   sams.pool.allocg.reject       ; Occupied -> bad placement
+sams.pool.allocg.accept:
+        ; tmp2 = low pointer, tmp1 = N
+        mov   tmp2,tmp4                     ; page = base + (low - bitmap)
+        li    tmp0,sams.pool.bitmap
+        s     tmp0,tmp4
+        ai    tmp4,sams.pool.base
+        mov   tmp4,@outparm1                ; result = start page
+        ; free.cnt -= N
+        mov   @sams.pool.free.cnt,tmp4
+        s     tmp1,tmp4
+        mov   tmp4,@sams.pool.free.cnt
+        ; Mark the N pages allocated: store >0100 (high byte = 1)
+        mov   tmp1,tmp0
+        li    tmp4,>0100
+sams.pool.allocg.mark:
+        movb  tmp4,*tmp2
+        inc   tmp2
+        dec   tmp0
+        jne   sams.pool.allocg.mark
+        .popregs 4
+sams.pool.allocg.reject:
+        ; Free run, occupied page below: resume scanning one page
+        ; below the rejected start so lower runs stay in play. tmp4
+        ; must go back to a clean zero-high-byte scratch: the guard
+        ; left a pointer in it, and the loop's 'ci tmp4,0' free test
+        ; would then read every page as allocated (WIP §23).
+        clr   tmp4
+        clr   tmp1                          ; count = 0
+        dec   tmp2                          ; Resume at low-1
+        b     @sams.pool.allocg.loop
+sams.pool.allocg.none:
+        clr   @outparm1
+        .popregs 4
 ********|*****|*********************|**************************
 sams.pool.init:
         .pushregs 2

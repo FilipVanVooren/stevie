@@ -232,7 +232,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank6   # 30/52 slots used
+@vectors bank6   # 31/52 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -264,7 +264,7 @@ slot 28 sams.pool.freecnt  Free SAMS pool page count, bank 6
 slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank 6
 slot 30 sams.pool.allocix  Allocate one SAMS page from the pool top (index runs), bank 6
 slot 31 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
-slot 32 TRAP
+slot 32 sams.pool.allocg  Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
 
 @vectors bank7   # 8/52 slots used
 slot  1 mem.sams.set.legacy
@@ -925,6 +925,7 @@ stub sams.pool.free bank6 vec.27 trmp helper=_trampoline.bank6.ret form=jmp comm
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub sams.pool.extend bank6 vec.29 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.ixensure: grow the index run one page"
 stub sams.pool.allocix bank6 vec.30 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.prepare: index run from the pool top"
+stub sams.pool.allocg bank6 vec.32 trmp helper=_trampoline.bank6.ret form=jmp comment="edb.file.ixreloc: guarded block for a relocated index run (WIP §23)"
 stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=jmp comment="quit dialog F9: back to the editor (WIP §17.5)"
 stub error.display bank4 vec.35 trmp helper=_trampoline.bank4.ret form=jmp comment="edb.file.prepare: resource-full message"
 helper bank1

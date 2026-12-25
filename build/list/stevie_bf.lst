@@ -136,37 +136,33 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
-0021                   copy 'equ.vdp.6080.asm' ; Character cursor
-     **** ****     > equ.vdp.6080.asm
-0001               * FILE......: equ.vdp.6080.asm
-0002               * Purpose...: PICO9918 60x80 mode
+0011                   copy 'equ.vdp.3080.asm' ; Character cursor
+     **** ****     > equ.vdp.3080.asm
+0001               * FILE......: equ.vdp.3080.asm
+0002               * Purpose...: F18a/PICO9918 30x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie) - Graphics mode 48x80
+0007               * Video mode configuration (stevie)
 0008               *--------------------------------------------------------------
-0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
-0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
-0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
-0014               
-0015               *--------------------------------------------------------------
-0016               * Video mode configuration (stevie)
-0017               *--------------------------------------------------------------
-0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
-0019      003B     pane.botrow               equ  59      ; Bottom row on screen
-0020      0050     colrow                    equ  80      ; Columns per row
-0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
+0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
+0010      001D     pane.botrow               equ  29      ; Bottom row on screen
+0011      0050     colrow                    equ  80      ; Columns per row
+0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
+0013               
+0014               *--------------------------------------------------------------
+0015               * Video mode configuration (stevie) - Graphics mode 30x80
+0016               *--------------------------------------------------------------
+0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
+0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
+0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -192,6 +188,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_bf.asm
 0030                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -7115,7 +7115,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      31C6 A310     
 0033               
 0034 31C8 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     31CA 003A     
+     31CA 001C     
 0035 31CC C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      31CE A320     
 0036               
@@ -7683,7 +7683,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 3366 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      3368 A702     
 0030 336A 0204  20         li    tmp0,cmdb.rows
-     336C 000C     
+     336C 0007     
 0031 336E C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      3370 A706     
 0032 3372 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7701,7 +7701,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 3386 0204  20         li    tmp0,pane.botrow      ; \
-     3388 003B     
+     3388 001D     
 0042 338A 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      338C A706     
 0043 338E 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -10551,12 +10551,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      602C 228E     
 0035 602E 0050                   data vdp.fb.toprow.sit,32,vdp.sit.size - (cmdb.rows * 80) - 180
      6030 0020     
-     6032 0E4C     
+     6032 067C     
 0036                                                   ; Clear screen
 0037               
 0038 6034 06A0  32         bl    @hchar
      6036 2832     
-0039 6038 3702                   byte pane.botrow - 4,2,32,76
+0039 6038 1902                   byte pane.botrow - 4,2,32,76
      603A 204C     
 0040 603C FFFF                   data EOL              ; Fill with space characters
 0041               
@@ -10584,7 +10584,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6058 A218     
 0060 605A 0985  32         srl   tmp1,8                ; Right justify
 0061 605C 0206  20         li    tmp2,vdp.sit.size - (cmdb.rows * 80) - 240
-     605E 0E10     
+     605E 0640     
 0062                                                   ; Prepare for loading color attributes
 0063               
 0064 6060 06A0  32         bl    @xfilv                ; \ Fill VDP memory
@@ -10764,18 +10764,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0076                       ;-----------------------------------------------------------------------
 0077                       ; Program data
 0078                       ;-----------------------------------------------------------------------
-0089                       copy  "data.help.6080.asm"  ; Help dialog content 60x80 mode version
-     **** ****     > data.help.6080.asm
-0001               * FILE......: data.help.6080.asm
-0002               * Purpose...: Help dialog content for 60x80 mode
+0083                       copy  "data.help.3080.asm"  ; Help dialog content 30x80 mode version
+     **** ****     > data.help.3080.asm
+0001               * FILE......: data.help.3080.asm
+0002               * Purpose...: Help dialog content for 30x80 mode
 0003               
 0004               
 0005               dialog.help.maxpage:
-0006 60DC 0000             data 0               ; Index of highest page in help system
+0006 60DC 0001             data 1               ; Index of highest page in help system
 0007               
 0008               txt.dialog.help.maxpage:
-0009 60DE 042F             stri '/1  '          ; Display max page in help system
-     60E0 3120     
+0009 60DE 042F             stri '/2  '          ; Display max page in help system
+     60E0 3220     
      60E2 20       
 0010                       even
 0011               
@@ -10783,1085 +10783,1126 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0013                       ;------------------------------------------------------
 0014                       ; Page index table
 0015                       ;------------------------------------------------------
-0016 60E4 60EC             data  dialog.help.data.page1,74,37,>2e2a
-     60E6 004A     
+0016 60E4 60F4             data  dialog.help.data.page1,38,37,>142a
+     60E6 0026     
      60E8 0025     
-     60EA 2E2A     
-0017                                            ; 1. Pointer to string list,
-0018                                            ; 2. Number of strings to display
-0019                                            ; 3. String padding length
-0020                                            ; 4. Cutover row and column offset for next column
-0021                                            ;    (or >0000 for single column list)
-0022               
+     60EA 142A     
+0017 60EC 6536             data  dialog.help.data.page2,40,37,>142a
+     60EE 0028     
+     60F0 0025     
+     60F2 142A     
+0018                                            ; 1. Pointer to string list,
+0019                                            ; 2. Number of strings to display
+0020                                            ; 3. String padding length
+0021                                            ; 4. Cutover row and column offset for next column
+0022                                            ;    (or >0000 for single column list)
 0023               
 0024               dialog.help.data.page1:
 0025                       ;------------------------------------------------------
 0026                       ; Left column
 0027                       ;------------------------------------------------------
-0028 60EC 26               byte 38
-0029 60ED   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-     60EE 0101     
-     60F0 0101     
-     60F2 0101     
-     60F4 0101     
+0028 60F4 26               byte 38
+0029 60F5   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
      60F6 0101     
      60F8 0101     
      60FA 0101     
-0030 60FC 2043             text ' Cursor '
-     60FE 7572     
-     6100 736F     
-     6102 7220     
-0031 6104 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-     6106 0101     
-     6108 0101     
-     610A 0101     
-     610C 0101     
+     60FC 0101     
+     60FE 0101     
+     6100 0101     
+     6102 0101     
+0030 6104 2043             text ' Cursor '
+     6106 7572     
+     6108 736F     
+     610A 7220     
+0031 610C 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
      610E 0101     
      6110 0101     
-     6112 01       
-0032 6113   23             stri 'fctn s/d/e/x  Left, Right, Up, Down'
-     6114 6663     
-     6116 746E     
-     6118 2073     
-     611A 2F64     
-     611C 2F65     
-     611E 2F78     
-     6120 2020     
-     6122 4C65     
-     6124 6674     
-     6126 2C20     
-     6128 5269     
-     612A 6768     
-     612C 742C     
-     612E 2055     
-     6130 702C     
-     6132 2044     
-     6134 6F77     
-     6136 6E       
-0033 6137   1F             stri 'fctn h/l      Home, End of line'
-     6138 6663     
-     613A 746E     
-     613C 2068     
-     613E 2F6C     
-     6140 2020     
-     6142 2020     
-     6144 2020     
-     6146 486F     
-     6148 6D65     
-     614A 2C20     
-     614C 456E     
-     614E 6420     
-     6150 6F66     
-     6152 206C     
-     6154 696E     
-     6156 65       
-0034 6157   26             stri 'fctn j/k      Previous word, Next word'
-     6158 6663     
-     615A 746E     
-     615C 206A     
-     615E 2F6B     
-     6160 2020     
-     6162 2020     
-     6164 2020     
-     6166 5072     
-     6168 6576     
-     616A 696F     
-     616C 7573     
-     616E 2077     
-     6170 6F72     
-     6172 642C     
-     6174 204E     
-     6176 6578     
-     6178 7420     
-     617A 776F     
-     617C 7264     
-0035 617E 1766             stri 'fctn 4   ^x   Page down'
-     6180 6374     
-     6182 6E20     
-     6184 3420     
-     6186 2020     
-     6188 5E78     
-     618A 2020     
-     618C 2050     
-     618E 6167     
-     6190 6520     
-     6192 646F     
-     6194 776E     
-0036 6196 2466             stri 'fctn 5        move view window right'
-     6198 6374     
-     619A 6E20     
-     619C 3520     
-     619E 2020     
-     61A0 2020     
-     61A2 2020     
-     61A4 206D     
-     61A6 6F76     
-     61A8 6520     
-     61AA 7669     
-     61AC 6577     
-     61AE 2077     
-     61B0 696E     
-     61B2 646F     
-     61B4 7720     
-     61B6 7269     
-     61B8 6768     
-     61BA 74       
-0037 61BB   23             stri 'ctrl w   ^w   move view window left'
-     61BC 6374     
-     61BE 726C     
-     61C0 2077     
-     61C2 2020     
-     61C4 205E     
-     61C6 7720     
-     61C8 2020     
-     61CA 6D6F     
-     61CC 7665     
-     61CE 2076     
-     61D0 6965     
-     61D2 7720     
-     61D4 7769     
-     61D6 6E64     
-     61D8 6F77     
-     61DA 206C     
-     61DC 6566     
-     61DE 74       
-0038 61DF   15             stri 'fctn 6   ^e   Page up'
-     61E0 6663     
-     61E2 746E     
-     61E4 2036     
-     61E6 2020     
-     61E8 205E     
-     61EA 6520     
-     61EC 2020     
-     61EE 5061     
-     61F0 6765     
-     61F2 2075     
-     61F4 70       
-0039 61F5   16             stri 'fctn 7        Next tab'
-     61F6 6663     
-     61F8 746E     
-     61FA 2037     
-     61FC 2020     
-     61FE 2020     
-     6200 2020     
-     6202 2020     
-     6204 4E65     
-     6206 7874     
-     6208 2074     
-     620A 6162     
-0040 620C 1663             stri 'ctrl t   ^t   Prev tab'
-     620E 7472     
-     6210 6C20     
-     6212 7420     
-     6214 2020     
-     6216 5E74     
-     6218 2020     
-     621A 2050     
-     621C 7265     
-     621E 7620     
-     6220 7461     
-     6222 62       
-0041 6223   18             stri 'fctn v        Screen top'
-     6224 6663     
-     6226 746E     
-     6228 2076     
-     622A 2020     
-     622C 2020     
-     622E 2020     
-     6230 2020     
-     6232 5363     
-     6234 7265     
-     6236 656E     
-     6238 2074     
-     623A 6F70     
-0042 623C 1663             stri 'ctrl v   ^v   File top'
-     623E 7472     
-     6240 6C20     
-     6242 7620     
-     6244 2020     
-     6246 5E76     
-     6248 2020     
-     624A 2046     
-     624C 696C     
-     624E 6520     
-     6250 746F     
-     6252 70       
-0043 6253   1B             stri 'fctn b        Screen bottom'
-     6254 6663     
-     6256 746E     
-     6258 2062     
-     625A 2020     
-     625C 2020     
-     625E 2020     
-     6260 2020     
-     6262 5363     
-     6264 7265     
-     6266 656E     
-     6268 2062     
-     626A 6F74     
-     626C 746F     
-     626E 6D       
-0044 626F   19             stri 'ctrl b   ^b   File bottom'
-     6270 6374     
-     6272 726C     
-     6274 2062     
-     6276 2020     
-     6278 205E     
-     627A 6220     
-     627C 2020     
-     627E 4669     
-     6280 6C65     
-     6282 2062     
-     6284 6F74     
-     6286 746F     
-     6288 6D       
-0045 6289   17             stri 'ctrl g   ^g   Goto line'
-     628A 6374     
-     628C 726C     
-     628E 2067     
-     6290 2020     
-     6292 205E     
-     6294 6720     
-     6296 2020     
-     6298 476F     
-     629A 746F     
-     629C 206C     
-     629E 696E     
-     62A0 65       
-0046 62A1   21             stri 'ctrl ,   ^,   Goto previous match'
-     62A2 6374     
-     62A4 726C     
-     62A6 202C     
-     62A8 2020     
-     62AA 205E     
-     62AC 2C20     
-     62AE 2020     
-     62B0 476F     
-     62B2 746F     
-     62B4 2070     
-     62B6 7265     
-     62B8 7669     
-     62BA 6F75     
-     62BC 7320     
-     62BE 6D61     
-     62C0 7463     
-     62C2 68       
-0047 62C3   1D             stri 'ctrl .   ^.   Goto next match'
-     62C4 6374     
-     62C6 726C     
-     62C8 202E     
-     62CA 2020     
-     62CC 205E     
-     62CE 2E20     
-     62D0 2020     
-     62D2 476F     
-     62D4 746F     
-     62D6 206E     
-     62D8 6578     
-     62DA 7420     
-     62DC 6D61     
-     62DE 7463     
-     62E0 68       
-0048 62E1   01             stri ' '
-     62E2 20       
-0049 62E3   26             byte 38
-0050 62E4 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-     62E6 0101     
-     62E8 0101     
-     62EA 0101     
-     62EC 0101     
-     62EE 0101     
+     6112 0101     
+     6114 0101     
+     6116 0101     
+     6118 0101     
+     611A 01       
+0032 611B   23             stri 'fctn s/d/e/x  Left, Right, Up, Down'
+     611C 6663     
+     611E 746E     
+     6120 2073     
+     6122 2F64     
+     6124 2F65     
+     6126 2F78     
+     6128 2020     
+     612A 4C65     
+     612C 6674     
+     612E 2C20     
+     6130 5269     
+     6132 6768     
+     6134 742C     
+     6136 2055     
+     6138 702C     
+     613A 2044     
+     613C 6F77     
+     613E 6E       
+0033 613F   1F             stri 'fctn h/l      Home, End of line'
+     6140 6663     
+     6142 746E     
+     6144 2068     
+     6146 2F6C     
+     6148 2020     
+     614A 2020     
+     614C 2020     
+     614E 486F     
+     6150 6D65     
+     6152 2C20     
+     6154 456E     
+     6156 6420     
+     6158 6F66     
+     615A 206C     
+     615C 696E     
+     615E 65       
+0034 615F   26             stri 'fctn j/k      Previous word, Next word'
+     6160 6663     
+     6162 746E     
+     6164 206A     
+     6166 2F6B     
+     6168 2020     
+     616A 2020     
+     616C 2020     
+     616E 5072     
+     6170 6576     
+     6172 696F     
+     6174 7573     
+     6176 2077     
+     6178 6F72     
+     617A 642C     
+     617C 204E     
+     617E 6578     
+     6180 7420     
+     6182 776F     
+     6184 7264     
+0035 6186 1766             stri 'fctn 4   ^x   Page down'
+     6188 6374     
+     618A 6E20     
+     618C 3420     
+     618E 2020     
+     6190 5E78     
+     6192 2020     
+     6194 2050     
+     6196 6167     
+     6198 6520     
+     619A 646F     
+     619C 776E     
+0036 619E 2466             stri 'fctn 5        move view window right'
+     61A0 6374     
+     61A2 6E20     
+     61A4 3520     
+     61A6 2020     
+     61A8 2020     
+     61AA 2020     
+     61AC 206D     
+     61AE 6F76     
+     61B0 6520     
+     61B2 7669     
+     61B4 6577     
+     61B6 2077     
+     61B8 696E     
+     61BA 646F     
+     61BC 7720     
+     61BE 7269     
+     61C0 6768     
+     61C2 74       
+0037 61C3   23             stri 'ctrl w   ^w   move view window left'
+     61C4 6374     
+     61C6 726C     
+     61C8 2077     
+     61CA 2020     
+     61CC 205E     
+     61CE 7720     
+     61D0 2020     
+     61D2 6D6F     
+     61D4 7665     
+     61D6 2076     
+     61D8 6965     
+     61DA 7720     
+     61DC 7769     
+     61DE 6E64     
+     61E0 6F77     
+     61E2 206C     
+     61E4 6566     
+     61E6 74       
+0038 61E7   15             stri 'fctn 6   ^e   Page up'
+     61E8 6663     
+     61EA 746E     
+     61EC 2036     
+     61EE 2020     
+     61F0 205E     
+     61F2 6520     
+     61F4 2020     
+     61F6 5061     
+     61F8 6765     
+     61FA 2075     
+     61FC 70       
+0039 61FD   16             stri 'fctn 7        Next tab'
+     61FE 6663     
+     6200 746E     
+     6202 2037     
+     6204 2020     
+     6206 2020     
+     6208 2020     
+     620A 2020     
+     620C 4E65     
+     620E 7874     
+     6210 2074     
+     6212 6162     
+0040 6214 1663             stri 'ctrl t   ^t   Prev tab'
+     6216 7472     
+     6218 6C20     
+     621A 7420     
+     621C 2020     
+     621E 5E74     
+     6220 2020     
+     6222 2050     
+     6224 7265     
+     6226 7620     
+     6228 7461     
+     622A 62       
+0041 622B   18             stri 'fctn v        Screen top'
+     622C 6663     
+     622E 746E     
+     6230 2076     
+     6232 2020     
+     6234 2020     
+     6236 2020     
+     6238 2020     
+     623A 5363     
+     623C 7265     
+     623E 656E     
+     6240 2074     
+     6242 6F70     
+0042 6244 1663             stri 'ctrl v   ^v   File top'
+     6246 7472     
+     6248 6C20     
+     624A 7620     
+     624C 2020     
+     624E 5E76     
+     6250 2020     
+     6252 2046     
+     6254 696C     
+     6256 6520     
+     6258 746F     
+     625A 70       
+0043 625B   1B             stri 'fctn b        Screen bottom'
+     625C 6663     
+     625E 746E     
+     6260 2062     
+     6262 2020     
+     6264 2020     
+     6266 2020     
+     6268 2020     
+     626A 5363     
+     626C 7265     
+     626E 656E     
+     6270 2062     
+     6272 6F74     
+     6274 746F     
+     6276 6D       
+0044 6277   19             stri 'ctrl b   ^b   File bottom'
+     6278 6374     
+     627A 726C     
+     627C 2062     
+     627E 2020     
+     6280 205E     
+     6282 6220     
+     6284 2020     
+     6286 4669     
+     6288 6C65     
+     628A 2062     
+     628C 6F74     
+     628E 746F     
+     6290 6D       
+0045 6291   17             stri 'ctrl g   ^g   Goto line'
+     6292 6374     
+     6294 726C     
+     6296 2067     
+     6298 2020     
+     629A 205E     
+     629C 6720     
+     629E 2020     
+     62A0 476F     
+     62A2 746F     
+     62A4 206C     
+     62A6 696E     
+     62A8 65       
+0046 62A9   21             stri 'ctrl ,   ^,   Goto previous match'
+     62AA 6374     
+     62AC 726C     
+     62AE 202C     
+     62B0 2020     
+     62B2 205E     
+     62B4 2C20     
+     62B6 2020     
+     62B8 476F     
+     62BA 746F     
+     62BC 2070     
+     62BE 7265     
+     62C0 7669     
+     62C2 6F75     
+     62C4 7320     
+     62C6 6D61     
+     62C8 7463     
+     62CA 68       
+0047 62CB   1D             stri 'ctrl .   ^.   Goto next match'
+     62CC 6374     
+     62CE 726C     
+     62D0 202E     
+     62D2 2020     
+     62D4 205E     
+     62D6 2E20     
+     62D8 2020     
+     62DA 476F     
+     62DC 746F     
+     62DE 206E     
+     62E0 6578     
+     62E2 7420     
+     62E4 6D61     
+     62E6 7463     
+     62E8 68       
+0048 62E9   01             stri ' '
+     62EA 20       
+0049 62EB   01             stri ' '
+     62EC 20       
+0050                       ;------------------------------------------------------
+0051                       ; Right column
+0052                       ;------------------------------------------------------
+0053 62ED   24             byte 36
+0054 62EE 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
      62F0 0101     
      62F2 0101     
-0051 62F4 2046             text ' File '
-     62F6 696C     
-     62F8 6520     
-0052 62FA 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-     62FC 0101     
-     62FE 0101     
-     6300 0101     
-     6302 0101     
+     62F4 0101     
+     62F6 0101     
+     62F8 0101     
+     62FA 0101     
+     62FC 01       
+0055 62FD   20             text ' File '
+     62FE 4669     
+     6300 6C65     
+     6302 20       
+0056 6303   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
      6304 0101     
      6306 0101     
      6308 0101     
-0053 630A 1963             stri 'ctrl a   ^a   Append file'
-     630C 7472     
-     630E 6C20     
-     6310 6120     
-     6312 2020     
-     6314 5E61     
-     6316 2020     
-     6318 2041     
-     631A 7070     
-     631C 656E     
-     631E 6420     
-     6320 6669     
-     6322 6C65     
-0054 6324 2163             stri 'ctrl i   ^i   Insert file at line'
-     6326 7472     
-     6328 6C20     
-     632A 6920     
-     632C 2020     
-     632E 5E69     
-     6330 2020     
-     6332 2049     
-     6334 6E73     
-     6336 6572     
-     6338 7420     
-     633A 6669     
-     633C 6C65     
-     633E 2061     
+     630A 0101     
+     630C 0101     
+     630E 0101     
+     6310 0101     
+0057 6312 1963             stri 'ctrl a   ^a   Append file'
+     6314 7472     
+     6316 6C20     
+     6318 6120     
+     631A 2020     
+     631C 5E61     
+     631E 2020     
+     6320 2041     
+     6322 7070     
+     6324 656E     
+     6326 6420     
+     6328 6669     
+     632A 6C65     
+0058 632C 2163             stri 'ctrl i   ^i   Insert file at line'
+     632E 7472     
+     6330 6C20     
+     6332 6920     
+     6334 2020     
+     6336 5E69     
+     6338 2020     
+     633A 2049     
+     633C 6E73     
+     633E 6572     
      6340 7420     
-     6342 6C69     
-     6344 6E65     
-0055 6346 2463             stri 'ctrl c   ^c   Copy clipboard to line'
-     6348 7472     
-     634A 6C20     
-     634C 6320     
-     634E 2020     
-     6350 5E63     
-     6352 2020     
-     6354 2043     
-     6356 6F70     
-     6358 7920     
-     635A 636C     
-     635C 6970     
-     635E 626F     
-     6360 6172     
-     6362 6420     
-     6364 746F     
-     6366 206C     
-     6368 696E     
-     636A 65       
-0056 636B   17             stri 'ctrl o   ^o   Open file'
-     636C 6374     
-     636E 726C     
-     6370 206F     
-     6372 2020     
-     6374 205E     
-     6376 6F20     
-     6378 2020     
-     637A 4F70     
-     637C 656E     
-     637E 2066     
-     6380 696C     
-     6382 65       
-0057 6383   18             stri 'ctrl p   ^p   Print file'
-     6384 6374     
-     6386 726C     
-     6388 2070     
-     638A 2020     
-     638C 205E     
-     638E 7020     
-     6390 2020     
-     6392 5072     
-     6394 696E     
-     6396 7420     
-     6398 6669     
-     639A 6C65     
-0058 639C 2563             stri 'ctrl j   ^j   Run program image (EA5)'
-     639E 7472     
-     63A0 6C20     
-     63A2 6A20     
-     63A4 2020     
-     63A6 5E6A     
-     63A8 2020     
-     63AA 2052     
-     63AC 756E     
-     63AE 2070     
-     63B0 726F     
-     63B2 6772     
-     63B4 616D     
-     63B6 2069     
-     63B8 6D61     
-     63BA 6765     
-     63BC 2028     
-     63BE 4541     
-     63C0 3529     
-0059 63C2 2463             stri 'ctrl s   ^s   Save file (fctn m all)'
-     63C4 7472     
-     63C6 6C20     
-     63C8 7320     
-     63CA 2020     
-     63CC 5E73     
-     63CE 2020     
-     63D0 2053     
-     63D2 6176     
-     63D4 6520     
-     63D6 6669     
-     63D8 6C65     
-     63DA 2028     
-     63DC 6663     
-     63DE 746E     
-     63E0 206D     
-     63E2 2061     
-     63E4 6C6C     
-     63E6 29       
-0060 63E7   1A             stri 'ctrl y   ^y   File history'
-     63E8 6374     
-     63EA 726C     
-     63EC 2079     
-     63EE 2020     
-     63F0 205E     
-     63F2 7920     
-     63F4 2020     
-     63F6 4669     
-     63F8 6C65     
-     63FA 2068     
-     63FC 6973     
-     63FE 746F     
-     6400 7279     
-0061 6402 1766             stri 'fctn y        Favorites'
-     6404 6374     
-     6406 6E20     
-     6408 7920     
-     640A 2020     
-     640C 2020     
-     640E 2020     
-     6410 2046     
-     6412 6176     
-     6414 6F72     
-     6416 6974     
-     6418 6573     
-0062 641A 0120             stri ' '
-0063 641C 26               byte 38
-0064 641D   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1
-     641E 0101     
-     6420 0101     
-     6422 0101     
+     6342 6669     
+     6344 6C65     
+     6346 2061     
+     6348 7420     
+     634A 6C69     
+     634C 6E65     
+0059 634E 2463             stri 'ctrl c   ^c   Copy clipboard to line'
+     6350 7472     
+     6352 6C20     
+     6354 6320     
+     6356 2020     
+     6358 5E63     
+     635A 2020     
+     635C 2043     
+     635E 6F70     
+     6360 7920     
+     6362 636C     
+     6364 6970     
+     6366 626F     
+     6368 6172     
+     636A 6420     
+     636C 746F     
+     636E 206C     
+     6370 696E     
+     6372 65       
+0060 6373   17             stri 'ctrl o   ^o   Open file'
+     6374 6374     
+     6376 726C     
+     6378 206F     
+     637A 2020     
+     637C 205E     
+     637E 6F20     
+     6380 2020     
+     6382 4F70     
+     6384 656E     
+     6386 2066     
+     6388 696C     
+     638A 65       
+0061 638B   18             stri 'ctrl p   ^p   Print file'
+     638C 6374     
+     638E 726C     
+     6390 2070     
+     6392 2020     
+     6394 205E     
+     6396 7020     
+     6398 2020     
+     639A 5072     
+     639C 696E     
+     639E 7420     
+     63A0 6669     
+     63A2 6C65     
+0062 63A4 2563             stri 'ctrl j   ^j   Run program image (EA5)'
+     63A6 7472     
+     63A8 6C20     
+     63AA 6A20     
+     63AC 2020     
+     63AE 5E6A     
+     63B0 2020     
+     63B2 2052     
+     63B4 756E     
+     63B6 2070     
+     63B8 726F     
+     63BA 6772     
+     63BC 616D     
+     63BE 2069     
+     63C0 6D61     
+     63C2 6765     
+     63C4 2028     
+     63C6 4541     
+     63C8 3529     
+0063 63CA 2463             stri 'ctrl s   ^s   Save file (fctn m all)'
+     63CC 7472     
+     63CE 6C20     
+     63D0 7320     
+     63D2 2020     
+     63D4 5E73     
+     63D6 2020     
+     63D8 2053     
+     63DA 6176     
+     63DC 6520     
+     63DE 6669     
+     63E0 6C65     
+     63E2 2028     
+     63E4 6663     
+     63E6 746E     
+     63E8 206D     
+     63EA 2061     
+     63EC 6C6C     
+     63EE 29       
+0064 63EF   1A             stri 'ctrl y   ^y   File history'
+     63F0 6374     
+     63F2 726C     
+     63F4 2079     
+     63F6 2020     
+     63F8 205E     
+     63FA 7920     
+     63FC 2020     
+     63FE 4669     
+     6400 6C65     
+     6402 2068     
+     6404 6973     
+     6406 746F     
+     6408 7279     
+0065 640A 1766             stri 'fctn y        Favorites'
+     640C 6374     
+     640E 6E20     
+     6410 7920     
+     6412 2020     
+     6414 2020     
+     6416 2020     
+     6418 2046     
+     641A 6176     
+     641C 6F72     
+     641E 6974     
+     6420 6573     
+0066 6422 24               byte 36
+0067 6423   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1
      6424 0101     
      6426 0101     
      6428 0101     
-     642A 01       
-0065 642B   20             text ' Modifiers '
-     642C 4D6F     
-     642E 6469     
-     6430 6669     
-     6432 6572     
-     6434 7320     
-0066 6436 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1
-     6438 0101     
-     643A 0101     
+     642A 0101     
+     642C 0101     
+     642E 0101     
+0068 6430 204D             text ' Modifiers '
+     6432 6F64     
+     6434 6966     
+     6436 6965     
+     6438 7273     
+     643A 20       
+0069 643B   01             byte 1,1,1,1,1,1,1,1,1,1,1,1
      643C 0101     
      643E 0101     
      6440 0101     
-     6442 01       
-0067 6443   1E             stri 'fctn 1        Delete character'
-     6444 6663     
-     6446 746E     
-     6448 2031     
-     644A 2020     
-     644C 2020     
+     6442 0101     
+     6444 0101     
+     6446 01       
+0070 6447   1E             stri 'fctn 1        Delete character'
+     6448 6663     
+     644A 746E     
+     644C 2031     
      644E 2020     
      6450 2020     
-     6452 4465     
-     6454 6C65     
-     6456 7465     
-     6458 2063     
-     645A 6861     
-     645C 7261     
-     645E 6374     
-     6460 6572     
-0068 6462 1E66             stri 'fctn 2        Insert character'
-     6464 6374     
-     6466 6E20     
-     6468 3220     
-     646A 2020     
-     646C 2020     
+     6452 2020     
+     6454 2020     
+     6456 4465     
+     6458 6C65     
+     645A 7465     
+     645C 2063     
+     645E 6861     
+     6460 7261     
+     6462 6374     
+     6464 6572     
+0071 6466 1E66             stri 'fctn 2        Insert character'
+     6468 6374     
+     646A 6E20     
+     646C 3220     
      646E 2020     
-     6470 2049     
-     6472 6E73     
-     6474 6572     
-     6476 7420     
-     6478 6368     
-     647A 6172     
-     647C 6163     
-     647E 7465     
-     6480 72       
-0069 6481   19             stri 'fctn 3        Delete line'
-     6482 6663     
-     6484 746E     
-     6486 2033     
-     6488 2020     
-     648A 2020     
+     6470 2020     
+     6472 2020     
+     6474 2049     
+     6476 6E73     
+     6478 6572     
+     647A 7420     
+     647C 6368     
+     647E 6172     
+     6480 6163     
+     6482 7465     
+     6484 72       
+0072 6485   19             stri 'fctn 3        Delete line'
+     6486 6663     
+     6488 746E     
+     648A 2033     
      648C 2020     
      648E 2020     
-     6490 4465     
-     6492 6C65     
-     6494 7465     
-     6496 206C     
-     6498 696E     
-     649A 65       
-0070 649B   20             stri 'ctrl l   ^l   Delete end of line'
-     649C 6374     
-     649E 726C     
-     64A0 206C     
-     64A2 2020     
-     64A4 205E     
-     64A6 6C20     
-     64A8 2020     
-     64AA 4465     
-     64AC 6C65     
-     64AE 7465     
-     64B0 2065     
-     64B2 6E64     
-     64B4 206F     
-     64B6 6620     
-     64B8 6C69     
-     64BA 6E65     
-0071 64BC 1966             stri 'fctn 8        Insert line'
-     64BE 6374     
-     64C0 6E20     
-     64C2 3820     
-     64C4 2020     
-     64C6 2020     
+     6490 2020     
+     6492 2020     
+     6494 4465     
+     6496 6C65     
+     6498 7465     
+     649A 206C     
+     649C 696E     
+     649E 65       
+0073 649F   20             stri 'ctrl l   ^l   Delete end of line'
+     64A0 6374     
+     64A2 726C     
+     64A4 206C     
+     64A6 2020     
+     64A8 205E     
+     64AA 6C20     
+     64AC 2020     
+     64AE 4465     
+     64B0 6C65     
+     64B2 7465     
+     64B4 2065     
+     64B6 6E64     
+     64B8 206F     
+     64BA 6620     
+     64BC 6C69     
+     64BE 6E65     
+0074 64C0 1966             stri 'fctn 8        Insert line'
+     64C2 6374     
+     64C4 6E20     
+     64C6 3820     
      64C8 2020     
-     64CA 2049     
-     64CC 6E73     
-     64CE 6572     
-     64D0 7420     
-     64D2 6C69     
-     64D4 6E65     
-0072 64D6 1E66             stri 'fctn .        Insert/Overwrite'
-     64D8 6374     
-     64DA 6E20     
-     64DC 2E20     
-     64DE 2020     
-     64E0 2020     
+     64CA 2020     
+     64CC 2020     
+     64CE 2049     
+     64D0 6E73     
+     64D2 6572     
+     64D4 7420     
+     64D6 6C69     
+     64D8 6E65     
+0075 64DA 1E66             stri 'fctn .        Insert/Overwrite'
+     64DC 6374     
+     64DE 6E20     
+     64E0 2E20     
      64E2 2020     
-     64E4 2049     
-     64E6 6E73     
-     64E8 6572     
-     64EA 742F     
-     64EC 4F76     
-     64EE 6572     
-     64F0 7772     
-     64F2 6974     
-     64F4 65       
-0073 64F5   1C             stri 'ctrl c   ^c   Copy clipboard'
-     64F6 6374     
-     64F8 726C     
-     64FA 2063     
-     64FC 2020     
-     64FE 205E     
-     6500 6320     
-     6502 2020     
-     6504 436F     
-     6506 7079     
-     6508 2063     
-     650A 6C69     
-     650C 7062     
-     650E 6F61     
-     6510 7264     
-0074 6512 1B63             stri 'ctrl u   ^u   Unlock editor'
-     6514 7472     
-     6516 6C20     
-     6518 7520     
-     651A 2020     
-     651C 5E75     
+     64E4 2020     
+     64E6 2020     
+     64E8 2049     
+     64EA 6E73     
+     64EC 6572     
+     64EE 742F     
+     64F0 4F76     
+     64F2 6572     
+     64F4 7772     
+     64F6 6974     
+     64F8 65       
+0076 64F9   1C             stri 'ctrl c   ^c   Copy clipboard'
+     64FA 6374     
+     64FC 726C     
+     64FE 2063     
+     6500 2020     
+     6502 205E     
+     6504 6320     
+     6506 2020     
+     6508 436F     
+     650A 7079     
+     650C 2063     
+     650E 6C69     
+     6510 7062     
+     6512 6F61     
+     6514 7264     
+0077 6516 1B63             stri 'ctrl u   ^u   Unlock editor'
+     6518 7472     
+     651A 6C20     
+     651C 7520     
      651E 2020     
-     6520 2055     
-     6522 6E6C     
-     6524 6F63     
-     6526 6B20     
-     6528 6564     
-     652A 6974     
-     652C 6F72     
-0075 652E 0120             stri ' '
-0076 6530 0120             stri ' '
-0077 6532 0120             stri ' '
-0078 6534 0120             stri ' '
-0079 6536 4D4C             stri 'Licensed under GPLv3 or later. This program comes with ABSOLUTELY NO WARRANTY'
-     6538 6963     
-     653A 656E     
-     653C 7365     
-     653E 6420     
-     6540 756E     
-     6542 6465     
-     6544 7220     
-     6546 4750     
-     6548 4C76     
-     654A 3320     
-     654C 6F72     
-     654E 206C     
-     6550 6174     
-     6552 6572     
-     6554 2E20     
-     6556 5468     
-     6558 6973     
-     655A 2070     
-     655C 726F     
-     655E 6772     
-     6560 616D     
-     6562 2063     
-     6564 6F6D     
-     6566 6573     
-     6568 2077     
-     656A 6974     
-     656C 6820     
-     656E 4142     
-     6570 534F     
-     6572 4C55     
-     6574 5445     
-     6576 4C59     
-     6578 204E     
-     657A 4F20     
-     657C 5741     
-     657E 5252     
-     6580 414E     
-     6582 5459     
-0080 6584 4F54             stri 'This is free software, you are welcome to redistribute under certain conditions'
-     6586 6869     
-     6588 7320     
-     658A 6973     
-     658C 2066     
-     658E 7265     
-     6590 6520     
-     6592 736F     
-     6594 6674     
-     6596 7761     
-     6598 7265     
-     659A 2C20     
-     659C 796F     
-     659E 7520     
-     65A0 6172     
-     65A2 6520     
-     65A4 7765     
-     65A6 6C63     
-     65A8 6F6D     
-     65AA 6520     
-     65AC 746F     
-     65AE 2072     
-     65B0 6564     
-     65B2 6973     
-     65B4 7472     
-     65B6 6962     
-     65B8 7574     
-     65BA 6520     
-     65BC 756E     
-     65BE 6465     
-     65C0 7220     
-     65C2 6365     
-     65C4 7274     
-     65C6 6169     
-     65C8 6E20     
-     65CA 636F     
-     65CC 6E64     
-     65CE 6974     
-     65D0 696F     
-     65D2 6E73     
-0081 65D4 0120             stri ' '
-0082 65D6 0120             stri ' '
-0083 65D8 0120             stri ' '
-0084 65DA 24               byte 36
-0085 65DB   01             byte 1,1,1,1,1,1
-     65DC 0101     
-     65DE 0101     
-     65E0 01       
-0086 65E1   20             text ' File picker (catalog) '
-     65E2 4669     
-     65E4 6C65     
-     65E6 2070     
-     65E8 6963     
-     65EA 6B65     
-     65EC 7220     
-     65EE 2863     
-     65F0 6174     
-     65F2 616C     
-     65F4 6F67     
-     65F6 2920     
-0087 65F8 0101             byte 1,1,1,1,1,1,1
-     65FA 0101     
-     65FC 0101     
-     65FE 01       
-0088 65FF   1B             stri 'ctrl e   ^e   Previous page'
-     6600 6374     
-     6602 726C     
-     6604 2065     
+     6520 5E75     
+     6522 2020     
+     6524 2055     
+     6526 6E6C     
+     6528 6F63     
+     652A 6B20     
+     652C 6564     
+     652E 6974     
+     6530 6F72     
+0078 6532 0120             stri ' '
+0079 6534 0120             stri ' '
+0080               
+0081               
+0082               dialog.help.data.page2:
+0083                       ;------------------------------------------------------
+0084                       ; Left column
+0085                       ;------------------------------------------------------
+0086 6536 26               byte 38
+0087 6537   01             byte 1,1,1,1,1,1,1,1
+     6538 0101     
+     653A 0101     
+     653C 0101     
+     653E 01       
+0088 653F   20             text ' File picker (catalog) '
+     6540 4669     
+     6542 6C65     
+     6544 2070     
+     6546 6963     
+     6548 6B65     
+     654A 7220     
+     654C 2863     
+     654E 6174     
+     6550 616C     
+     6552 6F67     
+     6554 2920     
+0089 6556 0101             byte 1,1,1,1,1,1,1
+     6558 0101     
+     655A 0101     
+     655C 01       
+0090 655D   1B             stri 'ctrl e   ^e   Previous page'
+     655E 6374     
+     6560 726C     
+     6562 2065     
+     6564 2020     
+     6566 205E     
+     6568 6520     
+     656A 2020     
+     656C 5072     
+     656E 6576     
+     6570 696F     
+     6572 7573     
+     6574 2070     
+     6576 6167     
+     6578 65       
+0091 6579   17             stri 'ctrl x   ^x   Next page'
+     657A 6374     
+     657C 726C     
+     657E 2078     
+     6580 2020     
+     6582 205E     
+     6584 7820     
+     6586 2020     
+     6588 4E65     
+     658A 7874     
+     658C 2070     
+     658E 6167     
+     6590 65       
+0092 6591   1D             stri 'ctrl s   ^s   Previous column'
+     6592 6374     
+     6594 726C     
+     6596 2073     
+     6598 2020     
+     659A 205E     
+     659C 7320     
+     659E 2020     
+     65A0 5072     
+     65A2 6576     
+     65A4 696F     
+     65A6 7573     
+     65A8 2063     
+     65AA 6F6C     
+     65AC 756D     
+     65AE 6E       
+0093 65AF   19             stri 'ctrl d   ^d   Next column'
+     65B0 6374     
+     65B2 726C     
+     65B4 2064     
+     65B6 2020     
+     65B8 205E     
+     65BA 6420     
+     65BC 2020     
+     65BE 4E65     
+     65C0 7874     
+     65C2 2063     
+     65C4 6F6C     
+     65C6 756D     
+     65C8 6E       
+0094 65C9   1A             stri 'ctrl v   ^v   File preview'
+     65CA 6374     
+     65CC 726C     
+     65CE 2076     
+     65D0 2020     
+     65D2 205E     
+     65D4 7620     
+     65D6 2020     
+     65D8 4669     
+     65DA 6C65     
+     65DC 2070     
+     65DE 7265     
+     65E0 7669     
+     65E2 6577     
+0095 65E4 1566             stri 'fctn e/x      Up/Down'
+     65E6 6374     
+     65E8 6E20     
+     65EA 652F     
+     65EC 7820     
+     65EE 2020     
+     65F0 2020     
+     65F2 2055     
+     65F4 702F     
+     65F6 446F     
+     65F8 776E     
+0096 65FA 1E53             stri 'SPACE         Parent directory'
+     65FC 5041     
+     65FE 4345     
+     6600 2020     
+     6602 2020     
+     6604 2020     
      6606 2020     
-     6608 205E     
-     660A 6520     
-     660C 2020     
-     660E 5072     
-     6610 6576     
-     6612 696F     
-     6614 7573     
-     6616 2070     
-     6618 6167     
-     661A 65       
-0089 661B   17             stri 'ctrl x   ^x   Next page'
-     661C 6374     
-     661E 726C     
-     6620 2078     
-     6622 2020     
-     6624 205E     
-     6626 7820     
-     6628 2020     
-     662A 4E65     
-     662C 7874     
-     662E 2070     
-     6630 6167     
-     6632 65       
-0090 6633   1D             stri 'ctrl s   ^s   Previous column'
-     6634 6374     
-     6636 726C     
-     6638 2073     
-     663A 2020     
-     663C 205E     
-     663E 7320     
-     6640 2020     
-     6642 5072     
-     6644 6576     
-     6646 696F     
-     6648 7573     
-     664A 2063     
-     664C 6F6C     
-     664E 756D     
-     6650 6E       
-0091 6651   19             stri 'ctrl d   ^d   Next column'
-     6652 6374     
-     6654 726C     
-     6656 2064     
-     6658 2020     
-     665A 205E     
-     665C 6420     
-     665E 2020     
-     6660 4E65     
-     6662 7874     
-     6664 2063     
-     6666 6F6C     
-     6668 756D     
-     666A 6E       
-0092 666B   1A             stri 'ctrl v   ^v   File preview'
-     666C 6374     
-     666E 726C     
-     6670 2076     
-     6672 2020     
-     6674 205E     
-     6676 7620     
-     6678 2020     
-     667A 4669     
-     667C 6C65     
-     667E 2070     
-     6680 7265     
-     6682 7669     
-     6684 6577     
-0093 6686 1566             stri 'fctn e/x      Up/Down'
-     6688 6374     
-     668A 6E20     
-     668C 652F     
-     668E 7820     
-     6690 2020     
-     6692 2020     
-     6694 2055     
-     6696 702F     
-     6698 446F     
-     669A 776E     
-0094 669C 1E53             stri 'SPACE         Parent directory'
-     669E 5041     
-     66A0 4345     
-     66A2 2020     
+     6608 2050     
+     660A 6172     
+     660C 656E     
+     660E 7420     
+     6610 6469     
+     6612 7265     
+     6614 6374     
+     6616 6F72     
+     6618 79       
+0097 6619   1F             stri 'ctrl ^0..^9   Catalog DSK1-DSK9'
+     661A 6374     
+     661C 726C     
+     661E 205E     
+     6620 302E     
+     6622 2E5E     
+     6624 3920     
+     6626 2020     
+     6628 4361     
+     662A 7461     
+     662C 6C6F     
+     662E 6720     
+     6630 4453     
+     6632 4B31     
+     6634 2D44     
+     6636 534B     
+     6638 39       
+0098 6639   01             stri ' '
+     663A 20       
+0099 663B   26             byte 38
+0100 663C 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1
+     663E 0101     
+     6640 0101     
+     6642 0101     
+     6644 0101     
+     6646 0101     
+     6648 01       
+0101 6649   20             text ' Block Mode '
+     664A 426C     
+     664C 6F63     
+     664E 6B20     
+     6650 4D6F     
+     6652 6465     
+     6654 20       
+0102 6655   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1
+     6656 0101     
+     6658 0101     
+     665A 0101     
+     665C 0101     
+     665E 0101     
+     6660 0101     
+0103 6662 1E63             stri 'ctrl SPACE    Set M1/M2 marker'
+     6664 7472     
+     6666 6C20     
+     6668 5350     
+     666A 4143     
+     666C 4520     
+     666E 2020     
+     6670 2053     
+     6672 6574     
+     6674 204D     
+     6676 312F     
+     6678 4D32     
+     667A 206D     
+     667C 6172     
+     667E 6B65     
+     6680 72       
+0104 6681   1A             stri 'ctrl d   ^d   Delete block'
+     6682 6374     
+     6684 726C     
+     6686 2064     
+     6688 2020     
+     668A 205E     
+     668C 6420     
+     668E 2020     
+     6690 4465     
+     6692 6C65     
+     6694 7465     
+     6696 2062     
+     6698 6C6F     
+     669A 636B     
+0105 669C 1863             stri 'ctrl c   ^c   Copy block'
+     669E 7472     
+     66A0 6C20     
+     66A2 6320     
      66A4 2020     
-     66A6 2020     
+     66A6 5E63     
      66A8 2020     
-     66AA 2050     
-     66AC 6172     
-     66AE 656E     
-     66B0 7420     
-     66B2 6469     
-     66B4 7265     
+     66AA 2043     
+     66AC 6F70     
+     66AE 7920     
+     66B0 626C     
+     66B2 6F63     
+     66B4 6B       
+0106 66B5   17             stri 'ctrl g   ^g   Goto line'
      66B6 6374     
-     66B8 6F72     
-     66BA 79       
-0095 66BB   1F             stri 'ctrl ^0..^9   Catalog DSK1-DSK9'
-     66BC 6374     
-     66BE 726C     
-     66C0 205E     
-     66C2 302E     
-     66C4 2E5E     
-     66C6 3920     
-     66C8 2020     
-     66CA 4361     
-     66CC 7461     
-     66CE 6C6F     
-     66D0 6720     
-     66D2 4453     
-     66D4 4B31     
-     66D6 2D44     
-     66D8 534B     
-     66DA 39       
-0096 66DB   01             stri ' '
-     66DC 20       
-0097 66DD   24             byte 36
-0098 66DE 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1
-     66E0 0101     
-     66E2 0101     
-     66E4 0101     
-     66E6 0101     
-     66E8 0101     
-     66EA 01       
-0099 66EB   20             text ' Block Mode '
-     66EC 426C     
-     66EE 6F63     
-     66F0 6B20     
-     66F2 4D6F     
-     66F4 6465     
-     66F6 20       
-0100 66F7   01             byte 1,1,1,1,1,1,1,1,1,1,1
-     66F8 0101     
-     66FA 0101     
-     66FC 0101     
-     66FE 0101     
-     6700 0101     
-0101 6702 1E63             stri 'ctrl SPACE    Set M1/M2 marker'
-     6704 7472     
-     6706 6C20     
-     6708 5350     
-     670A 4143     
-     670C 4520     
-     670E 2020     
-     6710 2053     
-     6712 6574     
-     6714 204D     
-     6716 312F     
-     6718 4D32     
-     671A 206D     
-     671C 6172     
-     671E 6B65     
-     6720 72       
-0102 6721   1A             stri 'ctrl d   ^d   Delete block'
-     6722 6374     
-     6724 726C     
-     6726 2064     
-     6728 2020     
-     672A 205E     
-     672C 6420     
-     672E 2020     
-     6730 4465     
-     6732 6C65     
-     6734 7465     
-     6736 2062     
-     6738 6C6F     
-     673A 636B     
-0103 673C 1863             stri 'ctrl c   ^c   Copy block'
-     673E 7472     
-     6740 6C20     
-     6742 6320     
-     6744 2020     
-     6746 5E63     
-     6748 2020     
-     674A 2043     
-     674C 6F70     
-     674E 7920     
-     6750 626C     
-     6752 6F63     
-     6754 6B       
-0104 6755   17             stri 'ctrl g   ^g   Goto line'
-     6756 6374     
-     6758 726C     
-     675A 2067     
-     675C 2020     
-     675E 205E     
-     6760 6720     
-     6762 2020     
-     6764 476F     
-     6766 746F     
-     6768 206C     
-     676A 696E     
-     676C 65       
-0105 676D   18             stri 'ctrl m   ^m   Move block'
-     676E 6374     
-     6770 726C     
-     6772 206D     
-     6774 2020     
-     6776 205E     
-     6778 6D20     
-     677A 2020     
-     677C 4D6F     
-     677E 7665     
-     6780 2062     
-     6782 6C6F     
-     6784 636B     
-0106 6786 2063             stri 'ctrl s   ^s   Save block to file'
-     6788 7472     
-     678A 6C20     
-     678C 7320     
-     678E 2020     
-     6790 5E73     
-     6792 2020     
-     6794 2053     
-     6796 6176     
-     6798 6520     
-     679A 626C     
-     679C 6F63     
-     679E 6B20     
-     67A0 746F     
-     67A2 2066     
-     67A4 696C     
-     67A6 65       
-0107 67A7   24             stri 'ctrl ^0..^9  Switch to buffer #1-#10'
-     67A8 6374     
-     67AA 726C     
-     67AC 205E     
-     67AE 302E     
-     67B0 2E5E     
-     67B2 3920     
-     67B4 2053     
-     67B6 7769     
-     67B8 7463     
-     67BA 6820     
-     67BC 746F     
-     67BE 2062     
-     67C0 7566     
-     67C2 6665     
-     67C4 7220     
-     67C6 2331     
-     67C8 2D23     
-     67CA 3130     
-0108 67CC 0120             stri ' '
-0109 67CE 24               byte 36
-0110 67CF   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1
-     67D0 0101     
-     67D2 0101     
-     67D4 0101     
-     67D6 0101     
-     67D8 0101     
-     67DA 0101     
-     67DC 01       
-0111 67DD   20             text ' Others '
-     67DE 4F74     
-     67E0 6865     
-     67E2 7273     
-     67E4 20       
-0112 67E5   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1
-     67E6 0101     
-     67E8 0101     
-     67EA 0101     
-     67EC 0101     
-     67EE 0101     
-     67F0 0101     
-     67F2 01       
-0113 67F3   12             stri 'fctn +   ^q   Quit'
-     67F4 6663     
-     67F6 746E     
-     67F8 202B     
-     67FA 2020     
-     67FC 205E     
-     67FE 7120     
-     6800 2020     
-     6802 5175     
-     6804 6974     
-0114 6806 1E66             stri 'fctn 0        TI Basic session'
-     6808 6374     
-     680A 6E20     
-     680C 3020     
-     680E 2020     
-     6810 2020     
-     6812 2020     
-     6814 2054     
-     6816 4920     
-     6818 4261     
-     681A 7369     
-     681C 6320     
-     681E 7365     
-     6820 7373     
-     6822 696F     
-     6824 6E       
-0115 6825   20             stri 'ctrl k   ^k   Buffer list dialog'
-     6826 6374     
-     6828 726C     
-     682A 206B     
-     682C 2020     
-     682E 205E     
-     6830 6B20     
-     6832 2020     
-     6834 4275     
-     6836 6666     
-     6838 6572     
-     683A 206C     
-     683C 6973     
-     683E 7420     
-     6840 6469     
-     6842 616C     
-     6844 6F67     
-0116 6846 1C63             stri 'ctrl /   ^/   Shortcuts menu'
-     6848 7472     
-     684A 6C20     
-     684C 2F20     
-     684E 2020     
-     6850 5E2F     
-     6852 2020     
-     6854 2053     
-     6856 686F     
-     6858 7274     
-     685A 6375     
-     685C 7473     
-     685E 206D     
-     6860 656E     
-     6862 75       
-0117 6863   19             stri 'ctrl f   ^f   Find dialog'
-     6864 6374     
-     6866 726C     
-     6868 2066     
-     686A 2020     
-     686C 205E     
-     686E 6620     
-     6870 2020     
-     6872 4669     
-     6874 6E64     
-     6876 2064     
-     6878 6961     
-     687A 6C6F     
-     687C 67       
-0118 687D   1C             stri 'ctrl r   ^r   Replace dialog'
-     687E 6374     
-     6880 726C     
-     6882 2072     
-     6884 2020     
-     6886 205E     
-     6888 7220     
-     688A 2020     
-     688C 5265     
-     688E 706C     
-     6890 6163     
-     6892 6520     
-     6894 6469     
-     6896 616C     
-     6898 6F67     
-0119 689A 2163             stri 'ctrl z   ^z   Cycle color schemes'
-     689C 7472     
-     689E 6C20     
-     68A0 7A20     
-     68A2 2020     
-     68A4 5E7A     
-     68A6 2020     
-     68A8 2043     
-     68AA 7963     
-     68AC 6C65     
-     68AE 2063     
-     68B0 6F6C     
-     68B2 6F72     
-     68B4 2073     
-     68B6 6368     
-     68B8 656D     
-     68BA 6573     
-0120 68BC 2063             stri 'ctrl n   ^n   Line-number gutter'
-     68BE 7472     
-     68C0 6C20     
-     68C2 6E20     
-     68C4 2020     
-     68C6 5E6E     
-     68C8 2020     
-     68CA 204C     
-     68CC 696E     
-     68CE 652D     
-     68D0 6E75     
-     68D2 6D62     
-     68D4 6572     
-     68D6 2067     
-     68D8 7574     
-     68DA 7465     
-     68DC 72       
+     66B8 726C     
+     66BA 2067     
+     66BC 2020     
+     66BE 205E     
+     66C0 6720     
+     66C2 2020     
+     66C4 476F     
+     66C6 746F     
+     66C8 206C     
+     66CA 696E     
+     66CC 65       
+0107 66CD   01             stri ' '
+     66CE 20       
+0108 66CF   01             stri ' '
+     66D0 20       
+0109 66D1   4D             stri 'Licensed under GPLv3 or later. This program comes with ABSOLUTELY NO WARRANTY'
+     66D2 4C69     
+     66D4 6365     
+     66D6 6E73     
+     66D8 6564     
+     66DA 2075     
+     66DC 6E64     
+     66DE 6572     
+     66E0 2047     
+     66E2 504C     
+     66E4 7633     
+     66E6 206F     
+     66E8 7220     
+     66EA 6C61     
+     66EC 7465     
+     66EE 722E     
+     66F0 2054     
+     66F2 6869     
+     66F4 7320     
+     66F6 7072     
+     66F8 6F67     
+     66FA 7261     
+     66FC 6D20     
+     66FE 636F     
+     6700 6D65     
+     6702 7320     
+     6704 7769     
+     6706 7468     
+     6708 2041     
+     670A 4253     
+     670C 4F4C     
+     670E 5554     
+     6710 454C     
+     6712 5920     
+     6714 4E4F     
+     6716 2057     
+     6718 4152     
+     671A 5241     
+     671C 4E54     
+     671E 59       
+0110 671F   4F             stri 'This is free software, you are welcome to redistribute under certain conditions'
+     6720 5468     
+     6722 6973     
+     6724 2069     
+     6726 7320     
+     6728 6672     
+     672A 6565     
+     672C 2073     
+     672E 6F66     
+     6730 7477     
+     6732 6172     
+     6734 652C     
+     6736 2079     
+     6738 6F75     
+     673A 2061     
+     673C 7265     
+     673E 2077     
+     6740 656C     
+     6742 636F     
+     6744 6D65     
+     6746 2074     
+     6748 6F20     
+     674A 7265     
+     674C 6469     
+     674E 7374     
+     6750 7269     
+     6752 6275     
+     6754 7465     
+     6756 2075     
+     6758 6E64     
+     675A 6572     
+     675C 2063     
+     675E 6572     
+     6760 7461     
+     6762 696E     
+     6764 2063     
+     6766 6F6E     
+     6768 6469     
+     676A 7469     
+     676C 6F6E     
+     676E 73       
+0111 676F   01             stri ' '
+     6770 20       
+0112                       ;------------------------------------------------------
+0113                       ; Right column
+0114                       ;------------------------------------------------------
+0115 6771   24             byte 36
+0116 6772 0101             byte 1,1,1,1,1,1,1,1,1
+     6774 0101     
+     6776 0101     
+     6778 0101     
+     677A 01       
+0117 677B   20             text ' Block Mode (rest) '
+     677C 426C     
+     677E 6F63     
+     6780 6B20     
+     6782 4D6F     
+     6784 6465     
+     6786 2028     
+     6788 7265     
+     678A 7374     
+     678C 2920     
+0118 678E 0101             byte 1,1,1,1,1,1,1,1
+     6790 0101     
+     6792 0101     
+     6794 0101     
+0119 6796 1863             stri 'ctrl m   ^m   Move block'
+     6798 7472     
+     679A 6C20     
+     679C 6D20     
+     679E 2020     
+     67A0 5E6D     
+     67A2 2020     
+     67A4 204D     
+     67A6 6F76     
+     67A8 6520     
+     67AA 626C     
+     67AC 6F63     
+     67AE 6B       
+0120 67AF   20             stri 'ctrl s   ^s   Save block to file'
+     67B0 6374     
+     67B2 726C     
+     67B4 2073     
+     67B6 2020     
+     67B8 205E     
+     67BA 7320     
+     67BC 2020     
+     67BE 5361     
+     67C0 7665     
+     67C2 2062     
+     67C4 6C6F     
+     67C6 636B     
+     67C8 2074     
+     67CA 6F20     
+     67CC 6669     
+     67CE 6C65     
+0121 67D0 2463             stri 'ctrl ^0..^9  Switch to buffer #1-#10'
+     67D2 7472     
+     67D4 6C20     
+     67D6 5E30     
+     67D8 2E2E     
+     67DA 5E39     
+     67DC 2020     
+     67DE 5377     
+     67E0 6974     
+     67E2 6368     
+     67E4 2074     
+     67E6 6F20     
+     67E8 6275     
+     67EA 6666     
+     67EC 6572     
+     67EE 2023     
+     67F0 312D     
+     67F2 2331     
+     67F4 30       
+0122 67F5   01             stri ' '
+     67F6 20       
+0123 67F7   24             byte 36
+0124 67F8 0101             byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+     67FA 0101     
+     67FC 0101     
+     67FE 0101     
+     6800 0101     
+     6802 0101     
+     6804 0101     
+     6806 01       
+0125 6807   20             text ' Others '
+     6808 4F74     
+     680A 6865     
+     680C 7273     
+     680E 20       
+0126 680F   01             byte 1,1,1,1,1,1,1,1,1,1,1,1,1
+     6810 0101     
+     6812 0101     
+     6814 0101     
+     6816 0101     
+     6818 0101     
+     681A 0101     
+0127 681C 1266             stri 'fctn +   ^q   Quit'
+     681E 6374     
+     6820 6E20     
+     6822 2B20     
+     6824 2020     
+     6826 5E71     
+     6828 2020     
+     682A 2051     
+     682C 7569     
+     682E 74       
+0128 682F   1E             stri 'fctn 0        TI Basic session'
+     6830 6663     
+     6832 746E     
+     6834 2030     
+     6836 2020     
+     6838 2020     
+     683A 2020     
+     683C 2020     
+     683E 5449     
+     6840 2042     
+     6842 6173     
+     6844 6963     
+     6846 2073     
+     6848 6573     
+     684A 7369     
+     684C 6F6E     
+0129 684E 2063             stri 'ctrl k   ^k   Buffer list dialog'
+     6850 7472     
+     6852 6C20     
+     6854 6B20     
+     6856 2020     
+     6858 5E6B     
+     685A 2020     
+     685C 2042     
+     685E 7566     
+     6860 6665     
+     6862 7220     
+     6864 6C69     
+     6866 7374     
+     6868 2064     
+     686A 6961     
+     686C 6C6F     
+     686E 67       
+0130 686F   1C             stri 'ctrl /   ^/   Shortcuts menu'
+     6870 6374     
+     6872 726C     
+     6874 202F     
+     6876 2020     
+     6878 205E     
+     687A 2F20     
+     687C 2020     
+     687E 5368     
+     6880 6F72     
+     6882 7463     
+     6884 7574     
+     6886 7320     
+     6888 6D65     
+     688A 6E75     
+0131 688C 1963             stri 'ctrl f   ^f   Find dialog'
+     688E 7472     
+     6890 6C20     
+     6892 6620     
+     6894 2020     
+     6896 5E66     
+     6898 2020     
+     689A 2046     
+     689C 696E     
+     689E 6420     
+     68A0 6469     
+     68A2 616C     
+     68A4 6F67     
+0132 68A6 1C63             stri 'ctrl r   ^r   Replace dialog'
+     68A8 7472     
+     68AA 6C20     
+     68AC 7220     
+     68AE 2020     
+     68B0 5E72     
+     68B2 2020     
+     68B4 2052     
+     68B6 6570     
+     68B8 6C61     
+     68BA 6365     
+     68BC 2064     
+     68BE 6961     
+     68C0 6C6F     
+     68C2 67       
+0133 68C3   21             stri 'ctrl z   ^z   Cycle color schemes'
+     68C4 6374     
+     68C6 726C     
+     68C8 207A     
+     68CA 2020     
+     68CC 205E     
+     68CE 7A20     
+     68D0 2020     
+     68D2 4379     
+     68D4 636C     
+     68D6 6520     
+     68D8 636F     
+     68DA 6C6F     
+     68DC 7220     
+     68DE 7363     
+     68E0 6865     
+     68E2 6D65     
+     68E4 73       
+0134 68E5   20             stri 'ctrl n   ^n   Line-number gutter'
+     68E6 6374     
+     68E8 726C     
+     68EA 206E     
+     68EC 2020     
+     68EE 205E     
+     68F0 6E20     
+     68F2 2020     
+     68F4 4C69     
+     68F6 6E65     
+     68F8 2D6E     
+     68FA 756D     
+     68FC 6265     
+     68FE 7220     
+     6900 6775     
+     6902 7474     
+     6904 6572     
                    < stevie_bf.asm
 0091                       ;-----------------------------------------------------------------------
 0092                       ; Bank full check
@@ -11933,7 +11974,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0051 7FC8 0C              byte   >0c
+0045 7FC8 04              byte   >04
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -12273,7 +12314,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >000c :     
+    cmdb.rows........... >0007 :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -12373,7 +12414,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     dialog.help.content. >6004 :     
     dialog.help.content.clear >602a :     
     dialog.help.content.exit >6084 :     
-    dialog.help.data.page1 >60ec :     
+    dialog.help.data.page1 >60f4 :     
+    dialog.help.data.page2 >6536 :     
     dialog.help.data.pages >60e4 :     
     dialog.help.maxpage. >60dc :     
     dialog.quitmode..... >a6ea :     
@@ -13033,7 +13075,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm6............ >a022 :     
     outparm7............ >a024 :     
     palon............... >201c :     
-    pane.botrow......... >003b :     
+    pane.botrow......... >001d :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >3850 :     
@@ -13474,21 +13516,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >1270 :     
-    vdp.botrow.tat...... >2530 :     
+    vdp.botrow.sit...... >0910 :     
+    vdp.botrow.tat...... >1bd0 :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >12c0 :     
+    vdp.sit.size........ >0960 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >12c0 :     
+    vdp.tat.size........ >0960 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >17c0 :     
+    vdpmode............. >0c08 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     

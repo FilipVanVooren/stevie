@@ -120,6 +120,16 @@ sams.pool.allocix.vector:
         data  vec.30
 
 ***************************************************************
+* Stub for "sams.pool.allocg"
+* bank6 vec.32
+********|*****|*********************|**************************
+sams.pool.allocg:
+        mov   @sams.pool.allocg.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; edb.file.ixreloc: guarded block for a relocated index run (WIP §23)
+sams.pool.allocg.vector:
+        data  vec.32
+
+***************************************************************
 * Stub for "cmdb.dialog.close"
 * bank6 vec.19
 ********|*****|*********************|**************************

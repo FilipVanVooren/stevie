@@ -36,7 +36,7 @@ vec.28  data  sams.pool.freecnt     ; Free SAMS pool page count, bank 6
 vec.29  data  sams.pool.extend      ; Grow a run by one page if the page above is free, bank 6
 vec.30  data  sams.pool.allocix     ; Allocate one SAMS page from the pool top (index runs), bank 6
 vec.31  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
-vec.32  data  cpu.crash             ;
+vec.32  data  sams.pool.allocg      ; Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

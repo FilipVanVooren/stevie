@@ -2,7 +2,7 @@
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
 Status: **implementation landed stage by stage — the live log is §11
-onward** (M0-M2 done, M3/M4 open; latest entry §22). The open questions
+onward** (M0-M2 done, M3/M4 open; latest entry §23). The open questions
 were settled before coding began: the user adopted the plan's
 recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
 recorded in §9; the Q1 sequencing decision is written back into
@@ -3778,13 +3778,165 @@ Files touched (working tree, on top of `13fabe64`): `dialog.bufs.asm`,
 
 ### 22.5 What stays open (for the record)
 
-1. **Trigger 2 / allocix ceiling (§22.1)** - >2048-line files in fresh
-   slots; §11.12's growth-reservation note is the starting point; M4.
-2. **The rebuild/ixensure operand-order defects (§22.1)** - wrong-slot
-   addressing, bogus `edb.block.end`; the crash-on-edit-growth risk is
-   latent only because no test crosses a 4K boundary while editing.
+*(Items 1-2 landed in §23 - the follow-up increment fixed trigger 2 and
+the operand-order cluster together; kept here for the historical record.)*
+
+1. ~~**Trigger 2 / allocix ceiling (§22.1)**~~ - LANDED in §23
+   (index-run relocation; §11.12's reservation idea superseded for
+   index runs).
+2. ~~**The rebuild/ixensure operand-order defects (§22.1)**~~ - LANDED
+   in §23.1 (all four sites, AI-idiom); the edit-growth test gap stays
+   open as §23.6 item 3.
 3. **error.display's last-char clip (§22.3)** - cosmetic, universal.
 4. Bank 3's 10 B headroom; banks 2 (4 B) and 4 unchanged.
 
 Per the user's scoping decision, the open code items above were
 diagnosed but NOT fixed in this increment; item 4 is recorded state.
+
+## 23. "Index full." trigger 2 - index-run relocation: LANDED
+
+User follow-up to §22: fix the real trigger-2 failures (the editor's
+large-buffer/index-growth path), not just the dialog/message surface.
+Scope grew once mid-work: fixing the growth path exposed a cluster of
+latent defects that had been cancelling each other out, plus four fresh
+bugs in the new code itself. All landed together; the allocator policy
+from §11.12 (per-run growth reservations) is NOT implemented - the
+relocation strategy below supersedes it for index runs.
+
+### 23.1 The operand-order defect cluster (§22.1 items, now fixed)
+
+`A`/`S` leave their sum in the SECOND operand; four sites did
+`li tmpX,win+slot0` + `a tmpX,cur*256`, which leaves the bare base in
+tmpX - every active slot addressed SLOT 0's FCB:
+
+- `edb.file.ixensure` grew slot 0's index however many slots were
+  active - and reported "Index full." for the wrong file on exhaustion.
+- `edb.file.ixfree` freed/corrupted slot 0's record (^N on any buffer
+  but #1 hit the boot buffer) and leaked the active slot's pages.
+- `edb.file.reseed` reset slot 0's record regardless of the active slot.
+- `_edb.file.rebuild`'s bitmap scan folded the constant into the wrong
+  register twice: the scan started at bitmap[0] and set `edb.block.end`
+  to >20-ish for EVERY slot - below the text run itself, a latent
+  crash-on-edit-growth via `edb.hipage.alloc`.
+
+Why the baseline looked healthy: with wrong-slot addressing, ixensure
+on a fresh slot read slot 0's BOOT run (ixlen >= 2, lopage >20) and
+often satisfied "needed" without growing anything - the defect masked
+the allocix ceiling instead of hitting it. Fixed with the AI-idiom
+(`mov/sla/ai`, the find/bufrow pattern) throughout; audited the other
+eleven `a tmpX,tmpY` sites in the module - correct as written.
+
+### 23.2 The relocation design (edb.file.asm + sams.pool.asm)
+
+`sams.pool.allocix` packs index runs down from the pool TOP while runs
+grow UPWARD through `extend`: a fresh slot's one-page run can never
+extend (the page above is out-of-pool), so any file crossing 2048 lines
+died. The fix relocates instead of failing:
+
+- `sams.pool.allocg` (new, bank 6 vec.32): allocate N contiguous free
+  pages requiring the page BELOW the run to be free (waived at the pool
+  base), scanning TOP-DOWN like allocix - see 23.4 f for why direction
+  matters. Marking/accounting identical to alloc.
+- `_edb.file.ixreloc` (private, bank 8): want = max(needed, 2*ixlen)
+  (doubling amortises repeat moves); table.exit, allocg, copy via
+  `_edb.file.ixmove`, free the old run, shift `idx.sams.*` /
+  `tv.sams.b000` / `idx.run.end` by the delta, commit FCB
+  ixstart/ixlen/idxhi. Leaves the table unmapped, frame balanced.
+- `_edb.file.ixmove` (private): per-page ping-pong - source into >b000
+  (idx.top), destination into >c000 (text window borrowed, restored
+  from `tv.sams.c000` at exit), 2048-word copy, paired page numbers
+  packed `(old<<8)|new` on the stack.
+- `edb.file.ixensure` falls into relocation when extend returns 0;
+  `edb.file.loaddone` ends with a full `rebuild` so the ledger reflects
+  mid-load moves.
+
+### 23.3 The loader-side sizing defect
+
+`fh.file.read.edb` sizes each text grow as
+`fh.sams.hipage - edb.sams.lopage + 1`, and indicator1 copies
+`edb.sams.hipage` into `fh.sams.hipage` BEFORE the slot switch runs.
+With the multi-file switch moving the base to the new slot's txstart,
+the first grow asked for (stale_top - new_base + 1) pages, found them
+taken and died "Index full." two records in - even for a 3-line file.
+Fix: `edb.file.prepare` step 8 resyncs `fh.sams.hipage` from
+`edb.sams.hipage` once the new buffer is live.
+
+### 23.4 Bring-up bug cluster (all in the NEW code; kept for the record)
+
+Each cost a debug-sentinel round (`fh.temp1..3` markers, since removed):
+
+a. **Inverted branch**: the extend-success path jumped to the success
+   label on ZERO (`jeq`) instead of non-zero - success fell into the
+   relocation block with a corrupted stack.
+b. **Missing r11 frame in ixreloc**: far-stub calls (`bl` through a
+   bank stub/trampoline) leave the POOL module's return point in r11;
+   a routine that ends `b *r11` without having saved it jumps back into
+   the middle of the callee's continuation - observed as an infinite
+   `b *r11` self-loop at the fail return. `.pushregs 3`/`.popregs 3`
+   (which ride r11 on the stack) is the house answer.
+c. **Stale-flag `jeq` in allocg's entry**: `mov @parm1,tmp0` + `jeq`
+   tested whatever flags the caller left - the N==0 check fired at
+   random and the routine returned 0 before scanning. NOTE: the same
+   pattern exists at `fh.file.read.edb`'s extend check (pre-existing);
+   the defensive `ci` there does NOT fit - bank 2 has 4 B spare.
+   Recorded as a follow-up behind a bank-2 rebalancing move.
+d. **Guard poisoned the scratch**: allocg's below-page guard read the
+   byte into tmp4 AFTER using tmp4 as a pointer; the resumed scan's
+   whole-word `ci tmp4,0` free test then read every page as allocated.
+e. **Guard destroyed N**: the same read landed in tmp0, so every
+   post-reject `c tmp1,tmp0` counted against the below-byte instead of
+   N. Guard now rides tmp2/tmp4 only; tmp0/tmp1 survive rejects.
+f. **Bottom-up placement recreated §11.12**: the first working allocg
+   placed the relocated run at the bottom of the free space - directly
+   in the text run's upward growth corridor. A 2200-line load then died
+   at line ~500 when the text run reached the index block. Fix: scan
+   TOP-DOWN (mirror of allocix) so index runs stay clustered above
+   everyone's text until the pool nears exhaustion, where "Index full."
+   is honest. The below-free guard stays: it keeps a moved run off
+   another run's top.
+g. **ixmove's r11 clobber**: `bl @xsams.page.set` is a PLAIN call into
+   the RAM library (>25d6, not a stub-mediated far call) - like every
+   BL it overwrites r11 with its own return point. The >c000-restore
+   call sat right before ixmove's `b *r11`, turning the exit into a
+   self-loop. r11 now rides the stack across the whole body.
+h. Toolchain note: `b label` assembles as "branch to REGISTER" - local
+   branches need `b @label`. And a non-hex "cute" literal (>RE03)
+   aborts the assembly - always confirm a rebuild actually succeeded
+   before trusting a probe (two rounds were spent debugging a stale
+   image behind a silenced build log).
+
+### 23.5 State & verification
+
+- Files touched: `edb.file.asm`, `sams.pool.asm`, `vector-registry.txt`
+  (+ regenerated vectors/stubs, bank 6 count 31/52),
+  `tests/cases/multifile.test.cjs`, this document.
+- New multifile case: 'a file larger than one index page loads as a
+  second buffer' - 2200-line BIGFILE after SMALL: no I/O failure, all
+  2200 records in, free.cnt + marked bitmap bytes === 211 (ledger
+  balances across the mid-load moves), both buffers' runs inside the
+  pool and pairwise non-overlapping. It deliberately does NOT assert
+  the top-line completion banner: that banner intermittently loses its
+  first character to the slot-tag redraw ("oad completed") - the same
+  pre-existing artifact that keeps the fileio big-file case red,
+  verified byte-identical on the baseline build.
+- All four VDP modes build. Bank 6: 1308 B spare, bank 8: 714 B; banks
+  2 (4 B) / 3 (56 B) / 4 (94 B) unchanged LOW warnings.
+- Full suite 3080: **183/190** - the 7 failures are exactly the §22.4
+  baseline set; multifile **43/43** in 6080 and 3080; blocks/settings/
+  navigation green. `gen_vectors.py check` and `check_structs.py` OK.
+- Probes used and deleted: stall/pc/regs/var tracers, FCB-table dumper,
+  listing fingerprint resolver, sentinel-instrumented allocg runs.
+
+### 23.6 What stays open
+
+1. **Bank 2 has 4 B spare** - the defensive `ci` at the loader's extend
+   check (23.4 c) and any future hardening there needs a rebalancing
+   move first.
+2. **error.display's last-char clip** (§22.5 item 3) - unchanged.
+3. **Edit-growth crash risk**: `edb.block.end` below the text run was
+   the rebuild defect's shadow; the operand fix removes the known
+   source, but no test yet edits across a 4K boundary in a non-boot
+   slot. M4 territory.
+4. §11.12's per-run growth RESERVATIONS remain unimplemented by choice:
+   relocation-on-demand covers index runs; text runs still grow
+   contiguously and exhaust gracefully.
