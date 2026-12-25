@@ -33,9 +33,10 @@
 *
 * Digit keys 1-9 and 0 (= #10) address that slot (Q10): one
 * dialog-scoped keymap action per digit, all dispatching on
-* @keycode1 in dialog.bufs.key. An IN-USE slot selects its row
-* (ENTER switches). A FREE slot yields as a New file instead: the
-* digit leaves the dialog and releases the slot through
+* @keycode1 in dialog.bufs.key. A digit switches straight away:
+* an IN-USE slot rides the ENTER path (clear the ID, hide the
+* pane, edb.file.activate); a FREE slot yields as a New file:
+* the digit leaves the dialog and releases the slot through
 * edb.file.prepare's target path (bank 8, WIP §15), which runs the
 * identical carve tail the open flow uses, snapshotting the outgoing
 * buffer first. A digit above the FILES cap stays silent, like the
@@ -247,19 +248,21 @@ dialog.bufs.key.apply:
         c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
         jle   dialog.bufs.key.exit  ; cfg.fav drop idiom: slot >= limit)
         ;------------------------------------------------------
-        ; Slot state: >fffe free / 0 clean / >ffff dirty. A free
-        ; slot yields as a New file through the shared machinery
-        ; (edb.file.prepare's target path, WIP §15); an in-use
-        ; slot selects its row (the M2.2b contract).
+        ; Slot state: >fffe free / 0 clean / >ffff dirty. A digit
+        ; switches straight away either way: a free slot yields
+        ; as a New file through the shared machinery (edb.file.
+        ; prepare's target path, WIP §15); an in-use slot rides
+        ; the ENTER path below - clear the ID, hide the pane,
+        ; activate (which re-checks the cap and the slot state,
+        ; harmlessly).
         ;------------------------------------------------------
         mov   tmp0,@parm2           ; target slot
         bl    @edb.file.slotsDirty  ; bank-8 stub
         mov   @outparm1,tmp1
         ci    tmp1,>fffe
         jeq   dialog.bufs.key.free
-        mov   tmp0,tmp1             ; the row -> dialog.bufs.set
-        bl    @dialog.bufs.set      ; Select the row
-        jmp   dialog.bufs.key.exit
+        mov   tmp0,@cmdb.dialog.var ; the jumped-to row becomes the selection
+        b     @dialog.bufs.key.enter
         ;------------------------------------------------------
         ; Free slot: yield it as a New file and leave the list.
         ; prepare's target path snapshots the outgoing buffer
@@ -450,11 +453,18 @@ dialog.bufs.show:
         mov   @wyx,*stack           ; Save the cursor position - drawing uses
                                     ; @wyx as scratch
         ;------------------------------------------------------
-        ; Clear the area above the command buffer
+        ; Clear the screen - including the command-buffer pane
+        ; area. The pane is redrawn from scratch right below
+        ; (colorscheme.load), so clearing it costs nothing -
+        ; and it must be cleared: a no-prompt dialog (ID >= 100)
+        ; never refreshes the prompt line (pane.cmdb.draw
+        ; skips it), so whatever the previous dialog left there
+        ; - the main menu's row, an old '>' prompt - would
+        ; otherwise shine through the buffer list.
         ;------------------------------------------------------
         bl    @filv
-              data vdp.sit.base,32,vdp.sit.size - ((cmdb.rows + 1) * 80)
-                                    ; Clear screen (up to CMDB)
+              data vdp.sit.base,32,vdp.sit.size
+                                    ; Clear the whole screen
         ;------------------------------------------------------
         ; Load colorscheme and turn on screen - this draws the cmdb
         ; pane: header, hint, keys and the input line

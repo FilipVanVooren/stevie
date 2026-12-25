@@ -1158,7 +1158,10 @@ fm.delfile.guard.exit:
 *   [69..73] spaces - separator before the count column
 *   [74..78]line count (edb.lines + 1), right-aligned at the far
 *            right; no " lines" suffix (the header labels the column)
-* Free slots show "#N (free)" and leave the rest blank.
+* Free slots show "#N (free)" and leave the rest blank. An in-use
+* slot with an empty name (an unsaved New file) shows "[New file]"
+* in the name field - txt.newfile, the same string the top status
+* line uses for it.
 *--------------------------------------------------------------
 * Register discipline
 * tmp4 = &slot, recomputed after every call (the table helpers
@@ -1258,7 +1261,14 @@ edb.file.bufrow.namecopy:
         mov     tmp1,tmp2                  ; copy counter
         li      tmp1,edb.diag.rowbuf+5     ; dst (tmp1 held the length)
         ci      tmp2,0
-        jeq     edb.file.bufrow.aftername  ; empty name (defensive)
+        jne     edb.file.bufrow.namecopyloop ; named buffer: copy the name
+        ;---- Empty name: an unsaved New file. Show the buffer's
+        ; own name ('[New file]' - the resident string the top
+        ; status line uses for it) instead of a blank field. ----
+        li      tmp0,txt.newfile+1         ; source (skip the length byte)
+        li      tmp2,txt.newfile           ; the length byte lives there
+        movb    *tmp2,tmp2
+        srl     tmp2,8                     ; name length
 edb.file.bufrow.namecopyloop:
         movb    *tmp0+,tmp3                ; char (plain byte)
         movb    tmp3,*tmp1

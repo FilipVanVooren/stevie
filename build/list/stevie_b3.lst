@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261224-2255510
+0002               * BUILD: 261225-0953480
 0003               ***************************************************************
                    < stevie_b3.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11302,13 +11302,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B57E 3A20     
 0197                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 B580 3236                        text '261224-2255510'
+0001 B580 3236                        text '261225-0953480'
      B582 3132     
-     B584 3234     
-     B586 2D32     
-     B588 3235     
-     B58A 3535     
-     B58C 3130     
+     B584 3235     
+     B586 2D30     
+     B588 3935     
+     B58A 3334     
+     B58C 3830     
                    < data.dialogs.asm
 0198 B58E 202D                        text ' - Stevie 2.3.1 - (c)2018-2026 Filip Van Vooren '
      B590 2053     
@@ -11816,12 +11816,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0280                                  even
 0281               ; Fixed-column header, aligned with edb.file.bufrow's row layout
 0282               ; (reworked for long paths): '#' + 2-char slot number + ' ' + a
-0283               ; 60-char filename + " *" + " L" + a 5-space separator + the
-0284               ; 5-char line count (right-aligned, no " lines" suffix - the count
-0285               ; is the column). The leading space puts the '#' over the rows' '#'
-0286               ; column (putat starts at column 1, the rows at column 2).
-0287               ; (A dialog-page string - read while the pages are mapped.)
-0288 B8FA 4F20     txt.bufs.columns   stri ' #   Filename                                                     * L     Lines'
+0283               ; 60-char filename + " *" + the (now unlabeled) lock column + a
+0284               ; 5-space separator + the 5-char line count (right-aligned, no
+0285               ; " lines" suffix - the count is the column). The 'L' lock label
+0286               ; was dropped - the header labels '#', Filename, '*' and Lines
+0287               ; only; the rows' lock marker is unchanged. The leading space
+0288               ; puts the '#' over the rows' '#' column (putat starts at column
+0289               ; 1, the rows at column 2).
+0290               ; (A dialog-page string - read while the pages are mapped.)
+0291 B8FA 4F20     txt.bufs.columns   stri ' #   Filename                                                     *       Lines'
      B8FC 2320     
      B8FE 2020     
      B900 4669     
@@ -11855,25 +11858,25 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B938 2020     
      B93A 2020     
      B93C 202A     
-     B93E 204C     
+     B93E 2020     
      B940 2020     
      B942 2020     
      B944 204C     
      B946 696E     
      B948 6573     
-0289               
-0290               ;--------------------------------------------------------------
-0291               ; Dialog "Favorites"
-0292               ;--------------------------------------------------------------
-0293 B94A 0D04     txt.head.fav       byte 13,4,1
+0292               
+0293               ;--------------------------------------------------------------
+0294               ; Dialog "Favorites"
+0295               ;--------------------------------------------------------------
+0296 B94A 0D04     txt.head.fav       byte 13,4,1
      B94C 01       
-0294 B94D   20                        text ' Favorites '
+0297 B94D   20                        text ' Favorites '
      B94E 4661     
      B950 766F     
      B952 7269     
      B954 7465     
      B956 7320     
-0295 B958 2746     txt.hint.fav       stri 'FE/X select file  ENTER open  F1 remove'
+0298 B958 2746     txt.hint.fav       stri 'FE/X select file  ENTER open  F1 remove'
      B95A 452F     
      B95C 5820     
      B95E 7365     
@@ -11893,7 +11896,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B97A 7265     
      B97C 6D6F     
      B97E 7665     
-0296 B980 2B46     txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
+0299 B980 2B46     txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
      B982 3920     
      B984 4D65     
      B986 6E75     
@@ -11915,13 +11918,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B9A6 5265     
      B9A8 6D6F     
      B9AA 7665     
-0297 B9AC 0002     col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
+0300 B9AC 0002     col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
      B9AE 0905     
      B9B0 1504     
      B9B2 2202     
      B9B4 FF       
-0298                                  even
-0299 B9B6 1420     txt.fav.columns    stri ' Device and filename'
+0301                                  even
+0302 B9B6 1420     txt.fav.columns    stri ' Device and filename'
      B9B8 4465     
      B9BA 7669     
      B9BC 6365     
@@ -11932,7 +11935,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B9C6 656E     
      B9C8 616D     
      B9CA 65       
-0300 B9CB   37     txt.fav.empty      stri ' No favorites yet - flag one with ^K in the Open dialog'
+0303 B9CB   37     txt.fav.empty      stri ' No favorites yet - flag one with ^K in the Open dialog'
      B9CC 204E     
      B9CE 6F20     
      B9D0 6661     
@@ -11961,27 +11964,27 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B9FE 6961     
      BA00 6C6F     
      BA02 67       
-0301 BA03   00     txt.fav.none       byte 0                    ; Empty string, clears the command line
-0302                                  even
-0303               
-0304               ;--------------------------------------------------------------
-0305               ; Dialog "Cart"
-0306               ;--------------------------------------------------------------
-0307 BA04 0804     txt.head.cart.type  byte 8,4,1
+0304 BA03   00     txt.fav.none       byte 0                    ; Empty string, clears the command line
+0305                                  even
+0306               
+0307               ;--------------------------------------------------------------
+0308               ; Dialog "Cart"
+0309               ;--------------------------------------------------------------
+0310 BA04 0804     txt.head.cart.type  byte 8,4,1
      BA06 01       
-0308 BA07   20                         text ' Cart '
+0311 BA07   20                         text ' Cart '
      BA08 4361     
      BA0A 7274     
      BA0C 20       
-0309 BA0D   0C     txt.info.cart.type  stri 'FinalGROM 99'
+0312 BA0D   0C     txt.info.cart.type  stri 'FinalGROM 99'
      BA0E 4669     
      BA10 6E61     
      BA12 6C47     
      BA14 524F     
      BA16 4D20     
      BA18 3939     
-0310 BA1A 00FF     pos.info.cart.type  byte 0,>ff
-0311 BA1C 2453     txt.hint.cart.type2 stri 'Select currently inserted cartridge.'
+0313 BA1A 00FF     pos.info.cart.type  byte 0,>ff
+0314 BA1C 2453     txt.hint.cart.type2 stri 'Select currently inserted cartridge.'
      BA1E 656C     
      BA20 6563     
      BA22 7420     
@@ -12000,9 +12003,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BA3C 6964     
      BA3E 6765     
      BA40 2E       
-0312 BA41   01     txt.hint.cart.type  stri ''
+0315 BA41   01     txt.hint.cart.type  stri ''
      BA42 00       
-0313 BA43   19     txt.keys.cart.type  stri 'F9 Back  SPACE Close menu'
+0316 BA43   19     txt.keys.cart.type  stri 'F9 Back  SPACE Close menu'
      BA44 4639     
      BA46 2042     
      BA48 6163     
@@ -12016,17 +12019,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BA58 206D     
      BA5A 656E     
      BA5C 75       
-0314 BA5D   00     col.keys.cart.type  byte 0,2,9,5,>ff
+0317 BA5D   00     col.keys.cart.type  byte 0,2,9,5,>ff
      BA5E 0209     
      BA60 05FF     
-0315                                   even
-0316               
-0317               ;--------------------------------------------------------------
-0318               ; Dialog "FinalGROM 99"
-0319               ;--------------------------------------------------------------
-0320 BA62 1004     txt.head.cart.fg99   byte 16,4,1
+0318                                   even
+0319               
+0320               ;--------------------------------------------------------------
+0321               ; Dialog "FinalGROM 99"
+0322               ;--------------------------------------------------------------
+0323 BA62 1004     txt.head.cart.fg99   byte 16,4,1
      BA64 01       
-0321 BA65   20                          text ' FinalGROM 99 '
+0324 BA65   20                          text ' FinalGROM 99 '
      BA66 4669     
      BA68 6E61     
      BA6A 6C47     
@@ -12034,7 +12037,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BA6E 4D20     
      BA70 3939     
      BA72 20       
-0322 BA73   34     txt.hint.cart.fg99   stri 'Enter filename without .bin extension (max. 8 char).'
+0325 BA73   34     txt.hint.cart.fg99   stri 'Enter filename without .bin extension (max. 8 char).'
      BA74 456E     
      BA76 7465     
      BA78 7220     
@@ -12061,7 +12064,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BAA2 6368     
      BAA4 6172     
      BAA6 292E     
-0323 BAA8 474C     txt.hint.cart.fg992  stri 'Load cartridge from SD card. Image must be in same directory as Stevie.'
+0326 BAA8 474C     txt.hint.cart.fg992  stri 'Load cartridge from SD card. Image must be in same directory as Stevie.'
      BAAA 6F61     
      BAAC 6420     
      BAAE 6361     
@@ -12097,7 +12100,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BAEA 7465     
      BAEC 7669     
      BAEE 652E     
-0324 BAF0 2246     txt.keys.cart.fg99   stri 'F9 Back  F3 Clear  FH Home  FL EOL'
+0327 BAF0 2246     txt.keys.cart.fg99   stri 'F9 Back  F3 Clear  FH Home  FL EOL'
      BAF2 3920     
      BAF4 4261     
      BAF6 636B     
@@ -12115,23 +12118,23 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BB0E 4C20     
      BB10 454F     
      BB12 4C       
-0325 BB13   00     col.keys.cart.fg99   byte 0,2,9,2,19,2,28,2,>ff
+0328 BB13   00     col.keys.cart.fg99   byte 0,2,9,2,19,2,28,2,>ff
      BB14 0209     
      BB16 0213     
      BB18 021C     
      BB1A 02FF     
-0326                                    even
-0327               
-0328               ;--------------------------------------------------------------
-0329               ; Dialog "Basic"
-0330               ;--------------------------------------------------------------
-0331 BB1C 0904     txt.head.basic     byte 9,4,1
+0329                                    even
+0330               
+0331               ;--------------------------------------------------------------
+0332               ; Dialog "Basic"
+0333               ;--------------------------------------------------------------
+0334 BB1C 0904     txt.head.basic     byte 9,4,1
      BB1E 01       
-0332 BB1F   20                        text ' Basic '
+0335 BB1F   20                        text ' Basic '
      BB20 4261     
      BB22 7369     
      BB24 6320     
-0333 BB26 3153     txt.info.basic     stri 'Session:  TI Basic #1   TI Basic #2   TI Basic #3'
+0336 BB26 3153     txt.info.basic     stri 'Session:  TI Basic #1   TI Basic #2   TI Basic #3'
      BB28 6573     
      BB2A 7369     
      BB2C 6F6E     
@@ -12156,9 +12159,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BB52 7369     
      BB54 6320     
      BB56 2333     
-0334 BB58 1422     pos.info.basic     byte 20,34,48,>ff
+0337 BB58 1422     pos.info.basic     byte 20,34,48,>ff
      BB5A 30FF     
-0335 BB5C 2354     txt.hint.basic2    stri 'To return type END (F9) in TI Basic'
+0338 BB5C 2354     txt.hint.basic2    stri 'To return type END (F9) in TI Basic'
      BB5E 6F20     
      BB60 7265     
      BB62 7475     
@@ -12176,7 +12179,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BB7A 2042     
      BB7C 6173     
      BB7E 6963     
-0336 BB80 4450     txt.hint.basic     stri 'Press SPACE to unpack program from TI Basic session #? to line      '
+0339 BB80 4450     txt.hint.basic     stri 'Press SPACE to unpack program from TI Basic session #? to line      '
      BB82 7265     
      BB84 7373     
      BB86 2053     
@@ -12211,7 +12214,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BBC0 2020     
      BBC2 2020     
      BBC4 20       
-0337 BBC5   2C     txt.keys.basic     stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+0340 BBC5   2C     txt.keys.basic     stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
      BBC6 4639     
      BBC8 2042     
      BBCA 6163     
@@ -12234,13 +12237,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BBEC 726F     
      BBEE 6772     
      BBF0 616D     
-0338 BBF2 0002     col.keys.basic     byte 0,2,9,2,24,5,>ff
+0341 BBF2 0002     col.keys.basic     byte 0,2,9,2,24,5,>ff
      BBF4 0902     
      BBF6 1805     
      BBF8 FF       
-0339                                  even
-0340               
-0341 BBFA 1746     txt.keys.basic2    stri 'F9 Back  *F5 AutoUnpack'
+0342                                  even
+0343               
+0344 BBFA 1746     txt.keys.basic2    stri 'F9 Back  *F5 AutoUnpack'
      BBFC 3920     
      BBFE 4261     
      BC00 636B     
@@ -12252,30 +12255,30 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BC0C 556E     
      BC0E 7061     
      BC10 636B     
-0342 BC12 0002     col.keys.basic2    byte 0,2,1,2,>ff
+0345 BC12 0002     col.keys.basic2    byte 0,2,1,2,>ff
      BC14 0102     
      BC16 FF       
-0343                                  even
-0344               
-0345 BC18 0746     txt.keys.basic3    stri 'F9 Back'
+0346                                  even
+0347               
+0348 BC18 0746     txt.keys.basic3    stri 'F9 Back'
      BC1A 3920     
      BC1C 4261     
      BC1E 636B     
-0346 BC20 0002     col.keys.basic3    byte 0,2,>ff
+0349 BC20 0002     col.keys.basic3    byte 0,2,>ff
      BC22 FF       
-0347                                  even
-0348               
-0349               ;--------------------------------------------------------------
-0350               ; Dialog "Options"
-0351               ;--------------------------------------------------------------
-0352 BC24 0B04     txt.head.config    byte 11,4,1
+0350                                  even
+0351               
+0352               ;--------------------------------------------------------------
+0353               ; Dialog "Options"
+0354               ;--------------------------------------------------------------
+0355 BC24 0B04     txt.head.config    byte 11,4,1
      BC26 01       
-0353 BC27   20                        text ' Options '
+0356 BC27   20                        text ' Options '
      BC28 4F70     
      BC2A 7469     
      BC2C 6F6E     
      BC2E 7320     
-0354 BC30 4441     txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'
+0357 BC30 4441     txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'
      BC32 7574     
      BC34 6F2D     
      BC36 496E     
@@ -12310,12 +12313,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BC70 7469     
      BC72 6E67     
      BC74 73       
-0355 BC75   00     pos.info.config    byte 0,14,28,34,41,55,>ff
+0358 BC75   00     pos.info.config    byte 0,14,28,34,41,55,>ff
      BC76 0E1C     
      BC78 2229     
      BC7A 37FF     
-0356                                  even
-0357 BC7C 3643     txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length   Save settings'
+0359                                  even
+0360 BC7C 3643     txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length   Save settings'
      BC7E 6C69     
      BC80 7062     
      BC82 6F61     
@@ -12343,12 +12346,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BCAE 7469     
      BCB0 6E67     
      BCB2 73       
-0358 BCB3   00     pos.info.conflock  byte 0,14,20,27,41,>ff
+0361 BCB3   00     pos.info.conflock  byte 0,14,20,27,41,>ff
      BCB4 0E14     
      BCB6 1B29     
      BCB8 FF       
-0359                                  even
-0360 BCBA 1946     txt.keys.config    stri 'F9 Back  SPACE Close menu'
+0362                                  even
+0363 BCBA 1946     txt.keys.config    stri 'F9 Back  SPACE Close menu'
      BCBC 3920     
      BCBE 4261     
      BCC0 636B     
@@ -12361,17 +12364,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BCCE 6520     
      BCD0 6D65     
      BCD2 6E75     
-0361 BCD4 0002     col.keys.config    byte 0,2,9,5,>ff
+0364 BCD4 0002     col.keys.config    byte 0,2,9,5,>ff
      BCD6 0905     
      BCD8 FF       
-0362                                  even
-0363               
-0364               ;--------------------------------------------------------------
-0365               ; Dialog "Configure clipboard"
-0366               ;--------------------------------------------------------------
-0367 BCDA 1704     txt.head.clipdev   byte 23,4,1
+0365                                  even
+0366               
+0367               ;--------------------------------------------------------------
+0368               ; Dialog "Configure clipboard"
+0369               ;--------------------------------------------------------------
+0370 BCDA 1704     txt.head.clipdev   byte 23,4,1
      BCDC 01       
-0368 BCDD   20                        text ' Configure clipboard '
+0371 BCDD   20                        text ' Configure clipboard '
      BCDE 436F     
      BCE0 6E66     
      BCE2 6967     
@@ -12382,7 +12385,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BCEC 626F     
      BCEE 6172     
      BCF0 6420     
-0369 BCF2 3847     txt.hint.clipdev   stri 'Give device, path and filename prefix of clipboard file.'
+0372 BCF2 3847     txt.hint.clipdev   stri 'Give device, path and filename prefix of clipboard file.'
      BCF4 6976     
      BCF6 6520     
      BCF8 6465     
@@ -12411,7 +12414,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BD26 6669     
      BD28 6C65     
      BD2A 2E       
-0370 BD2B   11     txt.keys.clipdev   stri 'F9 Back  F3 Clear'
+0373 BD2B   11     txt.keys.clipdev   stri 'F9 Back  F3 Clear'
      BD2C 4639     
      BD2E 2042     
      BD30 6163     
@@ -12421,17 +12424,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BD38 436C     
      BD3A 6561     
      BD3C 72       
-0371 BD3D   00     col.keys.clipdev   byte 0,2,9,2,>ff
+0374 BD3D   00     col.keys.clipdev   byte 0,2,9,2,>ff
      BD3E 0209     
      BD40 02FF     
-0372                                  even
-0373               
-0374               ;--------------------------------------------------------------
-0375               ; Dialog "Configure font"
-0376               ;--------------------------------------------------------------
-0377 BD42 1204     txt.head.font      byte 18,4,1
+0375                                  even
+0376               
+0377               ;--------------------------------------------------------------
+0378               ; Dialog "Configure font"
+0379               ;--------------------------------------------------------------
+0380 BD42 1204     txt.head.font      byte 18,4,1
      BD44 01       
-0378 BD45   20                        text ' Configure font '
+0381 BD45   20                        text ' Configure font '
      BD46 436F     
      BD48 6E66     
      BD4A 6967     
@@ -12440,18 +12443,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BD50 666F     
      BD52 6E74     
      BD54 20       
-0379 BD55   0C     txt.info.font      stri 'Font:  1   2'
+0382 BD55   0C     txt.info.font      stri 'Font:  1   2'
      BD56 466F     
      BD58 6E74     
      BD5A 3A20     
      BD5C 2031     
      BD5E 2020     
      BD60 2032     
-0380 BD62 070B     pos.info.font      byte 7,11,>ff
+0383 BD62 070B     pos.info.font      byte 7,11,>ff
      BD64 FF       
-0381                                  even
-0382               
-0383 BD66 1650     txt.hint.font      stri 'Pick desired font 1-2.'
+0384                                  even
+0385               
+0386 BD66 1650     txt.hint.font      stri 'Pick desired font 1-2.'
      BD68 6963     
      BD6A 6B20     
      BD6C 6465     
@@ -12463,7 +12466,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BD78 2031     
      BD7A 2D32     
      BD7C 2E       
-0384 BD7D   19     txt.keys.font      stri 'F9 Back  SPACE Close menu'
+0387 BD7D   19     txt.keys.font      stri 'F9 Back  SPACE Close menu'
      BD7E 4639     
      BD80 2042     
      BD82 6163     
@@ -12477,23 +12480,23 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BD92 206D     
      BD94 656E     
      BD96 75       
-0385 BD97   00     col.keys.font      byte 0,2,9,5,>ff
+0388 BD97   00     col.keys.font      byte 0,2,9,5,>ff
      BD98 0209     
      BD9A 05FF     
-0386                                  even
-0387               
-0388               ;--------------------------------------------------------------
-0389               ; Dialog "Shortcuts"
-0390               ;--------------------------------------------------------------
-0391 BD9C 0D04     txt.head.shortcuts byte 13,4,1
+0389                                  even
+0390               
+0391               ;--------------------------------------------------------------
+0392               ; Dialog "Shortcuts"
+0393               ;--------------------------------------------------------------
+0394 BD9C 0D04     txt.head.shortcuts byte 13,4,1
      BD9E 01       
-0392 BD9F   20                        text ' Shortcuts '
+0395 BD9F   20                        text ' Shortcuts '
      BDA0 5368     
      BDA2 6F72     
      BDA4 7463     
      BDA6 7574     
      BDA8 7320     
-0393 BDAA 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
+0396 BDAA 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
      BDAC 6F6C     
      BDAE 6F72     
      BDB0 7320     
@@ -12521,21 +12524,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BDDC 3120     
      BDDE 2020     
      BDE0 4D32     
-0394                                  even
-0395                                  ; "Find/Replace" carries two markers (F and R) like
-0396                                  ; "Insert/Append" in the File menu; ruler is marked on its
-0397                                  ; 'U' because 'R' opens Replace, and line numbers on the
-0398                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
-0399                                  ; Ruler. Last markers are the digits of M1/M2.
-0400 BDE2 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
+0397                                  even
+0398                                  ; "Find/Replace" carries two markers (F and R) like
+0399                                  ; "Insert/Append" in the File menu; ruler is marked on its
+0400                                  ; 'U' because 'R' opens Replace, and line numbers on the
+0401                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
+0402                                  ; Ruler. Last markers are the digits of M1/M2.
+0403 BDE2 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
      BDE4 0E18     
      BDE6 2029     
      BDE8 3136     
      BDEA FF       
-0401                                  even
-0402 BDEC 0120     txt.hint.shortcuts stri ' '
-0403                                  even
-0404 BDEE 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
+0404                                  even
+0405 BDEC 0120     txt.hint.shortcuts stri ' '
+0406                                  even
+0407 BDEE 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
      BDF0 3920     
      BDF2 4261     
      BDF4 636B     
@@ -12548,24 +12551,24 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BE02 6520     
      BE04 6D65     
      BE06 6E75     
-0405 BE08 0002     col.keys.shortcuts byte 0,2,9,5,>ff
+0408 BE08 0002     col.keys.shortcuts byte 0,2,9,5,>ff
      BE0A 0905     
      BE0C FF       
-0406                                  even
-0407               
-0408               ;--------------------------------------------------------------
-0409               ; Dialog "Find"
-0410               ;--------------------------------------------------------------
-0411 BE0E 0804     txt.head.find      byte 8,4,1
+0409                                  even
+0410               
+0411               ;--------------------------------------------------------------
+0412               ; Dialog "Find"
+0413               ;--------------------------------------------------------------
+0414 BE0E 0804     txt.head.find      byte 8,4,1
      BE10 01       
-0412 BE11   20                        text ' Find '
+0415 BE11   20                        text ' Find '
      BE12 4669     
      BE14 6E64     
      BE16 20       
-0413 BE17   01     txt.hint.find      stri ''
+0416 BE17   01     txt.hint.find      stri ''
      BE18 00       
-0414                                  even
-0415 BE1A 1445     txt.hint.find2     stri 'Enter search string.'
+0417                                  even
+0418 BE1A 1445     txt.hint.find2     stri 'Enter search string.'
      BE1C 6E74     
      BE1E 6572     
      BE20 2073     
@@ -12576,8 +12579,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BE2A 7269     
      BE2C 6E67     
      BE2E 2E       
-0416                                  even
-0417 BE30 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
+0419                                  even
+0420 BE30 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
      BE32 6E74     
      BE34 6572     
      BE36 2073     
@@ -12595,8 +12598,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BE4E 6720     
      BE50 6361     
      BE52 7365     
-0418                                  even
-0419 BE54 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
+0421                                  even
+0422 BE54 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
      BE56 3920     
      BE58 4261     
      BE5A 636B     
@@ -12618,25 +12621,25 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BE7A 4320     
      BE7C 4361     
      BE7E 7365     
-0420 BE80 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
+0423 BE80 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
      BE82 0902     
      BE84 1302     
      BE86 1C02     
      BE88 2402     
      BE8A FF       
-0421                                  even
-0422               
-0423               ;--------------------------------------------------------------
-0424               ; Dialog "Replace"
-0425               ;--------------------------------------------------------------
-0426 BE8C 0B04     txt.head.replace   byte 11,4,1
+0424                                  even
+0425               
+0426               ;--------------------------------------------------------------
+0427               ; Dialog "Replace"
+0428               ;--------------------------------------------------------------
+0429 BE8C 0B04     txt.head.replace   byte 11,4,1
      BE8E 01       
-0427 BE8F   20                        text ' Replace '
+0430 BE8F   20                        text ' Replace '
      BE90 5265     
      BE92 706C     
      BE94 6163     
      BE96 6520     
-0428 BE98 1645     txt.hint.replace   stri 'Enter text to replace.'
+0431 BE98 1645     txt.hint.replace   stri 'Enter text to replace.'
      BE9A 6E74     
      BE9C 6572     
      BE9E 2074     
@@ -12648,8 +12651,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BEAA 6C61     
      BEAC 6365     
      BEAE 2E       
-0429                                  even
-0430 BEB0 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
+0432                                  even
+0433 BEB0 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
      BEB2 6E74     
      BEB4 6572     
      BEB6 2074     
@@ -12668,8 +12671,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BED0 6720     
      BED2 6361     
      BED4 7365     
-0431                                  even
-0432 BED6 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
+0434                                  even
+0435 BED6 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
      BED8 6E74     
      BEDA 6572     
      BEDC 2072     
@@ -12694,8 +12697,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BF02 6174     
      BF04 6368     
      BF06 2E       
-0433                                  even
-0434 BF08 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
+0436                                  even
+0437 BF08 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
      BF0A 6E74     
      BF0C 6572     
      BF0E 2072     
@@ -12727,10 +12730,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      BF42 6720     
      BF44 6361     
      BF46 7365     
-0435                                  even
-0436      BE54     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
-0437      BE80     col.keys.replace   equ col.keys.find
 0438                                  even
+0439      BE54     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
+0440      BE80     col.keys.replace   equ col.keys.find
+0441                                  even
                    < stevie_b3.asm
 0053                       ;------------------------------------------------------
 0054                       ; Activate bank 1
@@ -15634,41 +15637,42 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0033               *
 0034               * Digit keys 1-9 and 0 (= #10) address that slot (Q10): one
 0035               * dialog-scoped keymap action per digit, all dispatching on
-0036               * @keycode1 in dialog.bufs.key. An IN-USE slot selects its row
-0037               * (ENTER switches). A FREE slot yields as a New file instead: the
-0038               * digit leaves the dialog and releases the slot through
-0039               * edb.file.prepare's target path (bank 8, WIP §15), which runs the
-0040               * identical carve tail the open flow uses, snapshotting the outgoing
-0041               * buffer first. A digit above the FILES cap stays silent, like the
-0042               * Ctrl+digit chords. F9 closes the dialog.
-0043               
-0044               *---------------------------------------------------------------
-0045               * Rows of the buffer pane (the area above the command buffer)
-0046               *---------------------------------------------------------------
-0047      0002     dialog.bufs.head    equ  2           ; Column header (row 2, two rows of margin)
-0048      0004     dialog.bufs.first   equ  4           ; First slot row (head + 2: header, rule)
-0049      000A     dialog.bufs.rows    equ  10          ; Slots shown (Q10: all ten)
-0050      004E     dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col screen)
-0051               
-0052               ***************************************************************
-0053               * dialog.bufs
-0054               * Open Dialog "Open buffers"
-0055               ***************************************************************
-0056               * bl  @dialog.bufs
-0057               *--------------------------------------------------------------
-0058               * INPUT
-0059               * none
-0060               *--------------------------------------------------------------
-0061               * OUTPUT
-0062               * none
-0063               *--------------------------------------------------------------
-0064               * Register usage
-0065               * tmp0
-0066               *--------------------------------------------------------------
-0067               * Notes
-0068               ********|*****|*********************|**************************
-0069               dialog.bufs:
-0070                       .pushregs 0
+0036               * @keycode1 in dialog.bufs.key. A digit switches straight away:
+0037               * an IN-USE slot rides the ENTER path (clear the ID, hide the
+0038               * pane, edb.file.activate); a FREE slot yields as a New file:
+0039               * the digit leaves the dialog and releases the slot through
+0040               * edb.file.prepare's target path (bank 8, WIP §15), which runs the
+0041               * identical carve tail the open flow uses, snapshotting the outgoing
+0042               * buffer first. A digit above the FILES cap stays silent, like the
+0043               * Ctrl+digit chords. F9 closes the dialog.
+0044               
+0045               *---------------------------------------------------------------
+0046               * Rows of the buffer pane (the area above the command buffer)
+0047               *---------------------------------------------------------------
+0048      0002     dialog.bufs.head    equ  2           ; Column header (row 2, two rows of margin)
+0049      0004     dialog.bufs.first   equ  4           ; First slot row (head + 2: header, rule)
+0050      000A     dialog.bufs.rows    equ  10          ; Slots shown (Q10: all ten)
+0051      004E     dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col screen)
+0052               
+0053               ***************************************************************
+0054               * dialog.bufs
+0055               * Open Dialog "Open buffers"
+0056               ***************************************************************
+0057               * bl  @dialog.bufs
+0058               *--------------------------------------------------------------
+0059               * INPUT
+0060               * none
+0061               *--------------------------------------------------------------
+0062               * OUTPUT
+0063               * none
+0064               *--------------------------------------------------------------
+0065               * Register usage
+0066               * tmp0
+0067               *--------------------------------------------------------------
+0068               * Notes
+0069               ********|*****|*********************|**************************
+0070               dialog.bufs:
+0071                       .pushregs 0
      **** ****     > PUSHREGS
 0001 6A62 0229  22         ai    stack,-(0 * 2 + 4)   ; Make room on stack for registers
      6A64 FFFC     
@@ -15677,162 +15681,162 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6A6A 0229  22         ai    stack,-(0 * 2 + 2)   ; Set stack pointer back to original position
      6A6C FFFE     
                    < dialog.bufs.asm
-0071                       ;------------------------------------------------------
-0072                       ; The dialog strings live on the SAMS dialog pages (the
-0073                       ; >b000 window), so they must be mapped while they are
-0074                       ; read - pane.cmdb.draw turns them off again, and
-0075                       ; dialog.bufs.show turns them back on for the header and
-0076                       ; then off again before the rows (which use the >b000
-0077                       ; table window - see show).
-0078                       ;------------------------------------------------------
-0079 6A6E 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
+0072                       ;------------------------------------------------------
+0073                       ; The dialog strings live on the SAMS dialog pages (the
+0074                       ; >b000 window), so they must be mapped while they are
+0075                       ; read - pane.cmdb.draw turns them off again, and
+0076                       ; dialog.bufs.show turns them back on for the header and
+0077                       ; then off again before the rows (which use the >b000
+0078                       ; table window - see show).
+0079                       ;------------------------------------------------------
+0080 6A6E 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
      6A70 7E60     
-0080               
-0081                       ;------------------------------------------------------
-0082                       ; Quit-confirm mode? The quit gate (edk.act.quit.raise)
-0083                       ; sets dialog.quitmode before the call and clears it after
-0084                       ; (WIP §17.5): draw the "Unsaved changes" dialog - the
-0085                       ; same ten slot rows, dirty ones marked - instead of the
-0086                       ; buffer switcher. The buffer-list keymap path never sets
-0087                       ; the flag, so it reads 0 there.
-0088                       ;------------------------------------------------------
-0089 6A72 C120  34         mov   @dialog.quitmode,tmp0
+0081               
+0082                       ;------------------------------------------------------
+0083                       ; Quit-confirm mode? The quit gate (edk.act.quit.raise)
+0084                       ; sets dialog.quitmode before the call and clears it after
+0085                       ; (WIP §17.5): draw the "Unsaved changes" dialog - the
+0086                       ; same ten slot rows, dirty ones marked - instead of the
+0087                       ; buffer switcher. The buffer-list keymap path never sets
+0088                       ; the flag, so it reads 0 there.
+0089                       ;------------------------------------------------------
+0090 6A72 C120  34         mov   @dialog.quitmode,tmp0
      6A74 A6EA     
-0090 6A76 0284  22         ci    tmp0,0
+0091 6A76 0284  22         ci    tmp0,0
      6A78 0000     
-0091 6A7A 1322  14         jeq   dialog.bufs.list
-0092 6A7C 0204  20         li    tmp0,id.dialog.quit
+0092 6A7A 1322  14         jeq   dialog.bufs.list
+0093 6A7C 0204  20         li    tmp0,id.dialog.quit
      6A7E 0071     
-0093 6A80 C804  38         mov   tmp0,@cmdb.dialog
+0094 6A80 C804  38         mov   tmp0,@cmdb.dialog
      6A82 A71E     
-0094 6A84 0204  20         li    tmp0,txt.head.unsaved
+0095 6A84 0204  20         li    tmp0,txt.head.unsaved
      6A86 B454     
-0095 6A88 C804  38         mov   tmp0,@cmdb.panhead
+0096 6A88 C804  38         mov   tmp0,@cmdb.panhead
      6A8A A722     
-0096 6A8C 04E0  34         clr   @cmdb.paninfo
+0097 6A8C 04E0  34         clr   @cmdb.paninfo
      6A8E A724     
-0097 6A90 04E0  34         clr   @cmdb.panhint         ; No hint - the keys line carries it
+0098 6A90 04E0  34         clr   @cmdb.panhint         ; No hint - the keys line carries it
      6A92 A726     
-0098 6A94 04E0  34         clr   @cmdb.panhint2
+0099 6A94 04E0  34         clr   @cmdb.panhint2
      6A96 A728     
-0099 6A98 04E0  34         clr   @cmdb.panmarkers
+0100 6A98 04E0  34         clr   @cmdb.panmarkers
      6A9A A72A     
-0100 6A9C 0204  20         li    tmp0,txt.keys.quit
+0101 6A9C 0204  20         li    tmp0,txt.keys.quit
      6A9E B8C4     
-0101 6AA0 C804  38         mov   tmp0,@cmdb.pankeys
+0102 6AA0 C804  38         mov   tmp0,@cmdb.pankeys
      6AA2 A72C     
-0102 6AA4 0204  20         li    tmp0,col.keys.quit
+0103 6AA4 0204  20         li    tmp0,col.keys.quit
      6AA6 B8F1     
-0103 6AA8 C804  38         mov   tmp0,@cmdb.keycolors
+0104 6AA8 C804  38         mov   tmp0,@cmdb.keycolors
      6AAA A72E     
-0104 6AAC 04E0  34         clr   @cmdb.dialog.var
+0105 6AAC 04E0  34         clr   @cmdb.dialog.var
      6AAE A720     
-0105 6AB0 04E0  34         clr   @dialog.bufs.confirm
+0106 6AB0 04E0  34         clr   @dialog.bufs.confirm
      6AB2 A6E8     
-0106 6AB4 06A0  32         bl    @dialog.bufs.show     ; Header, rule, rows and footer
+0107 6AB4 06A0  32         bl    @dialog.bufs.show     ; Header, rule, rows and footer
      6AB6 6CE8     
-0107 6AB8 06A0  32         bl    @pane.cursor.hide     ; No input prompt - hide the cursor
+0108 6AB8 06A0  32         bl    @pane.cursor.hide     ; No input prompt - hide the cursor
      6ABA 7D38     
-0108 6ABC 0460  28         b     @dialog.bufs.exit
+0109 6ABC 0460  28         b     @dialog.bufs.exit
      6ABE 6B08     
-0109               dialog.bufs.list:
-0110 6AC0 0204  20         li    tmp0,id.dialog.bufs
+0110               dialog.bufs.list:
+0111 6AC0 0204  20         li    tmp0,id.dialog.bufs
      6AC2 006D     
-0111 6AC4 C804  38         mov   tmp0,@cmdb.dialog     ; Set dialog ID
+0112 6AC4 C804  38         mov   tmp0,@cmdb.dialog     ; Set dialog ID
      6AC6 A71E     
-0112               
-0113 6AC8 0204  20         li    tmp0,txt.head.bufs
+0113               
+0114 6AC8 0204  20         li    tmp0,txt.head.bufs
      6ACA B812     
-0114 6ACC C804  38         mov   tmp0,@cmdb.panhead    ; Header for dialog
+0115 6ACC C804  38         mov   tmp0,@cmdb.panhead    ; Header for dialog
      6ACE A722     
-0115               
-0116 6AD0 04E0  34         clr   @cmdb.paninfo         ; No info message (the ID >= 100 hides the prompt)
+0116               
+0117 6AD0 04E0  34         clr   @cmdb.paninfo         ; No info message (the ID >= 100 hides the prompt)
      6AD2 A724     
-0117               
-0118 6AD4 0204  20         li    tmp0,txt.hint.bufs
+0118               
+0119 6AD4 0204  20         li    tmp0,txt.hint.bufs
      6AD6 B823     
-0119 6AD8 C804  38         mov   tmp0,@cmdb.panhint    ; Hint in bottom line
+0120 6AD8 C804  38         mov   tmp0,@cmdb.panhint    ; Hint in bottom line
      6ADA A726     
-0120               
-0121 6ADC 04E0  34         clr   @cmdb.panhint2        ; No extra hint to display
+0121               
+0122 6ADC 04E0  34         clr   @cmdb.panhint2        ; No extra hint to display
      6ADE A728     
-0122               
-0123 6AE0 04E0  34         clr   @cmdb.panmarkers      ; No key markers
+0123               
+0124 6AE0 04E0  34         clr   @cmdb.panmarkers      ; No key markers
      6AE2 A72A     
-0124               
-0125 6AE4 0204  20         li    tmp0,txt.keys.bufs
+0125               
+0126 6AE4 0204  20         li    tmp0,txt.keys.bufs
      6AE6 B858     
-0126 6AE8 C804  38         mov   tmp0,@cmdb.pankeys    ; Keylist in status line
+0127 6AE8 C804  38         mov   tmp0,@cmdb.pankeys    ; Keylist in status line
      6AEA A72C     
-0127               
-0128 6AEC 0204  20         li    tmp0,col.keys.bufs
+0128               
+0129 6AEC 0204  20         li    tmp0,col.keys.bufs
      6AEE B88F     
-0129 6AF0 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
+0130 6AF0 C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
      6AF2 A72E     
-0130                       ;------------------------------------------------------
-0131                       ; Show the list with the first buffer selected
-0132                       ;------------------------------------------------------
-0133 6AF4 04E0  34         clr   @cmdb.dialog.var      ; Base 0 index of the selected slot
+0131                       ;------------------------------------------------------
+0132                       ; Show the list with the first buffer selected
+0133                       ;------------------------------------------------------
+0134 6AF4 04E0  34         clr   @cmdb.dialog.var      ; Base 0 index of the selected slot
      6AF6 A720     
-0134 6AF8 04E0  34         clr   @dialog.bufs.confirm  ; A stale confirm can only come from
+0135 6AF8 04E0  34         clr   @dialog.bufs.confirm  ; A stale confirm can only come from
      6AFA A6E8     
-0135                                                   ; an ENTER bypass (edk.act.cmdb.load
-0136                                                   ; leaves the dialog without passing
-0137                                                   ; through the key action) - never
-0138                                                   ; carry one into a fresh session
-0139               
-0140 6AFC 06A0  32         bl    @dialog.bufs.show     ; Header, rule, rows and footer
+0136                                                   ; an ENTER bypass (edk.act.cmdb.load
+0137                                                   ; leaves the dialog without passing
+0138                                                   ; through the key action) - never
+0139                                                   ; carry one into a fresh session
+0140               
+0141 6AFC 06A0  32         bl    @dialog.bufs.show     ; Header, rule, rows and footer
      6AFE 6CE8     
-0141 6B00 06A0  32         bl    @dialog.bufs.mark     ; Color bar on the selected row
+0142 6B00 06A0  32         bl    @dialog.bufs.mark     ; Color bar on the selected row
      6B02 6D76     
-0142               
-0143 6B04 06A0  32         bl    @pane.cursor.hide     ; No input prompt - hide the cursor
+0143               
+0144 6B04 06A0  32         bl    @pane.cursor.hide     ; No input prompt - hide the cursor
      6B06 7D38     
-0144               dialog.bufs.exit:
-0145                       ;------------------------------------------------------
-0146                       ; Exit - show left the dialog pages off (they are off
-0147                       ; before the rows run), so there is nothing to restore
-0148                       ;------------------------------------------------------
-0149                       .popregs 0                  ; Pop registers and return to caller
+0145               dialog.bufs.exit:
+0146                       ;------------------------------------------------------
+0147                       ; Exit - show left the dialog pages off (they are off
+0148                       ; before the rows run), so there is nothing to restore
+0149                       ;------------------------------------------------------
+0150                       .popregs 0                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0014 6B08 C139  30         mov   *stack+,tmp0          ; Pop tmp0
 0016 6B0A C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6B0C 045B  20         b     *r11                  ; Return
                    < dialog.bufs.asm
-0150               
-0151               ***************************************************************
-0152               * dialog.bufs.key
-0153               * Dialog key dispatch: FCTN E/X select, digits jump, F6 close,
-0154               * F9 back - and the close-confirm states (M2.4b)
-0155               ***************************************************************
-0156               * b   @dialog.bufs.key      (keyboard action, via vector)
-0157               ********|*****|*********************|**************************
-0158               * INPUT
-0159               * @keycode1 = the scanned key (plain byte)
-0160               *--------------------------------------------------------------
-0161               * OUTPUT
-0162               * none
-0163               *--------------------------------------------------------------
-0164               * Register usage
-0165               * tmp0,tmp1,tmp2
-0166               *--------------------------------------------------------------
-0167               * Notes
-0168               * One action serves every dialog-scoped key: the dispatcher has no
-0169               * per-entry payload, so the action reads the key itself. ENTER, F6
-0170               * and F9 ride here (the dialog ID is >= 100: there is no command
-0171               * line for ENTER to ride - it acts on the selected row directly).
-0172               *
-0173               * The confirm states (WIP M2.4): F6 on a dirty slot sets
-0174               * dialog.bufs.confirm and swaps the hint; while it is set, F6
-0175               * discards and F9 cancels, and every other key is swallowed - the
-0176               * hint names exactly those two keys, and moving or switching under a
-0177               * pending confirm would act on a slot the user is not looking at.
-0178               * A stale flag can only enter through a path that leaves the dialog
-0179               * without the key action seeing it (SPACE closes the dialog under
-0180               * the ID >= 100 range behavior) - dialog.bufs clears it on open.
-0181               ********|*****|*********************|**************************
-0182               dialog.bufs.key:
-0183                       .pushregs 2
+0151               
+0152               ***************************************************************
+0153               * dialog.bufs.key
+0154               * Dialog key dispatch: FCTN E/X select, digits jump, F6 close,
+0155               * F9 back - and the close-confirm states (M2.4b)
+0156               ***************************************************************
+0157               * b   @dialog.bufs.key      (keyboard action, via vector)
+0158               ********|*****|*********************|**************************
+0159               * INPUT
+0160               * @keycode1 = the scanned key (plain byte)
+0161               *--------------------------------------------------------------
+0162               * OUTPUT
+0163               * none
+0164               *--------------------------------------------------------------
+0165               * Register usage
+0166               * tmp0,tmp1,tmp2
+0167               *--------------------------------------------------------------
+0168               * Notes
+0169               * One action serves every dialog-scoped key: the dispatcher has no
+0170               * per-entry payload, so the action reads the key itself. ENTER, F6
+0171               * and F9 ride here (the dialog ID is >= 100: there is no command
+0172               * line for ENTER to ride - it acts on the selected row directly).
+0173               *
+0174               * The confirm states (WIP M2.4): F6 on a dirty slot sets
+0175               * dialog.bufs.confirm and swaps the hint; while it is set, F6
+0176               * discards and F9 cancels, and every other key is swallowed - the
+0177               * hint names exactly those two keys, and moving or switching under a
+0178               * pending confirm would act on a slot the user is not looking at.
+0179               * A stale flag can only enter through a path that leaves the dialog
+0180               * without the key action seeing it (SPACE closes the dialog under
+0181               * the ID >= 100 range behavior) - dialog.bufs clears it on open.
+0182               ********|*****|*********************|**************************
+0183               dialog.bufs.key:
+0184                       .pushregs 2
      **** ****     > PUSHREGS
 0001 6B0E 0229  22         ai    stack,-(2 * 2 + 4)   ; Make room on stack for registers
      6B10 FFF8     
@@ -15843,254 +15847,257 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6B1A 0229  22         ai    stack,-(2 * 2 + 2)   ; Set stack pointer back to original position
      6B1C FFFA     
                    < dialog.bufs.asm
-0184 6B1E C120  34         mov   @keycode1,tmp0
+0185 6B1E C120  34         mov   @keycode1,tmp0
      6B20 A028     
-0185                       ;------------------------------------------------------
-0186                       ; Confirm pending? F6 discards, F9 cancels, everything
-0187                       ; else is swallowed.
-0188                       ;------------------------------------------------------
-0189 6B22 C160  34         mov   @dialog.bufs.confirm,tmp1
+0186                       ;------------------------------------------------------
+0187                       ; Confirm pending? F6 discards, F9 cancels, everything
+0188                       ; else is swallowed.
+0189                       ;------------------------------------------------------
+0190 6B22 C160  34         mov   @dialog.bufs.confirm,tmp1
      6B24 A6E8     
-0190 6B26 0285  22         ci    tmp1,0
+0191 6B26 0285  22         ci    tmp1,0
      6B28 0000     
-0191 6B2A 1318  14         jeq   dialog.bufs.key.normal
-0192 6B2C 0284  22         ci    tmp0,key.fctn.6
+0192 6B2A 1318  14         jeq   dialog.bufs.key.normal
+0193 6B2C 0284  22         ci    tmp0,key.fctn.6
      6B2E 000C     
-0193 6B30 1305  14         jeq   dialog.bufs.key.confirm.discard
-0194 6B32 0284  22         ci    tmp0,key.fctn.9
+0194 6B30 1305  14         jeq   dialog.bufs.key.confirm.discard
+0195 6B32 0284  22         ci    tmp0,key.fctn.9
      6B34 000F     
-0195 6B36 1308  14         jeq   dialog.bufs.key.confirm.cancel
-0196 6B38 0460  28         b     @dialog.bufs.key.exit
+0196 6B36 1308  14         jeq   dialog.bufs.key.confirm.cancel
+0197 6B38 0460  28         b     @dialog.bufs.key.exit
      6B3A 6C6C     
-0197                       ;------------------------------------------------------
-0198                       ; F6 confirmed the discard: close the selected slot, then fall
-0199                       ; into the shared redraw (the hint goes back to normal either way).
-0200                       ;------------------------------------------------------
-0201               dialog.bufs.key.confirm.discard:
-0202 6B3C C120  34         mov   @cmdb.dialog.var,tmp0
+0198                       ;------------------------------------------------------
+0199                       ; F6 confirmed the discard: close the selected slot, then fall
+0200                       ; into the shared redraw (the hint goes back to normal either way).
+0201                       ;------------------------------------------------------
+0202               dialog.bufs.key.confirm.discard:
+0203 6B3C C120  34         mov   @cmdb.dialog.var,tmp0
      6B3E A720     
-0203 6B40 C804  38         mov   tmp0,@parm1           ; the selected slot
+0204 6B40 C804  38         mov   tmp0,@parm1           ; the selected slot
      6B42 A016     
-0204 6B44 06A0  32         bl    @edb.file.close       ; bank-3 stub: free runs + release
+0205 6B44 06A0  32         bl    @edb.file.close       ; bank-3 stub: free runs + release
      6B46 7EB6     
-0205               dialog.bufs.key.confirm.cancel:
-0206 6B48 04E0  34         clr   @dialog.bufs.confirm  ; either outcome clears the flag
+0206               dialog.bufs.key.confirm.cancel:
+0207 6B48 04E0  34         clr   @dialog.bufs.confirm  ; either outcome clears the flag
      6B4A A6E8     
-0207 6B4C 0204  20         li    tmp0,txt.hint.bufs
+0208 6B4C 0204  20         li    tmp0,txt.hint.bufs
      6B4E B823     
-0208 6B50 C804  38         mov   tmp0,@cmdb.panhint    ; the normal hint back
+0209 6B50 C804  38         mov   tmp0,@cmdb.panhint    ; the normal hint back
      6B52 A726     
-0209               dialog.bufs.key.redraw:
-0210 6B54 06A0  32         bl    @dialog.bufs.show     ; redraw the list with the hint
+0210               dialog.bufs.key.redraw:
+0211 6B54 06A0  32         bl    @dialog.bufs.show     ; redraw the list with the hint
      6B56 6CE8     
-0211 6B58 0460  28         b     @dialog.bufs.key.exit
+0212 6B58 0460  28         b     @dialog.bufs.key.exit
      6B5A 6C6C     
-0212               dialog.bufs.key.normal:
-0213 6B5C 0284  22         ci    tmp0,key.fctn.e
+0213               dialog.bufs.key.normal:
+0214 6B5C 0284  22         ci    tmp0,key.fctn.e
      6B5E 000B     
-0214 6B60 135A  14         jeq   dialog.bufs.key.up
-0215 6B62 0284  22         ci    tmp0,key.fctn.x
+0215 6B60 135A  14         jeq   dialog.bufs.key.up
+0216 6B62 0284  22         ci    tmp0,key.fctn.x
      6B64 000A     
-0216 6B66 135C  14         jeq   dialog.bufs.key.down
-0217 6B68 0284  22         ci    tmp0,key.fctn.6
+0217 6B66 135C  14         jeq   dialog.bufs.key.down
+0218 6B68 0284  22         ci    tmp0,key.fctn.6
      6B6A 000C     
-0218 6B6C 135E  14         jeq   dialog.bufs.key.close
-0219 6B6E 0284  22         ci    tmp0,key.fctn.9
+0219 6B6C 135E  14         jeq   dialog.bufs.key.close
+0220 6B6E 0284  22         ci    tmp0,key.fctn.9
      6B70 000F     
-0220 6B72 137A  14         jeq   dialog.bufs.key.back
-0221                       ;------------------------------------------------------
-0222                       ; ENTER: act on the selected row (the dialog ID is
-0223                       ; >= 100: there is no command line to ride). In use ->
-0224                       ; pure activate (§3.6); free -> New file (the shared
-0225                       ; carve tail); past the cap -> silence (the digit rule).
-0226                       ;------------------------------------------------------
-0227 6B74 0284  22         ci    tmp0,key.enter
+0221 6B72 137A  14         jeq   dialog.bufs.key.back
+0222                       ;------------------------------------------------------
+0223                       ; ENTER: act on the selected row (the dialog ID is
+0224                       ; >= 100: there is no command line to ride). In use ->
+0225                       ; pure activate (§3.6); free -> New file (the shared
+0226                       ; carve tail); past the cap -> silence (the digit rule).
+0227                       ;------------------------------------------------------
+0228 6B74 0284  22         ci    tmp0,key.enter
      6B76 000D     
-0228 6B78 1331  14         jeq   dialog.bufs.key.enter
-0229                       ;------------------------------------------------------
-0230                       ; Digits '0'..'9': jump to slot #10 / #1..#9 (Q10)
-0231                       ;------------------------------------------------------
-0232 6B7A 0284  22         ci    tmp0,>30
+0229 6B78 1331  14         jeq   dialog.bufs.key.enter
+0230                       ;------------------------------------------------------
+0231                       ; Digits '0'..'9': jump to slot #10 / #1..#9 (Q10)
+0232                       ;------------------------------------------------------
+0233 6B7A 0284  22         ci    tmp0,>30
      6B7C 0030     
-0233 6B7E 1176  14         jlt   dialog.bufs.key.exit
-0234 6B80 0284  22         ci    tmp0,>39
+0234 6B7E 1176  14         jlt   dialog.bufs.key.exit
+0235 6B80 0284  22         ci    tmp0,>39
      6B82 0039     
-0235 6B84 1573  14         jgt   dialog.bufs.key.exit
-0236 6B86 0284  22         ci    tmp0,>30
+0236 6B84 1573  14         jgt   dialog.bufs.key.exit
+0237 6B86 0284  22         ci    tmp0,>30
      6B88 0030     
-0237 6B8A 1603  14         jne   dialog.bufs.key.digit
-0238 6B8C 0204  20         li    tmp0,9                ; '0' selects #10
+0238 6B8A 1603  14         jne   dialog.bufs.key.digit
+0239 6B8C 0204  20         li    tmp0,9                ; '0' selects #10
      6B8E 0009     
-0239 6B90 1002  14         jmp   dialog.bufs.key.apply
-0240               dialog.bufs.key.digit:
-0241 6B92 0224  22         ai    tmp0,-49              ; '1'..'9' -> 0..8
+0240 6B90 1002  14         jmp   dialog.bufs.key.apply
+0241               dialog.bufs.key.digit:
+0242 6B92 0224  22         ai    tmp0,-49              ; '1'..'9' -> 0..8
      6B94 FFCF     
-0242               dialog.bufs.key.apply:
-0243                       ;------------------------------------------------------
-0244                       ; FILES cap: a digit above the limit names no buffer -
-0245                       ; the same silence as the Ctrl+digit chords (WIP §15).
-0246                       ;------------------------------------------------------
-0247 6B96 8120  34         c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
+0243               dialog.bufs.key.apply:
+0244                       ;------------------------------------------------------
+0245                       ; FILES cap: a digit above the limit names no buffer -
+0246                       ; the same silence as the Ctrl+digit chords (WIP §15).
+0247                       ;------------------------------------------------------
+0248 6B96 8120  34         c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
      6B98 A6E4     
-0248 6B9A 1268  14         jle   dialog.bufs.key.exit  ; cfg.fav drop idiom: slot >= limit)
-0249                       ;------------------------------------------------------
-0250                       ; Slot state: >fffe free / 0 clean / >ffff dirty. A free
-0251                       ; slot yields as a New file through the shared machinery
-0252                       ; (edb.file.prepare's target path, WIP §15); an in-use
-0253                       ; slot selects its row (the M2.2b contract).
-0254                       ;------------------------------------------------------
-0255 6B9C C804  38         mov   tmp0,@parm2           ; target slot
+0249 6B9A 1268  14         jle   dialog.bufs.key.exit  ; cfg.fav drop idiom: slot >= limit)
+0250                       ;------------------------------------------------------
+0251                       ; Slot state: >fffe free / 0 clean / >ffff dirty. A digit
+0252                       ; switches straight away either way: a free slot yields
+0253                       ; as a New file through the shared machinery (edb.file.
+0254                       ; prepare's target path, WIP §15); an in-use slot rides
+0255                       ; the ENTER path below - clear the ID, hide the pane,
+0256                       ; activate (which re-checks the cap and the slot state,
+0257                       ; harmlessly).
+0258                       ;------------------------------------------------------
+0259 6B9C C804  38         mov   tmp0,@parm2           ; target slot
      6B9E A014     
-0256 6BA0 06A0  32         bl    @edb.file.slotsDirty  ; bank-8 stub
+0260 6BA0 06A0  32         bl    @edb.file.slotsDirty  ; bank-8 stub
      6BA2 7EC0     
-0257 6BA4 C160  34         mov   @outparm1,tmp1
+0261 6BA4 C160  34         mov   @outparm1,tmp1
      6BA6 A018     
-0258 6BA8 0285  22         ci    tmp1,>fffe
+0262 6BA8 0285  22         ci    tmp1,>fffe
      6BAA FFFE     
-0259 6BAC 1304  14         jeq   dialog.bufs.key.free
-0260 6BAE C144  18         mov   tmp0,tmp1             ; the row -> dialog.bufs.set
-0261 6BB0 06A0  32         bl    @dialog.bufs.set      ; Select the row
-     6BB2 6CC4     
-0262 6BB4 105B  14         jmp   dialog.bufs.key.exit
-0263                       ;------------------------------------------------------
-0264                       ; Free slot: yield it as a New file and leave the list.
-0265                       ; prepare's target path snapshots the outgoing buffer
-0266                       ; first (§3.5), zeroes the fresh runs and resets the
-0267                       ; editor; the table runs with the dialog pages off -
-0268                       ; show turned them off before the rows. The ID clears
-0269                       ; before the hide, the same order as the load path
-0270                       ; (§11.21 leak fix): a lingering ID would keep
-0271                       ; dialog-scoped keys (digits, FCTN E/X, F6) dispatching
-0272                       ; to the hidden dialog.
-0273                       ;------------------------------------------------------
-0274               dialog.bufs.key.free:
-0275 6BB6 04E0  34         clr   @cmdb.dialog          ; Leave the dialog
+0263 6BAC 1304  14         jeq   dialog.bufs.key.free
+0264 6BAE C804  38         mov   tmp0,@cmdb.dialog.var ; the jumped-to row becomes the selection
+     6BB0 A720     
+0265 6BB2 0460  28         b     @dialog.bufs.key.enter
+     6BB4 6BDC     
+0266                       ;------------------------------------------------------
+0267                       ; Free slot: yield it as a New file and leave the list.
+0268                       ; prepare's target path snapshots the outgoing buffer
+0269                       ; first (§3.5), zeroes the fresh runs and resets the
+0270                       ; editor; the table runs with the dialog pages off -
+0271                       ; show turned them off before the rows. The ID clears
+0272                       ; before the hide, the same order as the load path
+0273                       ; (§11.21 leak fix): a lingering ID would keep
+0274                       ; dialog-scoped keys (digits, FCTN E/X, F6) dispatching
+0275                       ; to the hidden dialog.
+0276                       ;------------------------------------------------------
+0277               dialog.bufs.key.free:
+0278 6BB6 04E0  34         clr   @cmdb.dialog          ; Leave the dialog
      6BB8 A71E     
-0276 6BBA 06A0  32         bl    @pane.cmdb.hide       ; Hide the command pane
+0279 6BBA 06A0  32         bl    @pane.cmdb.hide       ; Hide the command pane
      6BBC 7DA6     
-0277 6BBE C804  38         mov   tmp0,@parm2           ; target slot (@parm1 is
+0280 6BBE C804  38         mov   tmp0,@parm2           ; target slot (@parm1 is
      6BC0 A014     
-0278 6BC2 06A0  32         bl    @edb.file.prepare     ; unused on the target path)
+0281 6BC2 06A0  32         bl    @edb.file.prepare     ; unused on the target path)
      6BC4 7ECA     
-0279 6BC6 C160  34         mov   @outparm1,tmp1
+0282 6BC6 C160  34         mov   @outparm1,tmp1
      6BC8 A018     
-0280 6BCA 0285  22         ci    tmp1,>fffe
+0283 6BCA 0285  22         ci    tmp1,>fffe
      6BCC FFFE     
-0281 6BCE 134E  14         jeq   dialog.bufs.key.exit  ; failed: prepare reported
-0282 6BD0 C820  50         mov   @wyx,@parm1           ; cursor YX (the activate idiom)
+0284 6BCE 134E  14         jeq   dialog.bufs.key.exit  ; failed: prepare reported
+0285 6BD0 C820  50         mov   @wyx,@parm1           ; cursor YX (the activate idiom)
      6BD2 832A     
      6BD4 A016     
-0283 6BD6 06A0  32         bl    @fb.restore           ; redraw for the new file
+0286 6BD6 06A0  32         bl    @fb.restore           ; redraw for the new file
      6BD8 7EE8     
-0284 6BDA 1048  14         jmp   dialog.bufs.key.exit
-0285                       ;------------------------------------------------------
-0286                       ; ENTER (the dialog ID is >= 100: no command line): act
-0287                       ; on the selected row. In use -> leave the dialog (the ID
-0288                       ; clears before the hide, the §11.21 order), then the pure
-0289                       ; activate (§3.6): snapshot -> load -> rebuild -> remap ->
-0290                       ; redraw. Free -> the shared carve tail (the digit path
-0291                       ; above). Past the FILES cap -> silence (the digit rule,
-0292                       ; WIP §15).
-0293                       ;------------------------------------------------------
-0294               dialog.bufs.key.enter:
-0295 6BDC C120  34         mov   @cmdb.dialog.var,tmp0 ; the selected row
+0287 6BDA 1048  14         jmp   dialog.bufs.key.exit
+0288                       ;------------------------------------------------------
+0289                       ; ENTER (the dialog ID is >= 100: no command line): act
+0290                       ; on the selected row. In use -> leave the dialog (the ID
+0291                       ; clears before the hide, the §11.21 order), then the pure
+0292                       ; activate (§3.6): snapshot -> load -> rebuild -> remap ->
+0293                       ; redraw. Free -> the shared carve tail (the digit path
+0294                       ; above). Past the FILES cap -> silence (the digit rule,
+0295                       ; WIP §15).
+0296                       ;------------------------------------------------------
+0297               dialog.bufs.key.enter:
+0298 6BDC C120  34         mov   @cmdb.dialog.var,tmp0 ; the selected row
      6BDE A720     
-0296 6BE0 8120  34         c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
+0299 6BE0 8120  34         c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
      6BE2 A6E4     
-0297 6BE4 1243  14         jle   dialog.bufs.key.exit  ; cfg.fav drop idiom: slot >= limit)
-0298 6BE6 C804  38         mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
+0300 6BE4 1243  14         jle   dialog.bufs.key.exit  ; cfg.fav drop idiom: slot >= limit)
+0301 6BE6 C804  38         mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
      6BE8 A014     
-0299 6BEA 06A0  32         bl    @edb.file.slotsDirty  ; bank-8 stub: >fffe free / 0 / >ffff
+0302 6BEA 06A0  32         bl    @edb.file.slotsDirty  ; bank-8 stub: >fffe free / 0 / >ffff
      6BEC 7EC0     
-0300 6BEE C160  34         mov   @outparm1,tmp1
+0303 6BEE C160  34         mov   @outparm1,tmp1
      6BF0 A018     
-0301 6BF2 0285  22         ci    tmp1,>fffe
+0304 6BF2 0285  22         ci    tmp1,>fffe
      6BF4 FFFE     
-0302 6BF6 130B  14         jeq   dialog.bufs.key.enter.free
-0303 6BF8 04E0  34         clr   @cmdb.dialog          ; Leave the dialog (ID before hide)
+0305 6BF6 130B  14         jeq   dialog.bufs.key.enter.free
+0306 6BF8 04E0  34         clr   @cmdb.dialog          ; Leave the dialog (ID before hide)
      6BFA A71E     
-0304 6BFC 06A0  32         bl    @pane.cmdb.hide       ; Hide the command pane
+0307 6BFC 06A0  32         bl    @pane.cmdb.hide       ; Hide the command pane
      6BFE 7DA6     
-0305 6C00 C120  34         mov   @cmdb.dialog.var,tmp0 ; slotsDirty clobbered tmp0
+0308 6C00 C120  34         mov   @cmdb.dialog.var,tmp0 ; slotsDirty clobbered tmp0
      6C02 A720     
-0306 6C04 C804  38         mov   tmp0,@parm1           ; target slot
+0309 6C04 C804  38         mov   tmp0,@parm1           ; target slot
      6C06 A016     
-0307 6C08 06A0  32         bl    @edb.file.activate    ; bank-8 stub: full switch, redraw included
+0310 6C08 06A0  32         bl    @edb.file.activate    ; bank-8 stub: full switch, redraw included
      6C0A 7ED4     
-0308 6C0C 102F  14         jmp   dialog.bufs.key.exit
-0309               dialog.bufs.key.enter.free:
-0310 6C0E C120  34         mov   @cmdb.dialog.var,tmp0 ; the selected (free) slot
+0311 6C0C 102F  14         jmp   dialog.bufs.key.exit
+0312               dialog.bufs.key.enter.free:
+0313 6C0E C120  34         mov   @cmdb.dialog.var,tmp0 ; the selected (free) slot
      6C10 A720     
-0311 6C12 0460  28         b     @dialog.bufs.key.free ; carve it as a New file (WIP §15)
+0314 6C12 0460  28         b     @dialog.bufs.key.free ; carve it as a New file (WIP §15)
      6C14 6BB6     
-0312               dialog.bufs.key.up:
-0313 6C16 04E0  34         clr   @parm1                ; Move up in the list
+0315               dialog.bufs.key.up:
+0316 6C16 04E0  34         clr   @parm1                ; Move up in the list
      6C18 A016     
-0314 6C1A 06A0  32         bl    @dialog.bufs.move
+0317 6C1A 06A0  32         bl    @dialog.bufs.move
      6C1C 6C76     
-0315 6C1E 1026  14         jmp   dialog.bufs.key.exit
-0316               dialog.bufs.key.down:
-0317 6C20 0720  34         seto  @parm1                ; Move down in the list
+0318 6C1E 1026  14         jmp   dialog.bufs.key.exit
+0319               dialog.bufs.key.down:
+0320 6C20 0720  34         seto  @parm1                ; Move down in the list
      6C22 A016     
-0318 6C24 06A0  32         bl    @dialog.bufs.move
+0321 6C24 06A0  32         bl    @dialog.bufs.move
      6C26 6C76     
-0319 6C28 1021  14         jmp   dialog.bufs.key.exit
-0320                       ;------------------------------------------------------
-0321                       ; F6: close the selected buffer (M2.4b / WIP §3.6). The
-0322                       ; slot's dirty flag lives in its FCB snapshot when it is
-0323                       ; not the active buffer, so the prompt asks the table
-0324                       ; (edb.file.slotsDirty), not the resident edb.dirty:
-0325                       ; free -> nothing to close; clean -> close straight
-0326                       ; away; dirty -> raise the confirm (hint swapped, list
-0327                       ; redrawn). Save-and-close is deferred - v1 offers
-0328                       ; discard/cancel only.
-0329                       ;------------------------------------------------------
-0330               dialog.bufs.key.close:
-0331 6C2A C120  34         mov   @cmdb.dialog.var,tmp0
+0322 6C28 1021  14         jmp   dialog.bufs.key.exit
+0323                       ;------------------------------------------------------
+0324                       ; F6: close the selected buffer (M2.4b / WIP §3.6). The
+0325                       ; slot's dirty flag lives in its FCB snapshot when it is
+0326                       ; not the active buffer, so the prompt asks the table
+0327                       ; (edb.file.slotsDirty), not the resident edb.dirty:
+0328                       ; free -> nothing to close; clean -> close straight
+0329                       ; away; dirty -> raise the confirm (hint swapped, list
+0330                       ; redrawn). Save-and-close is deferred - v1 offers
+0331                       ; discard/cancel only.
+0332                       ;------------------------------------------------------
+0333               dialog.bufs.key.close:
+0334 6C2A C120  34         mov   @cmdb.dialog.var,tmp0
      6C2C A720     
-0332 6C2E C804  38         mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
+0335 6C2E C804  38         mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
      6C30 A014     
-0333 6C32 06A0  32         bl    @edb.file.slotsDirty  ; bank-3 stub
+0336 6C32 06A0  32         bl    @edb.file.slotsDirty  ; bank-3 stub
      6C34 7EC0     
-0334 6C36 C120  34         mov   @outparm1,tmp0
+0337 6C36 C120  34         mov   @outparm1,tmp0
      6C38 A018     
-0335 6C3A 0284  22         ci    tmp0,>fffe
+0338 6C3A 0284  22         ci    tmp0,>fffe
      6C3C FFFE     
-0336 6C3E 1316  14         jeq   dialog.bufs.key.exit  ; free slot - nothing to close
-0337 6C40 0284  22         ci    tmp0,0
+0339 6C3E 1316  14         jeq   dialog.bufs.key.exit  ; free slot - nothing to close
+0340 6C40 0284  22         ci    tmp0,0
      6C42 0000     
-0338 6C44 1309  14         jeq   dialog.bufs.key.close.clean
-0339                       ;---- dirty: raise the confirm, swap the hint, redraw ----
-0340 6C46 0720  34         seto  @dialog.bufs.confirm
+0341 6C44 1309  14         jeq   dialog.bufs.key.close.clean
+0342                       ;---- dirty: raise the confirm, swap the hint, redraw ----
+0343 6C46 0720  34         seto  @dialog.bufs.confirm
      6C48 A6E8     
-0341 6C4A 0204  20         li    tmp0,txt.bufs.confirm
+0344 6C4A 0204  20         li    tmp0,txt.bufs.confirm
      6C4C B89C     
-0342 6C4E C804  38         mov   tmp0,@cmdb.panhint
+0345 6C4E C804  38         mov   tmp0,@cmdb.panhint
      6C50 A726     
-0343 6C52 06A0  32         bl    @dialog.bufs.show     ; redraw with the confirm hint
+0346 6C52 06A0  32         bl    @dialog.bufs.show     ; redraw with the confirm hint
      6C54 6CE8     
-0344 6C56 100A  14         jmp   dialog.bufs.key.exit
-0345               dialog.bufs.key.close.clean:
-0346 6C58 C120  34         mov   @cmdb.dialog.var,tmp0
+0347 6C56 100A  14         jmp   dialog.bufs.key.exit
+0348               dialog.bufs.key.close.clean:
+0349 6C58 C120  34         mov   @cmdb.dialog.var,tmp0
      6C5A A720     
-0347 6C5C C804  38         mov   tmp0,@parm1           ; the selected slot
+0350 6C5C C804  38         mov   tmp0,@parm1           ; the selected slot
      6C5E A016     
-0348 6C60 06A0  32         bl    @edb.file.close       ; bank-3 stub: free runs + release
+0351 6C60 06A0  32         bl    @edb.file.close       ; bank-3 stub: free runs + release
      6C62 7EB6     
-0349 6C64 0460  28         b     @dialog.bufs.key.redraw
+0352 6C64 0460  28         b     @dialog.bufs.key.redraw
      6C66 6B54     
-0350                       ;------------------------------------------------------
-0351                       ; F9: close the dialog (the confirm flag is 0 here - a
-0352                       ; pending confirm never reaches the normal dispatch).
 0353                       ;------------------------------------------------------
-0354               dialog.bufs.key.back:
-0355 6C68 06A0  32         bl    @cmdb.dialog.close    ; bank-3 stub
-     6C6A 7CF0     
+0354                       ; F9: close the dialog (the confirm flag is 0 here - a
+0355                       ; pending confirm never reaches the normal dispatch).
 0356                       ;------------------------------------------------------
-0357                       ; Exit
-0358                       ;------------------------------------------------------
-0359               dialog.bufs.key.exit:
-0360                       .popregs 2                  ; Pop registers and return to caller
+0357               dialog.bufs.key.back:
+0358 6C68 06A0  32         bl    @cmdb.dialog.close    ; bank-3 stub
+     6C6A 7CF0     
+0359                       ;------------------------------------------------------
+0360                       ; Exit
+0361                       ;------------------------------------------------------
+0362               dialog.bufs.key.exit:
+0363                       .popregs 2                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0008 6C6C C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 6C6E C179  30         mov   *stack+,tmp1          ; Pop tmp1
@@ -16098,27 +16105,27 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 6C72 C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6C74 045B  20         b     *r11                  ; Return
                    < dialog.bufs.asm
-0361               
-0362               ***************************************************************
-0363               * dialog.bufs.move
-0364               * Select the previous or next buffer in the list
+0364               
 0365               ***************************************************************
-0366               * bl  @dialog.bufs.move
-0367               *--------------------------------------------------------------
-0368               * INPUT
-0369               * @parm1 = >0000 select the previous buffer, >ffff the next one
+0366               * dialog.bufs.move
+0367               * Select the previous or next buffer in the list
+0368               ***************************************************************
+0369               * bl  @dialog.bufs.move
 0370               *--------------------------------------------------------------
-0371               * OUTPUT
-0372               * none
+0371               * INPUT
+0372               * @parm1 = >0000 select the previous buffer, >ffff the next one
 0373               *--------------------------------------------------------------
-0374               * Register usage
-0375               * tmp0,tmp1,tmp2,tmp3
+0374               * OUTPUT
+0375               * none
 0376               *--------------------------------------------------------------
-0377               * Notes
-0378               * Wraps around at both ends, like dialog.hist.pick.
-0379               ********|*****|*********************|**************************
-0380               dialog.bufs.move:
-0381                       .pushregs 3
+0377               * Register usage
+0378               * tmp0,tmp1,tmp2,tmp3
+0379               *--------------------------------------------------------------
+0380               * Notes
+0381               * Wraps around at both ends, like dialog.hist.pick.
+0382               ********|*****|*********************|**************************
+0383               dialog.bufs.move:
+0384                       .pushregs 3
      **** ****     > PUSHREGS
 0001 6C76 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
      6C78 FFF6     
@@ -16130,35 +16137,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6C84 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
      6C86 FFF8     
                    < dialog.bufs.asm
-0382 6C88 06A0  32         bl    @dialog.bufs.unmark   ; Normal colors again
+0385 6C88 06A0  32         bl    @dialog.bufs.unmark   ; Normal colors again
      6C8A 6D98     
-0383               
-0384 6C8C C160  34         mov   @cmdb.dialog.var,tmp1 ; Current row
+0386               
+0387 6C8C C160  34         mov   @cmdb.dialog.var,tmp1 ; Current row
      6C8E A720     
-0385 6C90 C1A0  34         mov   @parm1,tmp2           ; Direction of the move
+0388 6C90 C1A0  34         mov   @parm1,tmp2           ; Direction of the move
      6C92 A016     
-0386 6C94 1608  14         jne   dialog.bufs.move.down
-0387 6C96 0605  14         dec   tmp1                  ; One row up
-0388 6C98 0285  22         ci    tmp1,0                ; Above the top of the list?
+0389 6C94 1608  14         jne   dialog.bufs.move.down
+0390 6C96 0605  14         dec   tmp1                  ; One row up
+0391 6C98 0285  22         ci    tmp1,0                ; Above the top of the list?
      6C9A 0000     
-0389 6C9C 1101  14         jlt   dialog.bufs.move.wrap ; Yes, wrap around
-0390 6C9E 1008  14         jmp   dialog.bufs.move.mark
-0391               dialog.bufs.move.wrap:
-0392 6CA0 0205  20         li    tmp1,dialog.bufs.rows-1 ; Continue at the last slot
+0392 6C9C 1101  14         jlt   dialog.bufs.move.wrap ; Yes, wrap around
+0393 6C9E 1008  14         jmp   dialog.bufs.move.mark
+0394               dialog.bufs.move.wrap:
+0395 6CA0 0205  20         li    tmp1,dialog.bufs.rows-1 ; Continue at the last slot
      6CA2 0009     
-0393 6CA4 1005  14         jmp   dialog.bufs.move.mark
-0394               dialog.bufs.move.down:
-0395 6CA6 0585  14         inc   tmp1                  ; One row down
-0396 6CA8 0285  22         ci    tmp1,dialog.bufs.rows ; Past the last slot?
+0396 6CA4 1005  14         jmp   dialog.bufs.move.mark
+0397               dialog.bufs.move.down:
+0398 6CA6 0585  14         inc   tmp1                  ; One row down
+0399 6CA8 0285  22         ci    tmp1,dialog.bufs.rows ; Past the last slot?
      6CAA 000A     
-0397 6CAC 1101  14         jlt   dialog.bufs.move.mark ; No, keep the new row
-0398 6CAE 04C5  14         clr   tmp1                  ; Yes, continue at the first slot
-0399               dialog.bufs.move.mark:
-0400 6CB0 C805  38         mov   tmp1,@cmdb.dialog.var ; Selected row
+0400 6CAC 1101  14         jlt   dialog.bufs.move.mark ; No, keep the new row
+0401 6CAE 04C5  14         clr   tmp1                  ; Yes, continue at the first slot
+0402               dialog.bufs.move.mark:
+0403 6CB0 C805  38         mov   tmp1,@cmdb.dialog.var ; Selected row
      6CB2 A720     
-0401 6CB4 06A0  32         bl    @dialog.bufs.mark     ; Color bar on the new row
+0404 6CB4 06A0  32         bl    @dialog.bufs.mark     ; Color bar on the new row
      6CB6 6D76     
-0402                       .popregs 3                  ; Pop registers and return to caller
+0405                       .popregs 3                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0005 6CB8 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
 0008 6CBA C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
@@ -16167,27 +16174,27 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 6CC0 C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6CC2 045B  20         b     *r11                  ; Return
                    < dialog.bufs.asm
-0403               
-0404               ***************************************************************
-0405               * dialog.bufs.set
-0406               * Select the buffer in tmp1
+0406               
 0407               ***************************************************************
-0408               * bl  @dialog.bufs.set
-0409               *--------------------------------------------------------------
-0410               * INPUT
-0411               * tmp1 = Selected row (base 0)
+0408               * dialog.bufs.set
+0409               * Select the buffer in tmp1
+0410               ***************************************************************
+0411               * bl  @dialog.bufs.set
 0412               *--------------------------------------------------------------
-0413               * OUTPUT
-0414               * none
+0413               * INPUT
+0414               * tmp1 = Selected row (base 0)
 0415               *--------------------------------------------------------------
-0416               * Register usage
-0417               * tmp0,tmp1
+0416               * OUTPUT
+0417               * none
 0418               *--------------------------------------------------------------
-0419               * Notes
-0420               * The row rides the stack: dialog.bufs.unmark destroys tmp1.
-0421               ********|*****|*********************|**************************
-0422               dialog.bufs.set:
-0423                       .pushregs 0
+0419               * Register usage
+0420               * tmp0,tmp1
+0421               *--------------------------------------------------------------
+0422               * Notes
+0423               * The row rides the stack: dialog.bufs.unmark destroys tmp1.
+0424               ********|*****|*********************|**************************
+0425               dialog.bufs.set:
+0426                       .pushregs 0
      **** ****     > PUSHREGS
 0001 6CC4 0229  22         ai    stack,-(0 * 2 + 4)   ; Make room on stack for registers
      6CC6 FFFC     
@@ -16196,39 +16203,39 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6CCC 0229  22         ai    stack,-(0 * 2 + 2)   ; Set stack pointer back to original position
      6CCE FFFE     
                    < dialog.bufs.asm
-0424 6CD0 0649  14         dect  stack
-0425 6CD2 C645  30         mov   tmp1,*stack           ; [row]
-0426 6CD4 06A0  32         bl    @dialog.bufs.unmark   ; Normal colors again
+0427 6CD0 0649  14         dect  stack
+0428 6CD2 C645  30         mov   tmp1,*stack           ; [row]
+0429 6CD4 06A0  32         bl    @dialog.bufs.unmark   ; Normal colors again
      6CD6 6D98     
-0427 6CD8 C179  30         mov   *stack+,tmp1
-0428 6CDA C805  38         mov   tmp1,@cmdb.dialog.var ; Selected row
+0430 6CD8 C179  30         mov   *stack+,tmp1
+0431 6CDA C805  38         mov   tmp1,@cmdb.dialog.var ; Selected row
      6CDC A720     
-0429 6CDE 06A0  32         bl    @dialog.bufs.mark     ; Color bar on the new row
+0432 6CDE 06A0  32         bl    @dialog.bufs.mark     ; Color bar on the new row
      6CE0 6D76     
-0430                       .popregs 0                  ; Pop registers and return to caller
+0433                       .popregs 0                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0014 6CE2 C139  30         mov   *stack+,tmp0          ; Pop tmp0
 0016 6CE4 C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6CE6 045B  20         b     *r11                  ; Return
                    < dialog.bufs.asm
-0431               
-0432               ***************************************************************
-0433               * dialog.bufs.show
-0434               * Draw the header, the rule, the ten rows and the footer
+0434               
 0435               ***************************************************************
-0436               * bl  @dialog.bufs.show
-0437               *--------------------------------------------------------------
-0438               * INPUT
-0439               * none
+0436               * dialog.bufs.show
+0437               * Draw the header, the rule, the ten rows and the footer
+0438               ***************************************************************
+0439               * bl  @dialog.bufs.show
 0440               *--------------------------------------------------------------
-0441               * OUTPUT
+0441               * INPUT
 0442               * none
 0443               *--------------------------------------------------------------
-0444               * Register usage
-0445               * tmp0,tmp1,tmp2,tmp3,tmp4
-0446               ********|*****|*********************|**************************
-0447               dialog.bufs.show:
-0448                       .pushregs 4
+0444               * OUTPUT
+0445               * none
+0446               *--------------------------------------------------------------
+0447               * Register usage
+0448               * tmp0,tmp1,tmp2,tmp3,tmp4
+0449               ********|*****|*********************|**************************
+0450               dialog.bufs.show:
+0451                       .pushregs 4
      **** ****     > PUSHREGS
 0001 6CE8 0229  22         ai    stack,-(4 * 2 + 4)   ; Make room on stack for registers
      6CEA FFF4     
@@ -16241,104 +16248,111 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6CF8 0229  22         ai    stack,-(4 * 2 + 2)   ; Set stack pointer back to original position
      6CFA FFF6     
                    < dialog.bufs.asm
-0449 6CFC 0649  14         dect  stack
-0450 6CFE C660  42         mov   @wyx,*stack           ; Save the cursor position - drawing uses
+0452 6CFC 0649  14         dect  stack
+0453 6CFE C660  42         mov   @wyx,*stack           ; Save the cursor position - drawing uses
      6D00 832A     
-0451                                                   ; @wyx as scratch
-0452                       ;------------------------------------------------------
-0453                       ; Clear the area above the command buffer
-0454                       ;------------------------------------------------------
-0455 6D02 06A0  32         bl    @filv
+0454                                                   ; @wyx as scratch
+0455                       ;------------------------------------------------------
+0456                       ; Clear the screen - including the command-buffer pane
+0457                       ; area. The pane is redrawn from scratch right below
+0458                       ; (colorscheme.load), so clearing it costs nothing -
+0459                       ; and it must be cleared: a no-prompt dialog (ID >= 100)
+0460                       ; never refreshes the prompt line (pane.cmdb.draw
+0461                       ; skips it), so whatever the previous dialog left there
+0462                       ; - the main menu's row, an old '>' prompt - would
+0463                       ; otherwise shine through the buffer list.
+0464                       ;------------------------------------------------------
+0465 6D02 06A0  32         bl    @filv
      6D04 228E     
-0456 6D06 0000                   data vdp.sit.base,32,vdp.sit.size - ((cmdb.rows + 1) * 80)
+0466 6D06 0000                   data vdp.sit.base,32,vdp.sit.size
      6D08 0020     
-     6D0A 0EB0     
-0457                                                   ; Clear screen (up to CMDB)
-0458                       ;------------------------------------------------------
-0459                       ; Load colorscheme and turn on screen - this draws the cmdb
-0460                       ; pane: header, hint, keys and the input line
-0461                       ;------------------------------------------------------
-0462 6D0C 04E0  34         clr   @parm1                ; Screen on while reloading color scheme
-     6D0E A016     
-0463 6D10 0720  34         seto  @parm2                ; Skip colorizing marked lines
-     6D12 A014     
-0464 6D14 04E0  34         clr   @parm3                ; Colorize all panes
-     6D16 A012     
-0465               
-0466 6D18 06A0  32         bl    @pane.colorscheme.load
-     6D1A 7D88     
-0467                                                   ; Reload color scheme
+     6D0A 12C0     
+0467                                                   ; Clear the whole screen
 0468                       ;------------------------------------------------------
-0469                       ; The draw above turned the dialog pages off - turn them
-0470                       ; back on for the header strings, then off again before
-0471                       ; the rows: the rows format through the >b000 table window,
-0472                       ; and a table remap + shadow restore would clobber the
-0473                       ; dialog pages (edb.table.asm's contract). Everything that
-0474                       ; reads a >b000 string happens before this point; the rows
-0475                       ; and the footer work from RAM (edb.diag.rowbuf / rambuf).
-0476                       ;------------------------------------------------------
-0477 6D1C 06A0  32         bl    @mem.sams.dialogs.on  ; The draw above turned the pages
+0469                       ; Load colorscheme and turn on screen - this draws the cmdb
+0470                       ; pane: header, hint, keys and the input line
+0471                       ;------------------------------------------------------
+0472 6D0C 04E0  34         clr   @parm1                ; Screen on while reloading color scheme
+     6D0E A016     
+0473 6D10 0720  34         seto  @parm2                ; Skip colorizing marked lines
+     6D12 A014     
+0474 6D14 04E0  34         clr   @parm3                ; Colorize all panes
+     6D16 A012     
+0475               
+0476 6D18 06A0  32         bl    @pane.colorscheme.load
+     6D1A 7D88     
+0477                                                   ; Reload color scheme
+0478                       ;------------------------------------------------------
+0479                       ; The draw above turned the dialog pages off - turn them
+0480                       ; back on for the header strings, then off again before
+0481                       ; the rows: the rows format through the >b000 table window,
+0482                       ; and a table remap + shadow restore would clobber the
+0483                       ; dialog pages (edb.table.asm's contract). Everything that
+0484                       ; reads a >b000 string happens before this point; the rows
+0485                       ; and the footer work from RAM (edb.diag.rowbuf / rambuf).
+0486                       ;------------------------------------------------------
+0487 6D1C 06A0  32         bl    @mem.sams.dialogs.on  ; The draw above turned the pages
      6D1E 7E60     
-0478                                                   ; off - reload them for the strings
-0479                       ;------------------------------------------------------
-0480                       ; Column header and rule
-0481                       ;------------------------------------------------------
-0482 6D20 06A0  32         bl    @putat
+0488                                                   ; off - reload them for the strings
+0489                       ;------------------------------------------------------
+0490                       ; Column header and rule
+0491                       ;------------------------------------------------------
+0492 6D20 06A0  32         bl    @putat
      6D22 2442     
-0483 6D24 0201                   byte dialog.bufs.head,1
-0484 6D26 B8FA                   data txt.bufs.columns
-0485 6D28 06A0  32         bl    @hchar
+0493 6D24 0201                   byte dialog.bufs.head,1
+0494 6D26 B8FA                   data txt.bufs.columns
+0495 6D28 06A0  32         bl    @hchar
      6D2A 2832     
-0486 6D2C 0301                   byte dialog.bufs.head+1,1,1,dialog.bufs.width
+0496 6D2C 0301                   byte dialog.bufs.head+1,1,1,dialog.bufs.width
      6D2E 014E     
-0487 6D30 FFFF                   data EOL              ; Horizontal line below the header
-0488 6D32 06A0  32         bl    @mem.sams.dialogs.off ; The strings are read - free
+0497 6D30 FFFF                   data EOL              ; Horizontal line below the header
+0498 6D32 06A0  32         bl    @mem.sams.dialogs.off ; The strings are read - free
      6D34 7E6A     
-0489                                                   ; >b000 for the table window
-0490                       ;------------------------------------------------------
-0491                       ; The ten slots - one row per slot, so the slot numbers
-0492                       ; are a stable reference (Q10). Not putlst: each row is
-0493                       ; formatted on demand by edb.file.bufrow into the one
-0494                       ; shared row buffer. The slot index rides tmp4 across the
-0495                       ; formatting and the display calls - bufrow's pushregs
-0496                       ; frame saves it, and xutst0/putstr/yx2pnt/xpym2v only use
-0497                       ; tmp0-tmp3. The row suffixes ('(free)' / ' lines') are RAM
-0498                       ; strings (data.strings.asm), not dialog-page strings, so
-0499                       ; they survive the pages being off - only the header/rule
-0500                       ; above need the pages.
-0501                       ;------------------------------------------------------
-0502 6D36 04C8  14         clr   tmp4                  ; Slot index (row)
-0503               dialog.bufs.show.loop:
-0504 6D38 C808  38         mov   tmp4,@parm2           ; Slot index -> edb.file.bufrow
+0499                                                   ; >b000 for the table window
+0500                       ;------------------------------------------------------
+0501                       ; The ten slots - one row per slot, so the slot numbers
+0502                       ; are a stable reference (Q10). Not putlst: each row is
+0503                       ; formatted on demand by edb.file.bufrow into the one
+0504                       ; shared row buffer. The slot index rides tmp4 across the
+0505                       ; formatting and the display calls - bufrow's pushregs
+0506                       ; frame saves it, and xutst0/putstr/yx2pnt/xpym2v only use
+0507                       ; tmp0-tmp3. The row suffixes ('(free)' / ' lines') are RAM
+0508                       ; strings (data.strings.asm), not dialog-page strings, so
+0509                       ; they survive the pages being off - only the header/rule
+0510                       ; above need the pages.
+0511                       ;------------------------------------------------------
+0512 6D36 04C8  14         clr   tmp4                  ; Slot index (row)
+0513               dialog.bufs.show.loop:
+0514 6D38 C808  38         mov   tmp4,@parm2           ; Slot index -> edb.file.bufrow
      6D3A A014     
-0505 6D3C 06A0  32         bl    @edb.file.bufrow      ; rowbuf = formatted row (films it first)
+0515 6D3C 06A0  32         bl    @edb.file.bufrow      ; rowbuf = formatted row (films it first)
      6D3E 7EA2     
-0506 6D40 C108  18         mov   tmp4,tmp0             ; Screen row of the slot
-0507 6D42 0224  22         ai    tmp0,dialog.bufs.first
+0516 6D40 C108  18         mov   tmp4,tmp0             ; Screen row of the slot
+0517 6D42 0224  22         ai    tmp0,dialog.bufs.first
      6D44 0004     
-0508 6D46 0A84  32         sla   tmp0,8                ; Row in the MSB of the YX position
-0509 6D48 0264  22         ori   tmp0,2                ; One column inside the pane
+0518 6D46 0A84  32         sla   tmp0,8                ; Row in the MSB of the YX position
+0519 6D48 0264  22         ori   tmp0,2                ; One column inside the pane
      6D4A 0002     
-0510 6D4C C804  30         mov   tmp0,@wyx             ; Set cursor position
+0520 6D4C C804  30         mov   tmp0,@wyx             ; Set cursor position
      6D4E 832A     
-0511 6D50 0205  20         li    tmp1,edb.diag.rowbuf
+0521 6D50 0205  20         li    tmp1,edb.diag.rowbuf
      6D52 ADA6     
-0512 6D54 06A0  32         bl    @xutst0               ; Display the row
+0522 6D54 06A0  32         bl    @xutst0               ; Display the row
      6D56 2420     
-0513 6D58 0588  14         inc   tmp4                  ; Next slot
-0514 6D5A 0288  22         ci    tmp4,dialog.bufs.rows
+0523 6D58 0588  14         inc   tmp4                  ; Next slot
+0524 6D5A 0288  22         ci    tmp4,dialog.bufs.rows
      6D5C 000A     
-0515 6D5E 11EC  14         jlt   dialog.bufs.show.loop
-0516                       ;------------------------------------------------------
-0517                       ; Footer: free SAMS pages (RAM strings, rambuf+24) -
-0518                       ; edb.file.showfooter (bank 8, moved under the
-0519                       ; rebalancing playbook: bank 3 sat at its bin limit)
-0520                       ;------------------------------------------------------
-0521 6D60 06A0  32         bl    @edb.file.showfooter
+0525 6D5E 11EC  14         jlt   dialog.bufs.show.loop
+0526                       ;------------------------------------------------------
+0527                       ; Footer: free SAMS pages (RAM strings, rambuf+24) -
+0528                       ; edb.file.showfooter (bank 8, moved under the
+0529                       ; rebalancing playbook: bank 3 sat at its bin limit)
+0530                       ;------------------------------------------------------
+0531 6D60 06A0  32         bl    @edb.file.showfooter
      6D62 7EDE     
-0522 6D64 C839  42         mov   *stack+,@wyx          ; Restore the caller's cursor position
+0532 6D64 C839  42         mov   *stack+,@wyx          ; Restore the caller's cursor position
      6D66 832A     
-0523                       .popregs 4                  ; Pop registers and return to caller
+0533                       .popregs 4                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0002 6D68 C239  30         mov   *stack+,tmp4          ; Pop tmp4
 0005 6D6A C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
@@ -16348,24 +16362,24 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 6D72 C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6D74 045B  20         b     *r11                  ; Return
                    < dialog.bufs.asm
-0524               
-0525               ***************************************************************
-0526               * dialog.bufs.mark
-0527               * Color bar on the selected row
-0528               ***************************************************************
-0529               * bl  @dialog.bufs.mark
-0530               *--------------------------------------------------------------
-0531               * INPUT
-0532               * @cmdb.dialog.var = Selected row (base 0)
-0533               *--------------------------------------------------------------
-0534               * OUTPUT
-0535               * none
-0536               *--------------------------------------------------------------
-0537               * Register usage
-0538               * tmp0,tmp1,tmp2,tmp3
-0539               ********|*****|*********************|**************************
-0540               dialog.bufs.mark:
-0541                       .pushregs 3
+0534               
+0535               ***************************************************************
+0536               * dialog.bufs.mark
+0537               * Color bar on the selected row
+0538               ***************************************************************
+0539               * bl  @dialog.bufs.mark
+0540               *--------------------------------------------------------------
+0541               * INPUT
+0542               * @cmdb.dialog.var = Selected row (base 0)
+0543               *--------------------------------------------------------------
+0544               * OUTPUT
+0545               * none
+0546               *--------------------------------------------------------------
+0547               * Register usage
+0548               * tmp0,tmp1,tmp2,tmp3
+0549               ********|*****|*********************|**************************
+0550               dialog.bufs.mark:
+0551                       .pushregs 3
      **** ****     > PUSHREGS
 0001 6D76 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
      6D78 FFF6     
@@ -16377,35 +16391,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6D84 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
      6D86 FFF8     
                    < dialog.bufs.asm
-0542 6D88 0649  14         dect  stack
-0543 6D8A C660  42         mov   @wyx,*stack           ; Save the caller's cursor position - rowxy
+0552 6D88 0649  14         dect  stack
+0553 6D8A C660  42         mov   @wyx,*stack           ; Save the caller's cursor position - rowxy
      6D8C 832A     
-0544                                                   ; below overwrites @wyx with the row
-0545                                                   ; position, and paint restores it again
-0546 6D8E 06A0  32         bl    @dialog.bufs.rowxy    ; Cursor position of the selected row
+0554                                                   ; below overwrites @wyx with the row
+0555                                                   ; position, and paint restores it again
+0556 6D8E 06A0  32         bl    @dialog.bufs.rowxy    ; Cursor position of the selected row
      6D90 6DDC     
-0547               
-0548 6D92 C1E0  34         mov   @tv.color,tmp3        ; Color combination (low byte is the bar)
+0557               
+0558 6D92 C1E0  34         mov   @tv.color,tmp3        ; Color combination (low byte is the bar)
      6D94 A218     
-0549 6D96 1011  14         jmp   dialog.bufs.paint     ; Paint the row
-0550               
-0551               ***************************************************************
-0552               * dialog.bufs.unmark
-0553               * Remove the color bar from the selected row
-0554               ***************************************************************
-0555               * bl  @dialog.bufs.unmark
-0556               *--------------------------------------------------------------
-0557               * INPUT
-0558               * @cmdb.dialog.var = Selected row (base 0)
-0559               *--------------------------------------------------------------
-0560               * OUTPUT
-0561               * none
-0562               *--------------------------------------------------------------
-0563               * Register usage
-0564               * tmp0,tmp1,tmp2,tmp3
-0565               ********|*****|*********************|**************************
-0566               dialog.bufs.unmark:
-0567                       .pushregs 3
+0559 6D96 1011  14         jmp   dialog.bufs.paint     ; Paint the row
+0560               
+0561               ***************************************************************
+0562               * dialog.bufs.unmark
+0563               * Remove the color bar from the selected row
+0564               ***************************************************************
+0565               * bl  @dialog.bufs.unmark
+0566               *--------------------------------------------------------------
+0567               * INPUT
+0568               * @cmdb.dialog.var = Selected row (base 0)
+0569               *--------------------------------------------------------------
+0570               * OUTPUT
+0571               * none
+0572               *--------------------------------------------------------------
+0573               * Register usage
+0574               * tmp0,tmp1,tmp2,tmp3
+0575               ********|*****|*********************|**************************
+0576               dialog.bufs.unmark:
+0577                       .pushregs 3
      **** ****     > PUSHREGS
 0001 6D98 0229  22         ai    stack,-(3 * 2 + 4)   ; Make room on stack for registers
      6D9A FFF6     
@@ -16417,46 +16431,46 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6DA6 0229  22         ai    stack,-(3 * 2 + 2)   ; Set stack pointer back to original position
      6DA8 FFF8     
                    < dialog.bufs.asm
-0568 6DAA 0649  14         dect  stack
-0569 6DAC C660  42         mov   @wyx,*stack           ; Save the caller's cursor position
+0578 6DAA 0649  14         dect  stack
+0579 6DAC C660  42         mov   @wyx,*stack           ; Save the caller's cursor position
      6DAE 832A     
-0570               
-0571 6DB0 06A0  32         bl    @dialog.bufs.rowxy    ; Cursor position of the selected row
+0580               
+0581 6DB0 06A0  32         bl    @dialog.bufs.rowxy    ; Cursor position of the selected row
      6DB2 6DDC     
-0572               
-0573 6DB4 C1E0  34         mov   @tv.color,tmp3        ; Color combination
+0582               
+0583 6DB4 C1E0  34         mov   @tv.color,tmp3        ; Color combination
      6DB6 A218     
-0574 6DB8 06C7  14         swpb  tmp3                  ; Swap to the colors of a normal row
-0575               
-0576               ***************************************************************
-0577               * dialog.bufs.paint
-0578               * Paint one row - entered from mark and unmark, which pushed the
-0579               * registers and the caller's cursor position that are popped below
-0580               ***************************************************************
-0581               * @wyx = Position of the row, tmp3 = color combination
-0582               *--------------------------------------------------------------
-0583               dialog.bufs.paint:
-0584 6DBA 06A0  32         bl    @yx2pnt               ; Get VDP PNT address for current YX pos.
+0584 6DB8 06C7  14         swpb  tmp3                  ; Swap to the colors of a normal row
+0585               
+0586               ***************************************************************
+0587               * dialog.bufs.paint
+0588               * Paint one row - entered from mark and unmark, which pushed the
+0589               * registers and the caller's cursor position that are popped below
+0590               ***************************************************************
+0591               * @wyx = Position of the row, tmp3 = color combination
+0592               *--------------------------------------------------------------
+0593               dialog.bufs.paint:
+0594 6DBA 06A0  32         bl    @yx2pnt               ; Get VDP PNT address for current YX pos.
      6DBC 23FA     
-0585                                                   ; \ i  @wyx = Cursor position
-0586                                                   ; / o  tmp0 = VDP target address
-0587               
-0588 6DBE 0224  22         ai    tmp0,vdp.tat.base     ; Position in the color table
-     6DC0 12C0     
-0589 6DC2 C147  18         mov   tmp3,tmp1             ; Color combination (low byte is used)
-0590 6DC4 0206  20         li    tmp2,dialog.bufs.width+1
-     6DC6 004F     
-0591                                                   ; One row plus the column on the left
-0592               
-0593 6DC8 06A0  32         bl    @xfilv                ; Fill colors
-     6DCA 2294     
-0594                                                   ; i \  tmp0 = Start address in VDP memory
-0595                                                   ; i |  tmp1 = Byte to fill with
-0596                                                   ; i /  tmp2 = Number of bytes to fill
+0595                                                   ; \ i  @wyx = Cursor position
+0596                                                   ; / o  tmp0 = VDP target address
 0597               
-0598 6DCC C839  42         mov   *stack+,@wyx          ; Restore the caller's cursor position
+0598 6DBE 0224  22         ai    tmp0,vdp.tat.base     ; Position in the color table
+     6DC0 12C0     
+0599 6DC2 C147  18         mov   tmp3,tmp1             ; Color combination (low byte is used)
+0600 6DC4 0206  20         li    tmp2,dialog.bufs.width+1
+     6DC6 004F     
+0601                                                   ; One row plus the column on the left
+0602               
+0603 6DC8 06A0  32         bl    @xfilv                ; Fill colors
+     6DCA 2294     
+0604                                                   ; i \  tmp0 = Start address in VDP memory
+0605                                                   ; i |  tmp1 = Byte to fill with
+0606                                                   ; i /  tmp2 = Number of bytes to fill
+0607               
+0608 6DCC C839  42         mov   *stack+,@wyx          ; Restore the caller's cursor position
      6DCE 832A     
-0599                       .popregs 3                  ; Pop registers and return to caller
+0609                       .popregs 3                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0005 6DD0 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
 0008 6DD2 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
@@ -16465,33 +16479,33 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 6DD8 C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6DDA 045B  20         b     *r11                  ; Return
                    < dialog.bufs.asm
-0600               
-0601               ***************************************************************
-0602               * dialog.bufs.rowxy
-0603               * Screen position of the selected row
-0604               ***************************************************************
-0605               * bl  @dialog.bufs.rowxy
-0606               *--------------------------------------------------------------
-0607               * INPUT
-0608               * @cmdb.dialog.var = Selected row (base 0)
-0609               *--------------------------------------------------------------
-0610               * OUTPUT
-0611               * @wyx = Position of that row
-0612               *--------------------------------------------------------------
-0613               * Register usage
-0614               * tmp0
-0615               ********|*****|*********************|**************************
-0616               dialog.bufs.rowxy:
-0617 6DDC C120  34         mov   @cmdb.dialog.var,tmp0 ; Selected row
+0610               
+0611               ***************************************************************
+0612               * dialog.bufs.rowxy
+0613               * Screen position of the selected row
+0614               ***************************************************************
+0615               * bl  @dialog.bufs.rowxy
+0616               *--------------------------------------------------------------
+0617               * INPUT
+0618               * @cmdb.dialog.var = Selected row (base 0)
+0619               *--------------------------------------------------------------
+0620               * OUTPUT
+0621               * @wyx = Position of that row
+0622               *--------------------------------------------------------------
+0623               * Register usage
+0624               * tmp0
+0625               ********|*****|*********************|**************************
+0626               dialog.bufs.rowxy:
+0627 6DDC C120  34         mov   @cmdb.dialog.var,tmp0 ; Selected row
      6DDE A720     
-0618 6DE0 0224  22         ai    tmp0,dialog.bufs.first; Row on screen
+0628 6DE0 0224  22         ai    tmp0,dialog.bufs.first; Row on screen
      6DE2 0004     
-0619 6DE4 0A84  32         sla   tmp0,8                ; Row in the MSB of the YX position
-0620 6DE6 0264  22         ori   tmp0,1                ; First column of the pane
+0629 6DE4 0A84  32         sla   tmp0,8                ; Row in the MSB of the YX position
+0630 6DE6 0264  22         ori   tmp0,1                ; First column of the pane
      6DE8 0001     
-0621 6DEA C804  30         mov   tmp0,@wyx             ; Set cursor position
+0631 6DEA C804  30         mov   tmp0,@wyx             ; Set cursor position
      6DEC 832A     
-0622 6DEE 045B  20         b     *r11                  ; Return to caller
+0632 6DEE 045B  20         b     *r11                  ; Return to caller
                    < stevie_b3.asm
 0091                       copy  "dialog.opt.asm"          ; Dialog "Options"
      **** ****     > dialog.opt.asm

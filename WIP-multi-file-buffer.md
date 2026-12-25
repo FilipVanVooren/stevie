@@ -3394,3 +3394,114 @@ big-file load, 3 stale tag-format assertions in resume/history); 4880 adds
 the linenum `^N` one (8) - no new regressions. Bank headroom: bank 3 went
 148 -> 70 B spare (the quit branch); bank 2 (4 B) and bank 4 (94 B) remain
 the tight banks.
+
+------------------------------------------------------------------------
+
+## 19. Buffer-dialog polish - digit switch, [New file] rows, header, prompt line: LANDED
+
+Four UX inconsistencies in the buffer-list dialog (user report), each
+fixed with a test. multifile 37 -> 40, suite green x 4 - the full suite
+at the recorded pre-existing failure baseline (7 per mode: debug-frame-
+stack, 2 favorites-picker, big-file load, 3 stale tag assertions; 4880
+adds the ^N linenum one), no new failures.
+
+### 19.1 Digits switch straight away
+
+A digit over an IN-USE slot used to select its row only (the M2.2b
+contract) - switching needed a second keypress (ENTER), while a digit
+over a FREE slot already left the dialog and carved (WIP §15):
+inconsistent. `dialog.bufs.key.apply` now rides the ENTER path for
+in-use slots (the selection word is set, then `b @dialog.bufs.key.enter`
+- the cap and slot-state re-checks there are harmless), so a digit
+switches whether the slot holds a file or is free. Row selection for
+F6-close of an inactive buffer stays on FCTN E/X; the dialog still
+opens on #1 selected.
+
+The close tests selected rows with digits - they broke the moment the
+digit switched and closed the dialog (the F6 then hit the editor, not
+the dialog: no close, no reclaim, and one test's stray keystrokes left
+the top line blank). They now select with FCTN E/X (`press('down')`/
+`press('up')`) or rely on the default #1 selection.
+
+### 19.2 [New file] rows
+
+`edb.file.bufrow` left the name field blank for a slot whose inline
+name is empty - an unsaved New file showed `#2` and nothing else. An
+empty name now copies `txt.newfile` ('[New file]' - the resident string
+the top status line uses for it) into the name field; the length is
+read from the string's own length byte. The field is 60 columns, the
+string 10 - no clamp needed.
+
+### 19.3 Header: the 'L' lock label is gone
+
+`txt.bufs.columns` drops the 'L' (index 68 -> space; the 79-char length
+and every other column unchanged): the header labels '#', Filename, '*'
+and Lines only. The rows' lock marker is unchanged - the change was
+scoped to the header by the report.
+
+### 19.4 The prompt-line shine-through
+
+Symptom: with the file menu open, opening the buffer dialog left the
+menu's row shining through the list - the paninfo line and the prompt
+line are the same row (yxtop+2), and the ID >= 100 switch (§16) made
+`pane.cmdb.draw` skip `cmdb.refresh_prompt` for no-prompt dialogs
+(waux1), so nothing ever redraws the line; whatever the previous dialog
+left there stays.
+
+Three fixes were tried; the third landed:
+
+1. **In `pane.cmdb.draw`** (the root layer): clear the line for
+   no-prompt dialogs (yx2pnt + xfilv, 77 chars at yxprompt). **Rejected
+   on bank bytes**: +18 B in bank 3 overflows the tall modes (`.error
+   'Bank 3 cartridge program too large!'` at 4880/6080 - bank 3 sits at
+   ~24 B spare in the tallest mode). The overflow was nearly hidden by
+   trap 6 (build.sh exits 0 on assembly failure): the first tall-mode
+   run "failed" the new tests against the stale Dec 24 image - the old
+   header, the old digit behaviour and the old prompt line were all
+   visible in the failure dumps before the abort was spotted.
+2. **The rebalancing move it forced** - evict `tib.dialog.helper`
+   (tibasic.am.toggle, bank 3 -> bank 8 vec.30, registry + stubs done,
+   gen_vectors green) - **aborted and reverted: a bank-3-only
+   coupling**. The module points @cmdb.pankeys/@cmdb.keycolors at
+   `txt.keys.basic*`/`col.keys.basic*` - dialog-page strings, and
+   data.dialogs.asm assembles into banks 3 and E only (the §18.2
+   constraint): bank 8 cannot resolve the symbols (the assembler said
+   so immediately), and hardcoding the window addresses would be
+   mode-fragile (the string offsets shift with the vdpmode .ifeq
+   blocks). The other bank-3 candidates carry similar couplings
+   (pane.cmdb.statlines -> txt.keys.menu; refresh_prompt is hot-path
+   with callers in several banks). Bank 3's evictions are constrained
+   by what only bank 3 can address - a real move needs a module that
+   references nothing dialog-page or keymap-local. Registry, vectors
+   and stubs reverted; gen_vectors check green.
+3. **Landed - the zero-byte fix in `dialog.bufs.show`**: the opening
+   `filv` clear ("up to CMDB") now clears the whole screen
+   (`vdp.sit.size` - the same instruction, an operand expression only).
+   The pane is redrawn from scratch right below (colorscheme.load), so
+   clearing its area costs nothing - and it must be cleared: the
+   no-prompt pane draw never touches the prompt line, so a full-screen
+   clear leaves it blank instead of stale. The quit dialog is covered
+   too (same shell).
+
+   Layer note: `pane.cmdb.draw` still skips the prompt-line refresh for
+   ID >= 100 and still leaves whatever was there - the dialog-shell
+   clear masks it. A future no-prompt dialog that does not ride the
+   dialog.bufs shell will need the in-draw clear (fix 1) and a bank-3
+   rebalance first (fix 2's analysis is the head start).
+
+### 19.5 Tests
+
+`multifile.test.cjs` +3 net (37 -> 40): the digit test now asserts the
+switch itself (slot + dialog closed + content) plus the F9 no-switch
+close; new cases for the header line (`lineEquals` row 2), the clear
+prompt line (the yxprompt row holds no text between the pane bars) and
+the [New file] row (carve via digit, reopen, `#2  [New file]`). The
+close tests select with FCTN E/X (19.1). Suite green x 4 - multifile
+40/40 in every mode; full suite 187 per mode at the recorded baseline,
+no new failures.
+
+**Bank 3 is net-zero and still the tightest functional bank** (~24 B
+spare, tallest mode; the digit change's removed/added bytes cancel and
+the filv change is operand-only): the next change there needs a
+rebalancing move first - and see 19.4(2) for what the candidates are
+constrained by. Bank 2 (4 B) and bank 4 (90 B) remain LOW as recorded.

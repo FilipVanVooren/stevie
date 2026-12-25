@@ -268,17 +268,54 @@ test('ENTER in the buffer dialog switches to the selected buffer', () => {
     machine.waitForText('ALPHA LINE ONE', {timeout: 300});
 });
 
-test('digit keys jump to a slot, F9 closes the dialog', () => {
+test('digit keys switch to the buffer directly, F9 closes the dialog', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
+    const alpha = slotNum(machine);
     machine.openFile('DSK1.BETA');
+    const beta = slotNum(machine);
+    assert.notEqual(alpha, beta, 'sanity: ALPHA and BETA in different slots');
     openBufs(machine);
-    machine.type('2').run(20);      // select #2 (BETA)
-    assert.equal(machine.peek16(symbolAddress('cmdb.dialog.var')), 1,
-                 'the digit must select row #2');
+    // A digit switches straight away - no ENTER needed (the jump
+    // to an in-use slot rides the ENTER path, WIP dialog polish).
+    machine.type('1').run(120);      // jump to #1 (ALPHA)
+    assert.equal(slotNum(machine), alpha, 'the digit must switch to slot #1');
+    assert.equal(machine.peek16(symbolAddress('cmdb.dialog')), 0,
+                 'the digit must close the dialog');
+    machine.waitForText('ALPHA LINE ONE', {timeout: 300});
+    // F9 still closes the dialog without switching.
+    openBufs(machine);
     machine.press('esc').run(60);   // FCTN+9 closes the dialog
     assertions.screenLacks(machine, 'Open buffers');
-    machine.waitForText('BETA LINE ONE', {timeout: 300});
+    assert.equal(slotNum(machine), alpha, 'closing the dialog must not switch');
+});
+
+// The column header labels '#' / Filename / '*' / Lines only - the
+// 'L' lock label was dropped (the lock column stays unlabeled).
+test('the buffer dialog column header drops the L lock label', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    openBufs(machine);
+    assertions.lineEquals(machine, 2,
+        '  #   Filename                                                     *       Lines');
+    machine.press('esc').run(60);
+});
+
+// The dialog ID is >= 100 (no input prompt): the pane draw clears
+// the command line instead of refreshing it, so the previous
+// dialog's prompt cannot shine through the buffer list.
+test('the buffer dialog leaves the prompt line clear', () => {
+    const machine = boot({ALPHA});
+    machine.openFile('DSK1.ALPHA');
+    openBufs(machine);
+    const yxprompt = machine.peek16(symbolAddress('cmdb.yxprompt'));
+    const row = (yxprompt >> 8) & 0xff;
+    const line = machine.screen()[row] ?? '';
+    // The pane's side bars render as middots; the line between
+    // them must hold no text - no '>' prompt, no leftover command.
+    assert.equal(line.replace(/[\u00b7\s]/g, ''), '',
+                 `the prompt line must be clear, got: ${JSON.stringify(line)}`);
+    machine.press('esc').run(60);
 });
 
 // ENTER acts on the selected row: a free slot yields as a New file -
@@ -300,6 +337,20 @@ test('ENTER on a selected free slot yields a New file', () => {
     assert.ok(freecnt(machine) < before, 'the carve must take pool pages');
     assert.equal(fcb(machine, 2).state, 0xffff, 'slot 3 (index 2) must be in use');
     assertions.screenLacks(machine, 'Open buffers');
+});
+
+// An unsaved New file shows its buffer name in the list ('[New
+// file]' - the same string the top status line uses for it), not
+// a blank name field.
+test('a New file shows [New file] in the buffer dialog', () => {
+    const machine = boot({ALPHA});
+    machine.openFile('DSK1.ALPHA');
+    openBufs(machine);
+    machine.type('2').run(120);      // digit on free slot #2: carve a New file
+    assertTag(machine, '[New file]', 2);
+    openBufs(machine);
+    assertions.screenContains(machine, '#2  [New file]');
+    machine.press('esc').run(60);
 });
 
 test('the SAMS runs of every open file stay inside the pool', () => {
@@ -364,7 +415,7 @@ test('F6 closes an inactive clean buffer without switching', () => {
     const freedPages = alpha.freedPages;
 
     openBufs(machine);
-    machine.type('1').run(20);       // select #1 (ALPHA - inactive, clean)
+    // The dialog opens on row #1 (ALPHA - inactive, clean) selected.
     machine.press('f6').run(120);    // close it
 
     // The active buffer is untouched - no switch happened.
@@ -392,7 +443,7 @@ test('F6 closes the active buffer and activates the next one', () => {
     const freedPages = beta.freedPages;
 
     openBufs(machine);
-    machine.type('2').run(20);       // select #2 (BETA - the active buffer)
+    machine.press('down').run(30);   // select #2 (BETA - the active buffer)
     machine.press('f6').run(120);    // close it -> case B
 
     // The next in-use slot (ALPHA, #1) is activated.
@@ -456,7 +507,7 @@ test('F6 confirmed on a dirty buffer discards it', () => {
     const freedPages = alpha.freedPages;
 
     openBufs(machine);
-    machine.type('1').run(20);       // select #1 (ALPHA - inactive, dirty)
+    // The dialog opens on row #1 (ALPHA - inactive, dirty) selected.
     machine.press('f6').run(60);     // raise the confirm
     assertions.screenContains(machine, 'Unsaved changes');
     machine.press('f6').run(120);    // confirm: discard
@@ -526,7 +577,7 @@ test('closing a multi-page buffer reclaims all of its pages', () => {
     const before = freecnt(machine);
 
     openBufs(machine);
-    machine.type('1').run(20);       // select #1 (BIG - inactive)
+    // The dialog opens on row #1 (BIG - inactive) selected.
     machine.press('f6').run(120);    // close it
 
     assert.equal(freecnt(machine), before + big.freedPages,
@@ -584,14 +635,13 @@ test('switching through the buffer dialog moves the tag with the slot', () => {
     machine.openFile('DSK1.BETA');
     machine.openFile('DSK1.GAMMA');
     openBufs(machine);
-    machine.type('2').run(20);      // select #2 (BETA)
+    machine.press('down').run(30);   // select #2 (BETA) - the dialog opens on #1
     machine.press('enter').run(120); // ENTER switches (pure activate - the row is in use)
     machine.run(60);
     assertTag(machine, 'DSK1.BETA', 2);
     // ... and back again: the tag follows the active slot, whichever way.
     openBufs(machine);
-    machine.type('1').run(20);
-    machine.press('enter').run(120);
+    machine.press('enter').run(120); // the dialog reopens on #1 (ALPHA) selected
     machine.run(60);
     assertTag(machine, 'DSK1.ALPHA', 1);
 });
@@ -631,9 +681,10 @@ test('closing buffers leaves the remaining slots\' numbers stable', () => {
     machine.openFile('DSK1.BETA');
     machine.openFile('DSK1.GAMMA');
     openBufs(machine);
-    machine.type('3').run(20);      // select #3 (GAMMA - inactive, clean)
+    machine.press('down').run(30);  // row #2
+    machine.press('down').run(30);  // select #3 (GAMMA - inactive, clean)
     machine.press('f6').run(120);  // close it
-    machine.type('2').run(20);     // select #2 (BETA - inactive, clean)
+    machine.press('up').run(30);    // back up to #2 (BETA - inactive, clean)
     machine.press('f6').run(120); // close it
     machine.press('esc').run(60); // F9 back out
     machine.run(30);

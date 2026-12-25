@@ -280,12 +280,15 @@ col.keys.quit      byte 0,5,19,2,22,5,37,2,>ff
                    even
 ; Fixed-column header, aligned with edb.file.bufrow's row layout
 ; (reworked for long paths): '#' + 2-char slot number + ' ' + a
-; 60-char filename + " *" + " L" + a 5-space separator + the
-; 5-char line count (right-aligned, no " lines" suffix - the count
-; is the column). The leading space puts the '#' over the rows' '#'
-; column (putat starts at column 1, the rows at column 2).
+; 60-char filename + " *" + the (now unlabeled) lock column + a
+; 5-space separator + the 5-char line count (right-aligned, no
+; " lines" suffix - the count is the column). The 'L' lock label
+; was dropped - the header labels '#', Filename, '*' and Lines
+; only; the rows' lock marker is unchanged. The leading space
+; puts the '#' over the rows' '#' column (putat starts at column
+; 1, the rows at column 2).
 ; (A dialog-page string - read while the pages are mapped.)
-txt.bufs.columns   stri ' #   Filename                                                     * L     Lines'
+txt.bufs.columns   stri ' #   Filename                                                     *       Lines'
 
 ;--------------------------------------------------------------
 ; Dialog "Favorites"
