@@ -282,7 +282,19 @@ dialog.bufs.key.free:
         mov   @outparm1,tmp1
         ci    tmp1,>fffe
         jeq   dialog.bufs.key.exit  ; failed: prepare reported
-        mov   @wyx,@parm1           ; cursor YX (the activate idiom)
+        ; The fresh buffer's cursor YX - NOT @wyx: prepare's
+        ; tv.reset leaves @wyx at pane.botrow,0 (its closing
+        ; hchar draws there and hchar leaves @wyx at the last
+        ; position), and fb.restore writes @parm1 back to @wyx
+        ; - the cursor task would then paint off-screen and the
+        ; editor would come up without a cursor. The invariant
+        ; is @wyx = fb.row<<8 | fb.column (fb.keep.cursor's
+        ; formula); prepare's tv.reset leaves the fresh buffer
+        ; at its top row.
+        mov   @fb.row,tmp0
+        sla   tmp0,8
+        a     @fb.column,tmp0       ; A leaves the sum in op2
+        mov   tmp0,@parm1           ; cursor YX
         bl    @fb.restore           ; redraw for the new file
         jmp   dialog.bufs.key.exit
         ;------------------------------------------------------

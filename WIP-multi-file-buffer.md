@@ -3505,3 +3505,85 @@ spare, tallest mode; the digit change's removed/added bytes cancel and
 the filv change is operand-only): the next change there needs a
 rebalancing move first - and see 19.4(2) for what the candidates are
 constrained by. Bank 2 (4 B) and bank 4 (90 B) remain LOW as recorded.
+
+------------------------------------------------------------------------
+
+## 20. The cursor lost after a carve (digit/ENTER on a free slot) - FIXED
+
+User report: "when I open the file buffers dialog and switch to a
+buffer then editor mode is active again for that buffer, however there
+is no cursor anymore."
+
+### 20.1 Diagnosis
+
+The cursor is a color-table cell painted by timer task 2
+(`task.vdp.cursor`) from **@wyx** - the cursor position word the editor
+maintains as `fb.row<<8 | fb.column` (every cursor-move routine and
+`fb.keep.cursor` establishes that invariant). The probes
+(`scratch/multifile/probe-cursor.cjs` - the color-toggle detector;
+`probe-cursor4.cjs` - verified per-path; `probe-cursor5.cjs` - the
+per-frame @wyx tracer) traced @wyx through every dialog path:
+
+- Digit/ENTER switch between loaded buffers: @wyx preserved - cursor
+  fine (the switch never calls prepare; activate has no tv.reset).
+- F9 close of the buffer dialog from a healthy state: fine -
+  `pane.cmdb.hide`'s yxsave restore runs *after* its own hchar.
+- **Carve** (digit or ENTER on a free slot - "yield as a New file"):
+  @wyx = >1d00 (row pane.botrow, col 0) from frame 0 - the task
+  paints at row pane.botrow+1, off-screen: no cursor. **Pre-existing**
+  (reproduced on e100f8c7 in a throwaway worktree): the carve path
+  dates from §15; the load flows masked it.
+
+Root cause: `edb.file.prepare` -> `tv.reset` ends with an hchar block
+("Remove markers" / "Remove block shortcuts") whose last entry draws
+at `(pane.botrow, 0)` - and **hchar sets @wyx to every entry's YX**
+(spectra2 `vdp_hchar`: `mov *r11+,@wyx`), leaving it at the last one.
+The carve epilogues (`dialog.bufs.key.free` and `edk.act.buf.jump`'s
+free path) then do `mov @wyx,@parm1` + `bl @fb.restore` - and
+fb.restore writes @parm1 back to @wyx on exit - re-installing the
+stale pane row as the cursor position. The load flows dodge it because
+`pane.cmdb.hide`'s yxsave restore runs after prepare (dialog close);
+the cmdb LOAD command flow likewise hides the pane after the load.
+
+(The probes also cleared the other dialogs: the history/open "dead
+cursor" readings after F9 were the menu still open - the cursor is
+hidden by design there, not broken.)
+
+### 20.2 Fix
+
+Both carve epilogues now hand fb.restore the fresh buffer's cursor
+position computed the way the editor maintains the invariant, not the
+stale @wyx:
+
+    mov   @fb.row,tmp0
+    sla   tmp0,8
+    a     @fb.column,tmp0       ; A leaves the sum in op2
+    mov   tmp0,@parm1
+
+(`dialog.bufs.key.free`, `edk.act.buf.jump`'s free-slot path; the
+comments at both sites flag the `mov @wyx,@parm1` "activate idiom" as
+a trap after prepare - it stays correct for the switch path, which has
+no tv.reset.)
+
+**Trap recorded: hchar leaves @wyx at its last drawn position.** Any
+flow that ends on hchar and then reads @wyx as "the cursor" gets the
+last draw's position. `tv.reset` is the resident instance;
+`pane.cmdb.hide` is safe only because the yxsave restore follows.
+
+### 20.3 Test + verification
+
+`multifile.test.cjs` gains `cursorInEditorArea` - samples @wyx across
+the blink; the cursor row must stay in the editor's top rows (the bug
+parked it at the bottom of the screen, off the paint) - checked in
+both carve tests (the digit carve and the chord carve). Verified the
+check **fails on the pre-fix build** (e100f8c7 worktree) with the
+assertion message - a true regression detector.
+
+Suite green x 4: multifile 40/40; full suite 187 per mode at the
+recorded baseline (7 per mode; 8 at 4880), no new failures. Probe: the
+carve path now shows the cursor ALIVE at (1,0).
+
+Bank 3: 24 -> 16 B spare (tallest mode; the fix's four instructions
+net +8 B over the removed mov) - one small addition away from a
+rebalancing move; the candidates stay constrained by the
+dialog-page-string coupling (§19.4(2)).

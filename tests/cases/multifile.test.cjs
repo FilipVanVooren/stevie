@@ -339,6 +339,24 @@ test('ENTER on a selected free slot yields a New file', () => {
     assertions.screenLacks(machine, 'Open buffers');
 });
 
+// Cursor regression check (WIP §20): after a carve the cursor must stay in
+// the editor area - the bug left @wyx at the row prepare's tv.reset stale
+// (pane.botrow,0), so the cursor task painted off-screen and the editor came
+// up without a cursor. Sample across the blink: the cursor row must stay in
+// the editor's top rows (the stale rows are the bottom of the screen).
+function cursorInEditorArea(machine) {
+    const wyxAddr = symbolAddress('wyx');
+    assert.notEqual(wyxAddr, null, 'wyx is not in build/list.');
+    let sawTopRow = false;
+    for (let i = 0; i < 8; i++) {
+        machine.run(6);
+        const wyx = machine.peek16(wyxAddr);
+        if (((wyx >> 8) & 0xff) <= 1) sawTopRow = true;   // rows 0/1 = editor top
+    }
+    assert.ok(sawTopRow,
+        'the carved buffer must keep the cursor in the editor area');
+}
+
 // An unsaved New file shows its buffer name in the list ('[New
 // file]' - the same string the top status line uses for it), not
 // a blank name field.
@@ -348,6 +366,7 @@ test('a New file shows [New file] in the buffer dialog', () => {
     openBufs(machine);
     machine.type('2').run(120);      // digit on free slot #2: carve a New file
     assertTag(machine, '[New file]', 2);
+    cursorInEditorArea(machine);     // the carve must keep the cursor on-screen
     openBufs(machine);
     assertions.screenContains(machine, '#2  [New file]');
     machine.press('esc').run(60);
@@ -725,6 +744,7 @@ test('a chord on a free slot yields a new file there, preserved across switches'
     // Slot #3 is free: the chord carves it a run and moves in.
     machine.combo('ctrl+3').run(60);
     assert.equal(slotNum(machine), 3, '^3 activates buffer #3');
+    cursorInEditorArea(machine);     // the carve must keep the cursor on-screen
 
     machine.type('FRESH TEXT').run(20);     // edit the new buffer
     machine.combo('ctrl+1').run(30);       // leave it again

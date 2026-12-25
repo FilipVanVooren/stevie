@@ -149,8 +149,16 @@ edk.act.buf.jump.range:
         mov     @outparm1,tmp0
         ci      tmp0,>fffe
         jeq     edk.act.buf.jump.exit         ; failed: prepare reported
-        mov     @wyx,@parm1                   ; cursor YX (the activate
-        bl      @fb.restore                   ; idiom): redraw the new file
+        ; The fresh buffer's cursor YX - NOT @wyx: prepare's tv.reset
+        ; leaves @wyx at pane.botrow,0 (its closing hchar), and
+        ; fb.restore writes @parm1 back to @wyx - the cursor would
+        ; paint off-screen (see dialog.bufs.key.free for the full
+        ; note). Invariant: @wyx = fb.row<<8 | fb.column.
+        mov     @fb.row,tmp0
+        sla     tmp0,8
+        a       @fb.column,tmp0      ; A leaves the sum in op2
+        mov     tmp0,@parm1          ; cursor YX
+        bl      @fb.restore          ; redraw the new file
         b       @edk.act.buf.jump.exit
 edk.act.buf.jump.active:
         ;---- in-use slot: switch to it (activate carries the
