@@ -51,7 +51,27 @@ fm.resume:
         ;------------------------------------------------------
         ; A space bar held while Stevie boots skips the resume
         ;------------------------------------------------------
+ .ifge rom0_kscan_on,2
+        ; Engine selected (rom0_kscan_on = 2): the scan body lives
+        ; in bank 9. Inline farjump - this is the only rkscan
+        ; caller, and a per-bank stub would not fit in every bank
+        ; (bank 1 has 4 B spare). p2 = bankid: fm.resume is
+        ; assembled into bank 2, so the engine call hands control
+        ; back to bank 2 and this code keeps running from its own
+        ; bank (the kernel-thread kbscan stub in ram.resident.asm
+        ; hardcodes bank 1 instead - it is only ever called with
+        ; bank 1 mapped).
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data bankx.vectab     ; | i  p1 = Vector with target address
+                                    ; |    (bank 9 slot 1 = kbe.scan; see
+                                    ; |    edk.kbengine.stub.asm for why
+                                    ; |    bankx.vectab instead of the
+                                    ; |    slot-1 symbol)
+              data bankid           ; / i  p2 = Source ROM bank for return
+ .else
         bl    @rkscan               ; Scan the keyboard for a held key
+ .endif
         szc   @wbit11,config        ; Consume the ANYKEY flag: RKSCAN sets it
                                     ; for a key it finds, and the first frame
                                     ; after tmgr would then treat a key held

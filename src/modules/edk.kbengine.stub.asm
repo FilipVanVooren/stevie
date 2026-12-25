@@ -1,6 +1,6 @@
 * FILE......: edk.kbengine.stub.asm
 * Purpose...: Resident stub for the bank-9 keyboard engine
-*             (rom0_kscan_on = 2)
+*             (rom0_kscan_on = 2) - KTHREAD ENTRY ONLY
 
 * The kernel thread (Spectra2's TMGR, RAM-resident) calls @kbscan
 * once per VDP frame when rom0_kscan_on = 2. The engine body
@@ -11,22 +11,37 @@
 * stub via rom.farjump - the same mechanism the keyboard hook uses
 * for bank 8 every frame.
 
-* p2 restores bank1.rom, NOT bankid: this stub is assembled into
-* every bank (ram.resident is copied into all of them for symbol
-* resolution), but the copy that runs is bank 0's RAM-resident one,
-* where bankid = bank0.rom. Restoring bank 0 would unmap the home
-* bank - the keyboard hook (assembled into bank 1; wtiusr points at
-* it) and the task routines fault on their next access. Bank 1 is
-* the bank mapped while TMGR idles (main.asm and the hook live
-* there; every farjump chain unwinds back to it), so the engine
-* call must hand control back to bank 1.
-
-* The rkscan alias keeps Stevie's fm.resume.asm working: it calls
-* @rkscan directly at boot (the held-key check for the RESUME skip);
-* with the engine selected, runlib does not assemble rkscan, so the
-* alias routes it through this stub. fm.resume's contract - scan
-* once, read ANYKEY - is preserved: the engine's shim sets ANYKEY on
-* a delivery frame, and kbe.scan samples before mirroring.
+* THIS STUB IS FOR THE KERNEL THREAD ONLY. p2 restores bank1.rom,
+* hardcoded: the kernel thread only ever runs with bank 1 mapped
+* (the home bank - main.asm and the keyboard hook live there, and
+* every farjump chain unwinds back to it), so bank 1 is always the
+* correct restore target here.
+*
+* DO NOT call this stub from bank-resident code. A caller running
+* from another bank (e.g. fm.resume, which runs from bank 2 via an
+* outer farjump) needs the farjump to restore ITS bank - a single
+* RAM-resident copy cannot know that. fm.resume therefore inlines
+* its own farjump with p2 = bankid instead (see fm.resume.asm);
+* calling kbscan from bank 2 code would restore bank 1 and leave
+* fm.resume executing unmapped code.
+*
+* p1 MUST be bankx.vectab (>7F88), NOT the slot-1 vector symbol:
+* bank 0 redefines that symbol as new.stevie (>6030, the cartridge
+* cold-start entry), and this stub's runtime copy is assembled into
+* bank 0's relocated block - with the slot-1 symbol the farjump
+* would dereference >6030 of the TARGET bank (bank 9) and jump into
+* garbage (measured: boot crash at the bank-9 "should never get
+* here" stub, ROM#9 mapped).
+* bankx.vectab is the universal vector-table address in every bank,
+* and the existing RAM-resident tv.quit stub uses it the same way.
+* (fm.resume's inline farjump assembles in bank 2, where the
+* slot-1 symbol is bankx.vectab anyway, so it works there too - but
+* using bankx.vectab everywhere keeps both call sites identical in
+* intent.)
+*
+* The rkscan symbol is NOT aliased here: fm.resume inlines its
+* farjump (above), and bank assemblies would see a duplicate rkscan
+* definition (this file is copied into every bank too).
 ********|*****|*********************|**************************
 kbscan:
         dect  stack
@@ -35,14 +50,13 @@ kbscan:
         ; Call the keyboard engine in bank 9
         ;------------------------------------------------------
         bl    @rom.farjump          ; \ Trampoline jump to bank
-              data bank9.rom        ; | i  p0 = bank address
-              data vec.1            ; | i  p1 = Vector with target address
-                                    ; |    (bank 9 slot 1 = kbe.scan)
-              data bank1.rom        ; / i  p2 = Source ROM bank for return
+              data bank9.rom        ; |  i  p0 = bank address
+              data bankx.vectab     ; |  i  p1 = Vector with target address
+                                    ; |     (bank 9 slot 1 = kbe.scan)
+              data bank1.rom        ; /  i  p2 = Source ROM bank for return
+                                    ;      (kernel-thread context: bank 1)
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
-
-rkscan  equ   kbscan                ; fm.resume compatibility alias
