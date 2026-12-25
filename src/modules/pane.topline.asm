@@ -54,7 +54,16 @@ pane.topline.file:
         bl    @at
               byte 0,3              ; y=0, x=3
 
-        li    tmp0,50               ; Set PAD length              
+        li    tmp0,49               ; Set PAD length - columns 3..51. It
+                                    ; used to be 50 (reach col 52), which
+                                    ; wrote over the FIRST character of
+                                    ; every overlay message parked at the
+                                    ; shared column 52 (completion banner,
+                                    ; M1/M2 markers, lock notices) on the
+                                    ; next status redraw - the "oad
+                                    ; completed" artifact (WIP §26). The
+                                    ; search branch below stops at col 49
+                                    ; already; this restores parity.              
         ;------------------------------------------------------
         ; Show padded string
         ;------------------------------------------------------

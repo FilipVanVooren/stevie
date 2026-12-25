@@ -73,11 +73,28 @@ test('the file state addresses still match the assembler listing', () => {
 test('a big file loads into the editor without an I/O error', () => {
     const machine = boot({BIGFILE: bigFile()});
 
-    machine.openFile('DSK1.BIGFILE');
+    // Drive the open manually and POLL for the completion banner: the
+    // banner is a one-shot overlay (pane.topline.oneshot.clearmsg wipes
+    // column 50+ after a short delay), so a single post-settle read
+    // races it - and before §26 the slot-tag redraw also ate its first
+    // character on every status refresh.
+    clearMessage(machine);
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.type('DSK1.BIGFILE').run(5);
+    machine.press('enter');
+    let banner = '';
+    for (let i = 0; i < 6000 && !banner; i++) {
+        machine.run(1);
+        const top = machine.screen()[0] || '';
+        if (/Load completed/i.test(top)) banner = top.trim();
+        else if (/Index full/i.test(machine.text())) break;  // failure path
+    }
 
     assert.equal(machine.ioFailure(), null,
                  assertions.describe(machine, 'Loading a big file must not report an I/O error.'));
-    assert.match(machine.screen()[0], /Load completed/i,
+    assert.ok(banner !== '',
+              assertions.describe(machine, 'The top line must report the load.'));
+    assert.match(banner, /Load completed/i,
                  assertions.describe(machine, 'The top line must report the load.'));
     assert.equal(machine.fileState().lines, LINES,
                  assertions.describe(machine, `All ${LINES} records must reach the editor buffer.`));

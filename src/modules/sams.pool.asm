@@ -218,10 +218,17 @@ sams.pool.extend:
         mov   tmp2,@sams.pool.free.cnt
         li    tmp2,1
         mov   tmp2,@outparm1                ; result = 1 (extended)
+        sla   tmp2,1                        ; STATUS CONTRACT: leave Z clear -
+                                            ; callers may test the result with a
+                                            ; bare JEQ/JNE straight after the
+                                            ; call (fh.file.read.edb's memfull
+                                            ; branch), and MOV stores no flags
+                                            ; (WIP §26 fix 2)
         .popregs 4
 sams.pool.extend.fail:
         clr   @outparm1
-        .popregs 4
+        c     tmp3,tmp3                     ; STATUS CONTRACT: leave Z set on the
+        .popregs 4                          ; refusal path (same reason as above)
 ***************************************************************
 * sams.pool.freecnt
 * Free page count (for the "SAMS: N free" display)

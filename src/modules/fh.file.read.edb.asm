@@ -140,6 +140,13 @@ fh.file.read.pagof:
         bl    @sams.pool.extend     ; \ i  @parm1 = run start
                                     ; /    i  @parm2 = run length
                                     ; /    o  @outparm1 = 1 taken, 0 = none
+                                    ; The callee honours a status contract
+                                    ; (WIP §26 fix 2): Z set <=> refused, so
+                                    ; the bare JEQ below is sound even though
+                                    ; MOV stores no flags - hardening it with
+                                    ; a ci here does NOT fit (bank 2 sits at
+                                    ; its ceiling), the contract lives in the
+                                    ; pool module instead
         mov   @outparm1,tmp1
         jeq   fh.file.read.edb.memfull
                                     ; Pool exhausted - abort load

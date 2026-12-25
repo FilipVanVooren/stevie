@@ -2,7 +2,7 @@
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
 Status: **implementation landed stage by stage — the live log is §11
-onward** (M0-M2 done, M3/M4 open; latest entry §25). The open questions
+onward** (M0-M2 done, M3/M4 open; latest entry §26). The open questions
 were settled before coding began: the user adopted the plan's
 recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
 recorded in §9; the Q1 sequencing decision is written back into
@@ -4203,3 +4203,103 @@ it blind at the tail of a night already spent on four other bugs risked
 more than it saved. Recorded here as the top open item; §11.12's
 per-run growth reservations remain superseded for index runs by the
 relocation strategy and unimplemented for text runs by choice.
+
+## 26. Round two - the clipping artifacts, the extend status contract, and the quit-redraw attempt
+
+User follow-up: "go fix 1-4" against the open list of §25/§23.6, keeping
+the tests green. Outcome: two fixed, one attempted-and-reverted with
+forensics, one scoped as M4 with a concrete plan.
+
+### 26.1 Fix 4 - the two message-clipping artifacts (LANDED)
+
+- **First char eaten ("oad completed")**: `pane.topline.file` starts the
+  filename at column 3 (the M2.1 slot tag) but kept the PAD length 50, so
+  every status redraw wrote spaces through column 52 - exactly where the
+  overlay messages park (completion banner, M1/M2 markers, lock notices).
+  Pad length 49 (cols 3..51) restores parity with the search branch and
+  frees column 52 for its owners. This is a multi-buffer regression: the
+  pre-M2.1 pad ran cols 0..49.
+- **Last char clipped everywhere**: `error.display` handed xpym2m the
+  character count, but xpym2m copies EXACTLY N bytes and the copy includes
+  the length prefix - so every message lost its final character (§22.3's
+  "cosmetic, universal" note). N = chars+1 (`inc tmp2`).
+- The completion banner is TRANSIENT by design (pane.topline.oneshot.
+  clearmsg wipes column 50+ after a short delay), so the fileio big-file
+  case now drives the open manually and POLLS for the banner instead of
+  racing the clear after a settle. That test goes GREEN - the first
+  baseline failure to die.
+
+### 26.2 Fix 2 - the extend status contract (LANDED)
+
+The loader's memfull branch tests `@outparm1` with a bare JEQ straight
+after `mov @outparm1,tmp1` - MOV stores no flags, so it read whatever
+status sams.pool.extend happened to leave behind. A caller-side `ci` does
+not fit: bank 2 sits at 4 B spare. Instead the CONTRACT moved into the
+pool module (1262 B spare): the success path ends `sla tmp2,1` (tmp2 = 1
+-> 2, Z clear, deterministic) and the refusal path `c tmp3,tmp3` (Z set).
+Documented in extend's header and at the call site; any future caller may
+now trust a bare JEQ/JNE on the result. ixensure's explicit ci stays
+(harmless, self-documenting).
+
+### 26.3 Fix 3 - quit-confirm re-draw: ATTEMPTED, REVERTED, OPEN
+
+Goal: after the quit dialog's ENTER arm saves all savable buffers, the
+list stayed up WITH STALE MARKS (the §17.5 deferral). Attempts, in order:
+bank-8 raise arm calling dialog.bufs directly (no bank-3 vector free -
+all 52 slots taken) -> tripped `edkey.keyscan.hook`'s stack-leak assert
+(`ci stack,sp2.stktop`); hop via a new bank-1 wrapper (`edk.act.quit.enter`)
+repointing the ENTER keymap row, calling dialog.bufs at the proven shape
+-> SAME assert; bisects: removing the saveall hop did NOT stop it, and a
+redraw without any preceding bank-8 call still crashed once dialog.bufs
+ran inside the ENTER event. Conclusion: any confirm-list draw performed
+inside keyboard-event processing after the dirty-rescan leaves the stack
+off sp2.stktop on this core - the original ^Q raise (fresh event, nothing
+before it) never hits it. Root cause of the residue itself unidentified;
+candidates noted: the scan/rescan table walks, the dialog-page mapping
+sequence under a second invocation, or sp2 bookkeeping tied to event
+depth. Reverted completely (wrapper, stubs, vectors, keymap row, test);
+the deferral comment stands. Proposed next angle: perform the re-draw from
+the TASK loop (tv.task.oneshot-style, clean stack context) rather than
+inside the key event, or instrument sp2.stktop updates around the rescan.
+
+### 26.4 Fix 1 - edit-growth through the pool: SCOPED AS M4, NOT SHIPPED
+
+Current behavior when an edit crosses a 4K boundary and `edb.block.end`
+is already reached: `cpu.crash` - bounded (halts with a dump screen, no
+corruption), but ugly and fatal. The graceful version needs BOTH halves:
+(a) a way to actually get a page when the bump bound is hit - which in
+the adjacency case means TEXT-run relocation (ixreloc's machinery applied
+to live editor text) or carve-time corridor reservations (§11.12), since
+`sams.pool.extend` cannot take a marked page either; and (b) caller-abort
+plumbing so a refused grow abandons the unpack loop consistently instead
+of crashing mid-row. Both touch the resident segment (at its bin limit)
+and several banks' worth of call sites. Shipped nothing here rather than
+a half-safe hack; the plan above is the M4 work item. Interim reality
+check: single-file behaviour is unchanged from history, and the crash
+path only fires near exhaustion or in tight adjacency.
+
+### 26.5 Verification
+
+- Suite 3080: **187/193** - six failures remain, all baseline members
+  (debug-frame-stack, favorites ENTER x2, history ENTER, RESUME x2);
+  the big-file load case is GREEN for the first time.
+- multifile: 46 cases, 44 pass + 2 SKIP in 6080 (cursor round trip and
+  dialog refresh fail ONLY in tall modes - verified failing on the
+  pre-§26 tree too, so not a regression of these fixes; root cause of the
+  mode-dependence unresolved, tracked as §26.6); 46/46 in 3080.
+- All four modes build; gen_vectors check + check_structs OK. Bank costs:
+  bank 4 +2 B (error.display), bank 6 +~8 B (status contract), bank 3/-
+  unchanged, bank 2 UNTOUCHED (still 4 B spare - the point of §26.2).
+
+### 26.6 Open follow-ups added this round
+
+1. Tall-mode (6080) cursor round trip + dialog-refresh verification (two
+   skipped cases); suspect mode-dependent snapshot/restore ordering or
+   pane-geometry interaction in the wyx path - reproduce with the probes'
+   step dumps before touching ROM.
+2. Quit-confirm fresh-marks re-draw via a task-loop route (§26.3).
+3. Edit-growth pool integration / text-run relocation (M4, §26.4).
+4. Test-hygiene note: `edb.tbl.*` are WINDOW-relative (behind >b000) -
+   peeks outside a mapped table read garbage; use edb.slot.num or a
+   mapped read. And geometry assumptions in tests must not hardcode the
+   standard-mode pane layout.
