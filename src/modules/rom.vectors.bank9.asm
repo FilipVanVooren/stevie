@@ -5,7 +5,7 @@
 * ROM 9: Vectors 1-32 (main table, bankx.vectab)
 *--------------------------------------------------------------
         aorg  bankx.vectab
-vec.1   data  cpu.crash             ;
+vec.1   data  kbe.scan              ; Keyboard engine entry (resident kbscan stub farjumps here)
 vec.2   data  cpu.crash             ;
 vec.3   data  cpu.crash             ;
 vec.4   data  cpu.crash             ;

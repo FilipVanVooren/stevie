@@ -66,6 +66,17 @@ main:
         aorg  kickstart.code2       ; >6000
         bl    @cpu.crash            ; Should never get here
         ;-----------------------------------------------------------------------
+        ; Keyboard engine (rom0_kscan_on = 2)
+        ;-----------------------------------------------------------------------
+        ; The sampled per-key engine body (spectra2's keyb_engine.asm).
+        ; Too large for the RAM-resident region, so it lives here in bank 9
+        ; (8000 B free) and is reached through the resident kbscan stub in
+        ; ram.resident, which farjumps to bank 9 vector slot 1 (kbe.scan).
+        ; See WIP-keyboard-timing.md §12.
+      .ifge rom0_kscan_on,2
+        copy  "keyb_engine.asm"
+      .endif
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.banka.asm" ; Bank specific stubs

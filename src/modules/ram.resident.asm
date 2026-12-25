@@ -9,6 +9,13 @@
         ; Low-level modules
         ;------------------------------------------------------
         copy  "rom.farjump.asm"      ; ROM bankswitch trampoline
+*       Resident entry for the keyboard engine (rom0_kscan_on = 2):
+*       the kernel thread calls @kbscan; the stub farjumps to the
+*       engine body Stevie assembles into bank 9 (the engine is too
+*       large for the resident region - WIP-keyboard-timing.md §12).
+      .ifge rom0_kscan_on,2
+        copy  "edk.kbengine.stub.asm"
+      .endif
         copy  "fb.asm"               ; Framebuffer
         copy  "fb.row2line.asm"      ; Calculate line in editor buffer
         copy  "fb.calc.pointer.asm"  ; Calculate pointer address frame buffer
