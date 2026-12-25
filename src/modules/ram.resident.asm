@@ -49,6 +49,33 @@
         copy  "task.fav.save.asm"           ; Write the favorites file (deferred)
         copy  "task.hist.save.asm"          ; Write the history file (deferred)
         ;------------------------------------------------------
+        ; Keyboard engine stub (rom0_kscan_on >= 2)
+        ;------------------------------------------------------
+        .ifge rom0_kscan_on,2
+*       kbscan - the kernel thread's scan entry (timers_kthread.asm).
+*       The engine body (keyb_engine.asm) is too large for the resident
+*       region and lives in bank 9 (WIP-keyboard-timing.md section 12);
+*       these stubs farjump through bank 9's vector slot 1 and tail-jump
+*       back to their caller. The source bank (p2) is the bank mapped
+*       while the caller runs - the farjump restores it on the way back,
+*       and the TMS9900 cannot query the mapped bank, so each caller
+*       context needs its own stub:
+kbscan:
+        li    tmp0,bank9.rom         ; Target bank: 9 "Q"
+        li    tmp1,bankx.vectab      ; Slot 1 = kbe.scan (dereferenced after the switch)
+        li    tmp2,bank1.rom         ; Source: bank 1 is mapped while kthread runs
+                                     ; (TMGR branches straight into bank 1's user hook)
+        b     @xrom.farjump          ; Tail-jump; returns straight to kthread
+*       rkscan - fm.resume's scan entry (bank 2, via the bank 1 stub).
+*       Same farjump, but bank 2 is mapped while fm.resume runs: its
+*       code is fetched from bank 2, so the farjump must restore bank 2.
+rkscan:
+        li    tmp0,bank9.rom
+        li    tmp1,bankx.vectab
+        li    tmp2,bank2.rom
+        b     @xrom.farjump
+        .endif
+        ;------------------------------------------------------
         ; Program data
         ;------------------------------------------------------
         even

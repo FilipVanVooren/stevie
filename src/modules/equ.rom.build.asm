@@ -30,7 +30,7 @@ skip_fio_memprep          equ  1       ; Skip VDP memory setup for file I/O
 *--------------------------------------------------------------
 kickstart.code1           equ  >6030   ; Uniform aorg entry addr accross banks
 kickstart.code2           equ  >6000   ; Uniform aorg entry addr accross banks
-rom0_kscan_on             equ  1       ; Use KSCAN in console ROM#0
+rom0_kscan_on             equ  2       ; Sampled per-key engine: bank 9 body + resident kbscan stub
 debug                     equ  0       ; Turn on debugging mode
 *--------------------------------------------------------------
 * ROM layout (top of every 8K cartridge bank)

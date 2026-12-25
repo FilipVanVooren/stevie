@@ -330,8 +330,8 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank9   # 0/48 slots used
-slot  1 TRAP
+@vectors bank9   # 1/48 slots used
+slot  1 kbe.scan  Keyboard engine entry: resident kbscan stub farjumps here (rom0_kscan_on >= 2)
 slot  2 TRAP
 slot  3 TRAP
 slot  4 TRAP

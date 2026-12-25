@@ -66,6 +66,16 @@ main:
         aorg  kickstart.code2       ; >6000
         bl    @cpu.crash            ; Should never get here
         ;-----------------------------------------------------------------------
+        ; Keyboard engine (rom0_kscan_on >= 2)
+        ;-----------------------------------------------------------------------
+        .ifge rom0_kscan_on,2
+        copy  "keyb_engine.asm"     ; Sampled per-key scan engine. Too large
+                                    ; for the resident region (WIP-keyboard-
+                                    ; timing.md section 12); the resident
+                                    ; kbscan stub farjumps in through vector
+                                    ; slot 1 (bankx.vectab).
+        .endif
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.banka.asm" ; Bank specific stubs
