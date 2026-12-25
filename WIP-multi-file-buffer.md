@@ -3587,3 +3587,59 @@ Bank 3: 24 -> 16 B spare (tallest mode; the fix's four instructions
 net +8 B over the removed mov) - one small addition away from a
 rebalancing move; the candidates stay constrained by the
 dialog-page-string coupling (§19.4(2)).
+
+------------------------------------------------------------------------
+
+## 21. SPACE on the main menu opens the buffer switcher - LANDED
+
+User request: "Reassign the SPACE key in the main menu to open the
+'Open Buffers' dialog instead of closing the main menu."
+
+### 21.1 The change
+
+The main menu is ID 100 - in the >= 100 range (§16) - so its SPACE
+behaviour was never a keymap entry: `edkey.key.process` only reaches
+`addbuffer` (where SPACE closes the dialog) when NO keymap entry
+matched. The keymap is consulted first, so the reassignment is one
+scoped entry in the Main Menu section of the cmdb map
+(data.keymap.actions.asm):
+
+    byte  key.space, id.dialog.main
+    data  dialog.bufs
+
+- the same action the File menu's B and the ^K chord use (the bank-1
+  stub for dialog.bufs, vec.51, already exists - no new stub; bank 1
+  202 B spare). SPACE still closes the other >= 100 dialogs (the
+  buffer list itself, the quit confirm) - the entry is scoped to the
+  main menu only.
+
+### 21.2 Tests
+
+- multifile.test.cjs: 'SPACE in the main menu opens the buffer
+  switcher' (menu -> SPACE -> switcher -> F9 -> editor).
+- navigation.test.cjs: 'F9 opens the main menu, SPACE closes it'
+  asserted the OLD behaviour - rewritten as 'F9 opens the main menu,
+  SPACE opens the buffer switcher'. The version test's incidental
+  close step (SPACE used to close the menu) now opens the switcher -
+  updated to match.
+
+### 21.3 The engine's held-gate bites (recorded - deferred task)
+
+The version test initially failed ONLY at 6080: its closing F9 was
+pressed immediately after 'Open buffers' appeared and the F9 code
+point never reached the kernel - @keycode1 stayed latched on the
+previous code (>20, SPACE) for the whole 6-frame hold, and the dialog
+stayed open (cmdb.dialog 109). Five idle frames settle it (bisection:
+0 = stuck, >= 5 = clean); both navigation tests now settle 20 frames
+before the closing F9 (the settle is the cleanup step, not the
+behaviour under test).
+
+This is the keyboard engine's held-path gate - WIP §14.2/§14.3,
+deferred to the separate engine task (the keyboard-timing session is
+redesigning the scan engine) - NOT a regression of this change: the
+same fast sequence works on a fresh machine (the swallow needs the
+prior dialog-key sequence from the first navigation test), and
+swallowed fast keys are the known engine defect class (the missed-key
+symptom on real hardware). Recorded as a data point for the engine
+task: space -> f9 within ~5 frames after a prior dialog-key sequence,
+60-row mode; keycode1 latches on the previous code point.

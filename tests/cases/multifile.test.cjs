@@ -787,6 +787,25 @@ test('^K opens the buffer-list dialog', () => {
     assertions.screenLacks(machine, 'Open buffers');
 });
 
+// SPACE in the main menu opens the buffer switcher instead of closing
+// the menu - the ID >= 100 range's SPACE-closes fallback only runs when
+// no keymap entry matched (WIP §21).
+test('SPACE in the main menu opens the buffer switcher', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+
+    machine.press('esc').run(30);            // FCTN+9: main menu
+    assertions.screenContains(machine, 'Main Menu');
+
+    machine.press('space').run(60);          // SPACE: the switcher
+    assertions.screenContains(machine, 'Open buffers');
+    assertions.screenLacks(machine, 'Main Menu');
+
+    machine.press('esc').run(60);            // F9 back to the editor
+    assertions.screenLacks(machine, 'Open buffers');
+});
+
 // ---------------------------------------------------------------------------
 // Save All (FCTN+M, WIP §17): save every dirty, savable buffer at once -
 // the editor scope and the Save dialog share the chord. (FCTN+A has no

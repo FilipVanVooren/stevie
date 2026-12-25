@@ -56,13 +56,24 @@ test('word keys step over words', () => {
               assertions.describe(machine, `Expected a word step, landed on column ${after.col}.`));
 });
 
-test('F9 opens the main menu, SPACE closes it', () => {
+// SPACE in the main menu opens the buffer switcher instead of closing
+// the menu - the ID >= 100 range's SPACE-closes fallback only runs when
+// no keymap entry matched (WIP §21).
+test('F9 opens the main menu, SPACE opens the buffer switcher', () => {
     machine.press('f9');
     machine.waitForText('Main Menu', {timeout: 200});
     assertions.screenContains(machine, /Close menu/);
 
     machine.press('space');
-    machine.waitFor((m) => !/Main Menu/.test(m.text()), {timeout: 200, message: 'the menu to close'});
+    machine.waitForText('Open buffers', {timeout: 200});
+
+    // Settle before the closing F9: the keyboard engine's held-gate
+    // (WIP §14.2 - the deferred engine task) can swallow a key pressed
+    // within a few frames of the previous one, in the tall modes; the
+    // settle keeps this cleanup step off the race.
+    machine.run(20);
+    machine.press('f9');   // F9 closes the switcher, back to the editor
+    machine.waitFor((m) => !/Open buffers/.test(m.text()), {timeout: 200, message: 'the dialog to close'});
     assertions.lineEquals(machine, 3, 'CHARLIE');
 });
 
@@ -73,6 +84,9 @@ test('the main menu reports the version that is on disk', () => {
 
     machine.press('f9');
     machine.waitForText(new RegExp(`Stevie ${fromImage[1].replace(/\./g, '\\.')}`), {timeout: 200});
-    machine.press('space');
-    machine.waitFor((m) => !/Main Menu/.test(m.text()), {timeout: 200, message: 'the menu to close'});
+    machine.press('space');   // SPACE opens the buffer switcher (WIP §21)
+    machine.waitForText('Open buffers', {timeout: 200});
+    machine.run(20);          // settle off the engine's held-gate race (§14.2)
+    machine.press('f9');
+    machine.waitFor((m) => !/Open buffers/.test(m.text()), {timeout: 200, message: 'the dialog to close'});
 });

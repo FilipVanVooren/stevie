@@ -364,6 +364,13 @@ keymap_actions.cmdb:
 
         byte  key.fctn.9, id.dialog.main
         data  edk.act.cmdb.close.dialog
+
+        ; SPACE opens the buffer switcher instead of closing the menu:
+        ; the ID >= 100 range's SPACE-closes fallback (edkey.key.
+        ; process.addbuffer) only runs when no keymap entry matched.
+        ; Same action the File menu's B and the ^K chord use.
+        byte  key.space, id.dialog.main
+        data  dialog.bufs
         ;-------------------------------------------------------
         ; Dialog: File
         ;-------------------------------------------------------

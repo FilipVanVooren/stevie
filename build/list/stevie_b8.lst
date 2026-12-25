@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261225-1058020
+0002               * BUILD: 261225-1541110
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -142,37 +142,33 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
-0021                   copy 'equ.vdp.6080.asm' ; Character cursor
-     **** ****     > equ.vdp.6080.asm
-0001               * FILE......: equ.vdp.6080.asm
-0002               * Purpose...: PICO9918 60x80 mode
+0011                   copy 'equ.vdp.3080.asm' ; Character cursor
+     **** ****     > equ.vdp.3080.asm
+0001               * FILE......: equ.vdp.3080.asm
+0002               * Purpose...: F18a/PICO9918 30x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie) - Graphics mode 48x80
+0007               * Video mode configuration (stevie)
 0008               *--------------------------------------------------------------
-0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
-0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
-0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
-0014               
-0015               *--------------------------------------------------------------
-0016               * Video mode configuration (stevie)
-0017               *--------------------------------------------------------------
-0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
-0019      003B     pane.botrow               equ  59      ; Bottom row on screen
-0020      0050     colrow                    equ  80      ; Columns per row
-0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
+0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
+0010      001D     pane.botrow               equ  29      ; Bottom row on screen
+0011      0050     colrow                    equ  80      ; Columns per row
+0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
+0013               
+0014               *--------------------------------------------------------------
+0015               * Video mode configuration (stevie) - Graphics mode 30x80
+0016               *--------------------------------------------------------------
+0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
+0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
+0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -198,6 +194,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_b8.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -4349,7 +4349,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0182               
 0186               
 0190               
-0193                       copy  "keyb_rkscan.asm"          ; Use ROM#0 OS monitor KSCAN
+0192               *       Flat conditionals (xas99pi mishandles nested .ifeq/.else):
+0193               *       2 = sampled engine (the consumer places the engine body in a
+0194               *           spare bank and provides the resident `kbscan` stub the
+0195               *           kernel thread calls - the engine body is too large for
+0196               *           the resident region, see stevie WIP-keyboard-timing.md
+0197               *           §12; spectra2 standalone builds use 0/1),
+0198               *       1 = ROM KSCAN, 0 = realkb.
+0200                       copy  "keyb_rkscan.asm"          ; Use ROM#0 OS monitor KSCAN
      **** ****     > keyb_rkscan.asm
 0001               * FILE......: keyb_rkscan.asm
 0002               * Purpose...: Full (real) keyboard support module
@@ -4484,8 +4491,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0119               
 0120 29C6 83A0     scrpad.83fe   data >83a0            ; 8c02
                    < runlib.asm
-0198               
-0200                       copy  "cpu_hexsupport.asm"       ; CPU hex numbers support
+0206               
+0208                       copy  "cpu_hexsupport.asm"       ; CPU hex numbers support
      **** ****     > cpu_hexsupport.asm
 0001               * FILE......: cpu_hexsupport.asm
 0002               * Purpose...: CPU create, display hex numbers module
@@ -4633,8 +4640,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0123 2A54 10B9  14         jmp   mkhex                 ; Convert number and display
 0124               
                    < runlib.asm
-0202               
-0204                       copy  "cpu_numsupport.asm"       ; CPU unsigned numbers support
+0210               
+0212                       copy  "cpu_numsupport.asm"       ; CPU unsigned numbers support
      **** ****     > cpu_numsupport.asm
 0001               * FILE......: cpu_numsupport.asm
 0002               * Purpose...: CPU create, display numbers module
@@ -4791,12 +4798,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      2ADA 8000     
 0142 2ADC 10BC  14         jmp   mknum                 ; Convert number and display
                    < runlib.asm
-0206               
-0210               
 0214               
 0218               
 0222               
-0224                       copy  "cpu_strings.asm"          ; String utilities support
+0226               
+0230               
+0232                       copy  "cpu_strings.asm"          ; String utilities support
      **** ****     > cpu_strings.asm
 0001               * FILE......: cpu_strings.asm
 0002               * Purpose...: CPU string manipulation library
@@ -4997,9 +5004,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0189 2B9C C2F9  30         mov   *stack+,r11           ; Pop r11
 0190 2B9E 045B  20         b     *r11                  ; Return to caller
                    < runlib.asm
-0226               
-0230               
-0232                       copy  "cpu_scrpad_backrest.asm"  ; Scratchpad backup/restore
+0234               
+0238               
+0240                       copy  "cpu_scrpad_backrest.asm"  ; Scratchpad backup/restore
      **** ****     > cpu_scrpad_backrest.asm
 0001               * FILE......: cpu_scrpad_backrest.asm
 0002               * Purpose...: Scratchpad memory backup/restore functions
@@ -5104,7 +5111,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0087               cpu.scrpad.restore.exit:
 0088 2BE6 045B  20         b     *r11                  ; Return to caller
                    < runlib.asm
-0233                       copy  "cpu_scrpad_paging.asm"    ; Scratchpad memory paging
+0241                       copy  "cpu_scrpad_paging.asm"    ; Scratchpad memory paging
      **** ****     > cpu_scrpad_paging.asm
 0001               * FILE......: cpu_scrpad_paging.asm
 0002               * Purpose...: CPU memory paging functions
@@ -5262,8 +5269,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0147               cpu.scrpad.pgin.exit:
 0148 2C48 045B  20         b     *r11                  ; Return to caller
                    < runlib.asm
-0235               
-0237                       copy  "fio.equ"                  ; File I/O equates
+0243               
+0245                       copy  "fio.equ"                  ; File I/O equates
      **** ****     > fio.equ
 0001               * FILE......: fio.equ
 0002               * Purpose...: Equates for file I/O operations
@@ -5385,7 +5392,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0118                       ; Covers all file-related error like: program/data
 0119                       ; file mismatch, non-existing file opened for input mode, etc.
                    < runlib.asm
-0238                       copy  "fio_dsrlnk.asm"           ; DSRLNK for peripheral communication
+0246                       copy  "fio_dsrlnk.asm"           ; DSRLNK for peripheral communication
      **** ****     > fio_dsrlnk.asm
 0001               * FILE......: fio_dsrlnk.asm
 0002               * Purpose...: Custom DSRLNK implementation
@@ -5823,7 +5830,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0376               
 0377                       even
                    < runlib.asm
-0239                       copy  "fio_level3.asm"           ; File I/O level 3 support
+0247                       copy  "fio_level3.asm"           ; File I/O level 3 support
      **** ****     > fio_level3.asm
 0001               * FILE......: fio_level3.asm
 0002               * Purpose...: File I/O level 3 support
@@ -6298,9 +6305,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0423 2EE6 C2F9  46         mov   *stack+,r11           ; Pop R11
 0424 2EE8 045B  24         b     *r11                  ; Return to caller
                    < runlib.asm
-0241               
-0245               
-0247                       copy  "rom_fg99.asm"             ; FinalGROM 99 support
+0249               
+0253               
+0255                       copy  "rom_fg99.asm"             ; FinalGROM 99 support
      **** ****     > rom_fg99.asm
 0001               * FILE......: rom_fg99.asm
 0002               * Purpose...: FinalGROM 99 reload code
@@ -6384,12 +6391,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0074 2F26 C2F9  46         mov   *stack+,r11           ; Pop R11
 0075 2F28 045B  24         b     *r11                  ; Return to caller
                    < runlib.asm
-0249               
-0250               *//////////////////////////////////////////////////////////////
-0251               *                            TIMERS
-0252               *//////////////////////////////////////////////////////////////
-0253               
-0254                       copy  "timers_tmgr.asm"          ; Timers / Thread scheduler
+0257               
+0258               *//////////////////////////////////////////////////////////////
+0259               *                            TIMERS
+0260               *//////////////////////////////////////////////////////////////
+0261               
+0262                       copy  "timers_tmgr.asm"          ; Timers / Thread scheduler
      **** ****     > timers_tmgr.asm
 0001               * FILE......: timers_tmgr.asm
 0002               * Purpose...: Timers / Thread scheduler
@@ -6524,7 +6531,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0110 2FC6 0280     tmdat   data  >0280                 ; Bit 8 (kernel thread) and bit 6 (user hook)
 0111               
                    < runlib.asm
-0255                       copy  "timers_kthread.asm"       ; Timers / Kernel thread
+0263                       copy  "timers_kthread.asm"       ; Timers / Kernel thread
      **** ****     > timers_kthread.asm
 0001               * FILE......: timers_kthread.asm
 0002               * Purpose...: Timers / The kernel thread
@@ -6558,14 +6565,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0035               *--------------------------------------------------------------
 0036               * Scan real keyboard
 0037               *--------------------------------------------------------------
-0042 2FD6 06A0  36         bl    @rkscan               ; Scan full keyboard with ROM#0 KSCAN
+0041               *       Flat conditionals (xas99pi mishandles nested .ifeq/.else);
+0042               *       exactly one scan entry is assembled, per rom0_kscan_on.
+0047 2FD6 06A0  36         bl    @rkscan               ; Scan full keyboard with ROM#0 KSCAN
      2FD8 2966     
-0047               *--------------------------------------------------------------
-0048               kthread_exit
-0049 2FDA 0460  28         b     @tmgr3                ; Exit
+0053               *--------------------------------------------------------------
+0054               kthread_exit
+0055 2FDA 0460  28         b     @tmgr3                ; Exit
      2FDC 2F52     
                    < runlib.asm
-0256                       copy  "timers_hooks.asm"         ; Timers / User hooks
+0264                       copy  "timers_hooks.asm"         ; Timers / User hooks
      **** ****     > timers_hooks.asm
 0001               * FILE......: timers_kthread.asm
 0002               * Purpose...: Timers / User hooks
@@ -6602,8 +6611,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      2FEE FEFF     
 0030 2FF0 045B  24         b     *r11                  ; Return
                    < runlib.asm
-0257               
-0259                       copy  "timers_alloc.asm"         ; Timers / Slot calculation
+0265               
+0267                       copy  "timers_alloc.asm"         ; Timers / Slot calculation
      **** ****     > timers_alloc.asm
 0001               * FILE......: timer_alloc.asm
 0002               * Purpose...: Timers / Timer allocation
@@ -6686,156 +6695,156 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0074 302E C505  38         mov   tmp1,*tmp0
 0075 3030 045B  24         b     *r11                  ; Exit
                    < runlib.asm
-0261               
-0262               
-0263               
-0264               *//////////////////////////////////////////////////////////////
-0265               *                    RUNLIB INITIALISATION
-0266               *//////////////////////////////////////////////////////////////
-0267               
-0268               ***************************************************************
-0269               *  RUNLIB - Runtime library initalisation
-0270               ***************************************************************
-0271               *  B  @RUNLIB
-0272               *--------------------------------------------------------------
-0273               *  REMARKS
-0274               *  if R0 in WS1 equals >4a4a we were called from the system
-0275               *  crash handler so we return there after initialisation.
-0276               
-0277               *  If R1 in WS1 equals >FFFF we return to the TI title screen
-0278               *  after clearing scratchpad memory. This has higher priority
-0279               *  as crash handler flag R0.
-0280               ********|*****|*********************|**************************
-0287 3032 04E0  26 runlib  clr   @>8302                ; Reset exit flag (R1 in workspace WS1!)
+0269               
+0270               
+0271               
+0272               *//////////////////////////////////////////////////////////////
+0273               *                    RUNLIB INITIALISATION
+0274               *//////////////////////////////////////////////////////////////
+0275               
+0276               ***************************************************************
+0277               *  RUNLIB - Runtime library initalisation
+0278               ***************************************************************
+0279               *  B  @RUNLIB
+0280               *--------------------------------------------------------------
+0281               *  REMARKS
+0282               *  if R0 in WS1 equals >4a4a we were called from the system
+0283               *  crash handler so we return there after initialisation.
+0284               
+0285               *  If R1 in WS1 equals >FFFF we return to the TI title screen
+0286               *  after clearing scratchpad memory. This has higher priority
+0287               *  as crash handler flag R0.
+0288               ********|*****|*********************|**************************
+0295 3032 04E0  26 runlib  clr   @>8302                ; Reset exit flag (R1 in workspace WS1!)
      3034 8302     
-0289               *--------------------------------------------------------------
-0290               * Alternative entry point
-0291               *--------------------------------------------------------------
-0292 3036 0300  22 runli1  limi  0                     ; Turn off interrupts
-     3038 0000     
-0293 303A 02E0  18         lwpi  ws1                   ; Activate workspace 1
-     303C 8300     
-0294 303E C0E0  30         mov   @>83c0,r3             ; Get random seed from OS monitor
-     3040 83C0     
-0295               *--------------------------------------------------------------
-0296               * Clear scratch-pad memory from R4 upwards
 0297               *--------------------------------------------------------------
-0298 3042 0202  20 runli2  li    r2,>8308
+0298               * Alternative entry point
+0299               *--------------------------------------------------------------
+0300 3036 0300  22 runli1  limi  0                     ; Turn off interrupts
+     3038 0000     
+0301 303A 02E0  18         lwpi  ws1                   ; Activate workspace 1
+     303C 8300     
+0302 303E C0E0  30         mov   @>83c0,r3             ; Get random seed from OS monitor
+     3040 83C0     
+0303               *--------------------------------------------------------------
+0304               * Clear scratch-pad memory from R4 upwards
+0305               *--------------------------------------------------------------
+0306 3042 0202  20 runli2  li    r2,>8308
      3044 8308     
-0299 3046 04F2  30 runli3  clr   *r2+                  ; Clear scratchpad >8306->83FF
-0300 3048 0282  22         ci    r2,>8400
+0307 3046 04F2  30 runli3  clr   *r2+                  ; Clear scratchpad >8306->83FF
+0308 3048 0282  22         ci    r2,>8400
      304A 8400     
-0301 304C 16FC  14         jne   runli3
-0302               *--------------------------------------------------------------
-0303               * Exit to TI-99/4A title screen ?
-0304               *--------------------------------------------------------------
-0305 304E 0281  22 runli3a ci    r1,>ffff              ; Exit flag set ?
-     3050 FFFF     
-0306 3052 1602  14         jne   runli4                ; No, continue
-0307 3054 0420  42         blwp  @0                    ; Yes, bye bye
-     3056 0000     
-0308               *--------------------------------------------------------------
-0309               * Determine if VDP is PAL or NTSC
+0309 304C 16FC  14         jne   runli3
 0310               *--------------------------------------------------------------
-0311 3058 C803  30 runli4  mov   r3,@waux1             ; Store random seed
+0311               * Exit to TI-99/4A title screen ?
+0312               *--------------------------------------------------------------
+0313 304E 0281  22 runli3a ci    r1,>ffff              ; Exit flag set ?
+     3050 FFFF     
+0314 3052 1602  14         jne   runli4                ; No, continue
+0315 3054 0420  42         blwp  @0                    ; Yes, bye bye
+     3056 0000     
+0316               *--------------------------------------------------------------
+0317               * Determine if VDP is PAL or NTSC
+0318               *--------------------------------------------------------------
+0319 3058 C803  30 runli4  mov   r3,@waux1             ; Store random seed
      305A 833C     
-0312 305C 04C1  14         clr   r1                    ; Reset counter
-0313 305E 0202  20         li    r2,10                 ; We test 10 times
+0320 305C 04C1  14         clr   r1                    ; Reset counter
+0321 305E 0202  20         li    r2,10                 ; We test 10 times
      3060 000A     
-0314 3062 C0E0  30 runli5  mov   @vdps,r3
+0322 3062 C0E0  30 runli5  mov   @vdps,r3
      3064 8802     
-0315 3066 20E0  34         coc   @wbit0,r3             ; Interupt flag set ?
+0323 3066 20E0  34         coc   @wbit0,r3             ; Interupt flag set ?
      3068 2020     
-0316 306A 1302  14         jeq   runli6
-0317 306C 0581  14         inc   r1                    ; Increase counter
-0318 306E 10F9  14         jmp   runli5
-0319 3070 0602  14 runli6  dec   r2                    ; Next test
-0320 3072 16F7  14         jne   runli5
-0321 3074 0281  22         ci    r1,>1250              ; Max for NTSC reached ?
+0324 306A 1302  14         jeq   runli6
+0325 306C 0581  14         inc   r1                    ; Increase counter
+0326 306E 10F9  14         jmp   runli5
+0327 3070 0602  14 runli6  dec   r2                    ; Next test
+0328 3072 16F7  14         jne   runli5
+0329 3074 0281  22         ci    r1,>1250              ; Max for NTSC reached ?
      3076 1250     
-0322 3078 1202  14         jle   runli7                ; No, so it must be NTSC
-0323 307A 0262  22         ori   config,palon          ; Yes, it must be PAL, set flag
+0330 3078 1202  14         jle   runli7                ; No, so it must be NTSC
+0331 307A 0262  22         ori   config,palon          ; Yes, it must be PAL, set flag
      307C 201C     
-0324               *--------------------------------------------------------------
-0325               * Copy machine code to scratchpad (prepare tight loop)
-0326               *--------------------------------------------------------------
-0327 307E 06A0  32 runli7  bl    @loadmc
+0332               *--------------------------------------------------------------
+0333               * Copy machine code to scratchpad (prepare tight loop)
+0334               *--------------------------------------------------------------
+0335 307E 06A0  32 runli7  bl    @loadmc
      3080 221A     
-0328               *--------------------------------------------------------------
-0329               * Initialize registers, memory, ...
-0330               *--------------------------------------------------------------
-0331 3082 04C1  14 runli9  clr   r1
-0332 3084 04C2  14         clr   r2
-0333 3086 04C3  14         clr   r3
-0334 3088 0209  20         li    stack,sp2.stktop      ; Set top of stack (grows downwards!)
+0336               *--------------------------------------------------------------
+0337               * Initialize registers, memory, ...
+0338               *--------------------------------------------------------------
+0339 3082 04C1  14 runli9  clr   r1
+0340 3084 04C2  14         clr   r2
+0341 3086 04C3  14         clr   r3
+0342 3088 0209  20         li    stack,sp2.stktop      ; Set top of stack (grows downwards!)
      308A A900     
-0335 308C 020F  20         li    r15,vdpw              ; Set VDP write address
+0343 308C 020F  20         li    r15,vdpw              ; Set VDP write address
      308E 8C00     
-0337 3090 06A0  32         bl    @mute                 ; Mute sound generators
+0345 3090 06A0  32         bl    @mute                 ; Mute sound generators
      3092 28AA     
-0339               *--------------------------------------------------------------
-0340               * Setup video memory
-0341               *--------------------------------------------------------------
-0348 3094 06A0  32         bl    @filv                 ; Clear 16K VDP memory
+0347               *--------------------------------------------------------------
+0348               * Setup video memory
+0349               *--------------------------------------------------------------
+0356 3094 06A0  32         bl    @filv                 ; Clear 16K VDP memory
      3096 228E     
-0349 3098 0000             data  >0000,>00,>3fff
+0357 3098 0000             data  >0000,>00,>3fff
      309A 0000     
      309C 3FFF     
-0351 309E 06A0  32 runlia  bl    @filv
+0359 309E 06A0  32 runlia  bl    @filv
      30A0 228E     
-0352 30A2 12C0             data  pctadr,spfclr,16      ; Load color table
+0360 30A2 12C0             data  pctadr,spfclr,16      ; Load color table
      30A4 00F4     
      30A6 0010     
-0353               *--------------------------------------------------------------
-0354               * Check if there is a F18A present
-0355               *--------------------------------------------------------------
-0359 30A8 06A0  32         bl    @f18unl               ; Unlock the F18A
+0361               *--------------------------------------------------------------
+0362               * Check if there is a F18A present
+0363               *--------------------------------------------------------------
+0367 30A8 06A0  32         bl    @f18unl               ; Unlock the F18A
      30AA 278A     
-0360 30AC 06A0  32         bl    @f18chk               ; Check if F18A is there \
+0368 30AC 06A0  32         bl    @f18chk               ; Check if F18A is there \
      30AE 27B4     
-0361 30B0 06A0  32         bl    @f18chk               ; Check if F18A is there | js99er bug?
+0369 30B0 06A0  32         bl    @f18chk               ; Check if F18A is there | js99er bug?
      30B2 27B4     
-0362 30B4 06A0  32         bl    @f18chk               ; Check if F18A is there /
+0370 30B4 06A0  32         bl    @f18chk               ; Check if F18A is there /
      30B6 27B4     
-0363               
-0364 30B8 06A0  32         bl    @putvr                ; Reset all F18a extended registers
+0371               
+0372 30B8 06A0  32         bl    @putvr                ; Reset all F18a extended registers
      30BA 2332     
-0365 30BC 3201                   data >3201            ; F18a VR50 (>32), bit
-0366               
-0367 30BE 06A0  32         bl    @f18lck               ; Lock the F18A again
+0373 30BC 3201                   data >3201            ; F18a VR50 (>32), bit
+0374               
+0375 30BE 06A0  32         bl    @f18lck               ; Lock the F18A again
      30C0 27A0     
-0369               *--------------------------------------------------------------
-0370               * Check if there is a speech synthesizer attached
-0371               *--------------------------------------------------------------
-0373               *       <<skipped>>
 0377               *--------------------------------------------------------------
-0378               * Load video mode table & font
+0378               * Check if there is a speech synthesizer attached
 0379               *--------------------------------------------------------------
-0380 30C2 06A0  32 runlic  bl    @vidtab               ; Load video mode table into VDP
-     30C4 22F8     
-0381 30C6 7FC8             data  spvmod                ; Equate selected video mode table
-0382 30C8 0204  20         li    tmp0,spfont           ; Get font option
-     30CA 000C     
-0383 30CC 0544  14         inv   tmp0                  ; NOFONT (>FFFF) specified ?
-0384 30CE 1304  14         jeq   runlid                ; Yes, skip it
-0385 30D0 06A0  32         bl    @ldfnt
-     30D2 2360     
-0386 30D4 2900             data  fntadr,spfont         ; Load specified font
-     30D6 000C     
+0381               *       <<skipped>>
+0385               *--------------------------------------------------------------
+0386               * Load video mode table & font
 0387               *--------------------------------------------------------------
-0388               * Did a system crash occur before runlib was called?
-0389               *--------------------------------------------------------------
-0390 30D8 0280  22 runlid  ci    r0,>4a4a              ; Crash flag set?
-     30DA 4A4A     
-0391 30DC 1602  14         jne   runlie                ; No, continue
-0392 30DE 0460  28         b     @cpu.crash.main       ; Yes, back to crash handler
-     30E0 2086     
-0393               *--------------------------------------------------------------
-0394               * Branch to main program
+0388 30C2 06A0  32 runlic  bl    @vidtab               ; Load video mode table into VDP
+     30C4 22F8     
+0389 30C6 7FC8             data  spvmod                ; Equate selected video mode table
+0390 30C8 0204  20         li    tmp0,spfont           ; Get font option
+     30CA 000C     
+0391 30CC 0544  14         inv   tmp0                  ; NOFONT (>FFFF) specified ?
+0392 30CE 1304  14         jeq   runlid                ; Yes, skip it
+0393 30D0 06A0  32         bl    @ldfnt
+     30D2 2360     
+0394 30D4 2900             data  fntadr,spfont         ; Load specified font
+     30D6 000C     
 0395               *--------------------------------------------------------------
-0396 30E2 0262  22 runlie  ori   config,>0040          ; Enable kernel thread (bit 9 on)
+0396               * Did a system crash occur before runlib was called?
+0397               *--------------------------------------------------------------
+0398 30D8 0280  22 runlid  ci    r0,>4a4a              ; Crash flag set?
+     30DA 4A4A     
+0399 30DC 1602  14         jne   runlie                ; No, continue
+0400 30DE 0460  28         b     @cpu.crash.main       ; Yes, back to crash handler
+     30E0 2086     
+0401               *--------------------------------------------------------------
+0402               * Branch to main program
+0403               *--------------------------------------------------------------
+0404 30E2 0262  22 runlie  ori   config,>0040          ; Enable kernel thread (bit 9 on)
      30E4 0040     
-0397 30E6 0460  28         b     @main                 ; Give control to main program
+0405 30E6 0460  28         b     @main                 ; Give control to main program
      30E8 6000     
                    < stevie_b8.asm
 0051                       copy  "ram.resident.asm"
@@ -7112,7 +7121,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      31C6 A310     
 0033               
 0034 31C8 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     31CA 003A     
+     31CA 001C     
 0035 31CC C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      31CE A320     
 0036               
@@ -7680,7 +7689,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 3366 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      3368 A702     
 0030 336A 0204  20         li    tmp0,cmdb.rows
-     336C 000C     
+     336C 0007     
 0031 336E C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      3370 A706     
 0032 3372 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7698,7 +7707,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 3386 0204  20         li    tmp0,pane.botrow      ; \
-     3388 003B     
+     3388 001D     
 0042 338A 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      338C A706     
 0043 338E 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -16848,7 +16857,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0051 7FC8 0C              byte   >0c
+0045 7FC8 04              byte   >04
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -17190,7 +17199,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >000c :     
+    cmdb.rows........... >0007 :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -18103,7 +18112,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     p2.form1............ >724e :     
     p2.form2............ >7178 :     
     palon............... >201c :     
-    pane.botrow......... >003b :     
+    pane.botrow......... >001d :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >3850 :     
@@ -18564,23 +18573,23 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >1270 :     
-    vdp.botrow.tat...... >2530 :     
+    vdp.botrow.sit...... >0910 :     
+    vdp.botrow.tat...... >1bd0 :     
     vdp.cursor.tat...... >7b04 :     
     vdp.cursor.tat.vector >7b0c :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >12c0 :     
+    vdp.sit.size........ >0960 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >12c0 :     
+    vdp.tat.size........ >0960 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >17c0 :     
+    vdpmode............. >0c08 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     
