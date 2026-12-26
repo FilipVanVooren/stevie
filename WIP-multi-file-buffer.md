@@ -2,7 +2,7 @@
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
 Status: **implementation landed stage by stage — the live log is §11
-onward** (M0-M2 done, M3/M4 open; latest entry §27). The open questions
+onward** (M0-M2 done, M3/M4 open; latest entry §28). The open questions
 were settled before coding began: the user adopted the plan's
 recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
 recorded in §9; the Q1 sequencing decision is written back into
@@ -4467,3 +4467,124 @@ Resume plan, in order:
   registry untouched, sams.pool.asm pristine again (all debug residue
   removed - grep DBG proves it). Suite re-run at revert: baseline
   unchanged (see §26.5 numbers; the revert touched no behaviour).
+
+## 28. Buffer-number in the close-confirm prompt - attempted twice, not shipped
+
+User request: the "Unsaved changes - F6 discard, F9 cancel" confirm should
+name the buffer it speaks about ("#X"), so ten slots are not anonymous.
+Small ask, two failed implementations, one important accidental discovery.
+Reverted to HEAD; suite re-verified at the §26.5 baseline (187/193).
+
+### 28.1 What the prompt is today
+
+`dialog.bufs.key.close` asks `edb.file.slotsDirty`; dirty slots raise
+`dialog.bufs.confirm` and swap `@cmdb.panhint` to the static
+`txt.bufs.confirm` (data.dialogs.asm), then redraw. One string, no slot
+identity. The list rows carry numbers (#1..#10, bufrow's mknum digits),
+which is exactly what makes the anonymous prompt confusing.
+
+### 28.2 Design settled on (keep - both attempts used it)
+
+Compose at runtime into dedicated scratch instead of ten static variants
+(~440 B of ROM, unaffordable in the resident string segment or bank 3):
+
+    [len][ 'Unsaved changes '(16) ][ '#' ][ d1 ][ d2 ][ ' - F6 discard, F9 cancel'(24) ]
+
+- Scratch: `dialog.bufs.msg equ rambuf+128` (>a180): the unused tail of
+  core2 (known rambuf users top out at +46; audited). 48 B cover length
+  byte + longest composition.
+- Two-step: a PREPARE pass at dialog entry lays the skeleton (sizes read
+  from the ti99 length prefixes of the two parts, so editing either text
+  needs no code change) and points panhint at it; a NUMBER pass at
+  F6-on-dirty patches the two-character field from `cmdb.dialog.var`
+  (single digit keeps a leading space, right-aligned) and raises the
+  confirm flag. Redraws must NOT re-run prepare, or the confirm redraw
+  would wipe the digits - hence the split, with prepare beside each of
+  the two `clr @dialog.bufs.confirm` entry sites.
+- Part sizes come from the string prefixes; the fixed two-character field
+  means the number pass never touches the length byte.
+
+### 28.3 Attempt 1 - bank-8 composer via vector + stub (abandoned mid-flight)
+
+`edb.file.confirmsg` in bank 8 (vec.26), stub under @stubs bank3, parts
+passed in @parm2/@parm3 from the dialog pages. Assembled perfectly
+(listing verified instruction-by-instruction). Runtime forensics:
+
+- A null word in vec.26 CRASHES through this exact path (farjump's
+  null-pointer assert fires) - so the stub, trampoline, bank switch and
+  deref-inside-target-window all work from this call site.
+- Yet with a real target in the slot, none of the routine's stage marks
+  (@>ffce writes) ever appeared, scratch stayed untouched, and the
+  dialog survived with a garbled hint line - control reached the redraw
+  without the target body leaving a trace. Unexplained; the stub shape
+  is byte-identical to syncactive's, which works from the same dialog.
+- Side anomalies during bring-up: my first gate instrumentation clobbered
+  tmp0 (the keycode register) inside the key handler and swallowed F6 -
+  self-inflicted, removed; bank-3 short branches (+/-0x83) go out of
+  range with as little as ~30 B of added code there, which killed two
+  candidate placements.
+
+### 28.4 Attempt 2 - resident helpers (blocked, see 28.5)
+
+Same design moved into a new RESIDENT module (`edb.hint.asm`: prepare +
+number, plain-bl reachable from every bank - no stub, no vector, no
+far-jump), with the two part strings appended to the resident string
+segment (data.strings.asm) so one label pair serves all callers. Clean
+build, bank 3 net-zero vs HEAD (spare back to 42 B), dialog rewired to
+two `bl @edb.hint.prepare` entry calls plus one `bl @edb.hint.number`.
+
+**It never booted.** And neither did a 14-byte do-nothing stand-in.
+
+### 28.5 THE BLOCKER (top open item, bigger than this feature)
+
+Controlled experiment, same environment minutes apart:
+
+- HEAD binary: boots 3/3.
+- HEAD + `copy "edb.hint.asm"` in ram.resident.asm (or + any dummy
+  module file listed there): Stevie's cartridge menu still comes up, the
+  entry still types, and then NOTHING draws - deterministic timeout, not
+  a crash banner, not BASIC. The new code is never called before the
+  editor init, so the death happens from mere presence in the relocated
+  segment: size/layout, not behaviour.
+
+Hints gathered, unresolved:
+
+- The relocated block now ends around >3fe4, brushing the >4000 guard;
+  at HEAD main/ext.trampoline sat near >3ea6/>3eae. The 8 K copy loop
+  (`li r2,512`) overshoots the segment end into whatever follows in the
+  b0 image and writes it to RAM >3fxx->>4000 - at HEAD those bytes were
+  already harmless garbage, so pure overshoot does not obviously explain
+  a hard break, but the margin is gone.
+- No source-level absolute address references into >3exx/>3fxx exist
+  (grepped), and the memory map docs call >3000->3fff simply "resident
+  modules", so the victim is unidentified. Suspects worth measuring
+  first: diff build/list/stevie_b0.lst between HEAD and the blocked
+  build to see exactly what moved; dump RAM >3e00->4000 post-boot in
+  both builds; check the bank-9/kernel handoff and mem.sams.setup for
+  anything expecting resident code to stop below some address.
+- Harness caution learned the hard way tonight: boot verdicts taken
+  immediately after build.sh can lie (docker contention produced one
+  phantom failure wave); always take 3+ samples, and re-test HEAD as
+  control before blaming source. That mistake cost several wrong
+  conclusions in §28.3-28.4 and they are recorded here so nobody repeats
+  them.
+
+### 28.6 State and resume plan
+
+- Tree reverted to HEAD (86a8be52 + this doc): src untouched, binaries
+  rebuilt, suite 187/193 per §26.5. The full §28.2 sources survive in
+  git stash entry "wip-28-bisect"/"ctrl-head" lineage (see `git stash
+  list`); edb.hint.asm itself was deleted from the tree - recreate it
+  from §28.2 plus the header comments if the blocker yields.
+- Resume order: (1) solve 28.5 first - it gates ANY resident-segment
+  growth, including future legitimate modules; (2) then recreate the
+  resident helpers verbatim from the stashed design; (3) test matrix =
+  dirty #2 via down+F6 shows "# 2"-field filled, default selection closes
+  silently when clean, F9 cancels back to the list, quit-mode dialog
+  entry still prepares without wiping digits across a confirm redraw;
+  (4) promote into cases/multifile.test.cjs and sweep.
+- If 28.5 proves unfixable tonight-style budget, the fallback UX fix is
+  cheaper than either composition route: show the selected row number in
+  the dialog HEADER while the confirm is pending (header is redrawn from
+  a buffer anyway?) - needs its own feasibility pass, noted for honesty
+  rather than promised.
