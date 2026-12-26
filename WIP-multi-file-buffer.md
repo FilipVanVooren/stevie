@@ -4797,3 +4797,61 @@ affected path. Revert keeps the user-visible behavior at HEAD until
 - All four stale stashes archived under wip-archives/ before dropping.
 - The §28.7 rename ('completed' -> 'done', 34 B resident saving) and
   §28.8 (resident-growth blocker non-reproducible) stand as committed.
+
+### 29.7 Root cause found (same turn): the sources were read through the wrong SAMS window
+
+Piece-by-piece bisect of the failing helper, all on one binary family:
+
+- Minimal target (frame + confirm + panhint): returns cleanly from BOTH
+  contexts; markers on both sides fire.
+- + piece 1 (cpre copy loop over r0-r3): still returns; the copied
+  prefix even renders ("· Unsaved changes" on the hint row).
+- + piece 2 (everything else): the key-context call stops returning
+  (caller post-marker dead) while the helper's own epilogue marker
+  fires; the value-stack dump below sp2.stktop diverges from the
+  healthy run starting at the third saved word - downstream damage,
+  not an independent fault.
+- Full helper called from ENTRY only: returns fine, but msg reads
+  0x83-filled from dialog-open onward although the disassembly of the
+  bank-8 routine is provably correct (H0 copies 17 bytes from >3E2C
+  to >A180 with perfect operands).
+
+The reconciliation: >3E2C lives in the >3000->3fff SAMS window. During
+dialog processing that window does NOT reliably show the resident page,
+so the compose loop reads whatever page happens to be mapped there
+(0x83 filler), writes it back into scratch, and the wild length/count
+values derived from those bytes produce every remaining symptom seen
+this session (garbage tails, apparent runaways, vanished renders, lost
+returns after piece 2). The composition logic was never broken; its
+SOURCES were unreachable-by-assumption at those moments.
+
+This also reframes B1's ghost: §27's textgrow moved/relocated runs by
+reading and writing resident/SAMS-mapped structures during typing -
+exactly the class of access whose window assumptions just proved false
+under dialog/keystroke flow. One family, two bugs.
+
+Next experiments, in order (each cheap, each decisive alone):
+
+1. Time-resolve the window: peek raw >3E2C at boot, menu, dialog-open,
+   post-selection-change and post-F6 across two builds; log which
+   moments return resident bytes vs filler. That pins WHEN the mapping
+   flips and therefore WHO flips it (suspect the mem.sams.dialogs.on /
+   table enter-exit cycle inside dialog.bufs.show).
+2. Helper-side guard: before touching resident strings, verify
+   tv.sams.3000 against the expected page and restore it via the
+   mem.sams.set family if stale - mirroring how edb.table enter/exit
+   manage their own shadows.
+3. Fallback placement if (2) proves racy: keep parts and scratch in
+   the dialog-page window (>b000), where HEAD's txt.bufs.confirm
+   already survives draws - compose there under dialogs.on and hand the
+   drawer a pointer into it.
+4. Re-run the piece matrix (minimal / +1 / +2 / full) after the fix;
+   promote the winning scenario into cases/multifile.test.cjs and sweep
+   the suite; bank-3 headroom arithmetic on every touch.
+
+Probe techniques that earned their keep tonight and should be reused:
+time-resolved hex dumps of scratch regions; value-stack and fj-stack
+word dumps around a failure (compare healthy vs dying runs word by
+word); caller/callee marker words in bank-8 code (bank 3 cannot afford
+markers - short branches go out of range at ~12 inserted bytes);
+peek16 on @>ffce-style debug words (they store MSB-first).
