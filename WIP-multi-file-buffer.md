@@ -4932,3 +4932,75 @@ regenerated, build verified, multifile 46/0, boots 3/3 with control.
 4. B1 note: none of today's findings clear the §27 relocation crash; its
    window-assumption family link still stands and §29.7 step 1 (name the
    window flipper) remains the sharpest tool for both.
+
+## 31. Second attempt (strings inline in the module, per user direction): verification traps cleared, then a bigger truth surfaced
+
+The §30 route was rebuilt the simple way the user asked for: txt.bufs.cpre
+and txt.bufs.cpost live at the foot of edb.hint.asm itself, in the host
+bank's own code stream - no separate data file, no floating section. Bank-8
+image geometry then verified perfectly for once (listing >7C9E/>7CB0 equal
+to saved-bin bytes). Builds clean, gen_vectors check passes, boots 3/3 with
+interleaved control, and the suite's buffer-dialog cases pass - i.e. the
+wiring itself is sound. The composed hint still does not appear, and this
+time the reason finally stopped hiding:
+
+### 31.1 The measurement that changes everything
+
+While the buffers dialog is OPEN, harness poke8/peek8 against >a180 (rambuf
+tail) and >a3c5 (fb.free) neither stick nor read true: every access returns
+constant 0x83 filler. The very same pokes performed outside the dialog stick
+and read back exactly. So during the dialog's lifetime the CPU-visible view
+of the >a000->a4ff region is diverted by something, independent of any
+T1 code being present. That retro-explains §30's "writes do not persist":
+the writes likely landed in a redirected view while every observation saw
+filler. Which mechanism gates that range while a dialog owns the screen
+(MEMEXP page config? SAMS shadow left mid-swap? the emulator's decoder?) is
+NOT yet identified - and one older observation (a piece-1-era run rendering
+composed text correctly) conflicts with it and needs re-checking against a
+HEAD-only build before we trust either side.
+
+### 31.2 Verification traps that cost this session its credibility
+
+Each of these produced a confident WRONG conclusion here; all are protocol
+now:
+
+1. Error-grep blindness: xas99 emits five-star '***** Error:' lines that a
+   four-star pattern misses. Several builds in §30/§31 actually failed to
+   assemble and their probes ran stale/mixed binaries. Gate: count plain
+   'Error|aborted' and read the log head, every time.
+2. Leftover probe scaffolding: an entry-context bisect call stayed in
+   dialog.bufs.asm across several "clean" applications, poisoning both the
+   assembly (unknown symbol, branch-range blowout) and every verdict built
+   on it. Gate: `git status --short` on src/ plus a diff read BEFORE trusting
+   a build, not after.
+3. Wrong scenario shapes: one probe dirtied a slot the dialog never selects,
+   so "confirm not raised" was correct behavior misread as a fault. Gate:
+   every scenario states which slot must be dirty AND selected.
+4. sed-patched equates can merge neighbouring comment lines; re-grep the
+   edited symbol immediately after patching.
+
+### 31.3 State
+
+Feature reverted whole again (src at HEAD, edb.hint.asm removed, vectors
+regenerated, rebuild verified, multifile 46/0, boots clean with control).
+The inline-strings module is preserved at wip-archives/edb.hint.inline31.asm.txt
+so the shape need not be rediscovered. Baseline commits untouched; PR #112
+unaffected.
+
+### 31.4 Resume plan v2 (ordered; step 1 needs ZERO T1 code)
+
+1. HEAD-only gating probe: boot, poke/peek sweeps over >a000->a4ff at boot,
+   menu, editor, dialog-open and post-close moments; record exactly which
+   ranges divert when. Identify the owning mechanism (mem.sams.layout CRU
+   writes, MEMEXP config word, edb.table enter/exit shadows, or the
+   emulator's decoder itself).
+2. With the gate named, pick hint placement that lives under dialog-time
+   mapping: candidate A composes into the >b000 dialog-page window under
+   mem.sams.dialogs.on (where HEAD's confirm string already survives draws);
+   candidate B defers composition to a one-shot task after dialog close;
+   candidate C fixes the gating itself if step 1 shows it is unintended -
+   which would also retire the §29.7 class of ghosts everywhere else.
+3. Only then retry delivery, reusing wip-archives/edb.hint.inline31.asm.txt
+   and this session's probe scripts (/tmp/probe-final.cjs lineage, with the
+   scenario corrections of 31.2 baked in). Promote into
+   cases/multifile.test.cjs and sweep the suite before committing anything.
