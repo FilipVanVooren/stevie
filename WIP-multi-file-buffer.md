@@ -4588,3 +4588,29 @@ Hints gathered, unresolved:
   the dialog HEADER while the confirm is pending (header is redrawn from
   a buffer anyway?) - needs its own feasibility pass, noted for honesty
   rather than promised.
+
+### 28.7 Measurement pass: "completed" -> "done" (first B2 probe)
+
+Renamed the six completion banners in data.strings.asm ('Load completed'
+etc. -> 'Load done') and reworked the test-side wording (harness
+clearMessage/saveFile waits, fileio big-file banner assertion, comment
+mentions). Suite re-run: 187/193, identical failure set - no regression.
+
+Measured effect on the resident segment (stevie_b0.lst symbol addresses,
+before -> after):
+
+    txt.done.insert  >3a66 -> >3a60      txt.done.copy   >3a9a -> >3a82
+    txt.done.save    >3a8a -> >3a78      txt.done.print  >3aaa -> >3a8c
+    txt.done.delete  >3aba -> >3a98      txt.done.clipboard >3ac8 -> >3aa6
+    def.fg99.fname   >3ea0 -> >3e7e
+
+Net: **34 bytes** freed at the tail of the resident string cluster;
+everything after shifts down by the same 34. Bank headroom tables are
+unchanged (these strings are resident, not banked). Naive arithmetic
+predicted 6 x 4 = 24 (content -5, even-pad +1 per string); the measured
+34 means the old odd-sized 15-byte blocks were costing an extra pad byte
+each that the new 9-byte blocks partly reclaim - listings beat mental
+math, as usual.
+
+Whether this unblocks 28.5 is answered separately below (dummy-module
+retest after this commit).

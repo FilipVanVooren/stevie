@@ -32,17 +32,17 @@ txt.clearmem       stri 'Clearing memory...'
                    even
 txt.readdir        stri 'Reading catalog...'                   
                    even
-txt.done.load      stri 'Load completed'
+txt.done.load      stri 'Load done'
                    even
-txt.done.insert    stri 'Insert completed'
+txt.done.insert    stri 'Insert done'
                    even
-txt.done.append    stri 'Append completed'
+txt.done.append    stri 'Append done'
                    even
-txt.done.save      stri 'Save completed'
+txt.done.save      stri 'Save done'
                    even
-txt.done.copy      stri 'Copy completed'
+txt.done.copy      stri 'Copy done'
                    even
-txt.done.print     stri 'Print completed'
+txt.done.print     stri 'Print done'
                    even
 txt.done.delete    stri 'File deleted'
                    even
