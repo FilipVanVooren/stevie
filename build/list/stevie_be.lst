@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261226-1808070
+0002               * BUILD: 261226-1913560
 0003               ***************************************************************
                    < stevie_be.asm
 0025                       ;-----------------------------------------------------------------------
@@ -142,33 +142,37 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0011                   copy 'equ.vdp.3080.asm' ; Character cursor
-     **** ****     > equ.vdp.3080.asm
-0001               * FILE......: equ.vdp.3080.asm
-0002               * Purpose...: F18a/PICO9918 30x80 mode
+0013               
+0014               ******************************* PICO9918 48x80 *********************************
+0018               
+0019               ******************************* PICO9918 60x80 *********************************
+0021                   copy 'equ.vdp.6080.asm' ; Character cursor
+     **** ****     > equ.vdp.6080.asm
+0001               * FILE......: equ.vdp.6080.asm
+0002               * Purpose...: PICO9918 60x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie)
+0007               * Video mode configuration (stevie) - Graphics mode 48x80
 0008               *--------------------------------------------------------------
-0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
-0010      001D     pane.botrow               equ  29      ; Bottom row on screen
-0011      0050     colrow                    equ  80      ; Columns per row
-0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
-0013               
-0014               *--------------------------------------------------------------
-0015               * Video mode configuration (stevie) - Graphics mode 30x80
-0016               *--------------------------------------------------------------
-0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
-0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
-0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
+0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
+0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0014               
+0015               *--------------------------------------------------------------
+0016               * Video mode configuration (stevie)
+0017               *--------------------------------------------------------------
+0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
+0019      003B     pane.botrow               equ  59      ; Bottom row on screen
+0020      0050     colrow                    equ  80      ; Columns per row
+0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -194,10 +198,6 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
-0013               
-0014               ******************************* PICO9918 48x80 *********************************
-0018               
-0019               ******************************* PICO9918 60x80 *********************************
                    < stevie_be.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -1418,16 +1418,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0032                                                   ; 15 /
 0033               
 0037               
-0039 6010 0F53                 stri 'STEVIE 2.3.1-30'
+0041               
+0045               
+0047 6010 0F53                 stri 'STEVIE 2.3.1-60'
      6012 5445     
      6014 5649     
      6016 4520     
      6018 322E     
      601A 332E     
      601C 312D     
-     601E 3330     
-0041               
-0045               
+     601E 3630     
                    < stevie_be.asm
 0047               ***************************************************************
 0048               * Step 1: Satisfy assembler, must know relocated code
@@ -7175,7 +7175,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      31C6 A310     
 0033               
 0034 31C8 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     31CA 001C     
+     31CA 003A     
 0035 31CC C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      31CE A320     
 0036               
@@ -7743,7 +7743,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 3366 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      3368 A702     
 0030 336A 0204  20         li    tmp0,cmdb.rows
-     336C 0007     
+     336C 000C     
 0031 336E C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      3370 A706     
 0032 3372 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7761,7 +7761,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 3386 0204  20         li    tmp0,pane.botrow      ; \
-     3388 001D     
+     3388 003B     
 0042 338A 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      338C A706     
 0043 338E 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -10841,7 +10841,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0006               ***************************************************************
 0007               txt.stevie:
 0012               
-0014 60C2 2020                 text '  Stevie 2.3.1    '
+0017               
+0022               
+0024 60C2 2020                 text '  Stevie 2.3.1    '
      60C4 5374     
      60C6 6576     
      60C8 6965     
@@ -10850,9 +10852,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      60CE 2E31     
      60D0 2020     
      60D2 2020     
-0015                           even
-0017               
-0022               
+0025                           even
 0027               
 0028               
 0029               ;--------------------------------------------------------------
@@ -11682,13 +11682,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6640 3A20     
 0197                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 6642 3236                        text '261226-1808070'
+0001 6642 3236                        text '261226-1913560'
      6644 3132     
      6646 3236     
      6648 2D31     
-     664A 3830     
-     664C 3830     
-     664E 3730     
+     664A 3931     
+     664C 3335     
+     664E 3630     
                    < data.dialogs.asm
 0198 6650 202D                        text ' - Stevie 2.3.1 - (c)2018-2026 Filip Van Vooren '
      6652 2053     
@@ -12195,24 +12195,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      69BA 0525     
      69BC 02FF     
 0280                                  even
-0281               ; Fixed-column header, aligned with edb.file.bufrow's row layout
-0282               ; (reworked for long paths): '#' + 2-char slot number + ' ' + a
-0283               ; 60-char filename + " *" + the (now unlabeled) lock column + a
-0284               ; 5-space separator + the 5-char line count (right-aligned, no
-0285               ; " lines" suffix - the count is the column). The 'L' lock label
-0286               ; was dropped - the header labels '#', Filename, '*' and Lines
-0287               ; only; the rows' lock marker is unchanged. The leading space
-0288               ; puts the '#' over the rows' '#' column (putat starts at column
-0289               ; 1, the rows at column 2).
-0290               ; (A dialog-page string - read while the pages are mapped.)
-0291 69BE 0C23     txt.bufs.colhead1  stri '#   Filename'
+0281               
+0282               ;--------------------------------------------------------------
+0283               ; Dialog "Open Buffers"
+0284               ;--------------------------------------------------------------
+0285 69BE 0C23     txt.bufs.colhead1  stri '#   Filename'
      69C0 2020     
      69C2 2046     
      69C4 696C     
      69C6 656E     
      69C8 616D     
      69CA 65       
-0292 69CB   0D     txt.bufs.colhead2  stri '* ', >1d, '     Lines'
+0286 69CB   0D     txt.bufs.colhead2  stri '* ', >1d, '     Lines'
      69CC 2A20     
      69CE 1D20     
      69D0 2020     
@@ -12220,20 +12214,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      69D4 4C69     
      69D6 6E65     
      69D8 73       
-0293               
-0294               
-0295               ;--------------------------------------------------------------
-0296               ; Dialog "Favorites"
-0297               ;--------------------------------------------------------------
-0298 69D9   0D     txt.head.fav       byte 13,4,1
+0287               
+0288               ;--------------------------------------------------------------
+0289               ; Dialog "Favorites"
+0290               ;--------------------------------------------------------------
+0291 69D9   0D     txt.head.fav       byte 13,4,1
      69DA 0401     
-0299 69DC 2046                        text ' Favorites '
+0292 69DC 2046                        text ' Favorites '
      69DE 6176     
      69E0 6F72     
      69E2 6974     
      69E4 6573     
      69E6 20       
-0300 69E7   27     txt.hint.fav       stri 'FE/X select file  ENTER open  F1 remove'
+0293 69E7   27     txt.hint.fav       stri 'FE/X select file  ENTER open  F1 remove'
      69E8 4645     
      69EA 2F58     
      69EC 2073     
@@ -12254,7 +12247,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6A0A 656D     
      6A0C 6F76     
      6A0E 65       
-0301 6A0F   2B     txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
+0294 6A0F   2B     txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
      6A10 4639     
      6A12 204D     
      6A14 656E     
@@ -12277,13 +12270,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6A36 656D     
      6A38 6F76     
      6A3A 65       
-0302 6A3B   00     col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
+0295 6A3B   00     col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
      6A3C 0209     
      6A3E 0515     
      6A40 0422     
      6A42 02FF     
-0303                                  even
-0304 6A44 1420     txt.fav.columns    stri ' Device and filename'
+0296                                  even
+0297 6A44 1420     txt.fav.columns    stri ' Device and filename'
      6A46 4465     
      6A48 7669     
      6A4A 6365     
@@ -12294,7 +12287,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6A54 656E     
      6A56 616D     
      6A58 65       
-0305 6A59   37     txt.fav.empty      stri ' No favorites yet - flag one with ^K in the Open dialog'
+0298 6A59   37     txt.fav.empty      stri ' No favorites yet - flag one with ^K in the Open dialog'
      6A5A 204E     
      6A5C 6F20     
      6A5E 6661     
@@ -12323,27 +12316,27 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6A8C 6961     
      6A8E 6C6F     
      6A90 67       
-0306 6A91   00     txt.fav.none       byte 0                    ; Empty string, clears the command line
-0307                                  even
-0308               
-0309               ;--------------------------------------------------------------
-0310               ; Dialog "Cart"
-0311               ;--------------------------------------------------------------
-0312 6A92 0804     txt.head.cart.type  byte 8,4,1
+0299 6A91   00     txt.fav.none       byte 0                    ; Empty string, clears the command line
+0300                                  even
+0301               
+0302               ;--------------------------------------------------------------
+0303               ; Dialog "Cart"
+0304               ;--------------------------------------------------------------
+0305 6A92 0804     txt.head.cart.type  byte 8,4,1
      6A94 01       
-0313 6A95   20                         text ' Cart '
+0306 6A95   20                         text ' Cart '
      6A96 4361     
      6A98 7274     
      6A9A 20       
-0314 6A9B   0C     txt.info.cart.type  stri 'FinalGROM 99'
+0307 6A9B   0C     txt.info.cart.type  stri 'FinalGROM 99'
      6A9C 4669     
      6A9E 6E61     
      6AA0 6C47     
      6AA2 524F     
      6AA4 4D20     
      6AA6 3939     
-0315 6AA8 00FF     pos.info.cart.type  byte 0,>ff
-0316 6AAA 2453     txt.hint.cart.type2 stri 'Select currently inserted cartridge.'
+0308 6AA8 00FF     pos.info.cart.type  byte 0,>ff
+0309 6AAA 2453     txt.hint.cart.type2 stri 'Select currently inserted cartridge.'
      6AAC 656C     
      6AAE 6563     
      6AB0 7420     
@@ -12362,9 +12355,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6ACA 6964     
      6ACC 6765     
      6ACE 2E       
-0317 6ACF   01     txt.hint.cart.type  stri ''
+0310 6ACF   01     txt.hint.cart.type  stri ''
      6AD0 00       
-0318 6AD1   19     txt.keys.cart.type  stri 'F9 Back  SPACE Close menu'
+0311 6AD1   19     txt.keys.cart.type  stri 'F9 Back  SPACE Close menu'
      6AD2 4639     
      6AD4 2042     
      6AD6 6163     
@@ -12378,17 +12371,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6AE6 206D     
      6AE8 656E     
      6AEA 75       
-0319 6AEB   00     col.keys.cart.type  byte 0,2,9,5,>ff
+0312 6AEB   00     col.keys.cart.type  byte 0,2,9,5,>ff
      6AEC 0209     
      6AEE 05FF     
-0320                                   even
-0321               
-0322               ;--------------------------------------------------------------
-0323               ; Dialog "FinalGROM 99"
-0324               ;--------------------------------------------------------------
-0325 6AF0 1004     txt.head.cart.fg99   byte 16,4,1
+0313                                   even
+0314               
+0315               ;--------------------------------------------------------------
+0316               ; Dialog "FinalGROM 99"
+0317               ;--------------------------------------------------------------
+0318 6AF0 1004     txt.head.cart.fg99   byte 16,4,1
      6AF2 01       
-0326 6AF3   20                          text ' FinalGROM 99 '
+0319 6AF3   20                          text ' FinalGROM 99 '
      6AF4 4669     
      6AF6 6E61     
      6AF8 6C47     
@@ -12396,7 +12389,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6AFC 4D20     
      6AFE 3939     
      6B00 20       
-0327 6B01   34     txt.hint.cart.fg99   stri 'Enter filename without .bin extension (max. 8 char).'
+0320 6B01   34     txt.hint.cart.fg99   stri 'Enter filename without .bin extension (max. 8 char).'
      6B02 456E     
      6B04 7465     
      6B06 7220     
@@ -12423,7 +12416,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6B30 6368     
      6B32 6172     
      6B34 292E     
-0328 6B36 474C     txt.hint.cart.fg992  stri 'Load cartridge from SD card. Image must be in same directory as Stevie.'
+0321 6B36 474C     txt.hint.cart.fg992  stri 'Load cartridge from SD card. Image must be in same directory as Stevie.'
      6B38 6F61     
      6B3A 6420     
      6B3C 6361     
@@ -12459,7 +12452,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6B78 7465     
      6B7A 7669     
      6B7C 652E     
-0329 6B7E 2246     txt.keys.cart.fg99   stri 'F9 Back  F3 Clear  FH Home  FL EOL'
+0322 6B7E 2246     txt.keys.cart.fg99   stri 'F9 Back  F3 Clear  FH Home  FL EOL'
      6B80 3920     
      6B82 4261     
      6B84 636B     
@@ -12477,23 +12470,23 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6B9C 4C20     
      6B9E 454F     
      6BA0 4C       
-0330 6BA1   00     col.keys.cart.fg99   byte 0,2,9,2,19,2,28,2,>ff
+0323 6BA1   00     col.keys.cart.fg99   byte 0,2,9,2,19,2,28,2,>ff
      6BA2 0209     
      6BA4 0213     
      6BA6 021C     
      6BA8 02FF     
-0331                                    even
-0332               
-0333               ;--------------------------------------------------------------
-0334               ; Dialog "Basic"
-0335               ;--------------------------------------------------------------
-0336 6BAA 0904     txt.head.basic     byte 9,4,1
+0324                                    even
+0325               
+0326               ;--------------------------------------------------------------
+0327               ; Dialog "Basic"
+0328               ;--------------------------------------------------------------
+0329 6BAA 0904     txt.head.basic     byte 9,4,1
      6BAC 01       
-0337 6BAD   20                        text ' Basic '
+0330 6BAD   20                        text ' Basic '
      6BAE 4261     
      6BB0 7369     
      6BB2 6320     
-0338 6BB4 3153     txt.info.basic     stri 'Session:  TI Basic #1   TI Basic #2   TI Basic #3'
+0331 6BB4 3153     txt.info.basic     stri 'Session:  TI Basic #1   TI Basic #2   TI Basic #3'
      6BB6 6573     
      6BB8 7369     
      6BBA 6F6E     
@@ -12518,9 +12511,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6BE0 7369     
      6BE2 6320     
      6BE4 2333     
-0339 6BE6 1422     pos.info.basic     byte 20,34,48,>ff
+0332 6BE6 1422     pos.info.basic     byte 20,34,48,>ff
      6BE8 30FF     
-0340 6BEA 2354     txt.hint.basic2    stri 'To return type END (F9) in TI Basic'
+0333 6BEA 2354     txt.hint.basic2    stri 'To return type END (F9) in TI Basic'
      6BEC 6F20     
      6BEE 7265     
      6BF0 7475     
@@ -12538,7 +12531,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C08 2042     
      6C0A 6173     
      6C0C 6963     
-0341 6C0E 4450     txt.hint.basic     stri 'Press SPACE to unpack program from TI Basic session #? to line      '
+0334 6C0E 4450     txt.hint.basic     stri 'Press SPACE to unpack program from TI Basic session #? to line      '
      6C10 7265     
      6C12 7373     
      6C14 2053     
@@ -12573,7 +12566,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C4E 2020     
      6C50 2020     
      6C52 20       
-0342 6C53   2C     txt.keys.basic     stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+0335 6C53   2C     txt.keys.basic     stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
      6C54 4639     
      6C56 2042     
      6C58 6163     
@@ -12596,13 +12589,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C7A 726F     
      6C7C 6772     
      6C7E 616D     
-0343 6C80 0002     col.keys.basic     byte 0,2,9,2,24,5,>ff
+0336 6C80 0002     col.keys.basic     byte 0,2,9,2,24,5,>ff
      6C82 0902     
      6C84 1805     
      6C86 FF       
-0344                                  even
-0345               
-0346 6C88 1746     txt.keys.basic2    stri 'F9 Back  *F5 AutoUnpack'
+0337                                  even
+0338               
+0339 6C88 1746     txt.keys.basic2    stri 'F9 Back  *F5 AutoUnpack'
      6C8A 3920     
      6C8C 4261     
      6C8E 636B     
@@ -12614,30 +12607,30 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C9A 556E     
      6C9C 7061     
      6C9E 636B     
-0347 6CA0 0002     col.keys.basic2    byte 0,2,1,2,>ff
+0340 6CA0 0002     col.keys.basic2    byte 0,2,1,2,>ff
      6CA2 0102     
      6CA4 FF       
-0348                                  even
-0349               
-0350 6CA6 0746     txt.keys.basic3    stri 'F9 Back'
+0341                                  even
+0342               
+0343 6CA6 0746     txt.keys.basic3    stri 'F9 Back'
      6CA8 3920     
      6CAA 4261     
      6CAC 636B     
-0351 6CAE 0002     col.keys.basic3    byte 0,2,>ff
+0344 6CAE 0002     col.keys.basic3    byte 0,2,>ff
      6CB0 FF       
-0352                                  even
-0353               
-0354               ;--------------------------------------------------------------
-0355               ; Dialog "Options"
-0356               ;--------------------------------------------------------------
-0357 6CB2 0B04     txt.head.config    byte 11,4,1
+0345                                  even
+0346               
+0347               ;--------------------------------------------------------------
+0348               ; Dialog "Options"
+0349               ;--------------------------------------------------------------
+0350 6CB2 0B04     txt.head.config    byte 11,4,1
      6CB4 01       
-0358 6CB5   20                        text ' Options '
+0351 6CB5   20                        text ' Options '
      6CB6 4F70     
      6CB8 7469     
      6CBA 6F6E     
      6CBC 7320     
-0359 6CBE 4441     txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'
+0352 6CBE 4441     txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'
      6CC0 7574     
      6CC2 6F2D     
      6CC4 496E     
@@ -12672,12 +12665,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6CFE 7469     
      6D00 6E67     
      6D02 73       
-0360 6D03   00     pos.info.config    byte 0,14,28,34,41,55,>ff
+0353 6D03   00     pos.info.config    byte 0,14,28,34,41,55,>ff
      6D04 0E1C     
      6D06 2229     
      6D08 37FF     
-0361                                  even
-0362 6D0A 3643     txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length   Save settings'
+0354                                  even
+0355 6D0A 3643     txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length   Save settings'
      6D0C 6C69     
      6D0E 7062     
      6D10 6F61     
@@ -12705,12 +12698,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6D3C 7469     
      6D3E 6E67     
      6D40 73       
-0363 6D41   00     pos.info.conflock  byte 0,14,20,27,41,>ff
+0356 6D41   00     pos.info.conflock  byte 0,14,20,27,41,>ff
      6D42 0E14     
      6D44 1B29     
      6D46 FF       
-0364                                  even
-0365 6D48 1946     txt.keys.config    stri 'F9 Back  SPACE Close menu'
+0357                                  even
+0358 6D48 1946     txt.keys.config    stri 'F9 Back  SPACE Close menu'
      6D4A 3920     
      6D4C 4261     
      6D4E 636B     
@@ -12723,17 +12716,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6D5C 6520     
      6D5E 6D65     
      6D60 6E75     
-0366 6D62 0002     col.keys.config    byte 0,2,9,5,>ff
+0359 6D62 0002     col.keys.config    byte 0,2,9,5,>ff
      6D64 0905     
      6D66 FF       
-0367                                  even
-0368               
-0369               ;--------------------------------------------------------------
-0370               ; Dialog "Configure clipboard"
-0371               ;--------------------------------------------------------------
-0372 6D68 1704     txt.head.clipdev   byte 23,4,1
+0360                                  even
+0361               
+0362               ;--------------------------------------------------------------
+0363               ; Dialog "Configure clipboard"
+0364               ;--------------------------------------------------------------
+0365 6D68 1704     txt.head.clipdev   byte 23,4,1
      6D6A 01       
-0373 6D6B   20                        text ' Configure clipboard '
+0366 6D6B   20                        text ' Configure clipboard '
      6D6C 436F     
      6D6E 6E66     
      6D70 6967     
@@ -12744,7 +12737,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6D7A 626F     
      6D7C 6172     
      6D7E 6420     
-0374 6D80 3847     txt.hint.clipdev   stri 'Give device, path and filename prefix of clipboard file.'
+0367 6D80 3847     txt.hint.clipdev   stri 'Give device, path and filename prefix of clipboard file.'
      6D82 6976     
      6D84 6520     
      6D86 6465     
@@ -12773,7 +12766,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6DB4 6669     
      6DB6 6C65     
      6DB8 2E       
-0375 6DB9   11     txt.keys.clipdev   stri 'F9 Back  F3 Clear'
+0368 6DB9   11     txt.keys.clipdev   stri 'F9 Back  F3 Clear'
      6DBA 4639     
      6DBC 2042     
      6DBE 6163     
@@ -12783,17 +12776,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6DC6 436C     
      6DC8 6561     
      6DCA 72       
-0376 6DCB   00     col.keys.clipdev   byte 0,2,9,2,>ff
+0369 6DCB   00     col.keys.clipdev   byte 0,2,9,2,>ff
      6DCC 0209     
      6DCE 02FF     
-0377                                  even
-0378               
-0379               ;--------------------------------------------------------------
-0380               ; Dialog "Configure font"
-0381               ;--------------------------------------------------------------
-0382 6DD0 1204     txt.head.font      byte 18,4,1
+0370                                  even
+0371               
+0372               ;--------------------------------------------------------------
+0373               ; Dialog "Configure font"
+0374               ;--------------------------------------------------------------
+0375 6DD0 1204     txt.head.font      byte 18,4,1
      6DD2 01       
-0383 6DD3   20                        text ' Configure font '
+0376 6DD3   20                        text ' Configure font '
      6DD4 436F     
      6DD6 6E66     
      6DD8 6967     
@@ -12802,18 +12795,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6DDE 666F     
      6DE0 6E74     
      6DE2 20       
-0384 6DE3   0C     txt.info.font      stri 'Font:  1   2'
+0377 6DE3   0C     txt.info.font      stri 'Font:  1   2'
      6DE4 466F     
      6DE6 6E74     
      6DE8 3A20     
      6DEA 2031     
      6DEC 2020     
      6DEE 2032     
-0385 6DF0 070B     pos.info.font      byte 7,11,>ff
+0378 6DF0 070B     pos.info.font      byte 7,11,>ff
      6DF2 FF       
-0386                                  even
-0387               
-0388 6DF4 1650     txt.hint.font      stri 'Pick desired font 1-2.'
+0379                                  even
+0380               
+0381 6DF4 1650     txt.hint.font      stri 'Pick desired font 1-2.'
      6DF6 6963     
      6DF8 6B20     
      6DFA 6465     
@@ -12825,7 +12818,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E06 2031     
      6E08 2D32     
      6E0A 2E       
-0389 6E0B   19     txt.keys.font      stri 'F9 Back  SPACE Close menu'
+0382 6E0B   19     txt.keys.font      stri 'F9 Back  SPACE Close menu'
      6E0C 4639     
      6E0E 2042     
      6E10 6163     
@@ -12839,23 +12832,23 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E20 206D     
      6E22 656E     
      6E24 75       
-0390 6E25   00     col.keys.font      byte 0,2,9,5,>ff
+0383 6E25   00     col.keys.font      byte 0,2,9,5,>ff
      6E26 0209     
      6E28 05FF     
-0391                                  even
-0392               
-0393               ;--------------------------------------------------------------
-0394               ; Dialog "Shortcuts"
-0395               ;--------------------------------------------------------------
-0396 6E2A 0D04     txt.head.shortcuts byte 13,4,1
+0384                                  even
+0385               
+0386               ;--------------------------------------------------------------
+0387               ; Dialog "Shortcuts"
+0388               ;--------------------------------------------------------------
+0389 6E2A 0D04     txt.head.shortcuts byte 13,4,1
      6E2C 01       
-0397 6E2D   20                        text ' Shortcuts '
+0390 6E2D   20                        text ' Shortcuts '
      6E2E 5368     
      6E30 6F72     
      6E32 7463     
      6E34 7574     
      6E36 7320     
-0398 6E38 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
+0391 6E38 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
      6E3A 6F6C     
      6E3C 6F72     
      6E3E 7320     
@@ -12883,21 +12876,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E6A 3120     
      6E6C 2020     
      6E6E 4D32     
-0399                                  even
-0400                                  ; "Find/Replace" carries two markers (F and R) like
-0401                                  ; "Insert/Append" in the File menu; ruler is marked on its
-0402                                  ; 'U' because 'R' opens Replace, and line numbers on the
-0403                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
-0404                                  ; Ruler. Last markers are the digits of M1/M2.
-0405 6E70 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
+0392                                  even
+0393                                  ; "Find/Replace" carries two markers (F and R) like
+0394                                  ; "Insert/Append" in the File menu; ruler is marked on its
+0395                                  ; 'U' because 'R' opens Replace, and line numbers on the
+0396                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
+0397                                  ; Ruler. Last markers are the digits of M1/M2.
+0398 6E70 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
      6E72 0E18     
      6E74 2029     
      6E76 3136     
      6E78 FF       
-0406                                  even
-0407 6E7A 0120     txt.hint.shortcuts stri ' '
-0408                                  even
-0409 6E7C 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
+0399                                  even
+0400 6E7A 0120     txt.hint.shortcuts stri ' '
+0401                                  even
+0402 6E7C 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
      6E7E 3920     
      6E80 4261     
      6E82 636B     
@@ -12910,24 +12903,24 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E90 6520     
      6E92 6D65     
      6E94 6E75     
-0410 6E96 0002     col.keys.shortcuts byte 0,2,9,5,>ff
+0403 6E96 0002     col.keys.shortcuts byte 0,2,9,5,>ff
      6E98 0905     
      6E9A FF       
-0411                                  even
-0412               
-0413               ;--------------------------------------------------------------
-0414               ; Dialog "Find"
-0415               ;--------------------------------------------------------------
-0416 6E9C 0804     txt.head.find      byte 8,4,1
+0404                                  even
+0405               
+0406               ;--------------------------------------------------------------
+0407               ; Dialog "Find"
+0408               ;--------------------------------------------------------------
+0409 6E9C 0804     txt.head.find      byte 8,4,1
      6E9E 01       
-0417 6E9F   20                        text ' Find '
+0410 6E9F   20                        text ' Find '
      6EA0 4669     
      6EA2 6E64     
      6EA4 20       
-0418 6EA5   01     txt.hint.find      stri ''
+0411 6EA5   01     txt.hint.find      stri ''
      6EA6 00       
-0419                                  even
-0420 6EA8 1445     txt.hint.find2     stri 'Enter search string.'
+0412                                  even
+0413 6EA8 1445     txt.hint.find2     stri 'Enter search string.'
      6EAA 6E74     
      6EAC 6572     
      6EAE 2073     
@@ -12938,8 +12931,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6EB8 7269     
      6EBA 6E67     
      6EBC 2E       
-0421                                  even
-0422 6EBE 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
+0414                                  even
+0415 6EBE 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
      6EC0 6E74     
      6EC2 6572     
      6EC4 2073     
@@ -12957,8 +12950,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6EDC 6720     
      6EDE 6361     
      6EE0 7365     
-0423                                  even
-0424 6EE2 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
+0416                                  even
+0417 6EE2 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
      6EE4 3920     
      6EE6 4261     
      6EE8 636B     
@@ -12980,25 +12973,25 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6F08 4320     
      6F0A 4361     
      6F0C 7365     
-0425 6F0E 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
+0418 6F0E 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
      6F10 0902     
      6F12 1302     
      6F14 1C02     
      6F16 2402     
      6F18 FF       
-0426                                  even
-0427               
-0428               ;--------------------------------------------------------------
-0429               ; Dialog "Replace"
-0430               ;--------------------------------------------------------------
-0431 6F1A 0B04     txt.head.replace   byte 11,4,1
+0419                                  even
+0420               
+0421               ;--------------------------------------------------------------
+0422               ; Dialog "Replace"
+0423               ;--------------------------------------------------------------
+0424 6F1A 0B04     txt.head.replace   byte 11,4,1
      6F1C 01       
-0432 6F1D   20                        text ' Replace '
+0425 6F1D   20                        text ' Replace '
      6F1E 5265     
      6F20 706C     
      6F22 6163     
      6F24 6520     
-0433 6F26 1645     txt.hint.replace   stri 'Enter text to replace.'
+0426 6F26 1645     txt.hint.replace   stri 'Enter text to replace.'
      6F28 6E74     
      6F2A 6572     
      6F2C 2074     
@@ -13010,8 +13003,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6F38 6C61     
      6F3A 6365     
      6F3C 2E       
-0434                                  even
-0435 6F3E 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
+0427                                  even
+0428 6F3E 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
      6F40 6E74     
      6F42 6572     
      6F44 2074     
@@ -13030,8 +13023,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6F5E 6720     
      6F60 6361     
      6F62 7365     
-0436                                  even
-0437 6F64 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
+0429                                  even
+0430 6F64 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
      6F66 6E74     
      6F68 6572     
      6F6A 2072     
@@ -13056,8 +13049,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6F90 6174     
      6F92 6368     
      6F94 2E       
-0438                                  even
-0439 6F96 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
+0431                                  even
+0432 6F96 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
      6F98 6E74     
      6F9A 6572     
      6F9C 2072     
@@ -13089,10 +13082,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6FD0 6720     
      6FD2 6361     
      6FD4 7365     
-0440                                  even
-0441      6EE2     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
-0442      6F0E     col.keys.replace   equ col.keys.find
-0443                                  even
+0433                                  even
+0434      6EE2     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
+0435      6F0E     col.keys.replace   equ col.keys.find
+0436                                  even
                    < stevie_be.asm
 0085      6FD6     enddial equ   $                     ; End of dialog data in rom
 0086                       ;-----------------------------------------------------------------------
@@ -13165,7 +13158,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0045 7FC8 04              byte   >04
+0051 7FC8 0C              byte   >0c
 0053                      ; VDP#1 - VDP#7
 0054 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -13505,7 +13498,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >0007 :     
+    cmdb.rows........... >000c :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -14297,7 +14290,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm6............ >a022 :     
     outparm7............ >a024 :     
     palon............... >201c :     
-    pane.botrow......... >001d :     
+    pane.botrow......... >003b :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >3850 :     
@@ -14881,21 +14874,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >0910 :     
-    vdp.botrow.tat...... >1bd0 :     
+    vdp.botrow.sit...... >1270 :     
+    vdp.botrow.tat...... >2530 :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >0960 :     
+    vdp.sit.size........ >12c0 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >0960 :     
+    vdp.tat.size........ >12c0 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >0c08 :     
+    vdpmode............. >17c0 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     

@@ -8,7 +8,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {bootStevie} = require('../harness/stevie.cjs');
+const {bootStevie, topLineContent} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const assertions = require('../harness/assert.cjs');
@@ -41,7 +41,8 @@ test('RESUME = ON loads the most recent file at startup', () => {
 
     // The file is loaded before the editor draws itself, so the first screen
     // already carries it: the top line shows the name, the buffer the content.
-    assert.equal(machine.screen()[0].split(' ')[0], 'DSK1.BBB',
+    // (topLineContent strips the leading "#N" slot-tag field.)
+    assert.equal(topLineContent(machine).split(' ')[0], 'DSK1.BBB',
                  assertions.describe(machine, 'RESUME should open the most recent file.'));
     assert.match(machine.screen()[1], /^SECOND/,
                  assertions.describe(machine, 'The buffer should hold the resumed file.'));
@@ -77,7 +78,7 @@ test('holding another key while Stevie boots does not skip the resume', () => {
     // Only the space bar skips the resume; a held cursor-down key changes
     // nothing about the boot. (The key itself is an ordinary press as far as
     // the editor is concerned once it runs - it is the skip that is special.)
-    assert.equal(machine.screen()[0].split(' ')[0], 'DSK1.BBB',
+    assert.equal(topLineContent(machine).split(' ')[0], 'DSK1.BBB',
                  assertions.describe(machine, 'A key other than the space bar must not skip RESUME.'));
     assert.match(machine.screen()[1], /^SECOND/,
                  assertions.describe(machine, 'The buffer should hold the resumed file.'));

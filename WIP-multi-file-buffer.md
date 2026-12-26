@@ -2,7 +2,7 @@
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
 Status: **implementation landed stage by stage — the live log is §11
-onward** (M0-M2 done, M3/M4 open; latest entry §28). The open questions
+onward** (M0-M2 done, M3/M4 open; latest entry §29). The open questions
 were settled before coding began: the user adopted the plan's
 recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
 recorded in §9; the Q1 sequencing decision is written back into
@@ -4655,3 +4655,352 @@ Consequences for the open list:
 - Harness hygiene: boot-check scripts used for experiments must run 3+
   samples AND a HEAD control in the same session, alternating, before
   any verdict is recorded here.
+
+## 29. Buffer-number confirm prompt (T1): composed correctly, blocked by a context-dependent far-return loss; reverted with the evidence
+
+User ask: the buffers-dialog close-confirm should name its buffer
+("Unsaved changes #2 - F6 discard, F9 cancel"). This section records a
+complete implementation attempt that reached byte-perfect composition
+and then died one instruction later than it could ship - plus the
+toolchain lessons each detour cost. Tree reverted to HEAD-equivalent;
+multifile cases re-verified 46/0; full suite stays at the §26.5
+baseline (187/193).
+
+### 29.1 The design that worked mechanically
+
+- Host: new module in BANK 8 behind vector slot 32 - the §27 TRAP
+  reservation (`vec.32 data 0` placeholder), repurposed. Banks 5/6 were
+  considered first and rejected: bank 5 has no free slot <=32 and no
+  extension island; bank 6's island starts at >7f60 and collides with
+  its own >7f88 guard (gen_vectors LAYOUT error).
+- Caller: dialog.bufs.key.close's dirty branch shrinks from four
+  instructions to one `bl @edb.hint.number` (bank 3 spare 42 -> 50 B
+  with the stub added back).
+- Composition target: dialog.bufs.msg = rambuf+128 (>a180), audited
+  free (labeled users top out at +46).
+- Routine: hand-rolled register frame (see 29.4 for why not the
+  macros), part strings txt.bufs.cpre/cpost appended to the resident
+  string segment, '#' spliced at msg+17, variable-width digits at
+  msg+18+, cpost inline-copied after them, total length stored
+  MSB-aligned, then confirm raised and panhint pointed at the scratch.
+  Idempotent by construction (full recompose per call).
+- Verified states: boots 3/3; helper markers prove every stage runs;
+  scratch ends up exactly `2b | Unsaved changes #2 - F6 discard, F9
+  cancel`; confirm=65535; panhint=a180. All true. And useless anyway,
+  because of 29.2.
+
+### 29.2 THE BLOCKER: far-jump return loses the caller in key-handler context
+
+Evidence chain (all reproduced this session):
+
+1. Marker word written by the CALLER between `bl @edb.hint.number` and
+   the following `bl @dialog.bufs.show`: never appears (@>ffca reads 0).
+2. Markers inside the helper (entry, pre-tail, pre-epilogue): all
+   appear. So the callee completes - including its `b *r11` - and the
+   CPU never resumes at the caller's next instruction.
+3. Identical failure with both generated stub forms (form=jmp and
+   form=bindirect) and with the routine's external calls removed
+   entirely (zero bl targets inside), so neither stub shape nor callee
+   content is implicated.
+4. The SAME call placed at dialog.bufs entry - right after the proven
+   `bl @edb.file.syncactive` - returns cleanly: panhint observed = a180
+   at dialog open, dialog proceeds normally.
+5. syncactive/tablefresh (bank 8, same stub machinery) work from entry
+   every day; the menu-action far-stubs work from their dispatch paths.
+
+Conclusion: something about executing a far jump from INSIDE the
+keyscan hook / key-handler context corrupts or misroutes the return
+path (prime suspects: CRU write discipline the hook establishes, or
+farjump-stack/workspace state the hook owns). NOT yet root-caused -
+next step in 29.5.
+
+Corollaries worth testing first thing next session: §27's textgrow
+"commits correctly, returns, then continued typing dies silently" and
+§28.3 attempt-1's "real body in the vector never executes" were BOTH
+invoked from this same key-handler class of context. One root cause may
+explain three ghosts.
+
+### 29.3 Why it was reverted, not parked half-finished
+
+Project rule: never leave a crash-prone or unexplained path in place.
+The composed hint renders nowhere (the drawer never sees the new
+panhint because control never reaches the redraw), the confirm flag
+still raises, and the F6 flow therefore behaves worse than HEAD on the
+affected path. Revert keeps the user-visible behavior at HEAD until
+29.5 lands.
+
+### 29.4 Toolchain lessons (each paid for in a build/probe cycle)
+
+- MOV B transfers the HIGH byte. String characters and length prefixes
+  are MSB-aligned in this codebase (fm.delfile guard is the reference).
+- `a src,dst` leaves the sum in DST. Storing SRC afterwards is the bug
+  hit three separate times here ("lesson #3" comment kept in the source
+  of the attempt).
+- movb loads ONE byte: the bufrow-style `movb *tmp,srl 8` digit-count
+  idiom yields 0 for [len][digits] words and any loop keyed on it runs
+  away ~65k iterations scribbling over RAM. Use a plain compare branch
+  for small ranges.
+- xpym2m clobbers tmp0-tmp3 (tv.pad.string pushes tmp3 around it);
+  values that must survive the call ride the stack. Its CRU-based
+  self-modifying copy also misbehaves inside far-jump targets (silent
+  no-copy observed) - prefer inline loops in remote-hosted code.
+- An internal subroutine MUST carry its own return; falling off the end
+  of a module into whatever follows in the bank is unbounded damage.
+- Debug word @>ffce stores a WORD: read it with peek16. A peek8 sees
+  the high byte and made working markers look dead twice.
+- Bank 3's short branches are +/-0x83: inserting ~12 B into
+  dialog.bufs.asm pushed jeq targets to 0x86 and broke assembly. Any
+  instrumentation in bank 3 needs a headroom check first.
+- gen_vectors registry geometry: slot lines belong under their bank's
+  `@vectors bankN` section header (trailing ", bank N" text is
+  descriptive only); `slot 32 TRAP` exists per bank and must be
+  replaced only inside the target bank's section; slots >=33 need the
+  extension island, which bank 6 lacks compatible layout for.
+- Worktree builds need: directory named .../stevie under the docker
+  mount root ($BUILD_DIR/../../), a real (non-symlink!) copy of the
+  spectra2 sibling tree, a tests/node_modules symlink, and
+  JS99ER_HOME=/Users/filipvv/github/js99er (the ti994a/js99er checkout
+  is incomplete and the harness default resolution misses it from a
+  worktree).
+- Probe recipes that actually drive this UI: press() takes named keys
+  only (letters go through type()); esc->type('f')->type('b') opens the
+  buffers dialog; frame waits of run(30)/run(120) match the committed
+  case precedents; disk fixtures via bootStevie({disk:'TIFDC', disks:
+  {DSK1: disk.diskFiles({...})}}).
+
+### 29.5 Resume plan for T1
+
+1. Root-cause 29.2 first: instrument rom.farjump/trampoline return vs
+   the two contexts (dump bank registers, tv.fj.stackpnt, CRU masks
+   around the failing return and the working entry-context return). If
+   the hook owns state the trampoline assumes, the fix may be small and
+   will also de-risk §27.
+2. Delivery fallback if (1) drags: defer composition out of the hook -
+   raise a pending-flag from key.close and let a one-shot task compose
+   + redraw (pane.topline.oneshot pattern), keeping the caller shrink
+   and the bank-8 host as-is.
+3. Cheaper UX fallback if both drag: put the number in the dialog
+   HEADER while confirm is pending (header redraw path already exists)
+   - needs its own feasibility pass.
+4. When any route lands: promote /tmp-style probes into
+   cases/multifile.test.cjs (dirty #2 via down+F6 shows "#2"; single
+   digit shows "#1" with no leading gap; clean slot closes silently;
+   F9 restores the normal hint; quit-mode entry unaffected), sweep the
+   suite, and remember the bank-3 headroom arithmetic on every touch.
+
+### 29.6 Housekeeping from this session
+
+- Two commits (string rename e19f0870, §28.8 6ddfdb9f) originally
+  landed on user-manual-rework by accident; cherry-picked onto
+  multi-file-buffer as 57f226c5/0082e43a and pushed; PR #112
+  (multi-file-buffer -> dev) is open and conflict-free.
+- All four stale stashes archived under wip-archives/ before dropping.
+- The §28.7 rename ('completed' -> 'done', 34 B resident saving) and
+  §28.8 (resident-growth blocker non-reproducible) stand as committed.
+
+### 29.7 Root cause found (same turn): the sources were read through the wrong SAMS window
+
+Piece-by-piece bisect of the failing helper, all on one binary family:
+
+- Minimal target (frame + confirm + panhint): returns cleanly from BOTH
+  contexts; markers on both sides fire.
+- + piece 1 (cpre copy loop over r0-r3): still returns; the copied
+  prefix even renders ("· Unsaved changes" on the hint row).
+- + piece 2 (everything else): the key-context call stops returning
+  (caller post-marker dead) while the helper's own epilogue marker
+  fires; the value-stack dump below sp2.stktop diverges from the
+  healthy run starting at the third saved word - downstream damage,
+  not an independent fault.
+- Full helper called from ENTRY only: returns fine, but msg reads
+  0x83-filled from dialog-open onward although the disassembly of the
+  bank-8 routine is provably correct (H0 copies 17 bytes from >3E2C
+  to >A180 with perfect operands).
+
+The reconciliation: >3E2C lives in the >3000->3fff SAMS window. During
+dialog processing that window does NOT reliably show the resident page,
+so the compose loop reads whatever page happens to be mapped there
+(0x83 filler), writes it back into scratch, and the wild length/count
+values derived from those bytes produce every remaining symptom seen
+this session (garbage tails, apparent runaways, vanished renders, lost
+returns after piece 2). The composition logic was never broken; its
+SOURCES were unreachable-by-assumption at those moments.
+
+This also reframes B1's ghost: §27's textgrow moved/relocated runs by
+reading and writing resident/SAMS-mapped structures during typing -
+exactly the class of access whose window assumptions just proved false
+under dialog/keystroke flow. One family, two bugs.
+
+Next experiments, in order (each cheap, each decisive alone):
+
+1. Time-resolve the window: peek raw >3E2C at boot, menu, dialog-open,
+   post-selection-change and post-F6 across two builds; log which
+   moments return resident bytes vs filler. That pins WHEN the mapping
+   flips and therefore WHO flips it (suspect the mem.sams.dialogs.on /
+   table enter-exit cycle inside dialog.bufs.show).
+2. Helper-side guard: before touching resident strings, verify
+   tv.sams.3000 against the expected page and restore it via the
+   mem.sams.set family if stale - mirroring how edb.table enter/exit
+   manage their own shadows.
+3. Fallback placement if (2) proves racy: keep parts and scratch in
+   the dialog-page window (>b000), where HEAD's txt.bufs.confirm
+   already survives draws - compose there under dialogs.on and hand the
+   drawer a pointer into it.
+4. Re-run the piece matrix (minimal / +1 / +2 / full) after the fix;
+   promote the winning scenario into cases/multifile.test.cjs and sweep
+   the suite; bank-3 headroom arithmetic on every touch.
+
+Probe techniques that earned their keep tonight and should be reused:
+time-resolved hex dumps of scratch regions; value-stack and fj-stack
+word dumps around a failure (compare healthy vs dying runs word by
+word); caller/callee marker words in bank-8 code (bank 3 cannot afford
+markers - short branches go out of range at ~12 inserted bytes);
+peek16 on @>ffce-style debug words (they store MSB-first).
+
+## 30. T1 on bank-local ROM sources (the user's route): fully implemented, blocked by a second, deeper fault; reverted
+
+The §29.7 plan's preferred route - move txt.bufs.cpre/cpost out of the
+sliding >3000 window entirely into the host bank's own ROM (data.bank8.asm,
+copied by stevie_b8.asm), compose in bank 8 behind vector slot 32 (the §27
+TRAP reservation), scratch in rambuf+128 - was implemented end to end this
+session: new module + data file, wiring, registry slot/stub lines, generated
+stub, caller rewiring. Builds clean; gen_vectors check passes; boots 3/3 with
+interleaved HEAD control. Then it stopped making sense, in ways worth writing
+down before they evaporate:
+
+### 30.1 The stable failure signature
+
+Across several independent clean single-application builds:
+
+- The helper demonstrably runs: @dialog.bufs.confirm raises, @cmdb.panhint
+  becomes >a180, stage markers through length-store / loop-1 / '#' / loop-2 /
+  tail all fire, the caller-side post-call marker fires too (return path OK).
+- Yet every read of dialog.bufs.msg returns 0x83 filler at every observation
+  point (+2, +10, +30, +60 frames after F6), no matter whether the sources are
+  the old resident-window strings or the new bank-local ones.
+- A SOURCE-FREE stamp (>5A5A stored by the helper before any copying) also
+  fails to appear - so in those runs writes into the scratch region do not
+  persist at all, while a harness poke16 to >a180 outside the flow sticks
+  perfectly and marker words elsewhere fire normally.
+- F9 confirm-cancel clears the flag in some layouts and stays stuck in others
+  - behaviour is sensitive to code layout across otherwise identical builds.
+
+### 30.2 Bank-8 image geometry is itself unstable
+
+The string positions chase themselves between rebuilds: one build's listing
+cross-references cpre at >7D7E while the saved stevie_b8.bin puts different
+bytes at that offset; a later build moves them again. A mixed state carrying
+an extra entry-context probe call regressed six plain F6 buffer cases that
+pass at baseline - and vanished completely on revert (multifile back to 46/0,
+boots clean). Whatever places data.bank8 content in the bank image is not
+behaving like the fixed islands above it (rom.crash/vdpmodes/vectors use
+explicit aorg; a free-floating data section apparently does not get a stable
+home in the save output).
+
+### 30.3 Verdict and rule applied
+
+Two unexplained faults now stand between this feature and shipping: the
+§29.7 window assumption AND this write-placement/persistence problem. Per the
+standing rule (never leave a crash-prone or unexplained path in place) the
+feature was reverted whole: src back to HEAD, new files removed, vectors
+regenerated, build verified, multifile 46/0, boots 3/3 with control.
+
+### 30.4 What survives as solid knowledge
+
+- Every idiom lesson from §29.4 stands (movb=high byte, A-second-operand,
+  movb+srl runaway, inline loops over subroutine falls, ffce peek width,
+  bank-3 branch budget).
+- The registry/slot machinery works mechanically: slot-32 TRAP replacement,
+  generated lean jmp stub, farjump dispatch and return all exercised live.
+- The probe methodology that found today's facts: staged marker words,
+  time-resolved scratch dumps, source-free stamps, poke round-trips, and
+  ALWAYS re-confirming with a clean single application plus baseline suite.
+
+### 30.5 Resume plan (ordered, each step cheap and decisive alone)
+
+1. Decouple: a boot-time one-shot task (tv.task.oneshot pattern) that copies
+   the two parts into rambuf scratch WITHOUT any dialog involved, observed by
+   peek. If the copy sticks there, the fault needs the dialog flow; if not,
+   the fault is in far-target execution generally and §29's piece matrix must
+   be rerun under this lens.
+2. Give data.bank8.asm an explicit aorg island (like rom.crash.asm and the
+   vector table do) so its position in the bank image stops chasing rebuilds;
+   re-check listing-vs-bin agreement with a byte scan before trusting any
+   address-based experiment.
+3. Re-run the piece matrix (minimal / +loop / full) once 1 and 2 are clean;
+   only then retry delivery. Dialog-page-window composition (§29.7 step 3)
+   remains the documented fallback if scratch persistence stays hostile.
+4. B1 note: none of today's findings clear the §27 relocation crash; its
+   window-assumption family link still stands and §29.7 step 1 (name the
+   window flipper) remains the sharpest tool for both.
+
+## 31. Second attempt (strings inline in the module, per user direction): verification traps cleared, then a bigger truth surfaced
+
+The §30 route was rebuilt the simple way the user asked for: txt.bufs.cpre
+and txt.bufs.cpost live at the foot of edb.hint.asm itself, in the host
+bank's own code stream - no separate data file, no floating section. Bank-8
+image geometry then verified perfectly for once (listing >7C9E/>7CB0 equal
+to saved-bin bytes). Builds clean, gen_vectors check passes, boots 3/3 with
+interleaved control, and the suite's buffer-dialog cases pass - i.e. the
+wiring itself is sound. The composed hint still does not appear, and this
+time the reason finally stopped hiding:
+
+### 31.1 The measurement that changes everything
+
+While the buffers dialog is OPEN, harness poke8/peek8 against >a180 (rambuf
+tail) and >a3c5 (fb.free) neither stick nor read true: every access returns
+constant 0x83 filler. The very same pokes performed outside the dialog stick
+and read back exactly. So during the dialog's lifetime the CPU-visible view
+of the >a000->a4ff region is diverted by something, independent of any
+T1 code being present. That retro-explains §30's "writes do not persist":
+the writes likely landed in a redirected view while every observation saw
+filler. Which mechanism gates that range while a dialog owns the screen
+(MEMEXP page config? SAMS shadow left mid-swap? the emulator's decoder?) is
+NOT yet identified - and one older observation (a piece-1-era run rendering
+composed text correctly) conflicts with it and needs re-checking against a
+HEAD-only build before we trust either side.
+
+### 31.2 Verification traps that cost this session its credibility
+
+Each of these produced a confident WRONG conclusion here; all are protocol
+now:
+
+1. Error-grep blindness: xas99 emits five-star '***** Error:' lines that a
+   four-star pattern misses. Several builds in §30/§31 actually failed to
+   assemble and their probes ran stale/mixed binaries. Gate: count plain
+   'Error|aborted' and read the log head, every time.
+2. Leftover probe scaffolding: an entry-context bisect call stayed in
+   dialog.bufs.asm across several "clean" applications, poisoning both the
+   assembly (unknown symbol, branch-range blowout) and every verdict built
+   on it. Gate: `git status --short` on src/ plus a diff read BEFORE trusting
+   a build, not after.
+3. Wrong scenario shapes: one probe dirtied a slot the dialog never selects,
+   so "confirm not raised" was correct behavior misread as a fault. Gate:
+   every scenario states which slot must be dirty AND selected.
+4. sed-patched equates can merge neighbouring comment lines; re-grep the
+   edited symbol immediately after patching.
+
+### 31.3 State
+
+Feature reverted whole again (src at HEAD, edb.hint.asm removed, vectors
+regenerated, rebuild verified, multifile 46/0, boots clean with control).
+The inline-strings module is preserved at wip-archives/edb.hint.inline31.asm.txt
+so the shape need not be rediscovered. Baseline commits untouched; PR #112
+unaffected.
+
+### 31.4 Resume plan v2 (ordered; step 1 needs ZERO T1 code)
+
+1. HEAD-only gating probe: boot, poke/peek sweeps over >a000->a4ff at boot,
+   menu, editor, dialog-open and post-close moments; record exactly which
+   ranges divert when. Identify the owning mechanism (mem.sams.layout CRU
+   writes, MEMEXP config word, edb.table enter/exit shadows, or the
+   emulator's decoder itself).
+2. With the gate named, pick hint placement that lives under dialog-time
+   mapping: candidate A composes into the >b000 dialog-page window under
+   mem.sams.dialogs.on (where HEAD's confirm string already survives draws);
+   candidate B defers composition to a one-shot task after dialog close;
+   candidate C fixes the gating itself if step 1 shows it is unintended -
+   which would also retire the §29.7 class of ghosts everywhere else.
+3. Only then retry delivery, reusing wip-archives/edb.hint.inline31.asm.txt
+   and this session's probe scripts (/tmp/probe-final.cjs lineage, with the
+   scenario corrections of 31.2 baked in). Promote into
+   cases/multifile.test.cjs and sweep the suite before committing anything.

@@ -377,6 +377,6 @@ function typeLines(machine, lines, options) {
 }
 
 module.exports = {bootStevie, isReady, stevieMenuEntry, typeLines, pressUntil, openFile, saveFile,
-                  ioFailure, ioErrorCode, clearMessage, waitFileOperation, MESSAGE_SETTLE,
+                  ioFailure, ioErrorCode, clearMessage, waitFileOperation, topLineContent, MESSAGE_SETTLE,
                   option, historyList, LAYOUT, OPTIONS, FILE_STATE, HISTORY, READY, NO_VDP, SETTLE,
                   FILE_TIMEOUT};
