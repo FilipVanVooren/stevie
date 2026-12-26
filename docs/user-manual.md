@@ -6,24 +6,61 @@ around 80-column text on an F18a or PICO9918 video processor. It ships as a
 RAM available to the file you are editing. The editor buffer and its line index
 live in SAMS expansion memory rather than CPU RAM, so Stevie handles very large
 files — on the order of 65 000 indexable lines — without you having to think
-about memory management.
+about memory management. Stevie is free software, licensed under the GPLv3 or
+later.
 
-This manual describes version **2.2.13**.
+This manual describes version **2.3.1**.
 
-- [Requirements](#requirements)
-- [Starting up](#starting-up)
-- [The editor screen](#the-editor-screen)
-- [Basic editing](#basic-editing)
-- [Menus](#menus)
-- [Searching and replacing](#searching-and-replacing)
-- [Moving around](#moving-around)
-- [Working with files](#working-with-files)
-- [Blocks and the clipboard](#blocks-and-the-clipboard)
-- [Display and options](#display-and-options)
-- [The settings file](#the-settings-file)
-- [TI BASIC](#ti-basic)
-- [Keyboard reference](#keyboard-reference)
-- [Tips and troubleshooting](#tips-and-troubleshooting)
+## Contents
+
+- [1. Requirements](#1-requirements)
+- [2. Starting up](#2-starting-up)
+- [3. The editor screen](#3-the-editor-screen)
+- [4. Basic editing](#4-basic-editing)
+  - [4.1 Cursor movement](#41-cursor-movement)
+  - [4.2 Deleting and inserting](#42-deleting-and-inserting)
+- [5. Menus](#5-menus)
+  - [5.1 The Shortcuts menu](#51-the-shortcuts-menu)
+  - [5.2 The File menu](#52-the-file-menu)
+  - [5.3 The Options menu](#53-the-options-menu)
+  - [5.4 Cart, Basic and Help](#54-cart-basic-and-help)
+- [6. Searching and replacing](#6-searching-and-replacing)
+  - [6.1 Find](#61-find)
+  - [6.2 Replace](#62-replace)
+- [7. Moving around](#7-moving-around)
+  - [7.1 Goto line](#71-goto-line)
+  - [7.2 Horizontal scroll and tabs](#72-horizontal-scroll-and-tabs)
+- [8. Working with files](#8-working-with-files)
+  - [8.1 Open](#81-open)
+  - [8.2 Several files at once](#82-several-files-at-once)
+  - [8.3 Save](#83-save)
+  - [8.4 Insert, append and delete](#84-insert-append-and-delete)
+  - [8.5 The catalog browser](#85-the-catalog-browser)
+  - [8.6 File history](#86-file-history)
+  - [8.7 Favorites](#87-favorites)
+  - [8.8 Print, run and aborting](#88-print-run-and-aborting)
+  - [8.9 Quit](#89-quit)
+- [9. Blocks and the clipboard](#9-blocks-and-the-clipboard)
+- [10. Display and options](#10-display-and-options)
+  - [10.1 The ruler](#101-the-ruler)
+  - [10.2 The line-number gutter](#102-the-line-number-gutter)
+  - [10.3 Colour schemes and font](#103-colour-schemes-and-font)
+  - [10.4 Clock and line length](#104-clock-and-line-length)
+  - [10.5 Locking a file](#105-locking-a-file)
+- [11. The settings file](#11-the-settings-file)
+- [12. TI BASIC](#12-ti-basic)
+- [13. Keyboard reference](#13-keyboard-reference)
+  - [13.1 Cursor and view](#131-cursor-and-view)
+  - [13.2 Editing](#132-editing)
+  - [13.3 Files and buffers](#133-files-and-buffers)
+  - [13.4 Block mode](#134-block-mode)
+  - [13.5 Find and replace](#135-find-and-replace)
+  - [13.6 File dialogs and the catalog](#136-file-dialogs-and-the-catalog)
+  - [13.7 Menus and dialogs](#137-menus-and-dialogs)
+  - [13.8 Everything else](#138-everything-else)
+- [14. Tips and troubleshooting](#14-tips-and-troubleshooting)
+
+## Notation
 
 Throughout this manual:
 
@@ -32,14 +69,21 @@ Throughout this manual:
 - **`^X`** means "hold CONTROL and press X". The two notations are equivalent:
   `^S` and `CTRL S` are the same key.
 - A key shown in `caps` is pressed on its own; a menu choice shown in *bold*
-  is selected by typing its first letter.
+  is selected by typing its marker letter.
+- Screen hints abbreviate FCTN: `FE/X` means FCTN E or FCTN X, `F0` means
+  FCTN 0, `F1` means FCTN 1, and so on. This manual always spells FCTN out.
+- A marker letter is not always the first letter of the label. Where the first
+  letter is already taken, Stevie marks another letter of the word and says so
+  in the manuals below: the ruler is marked on its **U** (R is taken by
+  Replace), the gutter on the **T** of Gutter (G and U are taken), and the
+  clock on the **O** of Clock (C is taken by Clipboard).
 
-## Requirements
+## 1. Requirements
 
 | | |
 |---|---|
 | Console | TI-99/4A, or the classic99 / js99er emulators |
-| Video | An F18a or PICO9918 VDP upgrade (80-column text). Stevie refuses to run on a plain TMS9918. |
+| Video | An F18a or PICO9918 VDP upgrade (80-column text). On a plain TMS9918 Stevie reports *NO F18A OR PICO9918 FOUND. CANNOT RUN.* and stops. |
 | Memory | At least 1 MB of SAMS expansion |
 | Storage | A disk interface: TIPI, DS/DD disk controller (DSK1-9), SCS small-computer interface, or IDE |
 | Cartridge | A FinalGROM99 (or similar) to run the cartridge image on real hardware |
@@ -49,55 +93,63 @@ load:
 
 | Image | Format | Video |
 |---|---|---|
-| `stevie24_8.bin` | 24 rows × 80 columns | F18a / PICO9918 |
-| `stevie30_8.bin` | 30 rows × 80 columns | F18a / PICO9918 |
+| `stevie24_8.bin` | 24 rows × 80 columns | F18a or PICO9918 |
+| `stevie30_8.bin` | 30 rows × 80 columns | F18a or PICO9918 |
 | `stevie48_8.bin` | 48 rows × 80 columns | PICO9918 |
-| `stevie60_8.bin` | 60 rows × 80 columns | F18a |
+| `stevie60_8.bin` | 60 rows × 80 columns | PICO9918 |
 
-## Starting up
+## 2. Starting up
 
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
 console. After the console title screen, the cartridge menu appears; choose the
 **STEVIE** entry — its name carries the version and the screen format, for
-example `STEVIE 2.2.13-30` (usually by typing its number, or by pressing SPACE
+example `STEVIE 2.3.1-30` (usually by typing its number, or by pressing SPACE
 on it). Stevie clears the screen, initialises, and drops you into the editor
 with an empty buffer:
 
 ![The Stevie editor with an empty buffer](images/manual/01-editor-empty.png)
 
 The top line reads `[New file]` until you load or save a file. The editor is
-ready for typing immediately — there is no mode to switch into.
+ready for typing immediately — there is no mode to switch into. If the
+settings file asks Stevie to resume the most recent file (§8.6), it opens that
+file instead; hold the space bar down while Stevie boots to skip the resume
+and start with an empty editor.
 
-## The editor screen
+## 3. The editor screen
 
-The screen is divided into four regions:
+The screen is divided into three regions:
 
-- **Top line** — the name of the file being edited (or `[New file]`), and the
-  line count or position at the right. During a load or save it shows progress
-  instead.
+- **Top line** — the name of the file being edited (or `[New file]`), the
+  total line count at the right, `M1=` and `M2=` with their line numbers while
+  you mark a block (§9), and a hit counter during a search.
 - **Editing area** — up to 80 columns of text, in the font and colour scheme
-  you have chosen.
-- **Status line** — directly below the text: the help hints on the left
-  (`F9-Menu`, `^H-Help`), the editing mode (`INS` or `OVR`), a lock icon when
-  the file is read-only, and the cursor position as `line:column`.
-- **Bottom help line** — context-sensitive key hints for whatever pane has
-  focus.
+  you have chosen (§10.3). Every character can carry its own foreground and
+  background colour.
+- **Bottom line** — everything that reports state, on one row: the help hints
+  on the left (`F9-Menu`, `^H-Help`), the editing mode (`INS` or `OVR`), a
+  lock icon when the file is read-only (§10.5), and the cursor position as
+  `line:column`. The same row carries the context-dependent bars: the
+  search-navigation hints once a search has matches, the active TI BASIC
+  session, the block actions while a range is marked (§9), the replace-walk
+  prompt (§6.2), and the progress messages of a running file operation.
 
 ![The editor with a few lines typed](images/manual/02-editor-text.png)
 
-## Basic editing
+## 4. Basic editing
 
 Type away and characters appear at the cursor. Stevie starts in **insert**
 mode (`INS`): typing pushes existing text to the right. Press **FCTN .** (the
 period key) to toggle **overwrite** mode (`OVR`), where typing replaces the
-character under the cursor. The status line always shows which mode you are in.
+character under the cursor. The bottom line always shows which mode you are
+in.
 
-**Auto-Insert** is on by default: at the end of a line, pressing ENTER opens a
-new line instead of overwriting. You can turn it off in the Options menu (it
-is also the `AUTOINSERT` setting — see [The settings
-file](#the-settings-file)).
+**Auto-Insert** is off by default. When it is on, pressing ENTER at the end
+of a line opens a new line instead of running into the margin; when it is
+off, ENTER at the end of a line does not split the line. While it is on, the
+bottom line shows `INS+` beside the mode. Turn it on in the Options menu
+(**A**uto-Insert, §5.3); it is also the `AUTOINSERT` setting (§11).
 
-### Cursor movement
+### 4.1 Cursor movement
 
 | Key | Action |
 |---|---|
@@ -109,9 +161,10 @@ file](#the-settings-file)).
 | FCTN 4 (`^X`) | Page down |
 | FCTN V / B | Top / bottom of the visible screen |
 | `^V` / `^B` | Top / bottom of the whole file |
-| FCTN 7 / `^7` | Next / previous tab stop |
+| FCTN 5 / `^W` | Scroll the view window right / left (§7.2) |
+| FCTN 7 / `^T` | Next / previous tab stop (§7.2) |
 
-### Deleting and inserting
+### 4.2 Deleting and inserting
 
 | Key | Action |
 |---|---|
@@ -125,11 +178,12 @@ Stevie follows the TI-99 keyboard convention: there is no backspace key.
 FCTN S moves the cursor left, and FCTN 1 deletes the character under the
 cursor (the text after it closes up).
 
-## Menus
+## 5. Menus
 
 Press **F9** to open the **Main Menu**. It is the gateway to everything else.
-Press **F9** to close it. **SPACE** instead opens the list of open buffers
-(see [Several files at once](#several-files-at-once)).
+Press **F9** again to close it. **SPACE** opens the list of open buffers
+instead (§8.2). Select a choice by typing its marker letter; sub-menus work
+the same way, and F9 backs out one level.
 
 ![The Main Menu](images/manual/03-main-menu.png)
 
@@ -137,157 +191,232 @@ The Main Menu offers:
 
 | Choice | Opens |
 |---|---|
-| **F**ile | File operations: New, Open, Save, Insert/Append, Delete, Print, Run, Cat, Hist/Favs |
-| **B**asic | TI BASIC session controls |
-| **C**art | Cartridge type / FinalGROM options |
-| **S**hortcuts | The toggle panel (see below) |
-| **O**ptions | Configuration: Auto-Insert, Clipboard, Clock, Font, Line-Length, Save settings |
-| **H**elp | The help screens |
-| **L**ock / **U**nlock | Make the editor read-only, or unlock it |
-| **Q**uit | Leave Stevie |
+| **F**ile | File operations (§5.2) |
+| **B**asic | TI BASIC session controls (§12) |
+| **C**art | Cartridge type / FinalGROM options (§5.4) |
+| **S**hortcuts | The toggle panel (§5.1) |
+| **O**ptions | Configuration (§5.3) |
+| **H**elp | The help screens (§5.4) |
+| **L**ock / **U**nlock | Make the editor read-only, or unlock it (§10.5) |
+| **Q**uit | Leave Stevie (§8.9) |
 
-Select a choice by typing its first letter. Sub-menus work the same way; F9
-backs out one level.
-
-### The Shortcuts menu
+### 5.1 The Shortcuts menu
 
 The **Shortcuts** menu (Main Menu → **S**, or **`^/`** in the editor) is a
 one-key toggle panel for the things you switch often:
 
 ![The Shortcuts menu](images/manual/04-shortcuts.png)
 
-| Choice | Toggles |
-|---|---|
-| **C**olors | Cycle the colour scheme (same as `^Z`) |
-| **F**ind / **R**eplace | Open the Find or Replace dialog |
-| **G**oto | Open the Goto-line dialog |
-| **U** | Show or hide the column ruler |
-| **T** | Show or hide the line-number gutter |
-| **M1** / **M2** | Set the block start / end marker |
+| Choice | Marker | Toggles |
+|---|---|---|
+| **C**olors | C | Cycle the colour scheme (same as `^Z`, §10.3) |
+| **F**ind / **R**eplace | F, R | Open the Find or Replace dialog (§6) |
+| **G**oto | G | Open the Goto-line dialog (§7.1) |
+| **U**ser ruler | U | Show or hide the column ruler (§10.1) |
+| Gu**t**ter | T | Show or hide the line-number gutter (§10.2) |
+| **M1** / **M2** | 1, 2 | Set the block start / end marker (§9) |
 
-Each entry is marked with the letter that triggers it. Pressing the letter
-toggles the option and closes the menu. The markers are not always the first
-letter of the label: **R** already opens Replace, so the ruler is marked with its
-**U**, and **G** and **U** are taken, so the gutter is marked with the **T** of
-"Gutter".
+Each entry is marked with the letter or digit that triggers it. The markers
+are not always the first letter of the label: **R** already opens Replace, so
+the ruler is marked with its **U**; **G** and **U** are taken, so the gutter
+is marked with the **T** of "Gutter"; and M1/M2 carry the digit keys **1**
+and **2**. Pressing a marker performs the action.
 
-### The File menu
+### 5.2 The File menu
 
 Main Menu → **F** opens the File menu:
 
 ![The File menu](images/manual/12-file-menu.png)
 
-It gathers the file operations that are also available as control keys: New,
-Open, Save, Buffers, Insert/Append, Delete, Print, Run, Cat and Hist/Favs —
-H opens the file history, F the favorites list and B the list of buffers that
-are open at the same time.
+It gathers the file operations that are also available as control keys:
 
-## Searching and replacing
+| Choice | Marker | Action |
+|---|---|---|
+| **N**ew | N | Start a new empty buffer |
+| **O**pen | O | Open a file (§8.1) |
+| **S**ave | S | Save the buffer (§8.3) |
+| **B**uffers | B | The list of buffers open at the same time (§8.2) |
+| Ins/App | I, A | Insert a file at the cursor line / append a file (§8.4) |
+| **D**elete | D | Delete a file (§8.4) |
+| **P**rint | P | Print the file (§8.8) |
+| **R**un | R | Run a program image, EA5 (§8.8) |
+| **C**at | C | The catalog browser (§8.5) |
+| Hist/Favs | H, F | File history / favorites list (§8.6, §8.7) |
 
-### Find
+Ins/App and Hist/Favs are one label carrying two markers each, marked on the
+respective letters. When the editor buffer is locked (§10.5) the menu trims
+to what a read-only file allows: New, Open, Save, Delete, Print, Run, Cat and
+Hist/Favs — no buffer or insert operations.
+
+### 5.3 The Options menu
+
+Main Menu → **O** opens the Options menu:
+
+![The Options menu](images/manual/13-options.png)
+
+| Choice | Marker | What it does |
+|---|---|---|
+| **A**uto-Insert | A | ENTER opens a new line at end-of-line (§4) |
+| **C**lipboard | C | Configure the clipboard device and filename prefix (§9) |
+| Cl**o**ck | O | Show a clock (needs a PI.CLOCK device, §10.4) |
+| **F**ont | F | Choose between the two fonts (§10.3) |
+| Line-**L**ength | L | Show the length of the current line (§10.4) |
+| **S**ave settings | S | Write the current options to `DSK1.STEVCFG` (§11) |
+
+Clock is marked on the **O** of "Clock" because **C** is already Clipboard.
+When the buffer is locked, Auto-Insert drops off the menu — a read-only file
+has nothing to auto-insert.
+
+### 5.4 Cart, Basic and Help
+
+**Cart** (Main Menu → **C**) selects the cartridge Stevie works with; the
+**FinalGROM 99** entry loads a cartridge image from the SD card — type the
+filename without the `.bin` extension (maximum 8 characters); the image must
+sit in the same directory as Stevie.
+
+**Basic** (Main Menu → **B**) controls the three TI BASIC sessions (§12).
+
+**Help** (Main Menu → **H**, or **`^H`** in the editor) opens the built-in
+help: two pages of key reference mirroring §13, plus the build information
+and the bug-report address, `https://github.com/FilipVanVooren/stevie`.
+**SPACE** turns the page; **F9** or ENTER closes it.
+
+## 6. Searching and replacing
+
+### 6.1 Find
 
 Press **`^F`** to open the Find dialog. Type your search string and press
-ENTER; Stevie scans the whole buffer and builds a match index.
-
-![The Find dialog](images/manual/06-find.png)
+ENTER; Stevie scans the buffer and marks the matches — or, when a block is
+marked (§9), only the marked range. The bottom help line then offers
+`^,-Prev` and `^.-Next` for walking through them:
 
 - **`^,`** — go to the previous match
 - **`^.`** — go to the next match
-- **`^C`** — toggle case sensitivity (the dialog hint shows `^C Case`)
 
-### Replace
+![The Find dialog](images/manual/06-find.png)
 
-Press **`^R`** to open the Replace dialog. It reuses the same match index, so
-you can replace matches one at a time or all at once:
+**`^C`** toggles case sensitivity while the prompt is open; the hint line
+shows the current state (*Ignoring case* when case is off).
+
+### 6.2 Replace
+
+Press **`^R`** to open the Replace dialog. It asks for the text to replace,
+then for the replacement text — an empty replacement deletes the match.
+**`^C`** toggles case sensitivity at either prompt; the choice steers the scan
+that fills the match index, so the walk itself has no case toggle.
+
+Then Stevie walks you through the matches, one prompt at a time. The prompt
+answers with:
+
+| Key | Action |
+|---|---|
+| **`^R`** or ENTER | Replace the current match |
+| **`^N`** | Skip the current match |
+| **`^A`** | Replace the current match and all that follow |
+| **F9** | Done — leave the walk |
 
 ![The Replace dialog](images/manual/07-replace.png)
 
-The prompt that walks the matches answers with:
+## 7. Moving around
 
-- **`^R`** (or ENTER) — replace the current match and move to the next
-- **`^N`** — skip the current match
-- **`^A`** — replace the current match and all that follow
-- **F9** — leave the walk; **`^C`** toggles case sensitivity here too
+### 7.1 Goto line
 
-Replace honours the marked block range (see
-[Blocks](#blocks-and-the-clipboard)), so you can limit a replace-all to a
-region of the file.
-
-## Moving around
-
-### Goto line
-
-Press **`^G`** to open the Goto dialog, type a line number (or `0` for the end
-of the file), and press ENTER.
+Press **`^G`** to open the Goto dialog, type a line number — or `0` for the
+end of the file — and press ENTER.
 
 ![The Goto dialog](images/manual/08-goto.png)
 
-### Horizontal scroll
+### 7.2 Horizontal scroll and tabs
 
 When a line is wider than the screen, slide the view window with:
 
 - **FCTN 5** — scroll the window right
-- **`^5`** — scroll the window left
+- **`^W`** — scroll the window left
 
 This is how you reach columns beyond column 80.
 
-### Tabs
+**FCTN 7** moves to the next tab stop, **`^T`** to the previous one. The
+ruler (§10.1) shows the column positions.
 
-**FCTN 7** moves to the next tab stop, **`^7`** to the previous one. Tab stops
-are shown when the ruler is on (see [Display](#display-and-options)).
+## 8. Working with files
 
-## Working with files
+Stevie reads and writes DV80 text files. A save can append a single
+line-termination character — an ASCII code such as 13 (carriage return) — or
+none; F6 toggles it in the Save and Print dialogs (§8.3, §8.8) and the
+`LINETERM` setting stores the default (§11).
 
-Stevie reads and writes DV80 text files. The line-termination character
-(CR, CR/LF, or none) is configurable per file and in the settings.
-
-### Open
+### 8.1 Open
 
 Press **`^O`** (or File menu → Open). Type the device and filename — for
-example `DSK1.MYFILE` — and press ENTER. The last character of a device name
-must be a period.
+example `DSK1.MYFILE` — and press ENTER, or pick the file from the catalog
+browser (§8.5) right inside the dialog. In a device-and-path input the last
+character of the device name must be a period.
 
 ![The Open file dialog](images/manual/09-open.png)
 
 Press **`^K`** to flag or unflag the selected file or directory as a favorite
-(see [Favorites](#favorites)).
+(§8.7). Opening from a dirty buffer switches without a prompt: Stevie
+snapshots the outgoing buffer into its slot, so the edits survive the switch
+and simply wait for you (§8.2).
 
-### Several files at once
+### 8.2 Several files at once
 
 Opening another file does not throw the first one away: Stevie keeps up to
-**FILES** buffers in memory side by side (settings key `FILES`, 1 - 10), each
-with its own text, its own cursor position and its own unsaved changes.
-**B** in the File menu — or **SPACE** on the Main Menu — opens the buffer
-list:
+**FILES** buffers in memory side by side (setting `FILES`, 1 – 10, default
+10), each with its own text, its own cursor position and its own unsaved
+changes. Opening past the limit is refused with *Too many files.* rather than
+eating into memory something else owns.
+
+Three keys open the buffer list: **SPACE** on the Main Menu, **B** in the
+File menu, or **`^K`** in the editor.
 
 ![The Open buffers list](images/manual/19-buffers.png)
 
-ENTER switches to the highlighted buffer, the number keys 1 - 0 jump straight
-to it, F6 closes it (Stevie asks first when it has unsaved changes) and F9
-backs out. Switching never asks to save: a dirty buffer simply waits for you,
-and **FCTN M** saves every dirty buffer in one go (see the quit dialog below).
-Opening past the FILES limit is refused with *Too many files.* rather than
-eating into memory something else owns.
+Every row shows the slot number (`#`), the filename, a `*` when the buffer
+has unsaved changes, and its line count:
 
-### Save
+| Key | Action |
+|---|---|
+| ENTER | Switch to the highlighted buffer (or open a new file on a free slot) |
+| FCTN E / X | Select previous / next buffer |
+| 1 – 0 | Jump straight to buffer 1 – 10 |
+| F6 | Close the selected buffer — Stevie asks first when it has unsaved changes (*F6 discard, F9 cancel*) |
+| F9 | Back |
 
-Press **`^S`** (or File menu → Save) to write the buffer to a file.
+Switching never asks to save: a dirty buffer simply waits for you. From the
+editor you can also jump straight to a buffer with the chord keys **`^1` –
+`^9`** (buffer 1 – 9) and **`^0`** (buffer 10). **FCTN M** saves every dirty
+buffer in one go — it works in the editor and inside the Save dialog; the
+message pane reports the tally:
+
+![Save All: FCTN M saves every dirty buffer](images/manual/21-save-all.png)
+
+### 8.3 Save
+
+Press **`^S`** (or File menu → Save) to write the buffer to a file. With a
+block marked, the same key saves the block instead (§9).
 
 ![The Save file dialog](images/manual/10-save.png)
 
-**F6** toggles the line-termination character for the save (the dialog hint
-shows the current state). If the buffer has unsaved changes and you try to
-leave, Stevie asks: **F6** or **SPACE** to proceed anyway, **ENTER** to save
-first.
+**F6** toggles whether the save appends a line-termination character; the
+dialog hint shows the current state (*Line term=off* / *Line term=on*). By
+default no terminator is appended; when one is, its ASCII code comes from the
+`LINETERM` setting (13, carriage return, is the usual choice). FCTN H and
+FCTN L move to the start and end of the input line within the dialog.
 
-### Insert and append
+### 8.4 Insert, append and delete
 
 - **`^I`** — insert a file at the cursor line
 - **`^A`** — append a file to the end of the buffer
+- **`^D`**, or File menu → Delete — delete a file: pick it in the dialog and
+  press ENTER
 
-### The catalog browser
+Insert, append and delete all offer the catalog browser inside their dialog
+(§8.5); none of them switches to another buffer, so unsaved edits stay put.
 
-The catalog (File menu → Cat, or **`^O`** → catalog navigation) browses
+### 8.5 The catalog browser
+
+The catalog (File menu → Cat, or the browser inside any file dialog) browses
 devices and directories:
 
 ![The Catalog browser listing DSK1](images/manual/11-catalog.png)
@@ -295,33 +424,37 @@ devices and directories:
 | Key | Action |
 |---|---|
 | FCTN E / X | Up / down |
+| ENTER | Open the selected file or directory |
 | `^E` / `^X` | Previous / next page |
 | `^S` / `^D` | Previous / next column |
 | SPACE | Parent directory |
 | `^V` | File preview on / off |
 | `^K` | Flag or unflag the selected file or directory (in the Open dialog) |
 | `^0` | TIPI |
-| `^1`-`^9` | DSK1 - DSK9 |
-| `^A`-`^C` | SCS1 - SCS3 |
-| `^I`-`^G` | IDE1 - IDE3 |
+| `^1` – `^9` | DSK1 – DSK9 |
+| `^A` – `^C` | SCS1 – SCS3 |
+| `^I`, `^F`, `^G` | IDE1 – IDE3 |
 
-The header shows the volume name, file count and free/used space. Selecting a
-file copies its path into the input line, so you can edit it before opening.
+The on-screen hint abbreviates the IDE keys as `^I-G`; they are in fact
+`^I`, `^F` and `^G`. The header shows the volume name, file count and
+free/used space. Selecting a file copies its path into the input line, so you
+can edit it before opening.
 
 **`^V`** swaps the browser for a single-column list with a preview pane on
 the right: the selected DIS/VAR or DIS/FIX 80 file's first lines appear there
 and follow the cursor as you move up and down. Any other file type gets a
-*No preview available* hint. The preview is read in the background, so moving
-through the catalog stays quick, and `^S`/`^D` column jumps stand still while
-the preview is on. **Options → Save settings** stores the mode as the
-`PREVIEW` setting, so the browser can open with the preview already on.
+*No preview available.* hint. The preview is read in the background, so moving
+through the catalog stays quick; while the preview is on the list is
+single-column, so the `^S`/`^D` column jumps stand still. **Options → Save
+settings** stores the mode as the `PREVIEW` setting (§11), so the browser can
+open with the preview already on.
 
 ![The catalog browser with the file preview on](images/manual/16-preview.png)
 
-### File history
+### 8.6 File history
 
 Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
-(or File menu → History) to pick from the list:
+(or File menu → Hist/Favs → **H**) to pick from the list:
 
 ![The file history dialog](images/manual/14-history.png)
 
@@ -330,26 +463,30 @@ Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
 | FCTN E / X | Select previous / next |
 | ENTER | Open the selected file |
 | FCTN 1 | Drop the selected file from the list |
+| F9 | Main Menu |
 
-If the editor buffer has unsaved changes, Stevie asks before the picker opens
-(the *Unsaved changes* guard — see
-[Tips and troubleshooting](#tips-and-troubleshooting)).
+The picker opens straight away, dirty buffer or not — your edits are
+snapshotted and survive (§8.1). Choosing a file that is already open activates
+its slot instead of duplicating it. An empty list says *Nothing recorded yet -
+load or save a file first*.
 
-The history is kept in `DSK1.STEVHIST` and read back at startup, so the list
-grows across sessions. The `HISTFILE` setting stores it elsewhere.
+Recording is on by default and gated by the `HISTORY` setting; the list is
+kept in `DSK1.STEVHIST` (the `HISTFILE` setting stores it elsewhere) and read
+back at startup, so it grows across sessions.
 
 With `RESUME = ON` in the settings file, Stevie opens the most recent file of
 the list automatically at startup — the option is off by default, and does
 nothing while `HISTORY` is off. Hold the space bar down while Stevie boots to
-skip it and start with an empty editor.
+skip it and start with an empty editor (§2).
 
-### Favorites
+### 8.7 Favorites
 
 Files and directories you flag yourself are kept in a favorites list. In the
 Open dialog, **`^K`** flags or unflags the selected file or directory — the
 dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
-full* on the top line. **`FCTN-Y`** in the editor, or menu **File → Hist/Favs** (F),
-opens the picker:
+full* on the top line. A directory is flagged with a trailing period
+(`DSK1.SUBDIR.`) so the picker can tell it from a file. **FCTN Y** in the
+editor, or menu **File → Hist/Favs → F**, opens the picker:
 
 ![The Favorites picker](images/manual/15-favorites.png)
 
@@ -358,38 +495,55 @@ opens the picker:
 | FCTN E / X | Select previous / next |
 | ENTER | Open the highlighted path |
 | FCTN 1 | Remove the selected entry |
-| F9 | Back |
+| F9 | Main Menu |
 
 The highlighted path is copied into the input line, so you can edit it before
 opening; a path that ends with a period is a directory, and ENTER enters it —
 the catalog is shown in the Open dialog, so its keys browse the directory from
-there.
-An empty list says *No favorites yet - flag one with ^K in the Open dialog*.
-
-The picker raises the same *Unsaved changes* guard before it opens as the Open
-dialog does, so ENTER can not silently discard a dirty buffer.
+there. An empty list says *No favorites yet - flag one with ^K in the Open
+dialog*. As with the Open dialog, the picker opens straight away and a dirty
+buffer is snapshotted, never discarded (§8.1).
 
 The list holds up to 20 paths of up to 60 characters and is mirrored in
 `DSK1.STEVFAVS`, read back at startup. Blank lines and remarks (a line that
 starts with a hash sign) are skipped and blanks around a path are trimmed, so
 the file survives hand editing; the case of a path is kept as written. Unlike
-the history, nothing is recorded automatically — only **`^K`** or the
-picker's **F1** changes the list, and the list is read even when no settings
-file exists. The `FAVORITES` setting stores the file elsewhere; menu
-**Options → Save settings** writes it back.
+the history, nothing is recorded automatically — only **`^K`** in the Open
+dialog adds or unflags, and the picker's **FCTN 1** removes; the list is read
+even when no settings file exists. The `FAVORITES` setting stores the file
+elsewhere; menu **Options → Save settings** writes it back.
 
-### Print and run
+### 8.8 Print, run and aborting
 
-- **`^P`** — print the file (or the marked block) to any device
-- **`^J`** — load and run a program image (EA5)
+- **`^P`** — print the file (or the marked block, §9) to a printer device:
+  the dialog asks for the device name (`PIO`, `PI.PIO`, …). The `PRINTER`
+  setting stores a default. F6 toggles the line-termination character for the
+  print job, as in the Save dialog.
+- **`^J`** — run a program image (EA5): type a file or pick it from the
+  catalog; Stevie loads the image into memory and runs it.
 
-During any long operation, press **FCTN-4** to abort it — this is the
+During any long operation, press **FCTN 4** to abort it — this is the
 console's BREAK key, and Stevie reports *File operation aborted by user
-(break)*. (FCTN-4 is the page-down key during ordinary editing; it acts as
+(break)*. (FCTN 4 is the page-down key during ordinary editing; it acts as
 BREAK only while a file operation is running.) Failures report the DSR status
-code so you can tell what went wrong.
+code so you can tell what went wrong (§14).
 
-## Blocks and the clipboard
+### 8.9 Quit
+
+Press **`^Q`** (or **FCTN +**, or Main Menu → Quit) to leave Stevie. When
+every buffer is clean, Stevie quits at once. When any buffer has unsaved
+changes, a confirmation dialog lists them — slot number, filename, `*` for
+dirty, line count — and answers with:
+
+| Key | Action |
+|---|---|
+| ENTER | Save & quit — saves the dirty buffers and quits when none remain; while any are left the dialog re-raises with the updated list |
+| F6 / SPACE | Discard the changes and quit |
+| F9 | Back |
+
+![The quit confirmation with two unsaved buffers](images/manual/20-quit-confirm.png)
+
+## 9. Blocks and the clipboard
 
 You can mark a range of lines and operate on it as a block.
 
@@ -402,8 +556,7 @@ You can mark a range of lines and operate on it as a block.
 2. Move to the end of the range and press **`^SPACE`** again to set marker
    **M2** there. The lines between the markers invert, the top line shows
    `M1=` and `M2=` with their line numbers, and the help line at the bottom
-   lists the block actions — copy, move, delete, save, print and the three
-   clipboards:
+   lists the block actions:
 
    ![The marked range with the block actions on the help line](images/manual/18-block-marked.png)
 
@@ -411,45 +564,42 @@ With a range marked:
 
 | Key | Action |
 |---|---|
-| `^C` | Copy the block (to the line clipboard) |
+| `^C` | Copy the block |
 | `^M` | Move the block |
-| `^D` | Delete the block |
-| `^S` | Save the block to a file |
-| `^1`-`^3` | Copy the block to clipboard 1, 2 or 3 |
+| `^D` | Delete the block — and clear the markers, ending block mode |
+| `^S` | Save the block to a file (the dialog is titled *Save block to file*) |
+| `^P` | Print the block (the dialog is titled *Print block*) |
 
-The three file-backed clipboards let you stash blocks in files and bring them
-back later with **`^C`** (Copy clipboard to line). Copy and move refuse a
-destination inside the marked range, so you cannot accidentally destroy the
-block you are working on.
+Copy duplicates the marked range at the cursor line. Copy and move both refuse
+a destination inside the marked range — Stevie reports *Target must be outside
+M1-M2* — so you cannot accidentally destroy the block you are working on.
+When the buffer is locked (§10.5) the help line trims to the read-only-safe
+actions: save and print.
 
-## Display and options
+The **clipboard** is a set of three files that hold text between visits.
+Press **`^C`** with no range marked and Stevie opens *Copy clipboard to line*:
+**1** – **3** insert the contents of clipboard file 1 – 3 at the cursor, and
+**F7** configures the device and filename prefix (the `CLIPBOARD` setting
+stores it; the default prefix is `DSK1.CLIP`). The block help line also lists
+`^1-3` for stashing the marked block into a clipboard file; those keys are
+not active in this version.
 
-Press **F9** then **O** to open the Options menu:
+## 10. Display and options
 
-![The Options menu](images/manual/13-options.png)
+### 10.1 The ruler
 
-| Choice | What it does |
-|---|---|
-| **A**uto-Insert | ENTER opens a new line at end-of-line instead of overwriting |
-| **C**lipboard | Configure the clipboard device and filename prefix |
-| **C**lock | Show a clock (needs a PI.CLOCK device) |
-| **F**ont | Choose between the two fonts |
-| **L**ine-Length | Show the length of the current line in the status line |
-| **S**ave settings | Write the current options to `DSK1.STEVCFG` |
-
-### The ruler
-
-With the ruler on, a column ruler appears above the text showing tab stops and
-column positions — handy for aligned columns and wide tables:
+With the ruler on, a column ruler appears above the text showing tab positions
+— handy for aligned columns and wide tables:
 
 ![The editor with the ruler on](images/manual/05-ruler.png)
 
-Toggle it from the Shortcuts menu (the **U** marker) or with the `RULER` setting.
+Toggle it from the Shortcuts menu (the **U** marker, §5.1) or with the
+`RULER` setting (§11).
 
-### The line-number gutter
+### 10.2 The line-number gutter
 
-With the gutter on, a line number appears at the left of every row and the text
-starts a few columns further right:
+With the gutter on, a line number appears at the left of every row and the
+text starts a few columns further right:
 
 ```
     1 THIS IS THE FIRST LINE
@@ -457,27 +607,49 @@ starts a few columns further right:
     3
 ```
 
-The numbers follow the view window, so they stay correct as you scroll through a
-long file, and empty rows are numbered too. Rows below the end of the file carry
-no number.
+The numbers follow the view window, so they stay correct as you scroll through
+a long file, and empty rows are numbered too. Rows below the end of the file
+carry no number.
 
-Toggle it with **`^N`** in the editor, from the Shortcuts menu (the **T** marker),
-or with the `LINENUM` setting. Turning it on or off does not change the text:
-the numbers sit beside the file, they are not part of it, and a file saved with
-the gutter on is byte-for-byte the file you would have saved with it off.
+Toggle it with **`^N`** in the editor, from the Shortcuts menu (the **T**
+marker, §5.1), or with the `LINENUM` setting. Turning it on or off does not
+change the text: the numbers sit beside the file, they are not part of it, and
+a file saved with the gutter on is byte-for-byte the file you would have saved
+with it off.
 
-### Colour schemes and font
+### 10.3 Colour schemes and font
 
 Press **`^Z`** to cycle through the twelve colour schemes. The current scheme
-number is what the `COLORSCHEME` setting stores. The font (of two) is chosen in
-the Options menu. Colours come from F18a position attributes, so each character
-can have its own foreground and background.
+number is what the `COLORSCHEME` setting stores. The font (of two) is chosen
+in the Options menu (**F**ont, then 1 or 2) and stored as the `FONT` setting.
+Colours come from F18a position attributes, so each character can have its own
+foreground and background.
 
-## The settings file
+### 10.4 Clock and line length
+
+The Options menu's **Cl-o-ck** entry (marker **O**) shows a clock in the
+corner of the screen; it needs a PI.CLOCK device and is stored as the `CLOCK`
+setting. **Line-Length** (marker **L**) shows the length of the current line;
+stored as `LINELEN`.
+
+### 10.5 Locking a file
+
+Main Menu → **Lock** (or **`^L`**… no — see below) makes the editor
+read-only; **Unlock** reverses it. A locked file shows a lock icon on the
+bottom line and a message on the top line, and typing does nothing until you
+unlock. The `AUTOLOCK` setting (off by default) locks a file automatically
+after it is loaded.
+
+**`^U`** unlocks the editor when a file is locked. While locked, the File
+menu, the Options menu and the block help line trim to the read-only-safe
+choices (§5.2, §5.3, §9).
+
+## 11. The settings file
 
 Stevie remembers your options across reboots through a settings file,
 `DSK1.STEVCFG` (a DIS/VAR 80 file). Menu **Options → Save settings** writes
-it; Stevie reads it back from DSK1 at startup.
+it; Stevie reads it back from DSK1 at startup. A failed write reports *Failed
+saving DSK1.STEVCFG*.
 
 The file is plain text, one option per line:
 
@@ -485,9 +657,11 @@ The file is plain text, one option per line:
 KEY = VALUE  # remark
 ```
 
-Blank lines, unknown keys and out-of-range values are skipped, so a hand-edited
-file never blocks the editor. An option whose value is a device or filename
-gets a blank line, with its remark above the key instead.
+A hash sign starts a remark and blank lines are skipped, so a hand-edited
+file never blocks the editor: blank lines, unknown keys and out-of-range
+values are all ignored. When Stevie writes the file, an option whose value is
+a device or filename gets its remark on the line above the key, and the
+remarks are collected at the top of the file as well.
 
 | Key | Remark | Values |
 |---|---|---|
@@ -495,21 +669,20 @@ gets a blank line, with its remark above the key instead.
 | `RULER` | Show tab positions above the cursor | ON / OFF |
 | `LINENUM` | Show line numbers in the editor | ON / OFF |
 | `CLOCK` | Show a clock (needs a PI.CLOCK device) | ON / OFF |
-| `LINELEN` | Show length of the current line | ON / OFF |
+| `LINELEN` | Show the length of the current line | ON / OFF |
 | `AUTOUNPACK` | Uncrunch a TI BASIC program when returning | ON / OFF |
 | `AUTOLOCK` | Lock the editor after a file is loaded | ON / OFF |
-| `FONT` | Font | 1 - 2 |
-| `COLORSCHEME` | Colour scheme (same number as `^Z` shows) | 1 - 12 |
+| `HISTORY` | Remember the last 10 files loaded or saved | ON / OFF |
+| `RESUME` | Load the most recent file at startup (needs HISTORY) | ON / OFF |
+| `PREVIEW` | Show a file preview in the catalog browser | ON / OFF |
+| `FONT` | Font | 1 – 2 |
+| `COLORSCHEME` | Colour scheme (same number as `^Z` shows) | 1 – 12 |
+| `FILES` | Number of files open at once | 1 – 10 |
 | `LINETERM` | ASCII code of the line terminator, or OFF | e.g. 13, OFF |
 | `DEVICE` | Default device in file dialogs | e.g. DSK1. |
-| `CLIPBOARD` | Device and filename prefix of the clipboard | e.g. DSK1.CLP |
+| `CLIPBOARD` | Device and filename prefix of the clipboard | e.g. DSK1.CLIP |
 | `PRINTER` | Device or filename used when printing | e.g. TIPI..P |
-| `HISTORY` | Remember the last 10 files loaded or saved | ON / OFF |
 | `HISTFILE` | File that holds the history | default DSK1.STEVHIST |
-| `RESUME` | Open the most recent file at startup (needs HISTORY) | ON / OFF |
-| `PREVIEW` | Show a file preview in the catalog browser | ON / OFF |
-| `FILES` | How many files may stay open at once | 1 - 10 |
-| `FAVORITES` | File that holds the favorites list | default DSK1.STEVFAVS |
 | `FAVORITES` | File that holds the favorites | default DSK1.STEVFAVS |
 
 For example, to always show the ruler and the clock, and to lock files when
@@ -521,22 +694,28 @@ CLOCK    = ON   # needs a PI.CLOCK device
 AUTOLOCK = ON   # lock the editor after a file is loaded
 ```
 
-## TI BASIC
+## 12. TI BASIC
 
-Stevie has three TI BASIC sessions, reachable with **FCTN 0**. You can
-uncrunch a session's program into the editor at the cursor (press **SPACE**,
-or automatically on return when Auto-Unpack is on), and type `END` to go back.
-Tokenised programs are decoded through the full token table, so what you see in
-the editor is readable source rather than tokens.
+Stevie has three TI BASIC sessions. The **Basic** menu (Main Menu → **B**)
+lists them — pick one with **1**, **2** or **3** — and **FCTN 0** in the
+editor enters the TI BASIC session directly; the help line then shows which
+session is active (`F0-Basic#`).
 
-The **B**asic menu and the `^0` TI BASIC submenu control the sessions.
+In a session, press **SPACE** to uncrunch the session's program into the
+editor at the cursor. Tokenised programs are decoded through the full token
+table, so what you see in the editor is readable source rather than tokens.
+**F5** in the Basic dialog toggles Auto-Unpack: with it on (the `AUTOUNPACK`
+setting), the program is unpacked into the editor automatically when you
+return. Type `END` — or press F9 — in TI BASIC to go back to Stevie.
 
-## Keyboard reference
+## 13. Keyboard reference
 
-The complete reference, grouped by context. (This mirrors Stevie's built-in
-help, reached with **F9** → Help.)
+The complete reference, grouped by context. This mirrors Stevie's built-in
+help (F9 → Help), and the bottom help line always shows the keys that are
+active on the current screen. Where the same key does different work in
+different panes, the table says which.
 
-### Editor — cursor and view
+### 13.1 Cursor and view
 
 | Key | Action |
 |---|---|
@@ -545,30 +724,16 @@ help, reached with **F9** → Help.)
 | FCTN J / K | Previous word, Next word |
 | FCTN 4 / `^X` | Page down |
 | FCTN 6 / `^E` | Page up |
-| FCTN V / `^V` | Screen top / File top |
-| FCTN B / `^B` | Screen bottom / File bottom |
-| FCTN 5 | Move view window right |
-| `^5` | Move view window left |
-| FCTN 7 / `^7` | Next / previous tab |
+| FCTN V / B | Screen top / Screen bottom |
+| `^V` / `^B` | File top / File bottom (in the catalog: preview on/off, §8.5) |
+| FCTN 5 / `^W` | View window right / left |
+| FCTN 7 / `^T` | Next / previous tab stop |
 | `^G` | Goto line |
-| `^,` / `^.` | Goto previous / next match |
+| `^,` / `^.` | Previous / next search match |
 | `^N` | Show or hide the line-number gutter |
+| `^0` – `^9` | Jump to buffer 1 – 10 (`^0` is buffer 10; in the catalog these select devices, §8.5) |
 
-### Editor — file operations
-
-| Key | Action |
-|---|---|
-| `^O` | Open file |
-| `^S` | Save file |
-| `^I` | Insert file at line |
-| `^A` | Append file |
-| `^P` | Print file |
-| `^J` | Run program image (EA5) |
-| `^Y` | File history |
-| FCTN Y | Favorites |
-| `^C` | Copy clipboard to line |
-
-### Editor — editing
+### 13.2 Editing
 
 | Key | Action |
 |---|---|
@@ -578,82 +743,136 @@ help, reached with **F9** → Help.)
 | FCTN 8 | Insert line |
 | `^L` | Delete end of line |
 | FCTN . | Toggle Insert / Overwrite |
-| `^U` | Unlock editor (when a file is locked) |
+| ENTER | New line (per Auto-Insert, §4) |
 
-### Block mode
+### 13.3 Files and buffers
 
 | Key | Action |
 |---|---|
-| `^SPACE` | Set M1 / M2 marker |
+| `^O` | Open file |
+| `^S` | Save file (with a block marked: save the block) |
+| `^I` | Insert file at line |
+| `^A` | Append file |
+| `^D` | Delete file (with a block marked: delete the block) |
+| `^P` | Print file (with a block marked: print the block) |
+| `^J` | Run program image (EA5) |
+| `^Y` | File history |
+| FCTN Y | Favorites |
+| `^K` | Buffer list (in the Open dialog: flag/unflag favorite) |
+| `^C` | Copy clipboard to line (with a block marked: copy the block) |
+| FCTN M | Save all dirty buffers |
+| FCTN + / `^Q` | Quit (§8.9) |
+
+### 13.4 Block mode
+
+| Key | Action |
+|---|---|
+| `^SPACE` | Set the M1 / M2 marker |
 | `^C` | Copy block |
 | `^M` | Move block |
-| `^D` | Delete block |
+| `^D` | Delete block (clears the markers) |
 | `^S` | Save block to file |
-| `^1` - `^3` | Copy block to clipboard 1 - 3 |
+| `^P` | Print block |
 
-### File picker (catalog)
-
-| Key | Action |
-|---|---|
-| FCTN E / X | Up / Down |
-| `^E` / `^X` | Previous / next page |
-| `^S` / `^D` | Previous / next column |
-| SPACE | Parent directory |
-| `^K` | Flag or unflag the selected file or directory |
-| `^0` - `^9` | Catalog TIPI / DSK1 - DSK9 |
-| `^A` - `^C` | Catalog SCS1 - SCS3 |
-| `^I` - `^G` | Catalog IDE1 - IDE3 |
-
-### Dialogs and menus
+### 13.5 Find and replace
 
 | Key | Action |
 |---|---|
-| F9 | Back / close menu (in dialogs: Back) |
-| SPACE | Close menu |
-| F3 | Clear (the dialog's input line) |
+| `^F` | Find dialog |
+| `^R` | Replace dialog (in the replace walk: replace the current match) |
+| `^C` | Toggle case sensitivity (at the Find / Replace prompts) |
+| `^,` / `^.` | Previous / next match |
+| ENTER | Search / accept |
+| `^N` | Skip match (replace walk) |
+| `^A` | Replace all following (replace walk) |
+
+### 13.6 File dialogs and the catalog
+
+| Key | Action |
+|---|---|
+| FCTN E / X | Previous / next entry (up / down in the catalog) |
+| ENTER | Accept / open the selected entry |
+| `^E` / `^X` | Previous / next page (catalog) |
+| `^S` / `^D` | Previous / next column (catalog) |
+| SPACE | Parent directory (file dialogs); close menu (menus) |
+| F3 | Clear the input line |
+| F9 | Back — in the editor and the file dialogs this opens the Main Menu |
+| `^V` | File preview on / off (catalog) |
+| `^K` | Flag or unflag favorite (Open dialog) |
+| `^0` | TIPI |
+| `^1` – `^9` | DSK1 – DSK9 |
+| `^A` – `^C` | SCS1 – SCS3 |
+| `^I`, `^F`, `^G` | IDE1 – IDE3 |
+| FCTN H / L | Home / End of the input line |
+| FCTN 1 | Delete character (input line) |
+| F6 | Toggle line termination (Save, Print); proceed (unsaved-changes guard) |
+| FCTN 7 | Configure clipboard device (Copy-clipboard dialog) |
+
+### 13.7 Menus and dialogs
+
+| Key | Action |
+|---|---|
+| F9 | Open / close the Main Menu; back out one level; in dialogs: Back (or the Main Menu, §13.6) |
+| SPACE | Close menu; on the Main Menu: open the buffer list |
+| Letter / digit keys | Choose the marked entry |
 | ENTER | Accept / confirm |
-| `^C` | Toggle case sensitivity (Find / Replace) |
-| F6 | Toggle line termination (Save); proceed (unsaved-changes guard) |
+| F3 | Clear the input line |
 
-### Everything else
+### 13.8 Everything else
 
 | Key | Action |
 |---|---|
-| `^Q` (FCTN +) | Quit |
 | `^H` | Help screens |
-| FCTN 0 | TI BASIC session |
-| `^0` | TI BASIC submenu |
 | `^Z` | Cycle colour schemes |
-| F9 → Help | The help screens |
+| `^/` | Shortcuts menu |
+| `^U` | Unlock the editor (when a file is locked) |
+| FCTN 0 | TI BASIC session |
+| FCTN 4 | Abort a running file operation (BREAK, §8.8) |
 
-## Tips and troubleshooting
+## 14. Tips and troubleshooting
 
 **The editor will not let me type.** A loaded file may be read-only — either
-because you locked it, or because `AUTOLOCK` is on. The lock icon in the status
-line and a message on the top line say why. Menu **Unlock** (or **`^U`**)
-restores editing.
+because you locked it, or because `AUTOLOCK` is on. The lock icon on the
+bottom line and a message on the top line say why. Menu **Unlock** (or
+**`^U`**) restores editing (§10.5).
 
-**I have unsaved changes.** When you try to leave, load another file, or open
-the history or favorites picker, Stevie warns you. Press ENTER to save first,
-or F6 / SPACE to discard and proceed.
+**I have unsaved changes.** Most operations do not ask, because they do not
+destroy anything: switching buffers, opening another file, and the history and
+favorites pickers all snapshot the dirty buffer into its slot, and the edits
+wait for you (§8.2, §8.6, §8.7). Three situations do raise a dialog. Closing a
+dirty buffer from the buffer list offers *F6 discard, F9 cancel* (§8.2).
+Quitting with dirty buffers raises the confirmation of §8.9: ENTER saves all
+and quits, F6 / SPACE discards and quits, F9 goes back. And the generic
+*Unsaved changes* guard — ENTER saves first, F6 / SPACE proceeds without
+saving, F9 goes back — remains for the destructive operations: New, Run, and
+loading a cartridge image from the FinalGROM (§5.4).
 
 **A file operation failed.** Stevie reports the DSR status code in the message
 pane. The code tells you whether the problem was the device, the file, or the
 operation (for example "bad open" usually means the device or filename is
 wrong). See `docs/devs/file-io-diagnostics.md` for the full table.
 
-**A long operation is stuck.** Press FCTN-4 (BREAK) to abort it.
+**A long operation is stuck.** Press FCTN 4 (BREAK) to abort it (§8.8).
 
 **The screen is garbled or Stevie refuses to run.** Stevie needs an F18a or
-PICO9918 VDP. On a plain TMS9918 it will not start. If the machine crashes, a
-banner reports the ROM bank that was active — note it down when reporting a
-problem.
+PICO9918 VDP. On a plain TMS9918 it reports *NO F18A OR PICO9918 FOUND.
+CANNOT RUN.* If the machine crashes, a banner reports the ROM bank that was
+active — note it down when reporting a problem.
 
 **My settings did not stick.** Options are saved to `DSK1.STEVCFG` only when
 you choose Options → Save settings, and are read back from DSK1 at startup.
-Make sure you saved, and that DSK1 is the drive you expect at power-up.
+Make sure you saved, and that DSK1 is the drive you expect at power-up (§11).
+
+**A marked block will not stash.** The block help line lists `^1` – `^3`
+for copying the block into a clipboard file, but those keys are not active
+in this version (§9).
+
+**Which keys work here?** The bottom help line changes with the screen — it
+shows the search hints once a search has matches, the TI BASIC session tag
+inside a session, and the block actions while a range is marked. The full
+reference is §13 and the built-in help (F9 → Help).
 
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.2.13.*
+describes version 2.3.1.*
