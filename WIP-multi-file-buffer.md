@@ -2,7 +2,7 @@
 
 Branch `multi-file-buffer`, from `sams-index-scaling` @ `21c8c167` (v2.2.13).
 Status: **implementation landed stage by stage — the live log is §11
-onward** (M0-M2 done, M3/M4 open; latest entry §28). The open questions
+onward** (M0-M2 done, M3/M4 open; latest entry §29). The open questions
 were settled before coding began: the user adopted the plan's
 recommendations for Q1-Q9 and added Q10 (slot-number indicator), all
 recorded in §9; the Q1 sequencing decision is written back into
@@ -4655,3 +4655,145 @@ Consequences for the open list:
 - Harness hygiene: boot-check scripts used for experiments must run 3+
   samples AND a HEAD control in the same session, alternating, before
   any verdict is recorded here.
+
+## 29. Buffer-number confirm prompt (T1): composed correctly, blocked by a context-dependent far-return loss; reverted with the evidence
+
+User ask: the buffers-dialog close-confirm should name its buffer
+("Unsaved changes #2 - F6 discard, F9 cancel"). This section records a
+complete implementation attempt that reached byte-perfect composition
+and then died one instruction later than it could ship - plus the
+toolchain lessons each detour cost. Tree reverted to HEAD-equivalent;
+multifile cases re-verified 46/0; full suite stays at the §26.5
+baseline (187/193).
+
+### 29.1 The design that worked mechanically
+
+- Host: new module in BANK 8 behind vector slot 32 - the §27 TRAP
+  reservation (`vec.32 data 0` placeholder), repurposed. Banks 5/6 were
+  considered first and rejected: bank 5 has no free slot <=32 and no
+  extension island; bank 6's island starts at >7f60 and collides with
+  its own >7f88 guard (gen_vectors LAYOUT error).
+- Caller: dialog.bufs.key.close's dirty branch shrinks from four
+  instructions to one `bl @edb.hint.number` (bank 3 spare 42 -> 50 B
+  with the stub added back).
+- Composition target: dialog.bufs.msg = rambuf+128 (>a180), audited
+  free (labeled users top out at +46).
+- Routine: hand-rolled register frame (see 29.4 for why not the
+  macros), part strings txt.bufs.cpre/cpost appended to the resident
+  string segment, '#' spliced at msg+17, variable-width digits at
+  msg+18+, cpost inline-copied after them, total length stored
+  MSB-aligned, then confirm raised and panhint pointed at the scratch.
+  Idempotent by construction (full recompose per call).
+- Verified states: boots 3/3; helper markers prove every stage runs;
+  scratch ends up exactly `2b | Unsaved changes #2 - F6 discard, F9
+  cancel`; confirm=65535; panhint=a180. All true. And useless anyway,
+  because of 29.2.
+
+### 29.2 THE BLOCKER: far-jump return loses the caller in key-handler context
+
+Evidence chain (all reproduced this session):
+
+1. Marker word written by the CALLER between `bl @edb.hint.number` and
+   the following `bl @dialog.bufs.show`: never appears (@>ffca reads 0).
+2. Markers inside the helper (entry, pre-tail, pre-epilogue): all
+   appear. So the callee completes - including its `b *r11` - and the
+   CPU never resumes at the caller's next instruction.
+3. Identical failure with both generated stub forms (form=jmp and
+   form=bindirect) and with the routine's external calls removed
+   entirely (zero bl targets inside), so neither stub shape nor callee
+   content is implicated.
+4. The SAME call placed at dialog.bufs entry - right after the proven
+   `bl @edb.file.syncactive` - returns cleanly: panhint observed = a180
+   at dialog open, dialog proceeds normally.
+5. syncactive/tablefresh (bank 8, same stub machinery) work from entry
+   every day; the menu-action far-stubs work from their dispatch paths.
+
+Conclusion: something about executing a far jump from INSIDE the
+keyscan hook / key-handler context corrupts or misroutes the return
+path (prime suspects: CRU write discipline the hook establishes, or
+farjump-stack/workspace state the hook owns). NOT yet root-caused -
+next step in 29.5.
+
+Corollaries worth testing first thing next session: §27's textgrow
+"commits correctly, returns, then continued typing dies silently" and
+§28.3 attempt-1's "real body in the vector never executes" were BOTH
+invoked from this same key-handler class of context. One root cause may
+explain three ghosts.
+
+### 29.3 Why it was reverted, not parked half-finished
+
+Project rule: never leave a crash-prone or unexplained path in place.
+The composed hint renders nowhere (the drawer never sees the new
+panhint because control never reaches the redraw), the confirm flag
+still raises, and the F6 flow therefore behaves worse than HEAD on the
+affected path. Revert keeps the user-visible behavior at HEAD until
+29.5 lands.
+
+### 29.4 Toolchain lessons (each paid for in a build/probe cycle)
+
+- MOV B transfers the HIGH byte. String characters and length prefixes
+  are MSB-aligned in this codebase (fm.delfile guard is the reference).
+- `a src,dst` leaves the sum in DST. Storing SRC afterwards is the bug
+  hit three separate times here ("lesson #3" comment kept in the source
+  of the attempt).
+- movb loads ONE byte: the bufrow-style `movb *tmp,srl 8` digit-count
+  idiom yields 0 for [len][digits] words and any loop keyed on it runs
+  away ~65k iterations scribbling over RAM. Use a plain compare branch
+  for small ranges.
+- xpym2m clobbers tmp0-tmp3 (tv.pad.string pushes tmp3 around it);
+  values that must survive the call ride the stack. Its CRU-based
+  self-modifying copy also misbehaves inside far-jump targets (silent
+  no-copy observed) - prefer inline loops in remote-hosted code.
+- An internal subroutine MUST carry its own return; falling off the end
+  of a module into whatever follows in the bank is unbounded damage.
+- Debug word @>ffce stores a WORD: read it with peek16. A peek8 sees
+  the high byte and made working markers look dead twice.
+- Bank 3's short branches are +/-0x83: inserting ~12 B into
+  dialog.bufs.asm pushed jeq targets to 0x86 and broke assembly. Any
+  instrumentation in bank 3 needs a headroom check first.
+- gen_vectors registry geometry: slot lines belong under their bank's
+  `@vectors bankN` section header (trailing ", bank N" text is
+  descriptive only); `slot 32 TRAP` exists per bank and must be
+  replaced only inside the target bank's section; slots >=33 need the
+  extension island, which bank 6 lacks compatible layout for.
+- Worktree builds need: directory named .../stevie under the docker
+  mount root ($BUILD_DIR/../../), a real (non-symlink!) copy of the
+  spectra2 sibling tree, a tests/node_modules symlink, and
+  JS99ER_HOME=/Users/filipvv/github/js99er (the ti994a/js99er checkout
+  is incomplete and the harness default resolution misses it from a
+  worktree).
+- Probe recipes that actually drive this UI: press() takes named keys
+  only (letters go through type()); esc->type('f')->type('b') opens the
+  buffers dialog; frame waits of run(30)/run(120) match the committed
+  case precedents; disk fixtures via bootStevie({disk:'TIFDC', disks:
+  {DSK1: disk.diskFiles({...})}}).
+
+### 29.5 Resume plan for T1
+
+1. Root-cause 29.2 first: instrument rom.farjump/trampoline return vs
+   the two contexts (dump bank registers, tv.fj.stackpnt, CRU masks
+   around the failing return and the working entry-context return). If
+   the hook owns state the trampoline assumes, the fix may be small and
+   will also de-risk §27.
+2. Delivery fallback if (1) drags: defer composition out of the hook -
+   raise a pending-flag from key.close and let a one-shot task compose
+   + redraw (pane.topline.oneshot pattern), keeping the caller shrink
+   and the bank-8 host as-is.
+3. Cheaper UX fallback if both drag: put the number in the dialog
+   HEADER while confirm is pending (header redraw path already exists)
+   - needs its own feasibility pass.
+4. When any route lands: promote /tmp-style probes into
+   cases/multifile.test.cjs (dirty #2 via down+F6 shows "#2"; single
+   digit shows "#1" with no leading gap; clean slot closes silently;
+   F9 restores the normal hint; quit-mode entry unaffected), sweep the
+   suite, and remember the bank-3 headroom arithmetic on every touch.
+
+### 29.6 Housekeeping from this session
+
+- Two commits (string rename e19f0870, §28.8 6ddfdb9f) originally
+  landed on user-manual-rework by accident; cherry-picked onto
+  multi-file-buffer as 57f226c5/0082e43a and pushed; PR #112
+  (multi-file-buffer -> dev) is open and conflict-free.
+- All four stale stashes archived under wip-archives/ before dropping.
+- The §28.7 rename ('completed' -> 'done', 34 B resident saving) and
+  §28.8 (resident-growth blocker non-reproducible) stand as committed.
