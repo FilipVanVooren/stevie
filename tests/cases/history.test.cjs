@@ -8,7 +8,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {bootStevie} = require('../harness/stevie.cjs');
+const {bootStevie, topLineContent} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const assertions = require('../harness/assert.cjs');
@@ -318,7 +318,8 @@ test('ENTER loads the highlighted file and records it as most recent', () => {
     machine.press('down').run(60);
     machine.press('enter').run(90);
 
-    assert.equal(machine.screen()[0].split(' ')[0], 'DSK1.BBB',
+    // topLineContent strips the leading "#N" slot-tag field off the status line.
+    assert.equal(topLineContent(machine).split(' ')[0], 'DSK1.BBB',
                  assertions.describe(machine, 'ENTER should open the highlighted file.'));
     assert.match(machine.screen()[1], /^SECOND/,
                  assertions.describe(machine, 'The buffer should hold the opened file.'));

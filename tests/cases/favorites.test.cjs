@@ -15,7 +15,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {bootStevie} = require('../harness/stevie.cjs');
+const {bootStevie, topLineContent} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const assertions = require('../harness/assert.cjs');
@@ -358,7 +358,7 @@ test('ENTER in the Favorites picker opens the highlighted file', () => {
                  assertions.describe(machine, 'The only path should be selected and offered.'));
 
     machine.press('enter');
-    machine.waitFor((m) => m.screen()[0].toUpperCase().startsWith('DSK1.AAA'),
+    machine.waitFor((m) => topLineContent(m).toUpperCase().startsWith('DSK1.AAA'),
                     {timeout: 600, message: 'the picker to load DSK1.AAA'});
     machine.run(20);
     assert.match(machine.screen()[1], /^FIRST/,
@@ -455,7 +455,7 @@ test('ENTER on a directory favorite browses it in the Open dialog', () => {
 
     // And ENTER opens the file the browser highlights.
     machine.press('enter');
-    machine.waitFor((m) => m.screen()[0].toUpperCase().startsWith('DSK1.BBB'),
+    machine.waitFor((m) => topLineContent(m).toUpperCase().startsWith('DSK1.BBB'),
                     {timeout: 600, message: 'the browser to load DSK1.BBB'});
     machine.run(20);
     assert.match(machine.screen()[1], /^SECOND/,
