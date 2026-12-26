@@ -134,7 +134,7 @@ id.dialog.file            equ  105     ; "File"
 id.dialog.cart.type       equ  106     ; "Cartridge Type"
 id.dialog.basic           equ  107     ; "TI Basic"
 id.dialog.opt             equ  108     ; "Options"
-id.dialog.bufs            equ  109     ; "Open buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
+id.dialog.bufs            equ  109     ; "File Buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
 id.dialog.font            equ  110     ; "Configure font"
 id.dialog.shortcuts       equ  111     ; "Shortcuts"
 id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match

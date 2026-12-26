@@ -19,7 +19,7 @@
 * File: stevie_b9.asm
 *
 * Bank 9 "Q"
-* Empty bank for future expansion
+* File-history and favorites pickers (moved from bank 3 for headroom)
 ********************************************************************************
         copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
         ;-----------------------------------------------------------------------
@@ -38,7 +38,7 @@
         copy  "macros/pushregs.mac" ; Push registers macro
         copy  "macros/popregs.mac"  ; Pop registers macro                     
 ***************************************************************
-* BANK A
+* BANK 9
 ********|*****|*********************|**************************
 bankid  equ   bank9.rom             ; Set bank identifier to current bank
         aorg  >6000
@@ -49,6 +49,9 @@ bankid  equ   bank9.rom             ; Set bank identifier to current bank
         aorg  >2000                 ; Relocate to >2000
         copy  "runlib.asm"
         copy  "ram.resident.asm"
+        aorg  >b000
+        copy  "data.dialogs.asm"   ; Relocate to >b000 (labels only; the
+                                   ; runtime copy lives in SAMS #2/#3)
         ;------------------------------------------------------
         ; Activate bank 1
         ;------------------------------------------------------
@@ -74,9 +77,15 @@ main:
         ;------------------------------------------------------
         b     *r11                  ; Hand off to runlib (RAM)
         ;-----------------------------------------------------------------------
+        ; Dialog pickers - moved from bank 3 to relieve it (4880/6080
+        ; overflow; see docs/devs/function-bank-overview.md playbook)
+        ;-----------------------------------------------------------------------
+        copy  "dialog.hist.asm"         ; Dialog "File history"
+        copy  "dialog.fav.asm"          ; Dialog "Favorites"
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
-        copy  "rom.stubs.banka.asm" ; Bank specific stubs
+        copy  "rom.stubs.bank9.asm" ; Bank specific stubs
         copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
         ;-----------------------------------------------------------------------
         ; Program data

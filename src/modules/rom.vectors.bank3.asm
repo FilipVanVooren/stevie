@@ -49,18 +49,18 @@ extvec.36 data  dialog              ; Dialog initialisation code
 extvec.37 data  dialog.find         ; Dialog "Find"
 extvec.38 data  dialog.delete       ; Dialog "Delete file"
 extvec.39 data  dialog.cart.fg99    ; Dialog "FinalGROM 99 Cartridge"
-extvec.40 data  dialog.hist         ; Dialog "File history"
-extvec.41 data  dialog.hist.prev    ; Select the more recent file
-extvec.42 data  dialog.hist.next    ; Select the less recent file
-extvec.43 data  dialog.hist.delete  ; Drop the selected file from the history
+extvec.40 data  cpu.crash           ;
+extvec.41 data  cpu.crash           ;
+extvec.42 data  cpu.crash           ;
+extvec.43 data  cpu.crash           ;
 extvec.44 data  edk.act.cmdb.replace.enter ; ENTER in dialog "Replace" (opens step 1 from ^T)
 extvec.45 data  edk.act.cmdb.replace.one ; Replace the current match, go to the next
 extvec.46 data  edk.act.cmdb.replace.skip ; Go to the next match without replacing
 extvec.47 data  edk.act.cmdb.replace.all ; Replace the current match and all that follow
 extvec.48 data  edk.act.cmdb.case.toggle ; Toggle case sensitivity in Find/Replace
-extvec.49 data  dialog.fav          ; Dialog "Favorites"
-extvec.50 data  dialog.fav.to.open  ; Hand a directory catalog over to the file dialog
-extvec.51 data  dialog.bufs         ; Dialog "Open buffers" - the buffer-list switcher
+extvec.49 data  cpu.crash           ;
+extvec.50 data  cpu.crash           ;
+extvec.51 data  dialog.bufs         ; Dialog "File Buffers" - the buffer-list switcher
 extvec.52 data  dialog.bufs.key     ; Dialog key dispatch: FCTN E/X select, digits jump
 
 *--------------------------------------------------------------

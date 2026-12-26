@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261226-1913560
+0002               * BUILD: 261226-2049380
 0003               ***************************************************************
                    < stevie_b2.asm
 0025                       ;-----------------------------------------------------------------------
@@ -337,7 +337,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0134      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
 0135      006B     id.dialog.basic           equ  107     ; "TI Basic"
 0136      006C     id.dialog.opt             equ  108     ; "Options"
-0137      006D     id.dialog.bufs            equ  109     ; "Open buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
+0137      006D     id.dialog.bufs            equ  109     ; "File Buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
 0138      006E     id.dialog.font            equ  110     ; "Configure font"
 0139      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
 0140      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
@@ -17593,7 +17593,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0335 7B5C 0285  22         ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
      7B5E 0024     
 0336 7B60 1602  14         jne   fm.directory.browser.fav
-0337 7B62 06A0  32         bl    @dialog.fav.to.open   ; Hand over (bank 3, returns)
+0337 7B62 06A0  32         bl    @dialog.fav.to.open   ; Hand over (bank 9, returns)
      7B64 7CE2     
 0338               fm.directory.browser.fav:
 0339 7B66 04E0  34         clr   @cat.shortcut.idx     ; 1st file/dir in list
@@ -17956,17 +17956,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0079 7CCE 7F9C             data  vec.11
 0080               
 0081               ***************************************************************
-0082               * Trampoline bank 3 with return
+0082               * Trampoline bank 9 with return
 0083               ********|*****|*********************|**************************
-0084               _trampoline.bank3.ret:
+0084               _trampoline.bank9.ret:
 0085 7CD0 0649  14         dect  stack
 0086 7CD2 C64B  30         mov   r11,*stack            ; Save return address
 0087                       ;------------------------------------------------------
-0088                       ; Call routine in bank 3
+0088                       ; Call routine in bank 9
 0089                       ;------------------------------------------------------
 0090 7CD4 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
      7CD6 30EA     
-0091 7CD8 6006                   data bank3.rom        ; | i  p0 = bank address
+0091 7CD8 6012                   data bank9.rom        ; | i  p0 = bank address
 0092 7CDA FFFF                   data >ffff            ; | i  p1 = Vector with target address
 0093                                                   ; |         (deref @trmpvector)
 0094 7CDC 6004                   data bankid           ; / i  p2 = Source ROM bank for return
@@ -17978,15 +17978,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0100               
 0101               ***************************************************************
 0102               * Stub for "dialog.fav.to.open"
-0103               * bank3 vec.50
+0103               * bank9 vec.6
 0104               ********|*****|*********************|**************************
 0105               dialog.fav.to.open:
 0106 7CE2 C820  54         mov   @dialog.fav.to.open.vector,@trmpvector
      7CE4 7CEA     
      7CE6 A034     
-0107 7CE8 10F3  14         jmp   _trampoline.bank3.ret ; Hand a directory catalog over to the file dialog
+0107 7CE8 10F3  14         jmp   _trampoline.bank9.ret ; Hand a directory catalog over to the file dialog
 0108               dialog.fav.to.open.vector:
-0109 7CEA 7F82             data  bankx.exttab+34
+0109 7CEA 7F92             data  vec.6
 0110               
 0111               ***************************************************************
 0112               * Trampoline bank 4 with return
@@ -20886,8 +20886,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     _idx.samspage.get... >32a8 :     
     _idx.samspage.get.exit >32ee :     
     _trampoline.bank1.ret >7c88 :     
-    _trampoline.bank3.ret >7cd0 :     
     _trampoline.bank4.ret >7cec :     
     _trampoline.bank5.ret >7d6c :     
     _trampoline.bank6.ret >7dba :     
     _trampoline.bank8.ret >7e46 :     
+    _trampoline.bank9.ret >7cd0 :     

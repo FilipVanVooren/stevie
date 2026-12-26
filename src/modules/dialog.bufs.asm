@@ -1,5 +1,5 @@
 * FILE......: dialog.bufs.asm
-* Purpose...: Dialog "Open buffers" - list the open editor buffers, switch between them
+* Purpose...: Dialog "File Buffers" - list the open editor buffers, switch between them
 
 * The buffer-list switcher 
 * One row per openable slot - the count follows edb.table.limit (the
@@ -53,7 +53,7 @@ dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col scree
 
 ***************************************************************
 * dialog.bufs
-* Open Dialog "Open buffers"
+* Open Dialog "File Buffers"
 ***************************************************************
 * bl  @dialog.bufs
 *--------------------------------------------------------------
@@ -161,6 +161,19 @@ dialog.bufs.exit:
         ;------------------------------------------------------
         .popregs 0                  ; Pop registers and return to caller
 
+        ;------------------------------------------------------
+        ; F9 range relay - the dispatcher's conditional branch
+        ; cannot reach dialog.bufs.key.back directly once the
+        ; routine outgrew the short-branch range (the same wall
+        ; edb.file.close documents with its b @ exit). This stub
+        ; sits above the routine's entry, off every fall-through
+        ; path - the open path above returns through .popregs'
+        ; b *r11 - so the jeq stays short and the b @ here
+        ; carries the long distance.
+        ;------------------------------------------------------
+dialog.bufs.key.f9:
+        b     @dialog.bufs.key.back
+
 ***************************************************************
 * dialog.bufs.key
 * Dialog key dispatch: FCTN E/X select, digits jump, F6 close,
@@ -220,7 +233,24 @@ dialog.bufs.key.confirm.cancel:
         li    tmp0,txt.hint.bufs
         mov   tmp0,@cmdb.panhint    ; the normal hint back
 dialog.bufs.key.redraw:
+        ;------------------------------------------------------
+        ; Film the (possibly moved) active slot before the rows
+        ; render: closing the ACTIVE slot activates the next in-use
+        ; slot or reseeds a New file (edb.file.close cases B/C), and
+        ; bufrow formats rows from the FCB image - the live state of
+        ; the new active slot lives in the resident structures until
+        ; syncactive snapshots it (the same §24 rule the open path
+        ; follows). It runs before show maps the dialog pages:
+        ; syncactive's table remap would clobber mapped dialog
+        ; strings.
+        ;------------------------------------------------------
+        bl    @edb.file.syncactive
         bl    @dialog.bufs.show     ; redraw the list with the hint
+        bl    @dialog.bufs.mark     ; selection bar back - show clears
+                                    ; the whole screen and repaints the
+                                    ; rows unmarked, so without this
+                                    ; the current row loses its
+                                    ; highlight after a close
         b     @dialog.bufs.key.exit
 dialog.bufs.key.normal:
         ci    tmp0,key.fctn.e
@@ -230,7 +260,7 @@ dialog.bufs.key.normal:
         ci    tmp0,key.fctn.6
         jeq   dialog.bufs.key.close
         ci    tmp0,key.fctn.9
-        jeq   dialog.bufs.key.back
+        jeq   dialog.bufs.key.f9       ; range relay -> key.back
         ;------------------------------------------------------
         ; ENTER: act on the selected row (the dialog ID is
         ; >= 100: there is no command line to ride). In use ->
@@ -368,6 +398,7 @@ dialog.bufs.key.close:
         li    tmp0,txt.bufs.confirm
         mov   tmp0,@cmdb.panhint
         bl    @dialog.bufs.show     ; redraw with the confirm hint
+        bl    @dialog.bufs.mark     ; selection bar back on the row
         jmp   dialog.bufs.key.exit
 dialog.bufs.key.close.clean:
         mov   @cmdb.dialog.var,tmp0

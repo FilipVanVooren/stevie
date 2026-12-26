@@ -342,11 +342,11 @@ keymap_actions.cmdb:
         byte  key.fctn.9, id.dialog.main
         data  edk.act.cmdb.close.dialog
 
-        ; SPACE opens the buffer switcher instead of closing the menu:
-        ; the ID >= 100 range's SPACE-closes fallback (edkey.key.
-        ; process.addbuffer) only runs when no keymap entry matched.
-        ; Same action the File menu's B and the ^K chord use.
-        byte  key.space, id.dialog.main
+        ; K opens the File Buffers list - the menu key moved from
+        ; SPACE; with no entry matching SPACE the dispatcher falls
+        ; through to its default menu handling. Same action the File
+        ; menu's B and the ^K chord use.
+        byte  key.uc.k, id.dialog.main
         data  dialog.bufs
         ;-------------------------------------------------------
         ; Dialog: File
@@ -516,7 +516,7 @@ keymap_actions.cmdb:
         byte  key.fctn.1, id.dialog.fav
         data  dialog.hist.delete
         ;-------------------------------------------------------
-        ; Dialog: Open buffers - the buffer-list switcher. One
+        ; Dialog: File Buffers - the buffer-list switcher. One
         ; dispatch action serves ENTER, FCTN E/X, the digit keys
         ; and F6/F9: it reads @keycode1 itself (the keymap
         ; entries carry no payload). ENTER acts on the selected

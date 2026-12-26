@@ -90,7 +90,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank3   # 50/52 slots used  [extension island]
+@vectors bank3   # 44/52 slots used  [extension island]
 slot  1 dialog.help  Dialog "Help"
 slot  2 dialog.open  Dialog "Open file"
 slot  3 dialog.save  Dialog "Save file"
@@ -130,18 +130,12 @@ slot 36 dialog  Dialog initialisation code
 slot 37 dialog.find  Dialog "Find"
 slot 38 dialog.delete  Dialog "Delete file"
 slot 39 dialog.cart.fg99  Dialog "FinalGROM 99 Cartridge"
-slot 40 dialog.hist  Dialog "File history"
-slot 41 dialog.hist.prev  Select the more recent file
-slot 42 dialog.hist.next  Select the less recent file
-slot 43 dialog.hist.delete  Drop the selected file from the history
 slot 44 edk.act.cmdb.replace.enter  ENTER in dialog "Replace" (opens step 1 from ^T)
 slot 45 edk.act.cmdb.replace.one  Replace the current match, go to the next
 slot 46 edk.act.cmdb.replace.skip  Go to the next match without replacing
 slot 47 edk.act.cmdb.replace.all  Replace the current match and all that follow
 slot 48 edk.act.cmdb.case.toggle  Toggle case sensitivity in Find/Replace
-slot 49 dialog.fav  Dialog "Favorites"
-slot 50 dialog.fav.to.open  Hand a directory catalog over to the file dialog
-slot 51 dialog.bufs  Dialog "Open buffers" - the buffer-list switcher
+slot 51 dialog.bufs  Dialog "File Buffers" - the buffer-list switcher
 slot 52 dialog.bufs.key  Dialog key dispatch: FCTN E/X select, digits jump
 
 @vectors bank4   # 45/52 slots used  [extension island]
@@ -334,13 +328,13 @@ slot 30 edb.file.syncactive  Refresh the active slot's FCB snapshot (flushrow+sa
 slot 31 edb.file.tablefresh  Force the FCB table back to lazy-init state at boot (WIP §24), bank 8
 slot 32 TRAP
 
-@vectors bank9   # 0/52 slots used
-slot  1 TRAP
-slot  2 TRAP
-slot  3 TRAP
-slot  4 TRAP
-slot  5 TRAP
-slot  6 TRAP
+@vectors bank9   # 6/52 slots used
+slot  1 dialog.hist  Dialog "File history"
+slot  2 dialog.hist.prev  Select the more recent file
+slot  3 dialog.hist.next  Select the less recent file
+slot  4 dialog.hist.delete  Drop the selected file from the history
+slot  5 dialog.fav  Dialog "Favorites"
+slot  6 dialog.fav.to.open  Hand a directory catalog over to the file dialog
 slot  7 TRAP
 slot  8 TRAP
 slot  9 TRAP
@@ -621,12 +615,13 @@ stub dialog.find bank3 vec.37 trmp helper=_trampoline.bank3 form=jmp comment="Sh
 stub dialog.delete bank3 vec.38 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Delete File"
 stub dialog.cart.fg99 bank3 vec.39 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "FinalGROM 99 Cartridge"
 raw  bank1-04-_trampoline.bank3.blk
-stub dialog.hist bank3 vec.40 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File history"
-stub dialog.hist.prev bank3 vec.41 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
-stub dialog.hist.next bank3 vec.42 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
-stub dialog.hist.delete bank3 vec.43 trmp helper=_trampoline.bank3 form=jmp comment="Drop history entry"
-stub dialog.fav bank3 vec.49 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
-stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Open buffers"
+raw  bank1-07-_trampoline.bank9.blk
+stub dialog.hist bank9 vec.1 trmp helper=_trampoline.bank9 form=jmp comment="Show dialog" desc=* Stub for dialog "File history"
+stub dialog.hist.prev bank9 vec.2 trmp helper=_trampoline.bank9 form=jmp comment="Select file"
+stub dialog.hist.next bank9 vec.3 trmp helper=_trampoline.bank9 form=jmp comment="Select file"
+stub dialog.hist.delete bank9 vec.4 trmp helper=_trampoline.bank9 form=jmp comment="Drop history entry"
+stub dialog.fav bank9 vec.5 trmp helper=_trampoline.bank9 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
+stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File Buffers"
 stub dialog.bufs.key bank3 vec.52 trmp helper=_trampoline.bank3.ret form=bindirect comment="Dialog key dispatch: FCTN E/X select, digits jump, F6 close, F9 back - plain return trampoline: the dialog-show trampoline's trailing pane.cmdb.show would re-show the pane after F9 closed it (and pane.vdpdump skips the framebuffer dump while the pane is visible, stranding the dialog rows on screen)"
 stub edk.act.cmdb.fav.toggle bank2 vec.18 trmp helper=_trampoline.bank2.ret form=bindirect comment="Flag or unflag a favorite"
 stub fm.resume bank2 vec.19 trmp helper=_trampoline.bank2.ret form=bindirect comment="RESUME boot load"
@@ -732,8 +727,8 @@ stub fb.vdpdump bank1 vec.7 lean form=jmp
 stub pane.cursor.blink bank6 vec.17 lean form=bindirect
 stub pane.cursor.hide bank6 vec.18 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
-helper bank3
-stub dialog.fav.to.open bank3 vec.50 trmp helper=_trampoline.bank3.ret form=jmp comment="Hand a directory catalog over to the file dialog"
+helper bank9
+stub dialog.fav.to.open bank9 vec.6 trmp helper=_trampoline.bank9.ret form=jmp comment="Hand a directory catalog over to the file dialog"
 helper bank4
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
@@ -801,8 +796,6 @@ stub edb.find.replace.skip bank4 vec.45 lean form=jmp
 stub edb.find.replace.all bank4 vec.46 lean form=bindirect
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
-stub cfg.hist.drop bank5 vec.21 trmp helper=_trampoline.bank5.ret form=jmp comment="Drop history entry"
-stub cfg.fav.drop bank6 vec.13 trmp helper=_trampoline.bank6.ret form=jmp comment="Drop favorite entry"
 helper bank6
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 helper banke
@@ -942,3 +935,18 @@ stub fb.refresh bank4 vec.7 lean form=bindirect comment="edk.fb.del: refresh aft
 stub edb.line.del bank5 vec.9 lean form=bindirect comment="edk.fb.del: delete the line in the editor buffer"
 stub edb.clear.sams bank5 vec.1 lean form=bindirect comment="edb.file.close: the last buffer closed becomes a New file"
 stub vdp.cursor.tat bank6 vec.5 lean form=bindirect comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"
+
+@stubs bank9
+helper bank3
+stub cmdb.cmd.set bank3 vec.25 lean form=jmp
+stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
+helper bank4
+stub pane.colorscheme.load bank4 vec.31 lean form=jmp
+helper bank5
+stub cfg.hist.drop bank5 vec.21 trmp helper=_trampoline.bank5.ret form=jmp comment="Drop history entry"
+helper bank6
+stub cfg.fav.drop bank6 vec.13 trmp helper=_trampoline.bank6.ret form=jmp comment="Drop favorite entry"
+stub pane.cursor.blink bank6 vec.17 lean form=jmp
+helper banke
+stub mem.sams.dialogs.on banke vec.2 lean form=jmp
+stub mem.sams.dialogs.off banke vec.3 lean form=jmp

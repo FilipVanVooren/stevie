@@ -210,8 +210,8 @@ txt.info.menulock  stri 'File   Basic   Cart   Shortcuts   Options   Help   Unlo
 pos.info.menulock  byte 0,7,15,22,34,44,51,60,>ff
                    even
 txt.hint.menu      stri ''
-txt.keys.menu      stri 'F9 Close menu  SPACE Open Buffers'
-col.keys.menu      byte 0,2,15,5,>ff
+txt.keys.menu      stri 'F9 Close menu  K File Buffers'
+col.keys.menu      byte 0,2,15,1,>ff
                    even
 txt.keys.menu2     equ  txt.keys.menu
 col.keys.menu2     equ  col.keys.menu
@@ -253,10 +253,10 @@ txt.hist.none      byte 0                    ; Empty string, clears the command 
                    even
 
 ;--------------------------------------------------------------
-; Dialog "Open buffers" - the buffer-list switcher (M2.2)
+; Dialog "File Buffers" - the buffer-list switcher (M2.2)
 ;--------------------------------------------------------------
 txt.head.bufs      byte 16,4,1
-                   text ' Open buffers '
+                   text ' File Buffers '
 txt.hint.bufs      stri 'FE/X select buffer  ENTER switch  1-0 jump  F6 close'
 txt.keys.bufs      stri 'ENTER Switch  FE/X Select  1-0 Jump  F6 Close  F9 Back'
 col.keys.bufs      byte 0,5,14,4,27,3,37,2,40,5,47,2,>ff
@@ -280,7 +280,7 @@ col.keys.quit      byte 0,5,19,2,22,5,37,2,>ff
                    even
 
 ;--------------------------------------------------------------
-; Dialog "Open Buffers"
+; Dialog "File Buffers"
 ;--------------------------------------------------------------
 txt.bufs.colhead1  stri '#   Filename'
 txt.bufs.colhead2  stri '* ', >1d, '     Lines'
