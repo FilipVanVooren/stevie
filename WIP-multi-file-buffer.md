@@ -2984,9 +2984,9 @@ Full suite at landing: 175 tests, 167 pass, 8 fail:
   glued to it (`DSK1.BBB#1`). The format migration only updated
   `multifile.test.cjs`; these suites were left behind.
 - 1x version-string mismatch: `data.dialogs.asm` still hard-codes
-  `Stevie 2.2.13` in five places while `rom.header.asm` says 2.3.1, so
+  `Stevie 2.2.13` in five places while `rom.header.asm` says 2.3.2, so
   "the main menu reports the version that is on disk" fails. Pre-existing:
-  the 2.3.0/2.3.1 bumps only updated the header.
+  the 2.3.0/2.3.2 bumps only updated the header.
 - 1x a broken leftover debug script (`debug-frame-stack.test.cjs`): it
   requires `../harness/stevie` without the `.cjs` suffix and calls APIs
   that do not exist (`machine.wait()`, `press('F10')`). Delete-or-rewrite

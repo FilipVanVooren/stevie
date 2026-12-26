@@ -26,7 +26,7 @@ The manual is only up to date when **all four** agree: the intro stamp, the
 closing note, the cartridge-name example (`STEVIE <version>-<rows>`), and the
 README version line — and all four must match what the product self-reports
 (`rom.header.asm`, the title strings and about-line in `data.dialogs.asm`).
-The 2.3.0/2.3.1 bumps once updated only the header; README and manual lagged
+The 2.3.0/2.3.2 bumps once updated only the header; README and manual lagged
 for months. Bump every place, or none.
 
 ## The rule that matters most
@@ -143,7 +143,7 @@ disagree, the binding is what the keyboard does; report the drawing.
 
 ## Known source-side quirks
 
-Traps found while the manual was last reworked (2.3.1, multi-file-buffer era).
+Traps found while the manual was last reworked (2.3.2, multi-file-buffer era).
 Re-verify before trusting either side — some may be fixed, others may have
 moved:
 
