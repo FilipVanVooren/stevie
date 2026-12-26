@@ -477,3 +477,113 @@ dialog.help.content:
         jmp   _trampoline.bankf.ret ; Longjump
 dialog.help.content.vector:
         data  vec.1
+
+***************************************************************
+* Trampoline bank 8 with return
+********|*****|*********************|**************************
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edb.file.bufrow"
+* bank8 vec.19
+********|*****|*********************|**************************
+edb.file.bufrow:
+        mov   @edb.file.bufrow.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.bufrow.vector:
+        data  vec.19
+
+***************************************************************
+* Stub for "edb.file.name"
+* bank8 vec.20
+********|*****|*********************|**************************
+edb.file.name:
+        mov   @edb.file.name.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.name.vector:
+        data  vec.20
+
+***************************************************************
+* Stub for "edb.file.close"
+* bank8 vec.21
+********|*****|*********************|**************************
+edb.file.close:
+        mov   @edb.file.close.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.close.vector:
+        data  vec.21
+
+***************************************************************
+* Stub for "edb.file.slotsDirty"
+* bank8 vec.22
+********|*****|*********************|**************************
+edb.file.slotsDirty:
+        mov   @edb.file.slotsDirty.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Longjump
+edb.file.slotsDirty.vector:
+        data  vec.22
+
+***************************************************************
+* Stub for "edb.file.prepare"
+* bank8 vec.7
+********|*****|*********************|**************************
+edb.file.prepare:
+        mov   @edb.file.prepare.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Dialog digit on a free slot: carve it as a New file (target path, WIP §15)
+edb.file.prepare.vector:
+        data  vec.7
+
+***************************************************************
+* Stub for "edb.file.activate"
+* bank8 vec.6
+********|*****|*********************|**************************
+edb.file.activate:
+        mov   @edb.file.activate.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)
+edb.file.activate.vector:
+        data  vec.6
+
+***************************************************************
+* Stub for "edb.file.showfooter"
+* bank8 vec.27
+********|*****|*********************|**************************
+edb.file.showfooter:
+        mov   @edb.file.showfooter.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Buffer-list footer: free SAMS page count (moved from bank 3 - rebalancing playbook)
+edb.file.showfooter.vector:
+        data  vec.27
+
+***************************************************************
+* Stub for "edb.file.syncactive"
+* bank8 vec.30
+********|*****|*********************|**************************
+edb.file.syncactive:
+        mov   @edb.file.syncactive.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Buffer dialog opens on live data: refresh the active slot's snapshot first (WIP §24)
+edb.file.syncactive.vector:
+        data  vec.30
+
+***************************************************************
+* Stub for "fb.restore"
+* bank4 vec.6
+********|*****|*********************|**************************
+fb.restore:
+        mov   @fb.restore.vector,@trmpvector
+        b     @_trampoline.bank4.ret ; Carve redraw: fb.restore after prepare's target path (bindirect: the jmp form is out of trampoline range at the section's tail)
+fb.restore.vector:
+        data  vec.6

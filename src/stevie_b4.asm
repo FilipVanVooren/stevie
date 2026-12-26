@@ -93,7 +93,6 @@ main:
         copy  "fb.refresh.asm"        ; Refresh framebuffer
         copy  "edb.find.replace.asm"  ; Replace search matches
         copy  "fb.keep.cursor.asm"    ; Keep view and cursor across file ops
-        copy  "fb.get.nonblank.asm"   ; Get column of first non-blank char
         ;-----------------------------------------------------------------------
         ; Command buffer handling
         ;-----------------------------------------------------------------------

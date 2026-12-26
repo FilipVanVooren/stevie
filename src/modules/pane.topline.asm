@@ -39,13 +39,31 @@ pane.topline:
         ;------------------------------------------------------
         ; Show current file
         ;------------------------------------------------------ 
-pane.topline.file:        
+pane.topline.file:
+        ;------------------------------------------------------
+        ; Slot tag "#N" in the leading 3-column field (M2.1,
+        ; Q10): "#1 " / "#10" - the filename starts at column 3.
+        ; The driver no-ops in search-message mode, so the file
+        ; branch needs no mode branch of its own (bank 4 head-
+        ; room; see edb.file.slottag.asm).
+        ;------------------------------------------------------
+        bl    @edb.file.slottag
+
         mov   @edb.filename.ptr,@parm1
                                     ; Get string to display
         bl    @at
-              byte 0,0              ; y=0, x=0
+              byte 0,3              ; y=0, x=3
 
-        li    tmp0,50               ; Set PAD length              
+        li    tmp0,49               ; Set PAD length - columns 3..51. It
+                                    ; used to be 50 (reach col 52), which
+                                    ; wrote over the FIRST character of
+                                    ; every overlay message parked at the
+                                    ; shared column 52 (completion banner,
+                                    ; M1/M2 markers, lock notices) on the
+                                    ; next status redraw - the "oad
+                                    ; completed" artifact (WIP §26). The
+                                    ; search branch below stops at col 49
+                                    ; already; this restores parity.              
         ;------------------------------------------------------
         ; Show padded string
         ;------------------------------------------------------

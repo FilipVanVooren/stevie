@@ -4,17 +4,98 @@
 *---------------------------------------------------------------
 * Quit stevie
 *---------------------------------------------------------------
+* b   @edk.act.quit
+*--------------------------------------------------------------
+* INPUT
+* none
+*--------------------------------------------------------------
+* OUTPUT
+* none - either leaves via tv.quit or raises the confirmation
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1
+*--------------------------------------------------------------
+* Notes
+* M2.5 (WIP §3.6): the gate asks the FCB table about EVERY open
+* buffer, not just the resident flag - an inactive slot's dirty bit
+* lives in its FCB snapshot, and the old check would walk straight
+* into tv.quit and destroy those edits unasked.
+*
+* Re-entered from inside the confirmation with the resident flag
+* cleared, the user confirmed via proceed (F6/SPACE): it clears
+* edb.dirty and re-executes the pending action, which is this
+* routine - leave without asking again. The scan would otherwise
+* find the same snapshot bits and loop forever (trap 4, §11.17).
+*
+* Hardware bugfix (quit lockup with loaded/changed buffers): two
+* guards keep the departure deterministic.
+*
+* 1. The resident flag is re-checked after the table scan. Both
+*    sources must agree on "clean" or the confirmation is raised,
+*    so a walker that reports zero dirty slots on a stale temporary
+*    map can no longer walk straight into tv.quit and destroy an
+*    edited buffer unasked.
+*
+* 2. Every exit path passes through edk.act.quit.final, which
+*    re-syncs the window registers and the tv.sams shadows from the
+*    resident structures (edb.file.winrestore) before tv.quit runs.
+*    A scan or dialog flow that leaves the >b000 window mapped to
+*    the table page (or any other transient state) can no longer
+*    hand a half-mapped window to the host environment - the
+*    machine died mid-startup after such a handoff, showing only
+*    the first line of the title screen before locking up.
+********|*****|*********************|**************************
 edk.act.quit:
         ;-------------------------------------------------------
-        ; Show dialog "unsaved changes" if editor buffer dirty
+        ; (The proceed re-execution short-circuit is gone: the
+        ; quit confirm is its own dialog now (WIP §17.5) and
+        ; never rides dialog.unsaved/proceed - its F6/SPACE goes
+        ; straight to winrestore + tv.quit. A stale
+        ; cmdb.action.ptr re-run hazard is noted, not fixed.)
+        ;-------------------------------------------------------
+        ; Scan all open buffers (one temporary map); any dirty ->
+        ; raise the quit-confirm dialog
+        ;-------------------------------------------------------
+        bl    @edb.file.dirty.list
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jne   edk.act.quit.raise
+        ;-------------------------------------------------------
+        ; The table says nothing is dirty - verify against the
+        ; resident flag before believing it. Only when both sources
+        ; agree on "clean" may Stevie leave; an edited buffer is
+        ; never destroyed unasked.
         ;-------------------------------------------------------
         mov   @edb.dirty,tmp0
-        jeq   !
-        b     @dialog.unsaved       ; Show dialog and exit
+        ci    tmp0,0
+        jne   edk.act.quit.raise
+        b     @edk.act.quit.final
         ;-------------------------------------------------------
-        ; Quit Stevie
+        ; Raise the quit-confirm dialog (WIP §17.5): set the
+        ; quit-mode flag and let dialog.bufs (bank 3, slot 51)
+        ; draw it - the same ten slot rows (dirty ones marked),
+        ; but with the "Unsaved changes" header and the quit
+        ; keys. ENTER saves all and quits when none remain,
+        ; F6/SPACE discard and quit, F9 back. The old info-line
+        ; overwrite of dialog.unsaved is gone: no 76-char
+        ; truncation. The dialog-page strings stay in bank 3 -
+        ; bank 8 cannot address them (WIP §17.5).
         ;-------------------------------------------------------
-!       b     @tv.quit
+edk.act.quit.raise:
+        seto  @dialog.quitmode       ; Quit mode: dialog.bufs draws the
+        bl    @dialog.bufs           ; quit-confirm dialog, not the list
+        clr   @dialog.quitmode
+        b     @edkey.keyscan.hook.debounce
+        ;-------------------------------------------------------
+        ; Leave: re-sync the window registers and the shadows from
+        ; the resident structures before handing the machine over.
+        ; Whatever transient page state a previous flow left
+        ; programmed, the host environment always sees the active
+        ; file's mapping - never a half-mapped window.
+        ;-------------------------------------------------------
+edk.act.quit.final:
+        bl    @edb.file.winrestore
+        b     @tv.quit
 
 
 *---------------------------------------------------------------

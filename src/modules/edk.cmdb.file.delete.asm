@@ -59,9 +59,12 @@ edk.act.cmdb.file.delete.file:
         li    tmp0,heap.top         ; Pass filename as parm1
         mov   tmp0,@parm1           ; (1st line in heap)
 
-        bl    @fm.delfile           ; Delete file from file system
+        bl    @fm.delfile.guard     ; Delete file - refused when the file is
                                     ; \ i  parm1 = Pointer to length-prefixed
                                     ; /            device/filename string
+                                    ;     open in a buffer (Q3). The guard
+                                    ;     (bank 8) checks the FCB table and
+                                    ;     tail-calls fm.delfile when free.
         ;-------------------------------------------------------
         ; Exit
         ;-------------------------------------------------------

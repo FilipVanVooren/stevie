@@ -108,9 +108,9 @@ new.stevie:
 ***************************************************************
 * Step 4: Start SP2 kernel (runs in low MEMEXP)
 ********|*****|*********************|**************************
-        b     @runlib               ; \ Start spectra2 library
-                                    ; | "main" in low MEMEXP is automatically
-                                    ; / called by SP2 runlib.
+        b     @ext.trampoline       ; \ Hand off to the extended boot
+                                    ; | trampoline (runs in RAM): it maps
+                                    ; / bank 9, which starts the kernel.
         ;------------------------------------------------------
         ; Assert. Should not get here!
         ;------------------------------------------------------
@@ -144,6 +144,17 @@ main:
         .endif
 
         b     @kickstart.code2      ; Jump to entry routine
+        ;------------------------------------------------------
+        ; Extended boot trampoline (relocated to RAM, sits just above main)
+        ; Entered from the bank 0 boot stub right after the resident copy.
+        ; It must execute from RAM: mapping bank 9 unmapped bank 0, so the
+        ; branch that follows is fetched from RAM, not from bank 0's ROM.
+        ; r11 carries the runlib entry address across the bank switch.
+        ;------------------------------------------------------
+ext.trampoline:
+        li    r11,runlib            ; r11 = runlib RAM entry address
+        clr   @bank9.rom            ; Activate bank 9 "Q" (unmaps bank 0)
+        b     @kickstart.code2      ; Jump to bank 9's extended boot stub
         ;------------------------------------------------------
         ; Memory full check
         ;------------------------------------------------------

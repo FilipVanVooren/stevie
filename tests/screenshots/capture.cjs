@@ -122,8 +122,8 @@ function main() {
     // 6. The Find dialog (^F).
     screen('06-find', 'Find', {go: (m) => m.combo('ctrl+f').run(15)});
 
-    // 7. The Replace dialog (^T).
-    screen('07-replace', 'Replace', {go: (m) => m.combo('ctrl+t').run(15)});
+    // 7. The Replace dialog (^R).
+    screen('07-replace', 'Replace', {go: (m) => m.combo('ctrl+r').run(15)});
 
     // 8. The Goto line dialog (^G).
     screen('08-goto', 'Goto', {go: (m) => m.combo('ctrl+g').run(15)});
@@ -229,6 +229,57 @@ function main() {
         go: (m) => { markLine3(m); m.combo('ctrl+space').run(20);
                      m.press('down').run(6); m.press('down').run(6);
                      m.combo('ctrl+space').run(20); }
+    });
+
+    // 19. The buffer switcher (^K): three files open at once - the first two
+    // edited, so the list marks them dirty (*), the third untouched - listed
+    // above the free slots. The slot numbers (#N), the dirty markers and the
+    // line counts are the multi-buffer editor's at-a-glance state (WIP §3.8).
+    screen('19-buffers', 'Open buffers', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({ALPHA: ['FIRST FILE',
+                                                     'HAS TWO LINES'],
+                                            BETA:  ['SECOND FILE'],
+                                            GAMMA: ['THIRD FILE']})}},
+        go: (m) => { m.openFile('DSK1.ALPHA');
+                     m.alphaLock(true).type('CHANGED').run(20);  // #1 edited
+                     m.openFile('DSK1.BETA');                    // switch; #1 keeps its edits
+                     m.alphaLock(true).type('MORE').run(20);     // #2 edited
+                     m.openFile('DSK1.GAMMA');                   // #3 active, untouched
+                     m.combo('ctrl+k').run(40); }                // ^K: the switcher
+    });
+
+    // 20. The quit-confirm dialog: ^Q with two edited buffers raises the
+    // "Unsaved changes" dialog - the same slot list (dirty marked *) under the
+    // quit keys. ENTER saves all and quits when none remain, F6/SPACE discard
+    // and quit, F9 goes back (WIP §17.5 / §18).
+    screen('20-quit-confirm', 'Unsaved changes', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({ALPHA: ['FIRST FILE'],
+                                            BETA:  ['SECOND FILE']})}},
+        go: (m) => { m.openFile('DSK1.ALPHA');
+                     m.alphaLock(true).type('CHANGED').run(20);
+                     m.openFile('DSK1.BETA');
+                     m.alphaLock(true).type('MORE').run(20);
+                     m.press('quit').run(60); }                  // ^Q: the dialog
+    });
+
+    // 21. Save All (FCTN+M): two edited buffers saved at once - the message
+    // pane reports the tally over the editor (WIP §17).
+    screen('21-save-all', 'saved', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({ALPHA: ['FIRST FILE'],
+                                            BETA:  ['SECOND FILE'],
+                                            GAMMA: ['THIRD FILE']})}},
+        go: (m) => { m.openFile('DSK1.ALPHA');
+                     m.alphaLock(true).type('CHANGED').run(20);
+                     m.openFile('DSK1.BETA');
+                     m.alphaLock(true).type('MORE').run(20);
+                     m.openFile('DSK1.GAMMA');                   // #1+#2 dirty, #3 active
+                     m.combo('fctn+m').run(150); }               // FCTN+M: save all
     });
 
     const pngs = fs.readdirSync(OUT).filter((f) => f.endsWith('.png'));

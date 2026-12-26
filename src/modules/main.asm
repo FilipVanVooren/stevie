@@ -93,6 +93,20 @@ main.continue:
 *--------------------------------------------------------------
         bl    @mem.sams.setup.stevie
                                     ; Load SAMS pages for stevie
+        ;------------------------------------------------------
+        ; WIP §24: power-on-parity buffer tracking on EVERY entry,
+        ; not just the first after power-on. SAMS and RAM persist
+        ; while the machine stays on, so a previous session's FCB
+        ; table (magic-marked, lazily initialised once) and pool
+        ; bitmap would otherwise survive as phantom slots and a
+        ; shrunken cap. Clear the table magic (first access reseeds
+        ; slot 0) and the index-clear gate (tv.reset below then
+        ; runs the full index clear + sams.pool.init reseed - the
+        ; exact power-on path). cfg.load runs after tv.reset, so
+        ; the FILES cap still lands over the reseed's default.
+        ;------------------------------------------------------
+        clr   @idx.booted            ; force the full index clear
+        bl    @edb.file.tablefresh   ; bank-8 stub: drop the table magic
         bl    @tv.init              ; Initialize editor configuration
         bl    @tv.reset             ; Reset editor
 *--------------------------------------------------------------

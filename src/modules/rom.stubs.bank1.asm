@@ -22,15 +22,6 @@ fm.loadfile:
               data vec.1            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Show "Unsaved changes" dialog if editor buffer dirty
-        ;------------------------------------------------------
-        mov   @outparm1,tmp0
-        jeq   fm.loadfile.exit
-
-        mov   *stack+,tmp0          ; Pop tmp0
-        mov   *stack+,r11           ; Pop r11
-        b     @dialog.unsaved       ; Show dialog and exit
-        ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
 fm.loadfile.exit:
@@ -136,14 +127,144 @@ fm.browse.updir.vector:
         data  vec.10
 
 ***************************************************************
-* Stub for "fm.delfile"
-* bank2 vec.12
+* Trampoline bank 8 with return
 ********|*****|*********************|**************************
-fm.delfile:
-        mov   @fm.delfile.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.delfile.vector:
-        data  vec.12
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fm.delfile.guard"
+* bank8 vec.13
+********|*****|*********************|**************************
+fm.delfile.guard:
+        mov   @fm.delfile.guard.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; edk.act.cmdb.file.delete: refuse when the file is open in a buffer (Q3)
+fm.delfile.guard.vector:
+        data  vec.13
+
+***************************************************************
+* Stub for "edk.act.del_char"
+* bank8 vec.14
+********|*****|*********************|**************************
+edk.act.del_char:
+        mov   @edk.act.del_char.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: delete character (moved to bank 8)
+edk.act.del_char.vector:
+        data  vec.14
+
+***************************************************************
+* Stub for "edk.act.del_eol"
+* bank8 vec.15
+********|*****|*********************|**************************
+edk.act.del_eol:
+        mov   @edk.act.del_eol.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: delete to end of line (moved to bank 8)
+edk.act.del_eol.vector:
+        data  vec.15
+
+***************************************************************
+* Stub for "edk.act.del_line"
+* bank8 vec.16
+********|*****|*********************|**************************
+edk.act.del_line:
+        mov   @edk.act.del_line.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: delete line (moved to bank 8)
+edk.act.del_line.vector:
+        data  vec.16
+
+***************************************************************
+* Stub for "edk.act.pword"
+* bank8 vec.17
+********|*****|*********************|**************************
+edk.act.pword:
+        mov   @edk.act.pword.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: previous word (moved to bank 8)
+edk.act.pword.vector:
+        data  vec.17
+
+***************************************************************
+* Stub for "edk.act.nword"
+* bank8 vec.18
+********|*****|*********************|**************************
+edk.act.nword:
+        mov   @edk.act.nword.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: next word (moved to bank 8)
+edk.act.nword.vector:
+        data  vec.18
+
+***************************************************************
+* Stub for "edb.file.dirty.list"
+* bank8 vec.24
+********|*****|*********************|**************************
+edb.file.dirty.list:
+        mov   @edb.file.dirty.list.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number
+edb.file.dirty.list.vector:
+        data  vec.24
+
+***************************************************************
+* Stub for "edb.file.winrestore"
+* bank8 vec.10
+********|*****|*********************|**************************
+edb.file.winrestore:
+        mov   @edb.file.winrestore.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over
+edb.file.winrestore.vector:
+        data  vec.10
+
+***************************************************************
+* Stub for "edk.act.buf.jump"
+* bank8 vec.25
+********|*****|*********************|**************************
+edk.act.buf.jump:
+        mov   @edk.act.buf.jump.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: Ctrl+digit buffer jump (§3.8 refinement)
+edk.act.buf.jump.vector:
+        data  vec.25
+
+***************************************************************
+* Stub for "edk.act.save.all"
+* bank8 vec.28
+********|*****|*********************|**************************
+edk.act.save.all:
+        mov   @edk.act.save.all.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)
+edk.act.save.all.vector:
+        data  vec.28
+
+***************************************************************
+* Stub for "edk.act.quit.key"
+* bank8 vec.29
+********|*****|*********************|**************************
+edk.act.quit.key:
+        mov   @edk.act.quit.key.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; keymap: quit dialog keys - ENTER/F6/SPACE/F9 (WIP §17.5)
+edk.act.quit.key.vector:
+        data  vec.29
+
+***************************************************************
+* Stub for "edb.file.tablefresh"
+* bank8 vec.31
+********|*****|*********************|**************************
+edb.file.tablefresh:
+        mov   @edb.file.tablefresh.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; boot: power-on-parity buffer tracking - drop the FCB table magic (WIP §24)
+edb.file.tablefresh.vector:
+        data  vec.31
 
 ***************************************************************
 * Trampoline bank 2 with return
@@ -477,6 +598,26 @@ dialog.fav:
         jmp   _trampoline.bank3     ; Show dialog
 dialog.fav.vector:
         data  bankx.exttab+32
+
+***************************************************************
+* Stub for dialog "Open buffers"
+* bank3 vec.51
+********|*****|*********************|**************************
+dialog.bufs:
+        mov   @dialog.bufs.vector,@trmpvector
+        jmp   _trampoline.bank3     ; Show dialog
+dialog.bufs.vector:
+        data  bankx.exttab+36
+
+***************************************************************
+* Stub for "dialog.bufs.key"
+* bank3 vec.52
+********|*****|*********************|**************************
+dialog.bufs.key:
+        mov   @dialog.bufs.key.vector,@trmpvector
+        b     @_trampoline.bank3.ret ; Dialog key dispatch: FCTN E/X select, digits jump, F6 close, F9 back - plain return trampoline: the dialog-show trampoline's trailing pane.cmdb.show would re-show the pane after F9 closed it (and pane.vdpdump skips the framebuffer dump while the pane is visible, stranding the dialog rows on screen)
+dialog.bufs.key.vector:
+        data  bankx.exttab+38
 
 ***************************************************************
 * Stub for "edk.act.cmdb.fav.toggle"
@@ -820,13 +961,13 @@ fb.keep.cursor.vector:
 
 ***************************************************************
 * Stub for "fb.get.nonblank"
-* bank4 vec.8
+* bank8 vec.23
 ********|*****|*********************|**************************
 fb.get.nonblank:
         mov   @fb.get.nonblank.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank8.ret ; Longjump
 fb.get.nonblank.vector:
-        data  vec.8
+        data  vec.23
 
 ***************************************************************
 * Stub for "fb.tab.prev"

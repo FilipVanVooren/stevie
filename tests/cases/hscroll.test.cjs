@@ -1,5 +1,5 @@
 'use strict';
-// Horizontal scrolling (FCTN-5 / ^5) slides a view window over each line. The
+// Horizontal scrolling (FCTN-5 / ^W) slides a view window over each line. The
 // window shares the 80 column frame buffer with the text, so a scroll used to
 // refresh straight from the editor buffer and drop whatever had only been typed
 // into the frame buffer. fb.hscroll now crunches the current row first, so a
@@ -34,7 +34,7 @@ test('a scroll keeps a full line on screen', () => {
     machine.combo('fctn+5').run(15);
     assertions.lineEquals(machine, 1, 'A'.repeat(64));
 
-    machine.combo('ctrl+5').run(15);
+    machine.combo('ctrl+w').run(15);
     assertions.lineEquals(machine, 1, 'A'.repeat(80));
 });
 
@@ -46,7 +46,7 @@ test('the head of a line survives a scroll right and back', () => {
     machine.combo('fctn+5').run(15);
     assertions.lineEquals(machine, 1, 'X'.repeat(64));   // only the tail window
 
-    machine.combo('ctrl+5').run(15);
+    machine.combo('ctrl+w').run(15);
     assertions.lineEquals(machine, 1, head + 'X'.repeat(64));
 });
 
@@ -56,7 +56,7 @@ test('lines shorter than the offset survive the round trip', () => {
 
     machine.combo('fctn+5').run(15);
     assertions.lineEquals(machine, 1, '');               // hidden, not erased
-    machine.combo('ctrl+5').run(15);
+    machine.combo('ctrl+w').run(15);
 
     assertions.lineEquals(machine, 1, 'ALPHA');
     assertions.lineEquals(machine, 2, 'BETA');

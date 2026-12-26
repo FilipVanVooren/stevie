@@ -30,13 +30,13 @@ vec.22  data  pane.filebrowser.preview ; Preview pane chrome
 vec.23  data  sams.idx.shift.up     ; Multi-pass index shift up (insert), bank 6
 vec.24  data  sams.idx.shift.down   ; Multi-pass index shift down (delete), bank 6
 vec.25  data  sams.idx.clear        ; Clear index pages (boot-full / lazy), bank 6
-vec.26  data  cpu.crash             ;
-vec.27  data  cpu.crash             ;
-vec.28  data  cpu.crash             ;
-vec.29  data  cpu.crash             ;
-vec.30  data  cpu.crash             ;
-vec.31  data  cpu.crash             ;
-vec.32  data  cpu.crash             ;
+vec.26  data  sams.pool.alloc       ; Allocate SAMS pool pages (first fit over the free bitmap), bank 6
+vec.27  data  sams.pool.free        ; Return SAMS pool pages to the free bitmap, bank 6
+vec.28  data  sams.pool.freecnt     ; Free SAMS pool page count, bank 6
+vec.29  data  sams.pool.extend      ; Grow a run by one page if the page above is free, bank 6
+vec.30  data  sams.pool.allocix     ; Allocate one SAMS page from the pool top (index runs), bank 6
+vec.31  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
+vec.32  data  sams.pool.allocg      ; Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

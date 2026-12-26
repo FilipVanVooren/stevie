@@ -114,11 +114,16 @@ test('opening a file again moves it to the front instead of listing it twice', (
 });
 
 test('only the ten most recent files are kept', () => {
-    const files = {};
-    for (let i = 1; i <= 11; i++) files[`F${String(i).padStart(3, '0')}`] = ['content'];
+    // The multi-file model keeps at most ten files open at once (edb.table.limit
+    // defaults to 10), so the eleven files cannot all be opened. Seed the ten
+    // earlier entries through the history file and open the eleventh - the list
+    // must still trim to the ten most recent, dropping the least recent one.
+    const files = {STEVHIST: []};
+    for (let i = 10; i >= 1; i--) files.STEVHIST.push(`DSK1.F${String(i).padStart(3, '0')}`);
+    files.F011 = ['content'];
     const machine = boot({settings: ['history = on'], files});
 
-    for (let i = 1; i <= 11; i++) machine.openFile(`DSK1.F${String(i).padStart(3, '0')}`);
+    machine.openFile('DSK1.F011');
     disk.flushWrites(machine);
 
     const expected = [];
@@ -233,19 +238,20 @@ test('^y in the editor opens the history picker', () => {
                         assertions.describe(machine, 'F9 should close the picker again.'));
 });
 
-test('the history picker warns about unsaved changes before it opens', () => {
+test('the history picker opens straight away from a dirty buffer', () => {
     const machine = boot({settings: ['history = on'], files: {AAA: ['FIRST']}});
     machine.openFile('DSK1.AAA');
 
     machine.type('X').run(20);                   // make the buffer dirty
     machine.combo('ctrl+y').run(60);
 
-    assert.match(machine.screen().join('\n'), /Unsaved changes/,
-                 assertions.describe(machine, 'The picker should warn about unsaved changes first.'));
-
-    machine.press('f6').run(60);                 // proceed
+    // Multi-file (WIP §3.5): the picker no longer warns - a switch from
+    // a dirty buffer preserves the edits (edb.file.flushrow + the FCB
+    // snapshot), so there is nothing destructive to confirm.
+    assert.doesNotMatch(machine.screen().join('\n'), /Unsaved changes/,
+                 assertions.describe(machine, 'The picker should open without a warning.'));
     assert.match(machine.screen().join('\n'), /File history/,
-                 assertions.describe(machine, 'F6 should proceed to the picker.'));
+                 assertions.describe(machine, 'The picker should be up.'));
 });
 
 test('FE/X moves the selection and offers that path', () => {

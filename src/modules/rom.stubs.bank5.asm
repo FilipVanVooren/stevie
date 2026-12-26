@@ -307,3 +307,53 @@ cfg.fav.load:
         jmp   _trampoline.bank6.ret ; Longjump
 cfg.fav.load.vector:
         data  vec.15
+
+***************************************************************
+* Stub for "sams.pool.free"
+* bank6 vec.27
+********|*****|*********************|**************************
+sams.pool.free:
+        mov   @sams.pool.free.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+sams.pool.free.vector:
+        data  vec.27
+
+***************************************************************
+* Trampoline bank 8 with return
+********|*****|*********************|**************************
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edb.file.ixfree"
+* bank8 vec.9
+********|*****|*********************|**************************
+edb.file.ixfree:
+        mov   @edb.file.ixfree.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Return the index run above its base on new file
+edb.file.ixfree.vector:
+        data  vec.9
+
+***************************************************************
+* Stub for "edb.file.reseed"
+* bank8 vec.12
+********|*****|*********************|**************************
+edb.file.reseed:
+        mov   @edb.file.reseed.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Reset the active slot to a clean New file on new file
+edb.file.reseed.vector:
+        data  vec.12

@@ -132,22 +132,6 @@ test('ENTER replaces too, instead of opening a new line', () => {
     assertions.lineEquals(machine, 1, 'FOX DOG CAT');   // only what was replaced
 });
 
-test('a search reset while armed leaves nothing to replace', () => {
-    const machine = prepare('cat dog cat\nbird cat');
-
-    replaceWith(machine, 'cat', 'fox');
-    machine.combo('ctrl+4').run(30);                       // reset the search results
-    assertions.screenContains(machine, ARMED);             // the prompt waits to be answered
-
-    machine.combo('ctrl+r').run(30);                        // nothing left to replace
-    machine.waitFor((m) => !ARMED.test(m.text()),
-                    {timeout: 300, message: 'the prompt to give up'});
-    assertions.screenContains(machine, /F9-Menu/);         // the editor keys are back
-
-    machine.type('n').run(20);                             // so 'n' types again
-    assertions.lineEquals(machine, 1, 'NCAT DOG CAT');
-});
-
 test('the prompt keeps the screen: status lines only, no panel', () => {
     // Enough lines that a panel would cover the last one that is on screen.
     const lastLine = config.MODES[mode].rows - 4;

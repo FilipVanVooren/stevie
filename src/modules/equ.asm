@@ -134,9 +134,11 @@ id.dialog.file            equ  105     ; "File"
 id.dialog.cart.type       equ  106     ; "Cartridge Type"
 id.dialog.basic           equ  107     ; "TI Basic"
 id.dialog.opt             equ  108     ; "Options"
+id.dialog.bufs            equ  109     ; "Open buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
 id.dialog.font            equ  110     ; "Configure font"
 id.dialog.shortcuts       equ  111     ; "Shortcuts"
 id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
+id.dialog.quit            equ  113     ; "Unsaved changes" - the quit confirm (WIP §17.5)
 ;-------------------------------------------------------------------------------
 ; Suffix characters for clipboards
 ;-------------------------------------------------------------------------------
@@ -452,7 +454,192 @@ idx.booted        equ  idx.struct + 6  ; Index cleared in full at least once
                                        ;  later idx.init runs only clear
                                        ;  lopage..hipage, the pages the
                                        ;  previous buffer actually used)
-idx.free          equ  idx.struct + 8  ; End of structure
+;-------------------------------------------------------------------------------
+; SAMS page pool                      @>a608->a6e3
+;-------------------------------------------------------------------------------
+; Byte-per-page free bitmap (WIP-multi-file-buffer.md §12, M1 step 4).
+; The core routines live in bank 6 (sams.pool.asm); callers in bank 2
+; (file loader), bank 5 (edb.clear.sams) and bank 7 (mem.sams.set.boot)
+; reach them through stubs.
+;
+; M1 geometry - one pool instance, the shared editor range >20->f2
+; (211 pages): every open file owns a contiguous index run + text run
+; carved out of it. Page >40 is the editor buffer's fixed base page
+; (sams.tx.base, slot 0's text-run start; mem.sams.setup.stevie maps
+; it at boot). Pages >f3->ff stay reserved for the TI-Basic dump
+; region (session dumps >f3->fe + scratchpad >ff) so the pool can
+; never hand them to the editor.
+;
+; M1 consistency model: the struct is authoritative from boot -
+; sams.pool.init (called from the first-call-after-power-on branch
+; of sams.idx.clear, bank 6) seeds the bitmap with the boot state:
+; everything free except the statically reserved index range
+; >20->3f (32 pages, M0 semantics) and slot 0's text base page
+; >40, free.cnt = 178 (the M0 POOL_FULL). There is no resync and
+; no magic. Run-level growth goes through sams.pool.extend (the
+; loader) and edb.clear.sams returns whole text runs through
+; sams.pool.free, which counts only marked pages - the resident
+; bump consumes pages without marking them (4A single-file model:
+; nothing else allocates them), and counting marked pages only
+; keeps free.cnt exact across the load/clear cycle instead of
+; inflating it. Consecutive loads accumulate pages (only
+; edb.clear.sams frees them) - the documented M0 behaviour,
+; preserved. Per-file runs and bitmap marking of bumped/index
+; pages arrive with 4B, where the bitmap is rebuilt from the FCB
+; run table on activate (bank 8/9 code - the resident segment is
+; at its 8K bank-0 bin limit and cannot grow in 4A).
+;
+; Struct layout, word-aligned:
+;   +0   free.cnt   free pages (maintained; O(1) for the display)
+;   +2   bitmap     1 byte per pool page (>20->f2): 0 = free, >0 =
+;                   allocated. A stored 1 is >0100 (TMS9900 MOVB:
+;                   the byte operand lives in the register's HIGH
+;                   byte; loads go through a pre-cleared scratch so
+;                   `ci tmp,0` is a valid zero test).
+;   +213 pad byte (>a6dd)
+;   +214 edb.block.end  active text-run end (excl.), resident bound
+;   +216 idx.run.end    active index-run end (excl.), resident bound
+;   +218 idx.free       end of used idx.struct memory (marker)
+;
+; The struct sits in the idx.struct tail (>a608->, unused; verified
+; by grep). Free tail >a6e4->a6ff is M1 headroom.
+;-------------------------------------------------------------------------------
+sams.pool.edb        equ  >a608           ; Editor pool region
+sams.pool.free.cnt   equ  sams.pool.edb       ; Free pages (maintained, O(1))
+sams.pool.bitmap     equ  sams.pool.edb + 2   ; Free-page bitmap: 1 byte/page
+sams.tx.base         equ  >40             ; Editor buffer base page: slot 0's
+                                         ;   text-run start. The loader and
+                                         ;   the resident bump grow the text
+                                         ;   run from here; edb.clear.sams
+                                         ;   keeps it when freeing runs.
+sams.pool.base       equ  >20             ; First pool page. M1 step 4 makes the
+                                         ;   pool the shared range >20->f2: the
+                                         ;   index range is no longer statically
+                                         ;   reserved (per-file index runs), and
+                                         ;   >40 is no longer a fixed base.
+sams.pool.last       equ  >f3             ; One past the last pool page (>f2;
+                                         ;   >f3->ff reserved for TI-Basic dumps)
+sams.pool.count      equ  sams.pool.last - sams.pool.base ; Pages in the pool (211)
+; The bitmap occupies sams.pool.bitmap .. +count-1 (>a60a->a6dc), one byte per
+; page (>20->f2): 0 = free, >0 = allocated. No run list, no runmax - the bitmap
+; absorbs fragmentation inherently, so ten open files cannot overflow the free
+; bookkeeping. The resident bound words sit just past it, word-aligned (>a6dd
+; is a pad byte). idx.free marks the new end of used idx-page memory.
+; NOTE: the offsets below are spelled as BASE + literal because
+; build/tools/check_structs.py only parses those forms (sams.pool.count is a
+; derived expression it cannot resolve). 212 = sams.pool.count + 1
+; (211 pages + 1 pad byte); keep in sync if the pool geometry changes.
+edb.block.end        equ  sams.pool.bitmap + 212 ; >a6de text-block end (excl.)
+idx.run.end          equ  edb.block.end + 2     ; >a6e0 index-run end (excl.)
+; The marker is spelled against idx.struct because check_structs.py compares
+; a marker's literal offset against its group's fields: >a6e2 - >a600 = 226.
+idx.free             equ  idx.struct + 226      ; >a6e2 end of used idx memory
+;-------------------------------------------------------------------------------
+; File control block (FCB) table       SAMS page >1f
+;-------------------------------------------------------------------------------
+; One 256-byte slot per open file (up to 10), holding the snapshot of the
+; resident editor state for that file plus its SAMS page-run bookkeeping.
+; The table lives on the unused system page >1f (outside the pool, which
+; starts at >20). Slot i is at >1f + 8 + i*256; slot i is buffer #(i+1)
+; (decision Q10). Numbers are runtime-only - SAMS is volatile.
+;
+; The table is initialized lazily on first access (magic-marked header) and
+; reached through a temporary window remap (edb.table.map/unmap) - no window
+; is free, and all consumers are flow-level, never per-keystroke.
+;
+; Header (8 bytes):
+;   +0  magic   >5a74 once initialized
+;   +2  count   slots in use
+;   +4  cur     active slot index (>ffff = none)
+;-------------------------------------------------------------------------------
+edb.table.page      equ  >1f                ; SAMS page holding the table
+edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
+edb.table.magic.val equ  >5a74              ; Header magic once initialized
+; (>5a74: bumped from >5a73 with the fbrow field below - tables written
+; by older builds lack it and SAMS persists across sessions, so the
+; bump forces the lazy init to rebuild rather than load a garbage
+; cursor row. WIP §24.)
+; edb.table.max is the PHYSICAL slot count the table is sized for: the
+; FILES setting can move the runtime cap (edb.table.limit) within 1..this,
+; and the table must hold that many slots on its single 4K page (10 * 256 + 8
+; = 2568 bytes). The runtime cap on open files is edb.table.limit (a resident
+; word, boot default edb.table.limit.def = edb.table.max); the slot-walk
+; loops read the word.
+edb.table.max       equ  10                 ; Physical FCB slots
+; Header offsets, from edb.table.win (NOT CPU addresses - the table is a
+; SAMS page reached through the >b000 window, so fields are window-relative):
+edb.tbl.hdr.magic   equ  0                  ; >5a74 once initialized
+edb.tbl.hdr.count   equ  2                  ; Slots in use
+edb.tbl.hdr.cur     equ  4                  ; Active slot index (>ffff none)
+; Absolute (window-based) addresses of the header fields, for direct access
+; while the table is mapped at edb.table.win:
+edb.tbl.magic       equ  edb.table.win + edb.tbl.hdr.magic
+edb.tbl.count       equ  edb.table.win + edb.tbl.hdr.count
+edb.tbl.cur         equ  edb.table.win + edb.tbl.hdr.cur
+; Slot layout: slot i at edb.table.win + edb.tbl.slot0 + i*edb.table.slotsize
+edb.table.slot0     equ  8                  ; Offset of slot 0 (after header)
+edb.table.slotsize  equ  256                ; Bytes per FCB slot
+edb.table.size      equ  edb.table.max * edb.table.slotsize ; Bytes of slots (walk bound)
+; FCB field offsets (slot-relative):
+edb.fcb.edb         equ  0                  ; edb.struct snapshot (222 bytes)
+edb.fcb.edbsize     equ  222                ; Snapshot byte count
+; Note: edb.dirty (+6), edb.special.file (+34) and edb.locked (+218) live
+; inside the snapshot - read them at slot+offset, no separate mirror fields.
+edb.fcb.nfpge       equ  222                ; next_free text page (absolute)
+edb.fcb.nfoff       equ  224                ; next_free offset within page
+edb.fcb.idxlo       equ  226                ; idx.sams.lopage
+edb.fcb.idxhi       equ  228                ; idx.sams.hipage
+edb.fcb.idxpg       equ  230                ; idx.sams.page (current)
+edb.fcb.topline     equ  232                ; fb.topline (view)
+edb.fcb.column      equ  234                ; fb.column (view)
+edb.fcb.vwco        equ  236                ; fb.vwco (view)
+edb.fcb.txstart     equ  238                ; text run start page
+edb.fcb.txlen       equ  240                ; text run length (pages)
+edb.fcb.txend       equ  242                ; text block end page (bound)
+edb.fcb.ixstart     equ  244                ; index run start page
+edb.fcb.ixlen       equ  246                ; index run length (pages)
+edb.fcb.state       equ  248                ; slot state (>ffff in use)
+edb.fcb.fbrow       equ  250                ; fb.row - the cursor row (WIP §24;
+                                            ; column rides +234, @wyx is rebuilt
+                                            ; from the pair on activate)
+; Resident mirror of the active slot's number (1-10) for the top status line
+; and messages, so they never touch the SAMS table per redraw. Free pool:
+; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one
+; IS a CPU address (resident RAM), unlike the table fields above.
+edb.slot.num        equ  >ada4              ; Active slot number (resident)
+; edb.table.limit - runtime cap on simultaneously open files (the FILES
+; setting). A resident RAM word in the free pool tail (>a6e4, M1 headroom),
+; seeded to edb.table.limit.def at boot by sams.pool.init and clamped
+; 1..edb.table.max when config sets it. Spelled as an absolute >ADDR so
+; check_structs.py does not read it as an idx.struct-tail field.
+edb.table.limit     equ  >a6e4              ; Open-file cap (resident RAM word)
+edb.table.limit.def equ  10                 ; Boot default (FILES overrides)
+; idx.clear.skip - one-shot skip flag for the index-page clear inside
+; tv.reset (M1 step 4B). edb.file.prepare zeroes the new slot's index
+; run itself (exact per-file range) and sets this word before calling
+; tv.reset; sams.idx.clear (bank 6) consumes it after the booted test
+; (the power-on full clear must never be skipped) - the single-file
+; lopage..hipage+1 range would otherwise wipe other open files' index
+; runs or leave the new run uncleared. Seeded to 0 by sams.pool.init.
+; Free pool: >a6e8 (M1 headroom, past edb.table.limit).
+idx.clear.skip      equ  >a6e6              ; One-shot skip (resident RAM word)
+; dialog.bufs.confirm - the buffer-list dialog's close-confirm flag
+; (M2.4b). F6 on a dirty slot raises a confirm ("F6 discard, F9");
+; this resident word in the free pool (>a6e8, past idx.clear.skip)
+; carries it: 0 = normal, >ffff = confirm pending. dialog.bufs.key
+; reads it before its normal dispatch; cleared on dialog open (an
+; ENTER bypass leaves the dialog without passing through the key
+; action) and on both confirm outcomes.
+dialog.bufs.confirm equ  >a6e8              ; Close-confirm pending (resident RAM word)
+; dialog.quitmode - the quit-confirm gate's mode switch (WIP §17.5).
+; edk.act.quit.raise sets this resident word (>a6ea, next free pool
+; slot past dialog.bufs.confirm) before calling dialog.bufs and clears
+; it after: dialog.bufs reads it to draw the quit-confirm dialog
+; (header "Unsaved changes", the quit keys, ID 113) instead of the
+; buffer switcher. The buffer-list keymap path never sets it, so it
+; reads 0 there; the gate clears it right after the call, so its
+; lifetime is exactly the dialog.bufs invocation.
+dialog.quitmode     equ  >a6ea              ; Quit-confirm mode switch (resident RAM word)
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------
@@ -575,6 +762,27 @@ cfg.hist.resume   equ  free.acec + 180 ; Load the most recent file at startup
                                        ; (>ffff = on, the RESUME option)
 cfg.hist.pending  equ  free.acec + 182 ; History list changed; task.hist.save writes it
 edb.rpl.free      equ  free.acec + 184 ; **free** up to >adff (92 bytes)
+;-------------------------------------------------------------------------------
+; Buffer-list dialog (M2.2, reworked for long paths): row formatter
+; workspace. A row is 78 chars (drawn at column 2, so it spans the full
+; 80-column screen); the filename field is wide (namemax) for long paths,
+; and the line count is right-aligned at the far right with no " lines"
+; suffix. edb.file.bufrow (bank 8) formats one row at a time; the dialog
+; shows it with putat.
+;
+; The row needs 79 bytes (length + 78 chars), so it does NOT fit the 59-byte
+; fb tail (fb.free = fb.struct+197, >a3c5..>a3ff) - that would overflow into
+; the fh/dsrlnk workspace at >a400. It lives in the replace/search region's
+; free tail instead. NOTE: edb.rpl.free (>ada4) marks that tail, but its first
+; word >ada4..>ada5 is edb.slot.num (the active-slot mirror, written on every
+; buffer switch), so the row buffer starts at edb.rpl.free+2 = >ada6 and uses
+; 79 of the 90 free bytes to >adff (>ada6..>adf9). Nothing else is mapped in
+; >ada6..>adff (no symbols, no raw refs; the value stack is far below at
+; >a800..>a8ff and cpu.scrpad2 above at >ae00). Keep this tail >= 79 bytes if
+; the replace/search struct ever grows.
+edb.diag.rowbuf    equ  edb.rpl.free + 2    ; Row buffer (79 of the 90 free bytes)
+edb.diag.namemax   equ  60                  ; Filename field width in a row
+edb.diag.footrow   equ  15                  ; Footer row (first + rows + 1: blank line above)
 ;-------------------------------------------------------------------------------
 ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
 ;-------------------------------------------------------------------------------

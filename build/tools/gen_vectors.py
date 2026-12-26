@@ -3,7 +3,7 @@
 
 The cross-bank call layer consists of:
   - vector tables: src/modules/rom.vectors.bank[0-f].asm  (slot -> target label)
-  - stubs:         src/modules/rom.stubs.bank[1-7].asm    (label -> bank+slot)
+  - stubs:         src/modules/rom.stubs.bank[1-8].asm    (label -> bank+slot)
 
 Single source of truth after generation:
   - build/vector-registry.txt   (vector slots + ordered stub blocks)
@@ -52,8 +52,8 @@ REGISTRY = os.path.join(BUILD, "vector-registry.txt")
 RAWDIR = os.path.join(BUILD, "stub-raw")
 
 VECTOR_BANKS = [f"{i:x}" for i in range(1, 16)]        # bank1..bankf (0 excluded)
-STUB_BANKS = [str(i) for i in range(1, 8)]             # banks with stub content
-EMPTY_STUB_BANKS = [f"{i:x}" for i in range(8, 16)]    # placeholder stub files
+STUB_BANKS = [str(i) for i in range(1, 9)]             # banks with stub content
+EMPTY_STUB_BANKS = [f"{i:x}" for i in range(9, 16)]    # placeholder stub files
 
 BANNER = "*" * 63
 SUBBAN = "********|*****|*********************|**************************"
@@ -159,7 +159,7 @@ REGISTRY_HEADER = [
     "#",
     "# Single source of truth for:",
     "#   vector slots -> src/modules/rom.vectors.bank[1-f].asm",
-    "#   stub blocks  -> src/modules/rom.stubs.bank[1-7].asm",
+    "#   stub blocks  -> src/modules/rom.stubs.bank[1-8].asm",
     "# Block order within a @stubs section is significant: it fixes the",
     "# address of every stub and trampoline helper in the ROM image.",
     "#",
@@ -698,7 +698,16 @@ def load_registry(slot_limit=SLOT_MAX, normalize=True):
                     slot = int(m.group(1))
                     if not 1 <= slot <= slot_limit:
                         raise ValueError(f"slot {slot} outside 1-{slot_limit}")
-                    vectors[list(vectors)[-1]][slot] = (
+                    bank = list(vectors)[-1]
+                    if slot in vectors[bank]:
+                        sys.exit(
+                            f"error: registry line {lineno}: bank{bank} slot"
+                            f" {slot} listed twice (first:"
+                            f" {vectors[bank][slot][0]!r}, again:"
+                            f" {m.group(2)!r}) - remove the duplicate; the"
+                            f" generator keeps the last line, which silently"
+                            f" zeroes the earlier entry")
+                    vectors[bank][slot] = (
                         m.group(2), (m.group(3) or "").strip())
                 elif line.startswith(("stub ", "raw ", "helper ")):
                     assert section == "s", line

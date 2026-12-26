@@ -6,22 +6,22 @@
 ***************************************************************
 txt.stevie:
         .ifeq vdpmode, 2480         ; F18a/PICO9918 24x80
-            text '  Stevie 2.2.13   '
+            text '  Stevie 2.3.1    '
             even
         .endif
 
         .ifeq vdpmode, 3080         ; F18a/PICO9918 30x80
-            text '  Stevie 2.2.13   '
+            text '  Stevie 2.3.1    '
             even
         .endif
 
         .ifeq vdpmode, 4880         ; PICO9918 48x80
-            text '  Stevie 2.2.13   '  
+            text '  Stevie 2.3.1    '  
             even
         .endif
 
         .ifeq vdpmode, 6080         ; PICO9918 60x80
-            text '  Stevie 2.2.13   '  
+            text '  Stevie 2.3.1    '  
             even
         .endif
 
@@ -195,7 +195,7 @@ col.keys.about     byte 0,2,10,5,24,5,>ff
 txt.about.build    byte 69
                    text 'Build: '
                    copy "buildstr.asm"
-                   text ' - Stevie 2.2.13 - (c)2018-2026 Filip Van Vooren '
+                   text ' - Stevie 2.3.1 - (c)2018-2026 Filip Van Vooren '
                    even
 
 ;--------------------------------------------------------------
@@ -210,7 +210,7 @@ txt.info.menulock  stri 'File   Basic   Cart   Shortcuts   Options   Help   Unlo
 pos.info.menulock  byte 0,7,15,22,34,44,51,60,>ff
                    even
 txt.hint.menu      stri ''
-txt.keys.menu      stri 'F9 Close menu  SPACE Close menu'
+txt.keys.menu      stri 'F9 Close menu  SPACE Open Buffers'
 col.keys.menu      byte 0,2,15,5,>ff
                    even
 txt.keys.menu2     equ  txt.keys.menu
@@ -228,8 +228,8 @@ txt.head.file      byte 8,4,1
 ; line carries every choice and still fits the 76 characters
 ; pane.cmdb.draw pads the menu row to; a longer string crashes
 ; tv.pad.string.
-txt.info.file      stri 'New   Open   Save   Insert/Append   Delete   Print   Run   Cat   Hist/Favs'
-pos.info.file      byte 0,6,13,20,27,36,45,53,59,65,70,>ff
+txt.info.file      stri 'New  Open  Save  Buffers  Ins/App  Delete  Print  Run  Cat  Hist/Favs'
+pos.info.file      byte 0,5,11,17,26,30,35,43,50,55,60,65,>ff
                    even
 txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Cat   Hist/Favs'
 pos.info.filelock  byte 0,6,13,20,29,37,43,49,54,>ff
@@ -251,6 +251,44 @@ txt.hist.columns   stri ' Device and filename (most recent first)'
 txt.hist.empty     stri ' Nothing recorded yet - load or save a file first'
 txt.hist.none      byte 0                    ; Empty string, clears the command line
                    even
+
+;--------------------------------------------------------------
+; Dialog "Open buffers" - the buffer-list switcher (M2.2)
+;--------------------------------------------------------------
+txt.head.bufs      byte 16,4,1
+                   text ' Open buffers '
+txt.hint.bufs      stri 'FE/X select buffer  ENTER switch  1-0 jump  F6 close'
+txt.keys.bufs      stri 'ENTER Switch  FE/X Select  1-0 Jump  F6 Close  F9 Back'
+col.keys.bufs      byte 0,5,14,4,27,3,37,2,40,5,47,2,>ff
+                   even
+; The close-confirm hint (M2.4b), swapped into @cmdb.panhint while a
+; dirty slot awaits the discard/cancel confirm. A dialog-page string
+; on purpose: it is read by pane.cmdb.draw while the dialog pages are
+; mapped (the same window the header/rule read), and the resident
+; string segment (data.strings.asm) has no bank-0 headroom left.
+txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
+                   even
+;--------------------------------------------------------------
+; Dialog "Unsaved changes" - the quit confirm (WIP §17.5). The
+; header names the dialog; the keys line names the three actions.
+; Colored markers: ENTER / F6 / SPACE / F9. The header is the
+; shared txt.head.unsaved (defined above - dialog.unsaved uses it
+; too), so there is no second definition here.
+;--------------------------------------------------------------
+txt.keys.quit      stri 'ENTER Save & quit  F6/SPACE Discard  F9 Back'
+col.keys.quit      byte 0,5,19,2,22,5,37,2,>ff
+                   even
+; Fixed-column header, aligned with edb.file.bufrow's row layout
+; (reworked for long paths): '#' + 2-char slot number + ' ' + a
+; 60-char filename + " *" + the (now unlabeled) lock column + a
+; 5-space separator + the 5-char line count (right-aligned, no
+; " lines" suffix - the count is the column). The 'L' lock label
+; was dropped - the header labels '#', Filename, '*' and Lines
+; only; the rows' lock marker is unchanged. The leading space
+; puts the '#' over the rows' '#' column (putat starts at column
+; 1, the rows at column 2).
+; (A dialog-page string - read while the pages are mapped.)
+txt.bufs.columns   stri ' #   Filename                                                     *       Lines'
 
 ;--------------------------------------------------------------
 ; Dialog "Favorites"

@@ -25,13 +25,13 @@ dialog.open:
         ;-------------------------------------------------------        
         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)             
         ;-------------------------------------------------------
-        ; Show dialog "Unsaved changes" if editor buffer dirty
+        ; Multi-file: opening from a dirty buffer switches without
+        ; a prompt. edb.file.prepare flushes the uncommitted
+        ; framebuffer row and snapshots the outgoing buffer into
+        ; its slot, so the edits survive the switch (WIP
+        ; §3.5/§11.15). The "Unsaved changes" dialog remains for
+        ; the destructive operations (New, Run) only.
         ;-------------------------------------------------------
-        mov   @edb.dirty,tmp0       ; Editor dirty?
-        jeq   dialog.open.setup     ; No, skip "Unsaved changes"
-
-        bl    @dialog.unsaved       ; Show dialog
-        jmp   dialog.open.prexit    ; Exit early
         ;-------------------------------------------------------
         ; Setup dialog
         ;-------------------------------------------------------

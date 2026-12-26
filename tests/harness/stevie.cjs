@@ -52,6 +52,7 @@ const OPTIONS = {
     autoLock:    {symbol: 'edb.autolock',     address: 0xa5dc, kind: 'flag'},
     font:        {symbol: 'tv.fontidx',       address: 0xa048, kind: 'number'},
     colorScheme: {symbol: 'tv.colorscheme',   address: 0xa212, kind: 'number'},
+    files:       {symbol: 'edb.table.limit',  address: 0xa6e4, kind: 'number'},
     lineTerm:    {symbol: 'tv.lineterm',      address: 0xa23c, kind: 'number'},
     device:      {symbol: 'tv.devpath',       address: 0xa294, kind: 'text'},
     clipboard:   {symbol: 'tv.clip.fname',    address: 0xf840, kind: 'text'},
@@ -132,6 +133,21 @@ function ioFailure(machine) {
     return rows.length ? rows.join(' | ') : null;
 }
 
+/**
+ * The top status line without its leading slot tag field.
+ *
+ * Since the tag moved to the column-0 field (§11.25/Q10) every line leads
+ * with a fixed 3-column "#N" field - single-digit numbers are space-padded
+ * ("#1 "), two-digit numbers fill the field exactly ("#10") - so a wait that
+ * compares the raw line against a bare filename never matches. Dropping the
+ * first three characters restores the pre-tag format for the comparison.
+ */
+const SLOT_TAG_WIDTH = 3;
+function topLineContent(machine) {
+    const row = machine.screen()[0] ?? '';
+    return row.slice(SLOT_TAG_WIDTH).replace(/^\s+/, '');
+}
+
 /** The status code in the "I/O error code:" line, or null when none is shown. */
 function ioErrorCode(machine) {
     const match = machine.text().match(/I\/O error code:\s*(\d+)/i);
@@ -195,7 +211,7 @@ function openFile(machine, name, options = {}) {
     machine.type(name).run(5);
     machine.press('enter');
     const wanted = String(name).toUpperCase();
-    waitFileOperation(machine, (m) => m.screen()[0].toUpperCase().startsWith(wanted),
+    waitFileOperation(machine, (m) => topLineContent(m).toUpperCase().startsWith(wanted),
                       {timeout, label: `Loading ${name}`});
     machine.run(SETTLE * 5);
     return machine;
@@ -215,7 +231,7 @@ function saveFile(machine, name, options = {}) {
     machine.press('f3').run(5);
     machine.type(name).run(5);
     machine.press('enter');
-    waitFileOperation(machine, (m) => /save completed/i.test(m.screen()[0]),
+    waitFileOperation(machine, (m) => /save completed/i.test(topLineContent(m)),
                       {timeout, label: `Saving ${name}`});
     machine.run(SETTLE * 5);
     return machine;

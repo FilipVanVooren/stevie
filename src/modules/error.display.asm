@@ -22,6 +22,9 @@ error.display:
         mov   @parm1,tmp0           ; \ Get length of string
         movb  *tmp0,tmp2            ; | 
         srl   tmp2,8                ; / Right align
+        inc   tmp2                  ; xpym2m copies exactly N bytes and the
+                                    ; copy includes the length prefix: N = chars+1,
+                                    ; else the LAST char of every message dropped (§26)
 
         mov   @parm1,tmp0           ; Get error message
         li    tmp1,tv.error.msg     ; Set error message

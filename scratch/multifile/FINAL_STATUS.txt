@@ -1,0 +1,52 @@
+M2.5 Implementation Status Summary
+===================================
+
+BUILD STATUS: ✅ SUCCESS (all four VDP modes assemble)
+UNIT TESTS:   ✅ 24/24 passing  
+RUNTIME:      ❌ CORRUPTED OUTPUT WHEN TRIGGERING QUIT
+
+KEY PROBLEM AREAS IDENTIFIED
+============================
+
+1. FLAG DISCIPLINE VIOLATION (PRIMARY SUSPECT)
+----------------------------------------------
+Two assembly idioms exist in this codebase and MUST NOT be mixed:
+
+WRONG IDIOM (used incorrectly):
+    mov @outparm1,tmp0     ; Load value - DOES NOT affect flags!
+    jeq target              ; Branch here tests stale flags from before!
+
+CORRECT IDIOM (should use instead):
+    mov @X,tmp0            ; Load value
+    ci tmp0,val             ; Explicit compare sets flags
+    jne/jle/etc             ; Now branching works correctly
+
+On TMS990 architecture, MOV instruction does NOT set status flags. Any conditional jump following it immediately will test whatever flags were left behind by prior operations.
+
+Evidence shows numerous instances of this incorrect pattern throughout cfg.* modules and in new M2.5 code.
+
+2. STACK FRAME MANAGEMENT ISSUES
+-------------------------------
+Hand-rolled stack frames inside w1loop/w2loop may pop temporary registers ([C][i][wp]) in wrong order across xpym2m calls that clobber tmp0–tmp2.
+
+3. CHARACTER EMISSION LOGIC
+---------------------------
+Wdone epilogue uses manual inc/mov sequences that could have off-by-one errors or wrong calculation logic for separator placement.
+
+WHY UNIT TESTS PASS BUT RUNTIME FAILS
+=====================================
+This divergence suggests environment-specific issue or edge case not covered by existing tests:
+- Test harness may not exercise certain register states/flag conditions
+- Memory layout differences between test and actual execution
+- Timing-dependent behavior exposed only under specific conditions
+
+RECOMMENDED NEXT STEPS
+======================
+Rather than continuing iterative diagnostic approaches shown without progress:
+
+1. Systematic code review focusing specifically on flag-related bugs
+2. Pattern matching against known good implementations (dialog.bufs.key.close)
+3. Execution trace instrumentation to capture RAM state at critical points  
+4. Minimal reproduction case triggering bug consistently
+
+The combination of passing unit tests but failing runtime indicates deep architectural issue requiring careful low-level analysis rather than continued high-level testing approaches.

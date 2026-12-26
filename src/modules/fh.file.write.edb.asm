@@ -182,7 +182,9 @@ fh.file.write.edb.check.interrupt:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie   ; Restore SAMS windows
+        bl    @edb.file.winrestore    ; Restore the ACTIVE FILE's windows - the
+                                    ; boot layout would point >c000 at slot 0's
+                                    ; base and reset edb.sams.* (WIP §17)
 
         mov   @fh.callback4,tmp0       ; Get pointer to Callback "File I/O error"
         jeq   fh.file.write.edb.prexit ; Skip callback
@@ -205,8 +207,7 @@ fh.file.write.edb.error:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie
-                                    ; Restore SAMS windows
+        bl    @edb.file.winrestore  ; The active file's windows (WIP §17)
         ;------------------------------------------------------
         ; Callback "File I/O error"
         ;------------------------------------------------------
@@ -220,8 +221,7 @@ fh.file.write.edb.done:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie
-                                    ; Restore SAMS windows
+        bl    @edb.file.winrestore  ; The active file's windows (WIP §17)
         ;------------------------------------------------------
         ; Callback "Close file"
         ;------------------------------------------------------

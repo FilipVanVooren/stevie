@@ -64,7 +64,15 @@ bankid  equ   bank9.rom             ; Set bank identifier to current bank
 ********|*****|*********************|**************************
 main:
         aorg  kickstart.code2       ; >6000
-        bl    @cpu.crash            ; Should never get here
+        ;------------------------------------------------------
+        ; Extended boot stub
+        ; Entered from bank 0's trampoline with r11 = runlib RAM address.
+        ; Once the resident expansion region (future code, xorg >3E70)
+        ; exists it gets copied into the RAM window here. It is empty
+        ; today, so hand straight back to runlib. A future copy would use
+        ; r0-r2 only, preserving r11.
+        ;------------------------------------------------------
+        b     *r11                  ; Hand off to runlib (RAM)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

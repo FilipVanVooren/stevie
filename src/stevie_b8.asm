@@ -66,10 +66,37 @@ main:
         aorg  kickstart.code2       ; >6000
         bl    @cpu.crash            ; Should never get here
         copy  "edk.key.repeat.asm"  ; Frame-paced keyboard autorepeat
+        copy  "edb.table.asm"       ; FCB table - per-file editor state (slots 2-5)
+        copy  "edb.file.asm"        ; File activation + pool bitmap rebuild (slot 6)
+        ;------------------------------------------------------
+        ; Editor keyboard actions - moved from bank 1 (the
+        ; rebalancing playbook, function-bank-overview.md): bank 1
+        ; sits at the ceiling and the multi-file buffer-list
+        ; dialog needs keymap headroom. These two modules are
+        ; referenced from the bank 1 keymap only, through the
+        ; generated bank 1 stubs (bank 8 vec.14-18); their own
+        ; cross-bank references get stubs below.
+        ;------------------------------------------------------
+        copy  "edk.fb.mov.word.asm"       ; Move previous / next word (vec.17-18)
+        copy  "edk.fb.del.asm"            ; Delete characters or lines (vec.14-16)
+        ;------------------------------------------------------
+        ; fb.get.nonblank moved from bank 4 (same playbook): bank 4
+        ; sits at the ceiling. Referenced from the bank 1 keymap
+        ; actions only, through the generated bank 1 stubs (bank 8
+        ; vec.23); its own cross-bank references get stubs here.
+        ;------------------------------------------------------
+        copy  "fb.get.nonblank.asm"       ; Get column of first non-blank char (vec.23)
+        ;------------------------------------------------------
+        ; Buffer access action - the Ctrl+digit chords (§3.8
+        ; refinement): referenced from the bank 1 keymap through
+        ; the generated bank 1 stubs (bank 8 vec.25); its own
+        ; cross-bank references get stubs below.
+        ;------------------------------------------------------
+        copy  "edk.act.buf.jump.asm"     ; Jump to the numbered buffer (vec.25)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
-        copy  "rom.stubs.banka.asm" ; Bank specific stubs
+        copy  "rom.stubs.bank8.asm" ; Bank specific stubs
         copy  "rom.stubs.bankx.asm" ; Stubs to include in all banks > 0
         ;-----------------------------------------------------------------------
         ; Program data

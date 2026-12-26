@@ -775,6 +775,16 @@ be rebuilt when I1 lands. Two orders:
 features; the review's rework concern is thereby avoided. Build order:
 **Phase 0 → A → I1 → B → D.**
 
+> **Update (multi-file-buffer branch — Q1 decision, revises Order X for B1):**
+> planning multiple in-memory files (WIP-multi-file-buffer.md) re-examined the
+> rework exposure per phase: B1's surface (FCB table, activate-slot swap,
+> per-file page runs, UI) is index-format-agnostic as long as the FCB keeps
+> per-file index state opaque, while B2 (undo) is the phase that would truly
+> be rebuilt on the old shifting index. The user adopted the revised order
+> **Phase 0 → A → B1 → I1 → B2 → B3 → D**: multi-file lands straight after the
+> allocator, the index redesign follows it, and undo/GC still land on the new
+> index. Rationale: WIP-multi-file-buffer.md §9 (Q1).
+
 ### 9.9 Suggested first step
 
 **Phase 0 design spike** — resolve Q1–Q4 (especially Q1 index format and Q4 size
@@ -1196,6 +1206,15 @@ index is built with `idx.entry.insert` per line.
 
 Investigation complete; allocator design revised for RAM feasibility; tree green;
 **no production code changed yet.** Implementation resumes at §13.4 step 1.
+
+> **Update (multi-file-buffer branch — M0 landed):** the allocator core is
+> implemented and green (145 cases × 4 modes): `sams.pool.asm` (bank 6,
+> slots 26-28) with resync-based consistency, the editor range `>41->ff` as
+> the first pool instance, the file loader allocating through it and
+> `edb.clear.sams` freeing through it. The resident bump path is untouched
+> (bank 1 has no room for a stub) and absorbed by the resync. The index
+> range stays statically reserved in M0; per-file index/text runs on a
+> shared `>20->ff` pool are M1. Full record: WIP-multi-file-buffer.md §11.
 
 ------------------------------------------------------------------------
 

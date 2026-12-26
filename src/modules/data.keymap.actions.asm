@@ -94,7 +94,9 @@ keymap_actions.editor:
         byte  key.fctn.6, pane.focus.fb
         data  edk.act.ppage
 
-        byte  key.ctrl.7, pane.focus.fb
+        ; Tab navigation: the FCTN chords stay; the Ctrl side moved
+        ; from ^7 to ^T when the digits became buffer-access chords.
+        byte  key.ctrl.t, pane.focus.fb
         data  edk.act.fb.tab.prev
 
         byte  key.fctn.7, pane.focus.fb
@@ -163,23 +165,57 @@ keymap_actions.editor:
         byte  key.ctrl.g, pane.focus.fb
         data  edk.act.block.goto.m1
         ;-------------------------------------------------------
-        ; Clipboards
+        ; Buffer access - the Ctrl+digit chords (§3.8 refinement).
+        ; ^1..^9 select buffers #1..#9 and ^0 selects buffer #10;
+        ; a chord naming a free slot yields it as a new file, and a
+        ; chord above the FILES cap is ignored. The routine lives in
+        ; bank 8 with the file machinery (bank 1 sits at the ceiling)
+        ; and reads @keycode1 itself - the keymap carries no payload.
+        ; Functions displaced by the chords kept a key where they are
+        ; always available: scroll.left -> ^W, tab prev -> ^T, the
+        ; buffer list -> ^K. Clipboard saves and find reset were
+        ; contextual (marked block / armed find) and gave way without
+        ; a replacement; TI Basic stays on FCTN+0.
         ;-------------------------------------------------------
+        byte  key.ctrl.0, pane.focus.fb
+        data  edk.act.buf.jump
+
         byte  key.ctrl.1, pane.focus.fb
-        data  edk.act.fb.clip.save.1
+        data  edk.act.buf.jump
 
         byte  key.ctrl.2, pane.focus.fb
-        data  edk.act.fb.clip.save.2
+        data  edk.act.buf.jump
 
         byte  key.ctrl.3, pane.focus.fb
-        data  edk.act.fb.clip.save.3
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.4, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.5, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.6, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.7, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.8, pane.focus.fb
+        data  edk.act.buf.jump
+
+        byte  key.ctrl.9, pane.focus.fb
+        data  edk.act.buf.jump
         ;-------------------------------------------------------
         ; Other action keys
         ;-------------------------------------------------------
         byte  key.fctn.plus, pane.focus.fb
         data  edk.act.quit
 
-        byte  key.ctrl.5, pane.focus.fb
+        ; View-window scroll left stayed with the movement keys until
+        ; the digits became buffer access; it now sits on ^W, the
+        ; mirror of ^5's old partner fctn+5 (scroll right).
+        byte  key.ctrl.w, pane.focus.fb
         data  edk.act.scroll.left
 
         byte  key.ctrl.q, pane.focus.fb
@@ -193,12 +229,6 @@ keymap_actions.editor:
 
         byte  key.fctn.0, pane.focus.fb
         data  tibasic
-
-        byte  key.ctrl.0, pane.focus.fb
-        data  dialog.basic
-        
-        byte  key.ctrl.4, pane.focus.fb
-        data  edk.act.find.reset
 
         byte  key.ctrl.slash, pane.focus.fb
         data  dialog.shortcuts
@@ -237,6 +267,22 @@ keymap_actions.editor:
 
         byte  key.ctrl.y, pane.focus.fb
         data  dialog.hist
+
+        ; ^K opens the buffer-list switcher directly (the dialog rows
+        ; and the digit jump inside it are unchanged); the cmdb scope
+        ; keeps its own ^K (flag/unflag) while a picker is open.
+        byte  key.ctrl.k, pane.focus.fb
+        data  dialog.bufs
+
+        ; FCTN+M saves every dirty buffer at once (Save All,
+        ; WIP §17) - the editor and the Save dialog share the
+        ; chord. Every Ctrl+letter is bound in the editor scope,
+        ; and on the FCTN side FCTN+A (the mnemonic) has no
+        ; hardware code (>00 = unassigned in equ.keys, like
+        ; fctn.c/f/g/i/o/p/r/t/u/z); of the remaining free FCTN
+        ; letters M/N/Q, Q is too close to the ^Q quit.
+        byte  key.fctn.m, pane.focus.fb
+        data  edk.act.save.all
 
         ; FCTN-Y opens the favorites picker directly; ^Y is taken by
         ; the file history. The dialog.fav stub in this bank reaches
@@ -318,6 +364,13 @@ keymap_actions.cmdb:
 
         byte  key.fctn.9, id.dialog.main
         data  edk.act.cmdb.close.dialog
+
+        ; SPACE opens the buffer switcher instead of closing the menu:
+        ; the ID >= 100 range's SPACE-closes fallback (edkey.key.
+        ; process.addbuffer) only runs when no keymap entry matched.
+        ; Same action the File menu's B and the ^K chord use.
+        byte  key.space, id.dialog.main
+        data  dialog.bufs
         ;-------------------------------------------------------
         ; Dialog: File
         ;-------------------------------------------------------
@@ -353,6 +406,9 @@ keymap_actions.cmdb:
 
         byte  key.uc.f, id.dialog.file
         data  dialog.fav
+
+        byte  key.uc.b, id.dialog.file
+        data  dialog.bufs
         ;-------------------------------------------------------
         ; Dialog: Open file
         ;-------------------------------------------------------
@@ -483,6 +539,80 @@ keymap_actions.cmdb:
         byte  key.fctn.1, id.dialog.fav
         data  dialog.hist.delete
         ;-------------------------------------------------------
+        ; Dialog: Open buffers - the buffer-list switcher. One
+        ; dispatch action serves ENTER, FCTN E/X, the digit keys
+        ; and F6/F9: it reads @keycode1 itself (the keymap
+        ; entries carry no payload). ENTER acts on the selected
+        ; row directly - the dialog ID is >= 100, so there is no
+        ; command line to ride (switch, or New file on a free
+        ; slot); F6 closes the selected buffer (M2.4b, with the
+        ; dirty confirm), F9 the dialog.
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.fctn.e, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.fctn.x, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.0, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.1, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.2, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.3, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.4, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.5, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.6, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.7, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.8, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.num.9, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.fctn.6, id.dialog.bufs
+        data  dialog.bufs.key
+
+        byte  key.fctn.9, id.dialog.bufs
+        data  dialog.bufs.key
+        ;-------------------------------------------------------
+        ; Dialog: Unsaved changes - the quit confirm (WIP §17.5).
+        ; One dispatch action serves ENTER / F6 / SPACE / F9: it
+        ; reads @keycode1 itself. ENTER saves all dirty buffers
+        ; and quits when none remain (else the dialog re-raises
+        ; with the updated list); F6/SPACE discard and quit; F9
+        ; back. The ID is >= 100: no prompt, and the bound keys
+        ; dispatch before the range's SPACE-closes fallback.
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.quit
+        data  edk.act.quit.key
+
+        byte  key.fctn.6, id.dialog.quit
+        data  edk.act.quit.key
+
+        byte  key.space, id.dialog.quit
+        data  edk.act.quit.key
+
+        byte  key.fctn.9, id.dialog.quit
+        data  edk.act.quit.key
+        ;-------------------------------------------------------
         ; Dialog: Options
         ;-------------------------------------------------------
         byte  key.uc.a, id.dialog.opt
@@ -532,6 +662,9 @@ keymap_actions.cmdb:
 
         byte  key.fctn.6, id.dialog.save
         data  edk.act.cmdb.lineterm.toggle
+
+        byte  key.fctn.m, id.dialog.save
+        data  edk.act.save.all
         ;-------------------------------------------------------
         ; Dialog: Save block to file
         ;-------------------------------------------------------

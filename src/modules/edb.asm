@@ -43,6 +43,12 @@ edb.init:
 
         li    tmp0,txt.newfile      ; "New file"
         mov   tmp0,@edb.filename.ptr
+        clr   @edb.filename         ; Clear the inline name buffer: the
+                                    ; pointer above is the only name a New
+                                    ; file carries. A stale inline copy
+                                    ; would be re-snapshotted into the FCB
+                                    ; by the next open's save(cur) and make
+                                    ; dedupe match the previous file.
 
         clr   @fh.kilobytes         ; \ Clear kilobytes processed
         clr   @fh.kilobytes.prev    ; /

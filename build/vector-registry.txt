@@ -5,16 +5,16 @@
 #
 # Single source of truth for:
 #   vector slots -> src/modules/rom.vectors.bank[1-f].asm
-#   stub blocks  -> src/modules/rom.stubs.bank[1-7].asm
+#   stub blocks  -> src/modules/rom.stubs.bank[1-8].asm
 # Block order within a @stubs section is significant: it fixes the
 # address of every stub and trampoline helper in the ROM image.
 #
 # Slot numbers are addresses, not identities: slots 1-32 live in every
-# bank's main table, slots 33-48 in that bank's extension island.
+# bank's main table, slots 33-52 in that bank's extension island.
 # Run 'compact [--reap]' to pack a bank's entry points without gaps.
 #
 # Record types (inside sections):
-#   slot N <label|TRAP> [purpose]   vector slot 1-32, or 33-48 when the
+#   slot N <label|TRAP> [purpose]   vector slot 1-32, or 33-52 when the
 #                                   bank carries the extension island
 #   stub <label> bank<D> vec.<N> trmp helper=<h> form=<jmp|bindirect> comment=".."
 #   stub <label> bank<D> vec.<N> lean  form=<jmp|bindirect>
@@ -22,7 +22,7 @@
 #   helper bank<D>                       shared tail-jump trampoline
 #   raw  <name.blk> [bank<D> vec.<N>]   verbatim block
 
-@vectors bank1   # 9/48 slots used
+@vectors bank1   # 9/52 slots used
 slot  1 mem.sams.setup.stevie
 slot  2 tv.clock.start  Start clock task
 slot  3 edb.line.pack.fb
@@ -35,8 +35,8 @@ slot  9 TRAP
 slot 10 TRAP
 slot 11 pane.errline.show
 slot 12 edkey.keyscan.hook.debounce  Keyboard scanning hook
-slot 13 TRAP
-slot 14 TRAP
+slot 13 edk.act.home  Move cursor to the start of the line (bank 9 calls it)
+slot 14 edk.act.up    Move cursor up one line (bank 9 calls it)
 slot 15 TRAP
 slot 16 TRAP
 slot 17 TRAP
@@ -56,7 +56,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank2   # 15/48 slots used
+@vectors bank2   # 19/52 slots used
 slot  1 fm.loadfile
 slot  2 fm.insertfile
 slot  3 fm.run.ea5
@@ -70,13 +70,12 @@ slot 10 fm.browse.updir
 slot 11 fm.clock.read
 slot 12 fm.delfile
 slot 13 file.vmem
-slot 14 fh.file.open     Open the file the descriptor points at
-slot 15 fh.file.read.rec Read one record into RAM
-slot 16 fh.file.write.rec Write one record from RAM
-slot 17 fh.file.close    Close the file and clear up
-slot 18 edk.act.cmdb.fav.toggle Flag or unflag the picker selection in the favorites
+slot 14 fh.file.open  Open the file the descriptor points at
+slot 15 fh.file.read.rec  Read one record into RAM
+slot 16 fh.file.write.rec  Write one record from RAM
+slot 17 fh.file.close  Close the file and clear up
+slot 18 edk.act.cmdb.fav.toggle  Flag or unflag the picker selection in the favorites
 slot 19 fm.resume  RESUME boot load of the most recent history file
-slot 20 TRAP
 slot 20 TRAP
 slot 21 TRAP
 slot 22 TRAP
@@ -91,7 +90,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank3   # 49/52 slots used  [extension island]
+@vectors bank3   # 50/52 slots used  [extension island]
 slot  1 dialog.help  Dialog "Help"
 slot  2 dialog.open  Dialog "Open file"
 slot  3 dialog.save  Dialog "Save file"
@@ -135,22 +134,25 @@ slot 40 dialog.hist  Dialog "File history"
 slot 41 dialog.hist.prev  Select the more recent file
 slot 42 dialog.hist.next  Select the less recent file
 slot 43 dialog.hist.delete  Drop the selected file from the history
-slot 44 edk.act.cmdb.replace.enter ENTER in dialog "Replace" (opens step 1 from ^T)
-slot 45 edk.act.cmdb.replace.one Replace the current match, go to the next
-slot 46 edk.act.cmdb.replace.skip Go to the next match without replacing
-slot 47 edk.act.cmdb.replace.all Replace the current match and all that follow
-slot 48 edk.act.cmdb.case.toggle Toggle case sensitivity in Find/Replace
+slot 44 edk.act.cmdb.replace.enter  ENTER in dialog "Replace" (opens step 1 from ^T)
+slot 45 edk.act.cmdb.replace.one  Replace the current match, go to the next
+slot 46 edk.act.cmdb.replace.skip  Go to the next match without replacing
+slot 47 edk.act.cmdb.replace.all  Replace the current match and all that follow
+slot 48 edk.act.cmdb.case.toggle  Toggle case sensitivity in Find/Replace
 slot 49 dialog.fav  Dialog "Favorites"
-slot 50 dialog.fav.to.open Hand a directory catalog over to the file dialog
+slot 50 dialog.fav.to.open  Hand a directory catalog over to the file dialog
+slot 51 dialog.bufs  Dialog "Open buffers" - the buffer-list switcher
+slot 52 dialog.bufs.key  Dialog key dispatch: FCTN E/X select, digits jump
 
 @vectors bank4   # 45/52 slots used  [extension island]
 slot  1 fb.ruler.init  Setup ruler with tab positions in memory
 slot  2 fb.colorlines  Colorize frame buffer content
 slot  3 fb.vdpdump  Dump frame buffer to VDP SIT
 slot  4 fb.scan.fname  Scan current line for possible filename
+slot  5 TRAP
 slot  6 fb.restore  Restore frame buffer to normal operations
 slot  7 fb.refresh  Refresh frame buffer
-slot  8 fb.get.nonblank  Get column of first non-blank character
+slot  8 TRAP
 slot  9 fb.tab.prev  Move cursor to previous tab position
 slot 10 fb.tab.next  Move cursor to nexttab position
 slot 11 fb.cursor.up  Move cursor up 1 line
@@ -185,14 +187,18 @@ slot 39 pane.filebrowser.colbar
 slot 40 pane.filebrowser.colbar.remove
 slot 41 pane.cmdb.show  Show command buffer pane (=dialog)
 slot 42 fb.keep.cursor  Keep view and cursor across file ops
-slot 43 edb.find.replace.start Scan for matches and position on the first
-slot 44 edb.find.replace.one Replace the current match and go to the next
-slot 45 edb.find.replace.skip Go to the next match without replacing
-slot 46 edb.find.replace.all Replace the current match and all that follow
+slot 43 edb.find.replace.start  Scan for matches and position on the first
+slot 44 edb.find.replace.one  Replace the current match and go to the next
+slot 45 edb.find.replace.skip  Go to the next match without replacing
+slot 46 edb.find.replace.all  Replace the current match and all that follow
 slot 47 TRAP
 slot 48 TRAP
+slot 49 TRAP
+slot 50 TRAP
+slot 51 TRAP
+slot 52 TRAP
 
-@vectors bank5   # 32/48 slots used
+@vectors bank5   # 28/52 slots used
 slot  1 edb.clear.sams
 slot  2 edb.block.mark
 slot  3 edb.block.mark.m1
@@ -214,21 +220,19 @@ slot 18 cfg.load  Load options from settings file
 slot 19 edk.act.cmdb.cfg.save  Save options to settings file
 slot 20 cfg.hist.add  Record a loaded or saved file in the history
 slot 21 cfg.hist.drop  Drop the entry selected in the history picker
-slot 22 edb.find.scan Scan the editor buffer for the search string
+slot 22 edb.find.scan  Scan the editor buffer for the search string
 slot 23 cfg.line.read  Read a line of the settings or favorites file
-slot 24 cfg.line.clear Reset the work line of the settings file
+slot 24 cfg.line.clear  Reset the work line of the settings file
 slot 25 TRAP
 slot 26 cfg.file.open  Open the settings or favorites file
-slot 27 cfg.file.close Close the settings or favorites file
-slot 28 cfg.save.record Write the work line as a record
-slot 29 cfg.hist.save Write the history list to its file
+slot 27 cfg.file.close  Close the settings or favorites file
+slot 28 cfg.save.record  Write the work line as a record
+slot 29 cfg.hist.save  Write the history list to its file
 slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
-slot 33 TRAP
-slot 34 TRAP
 
-@vectors bank6   # 22/48 slots used
+@vectors bank6   # 31/52 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -240,7 +244,7 @@ slot  8 edk.act.filebrowser.prevcol  Previous column in the catalog
 slot  9 edk.act.filebrowser.nextcol  Next column in the catalog
 slot 10 edk.act.filebrowser.prevpage  Previous page in the catalog
 slot 11 edk.act.filebrowser.nextpage  Next page in the catalog
-slot 12 cfg.fav.toggle Flag or unflag a file or directory in the favorites
+slot 12 cfg.fav.toggle  Flag or unflag a file or directory in the favorites
 slot 13 cfg.fav.drop  Drop the entry selected in the favorites picker
 slot 14 cfg.fav.init  Install the default favorites filename
 slot 15 cfg.fav.load  Read the favorites file into RAM
@@ -254,15 +258,15 @@ slot 22 pane.filebrowser.preview  Preview pane chrome
 slot 23 sams.idx.shift.up  Multi-pass index shift up (insert), bank 6
 slot 24 sams.idx.shift.down  Multi-pass index shift down (delete), bank 6
 slot 25 sams.idx.clear  Clear index pages (boot-full / lazy), bank 6
-slot 26 TRAP
-slot 27 TRAP
-slot 28 TRAP
-slot 29 TRAP
-slot 30 TRAP
-slot 31 TRAP
-slot 32 TRAP
+slot 26 sams.pool.alloc  Allocate SAMS pool pages (first fit over the free bitmap), bank 6
+slot 27 sams.pool.free  Return SAMS pool pages to the free bitmap, bank 6
+slot 28 sams.pool.freecnt  Free SAMS pool page count, bank 6
+slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank 6
+slot 30 sams.pool.allocix  Allocate one SAMS page from the pool top (index runs), bank 6
+slot 31 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
+slot 32 sams.pool.allocg  Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
 
-@vectors bank7   # 8/48 slots used
+@vectors bank7   # 8/52 slots used
 slot  1 mem.sams.set.legacy
 slot  2 mem.sams.set.boot
 slot  3 mem.sams.set.stevie
@@ -296,41 +300,41 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank8   # 1/48 slots used
+@vectors bank8   # 21/52 slots used
 slot  1 edkey.key.repeat  Update keyboard autorepeat
-slot  2 TRAP
-slot  3 TRAP
-slot  4 TRAP
-slot  5 TRAP
-slot  6 TRAP
-slot  7 TRAP
-slot  8 TRAP
-slot  9 TRAP
-slot 10 TRAP
-slot 11 TRAP
-slot 12 TRAP
-slot 13 TRAP
-slot 14 TRAP
-slot 15 TRAP
-slot 16 TRAP
-slot 17 TRAP
-slot 18 TRAP
-slot 19 TRAP
-slot 20 TRAP
-slot 21 TRAP
-slot 22 TRAP
-slot 23 TRAP
-slot 24 TRAP
-slot 25 TRAP
+slot  2 edb.table.alloc  Allocate FCB slot (first free), bank 8
+slot  3 edb.table.free  Release FCB slot, bank 8
+slot  4 edb.table.save  Snapshot resident state into FCB slot, bank 8
+slot  5 edb.table.load  Restore FCB slot into resident state, bank 8
+slot  6 edb.file.activate  Switch editor to another open file (FCB slot), bank 8
+slot  7 edb.file.prepare  Prepare a slot for opening a file (dedupe/Q4/runs), bank 8
+slot  8 edb.file.ixensure  Grow the active slot's index run (extend + ixlen), bank 8
+slot  9 edb.file.ixfree  Free the active slot's index run above its base, bank 8
+slot 10 edb.file.winrestore  Restore the editor windows to the active file's mapping, bank 8
+slot 11 edb.file.loaddone  Load epilogue: winrestore + FCB snapshot, bank 8
+slot 12 edb.file.reseed  Reset the active slot's FCB to a clean New file, bank 8
+slot 13 fm.delfile.guard  Delete a file, refusing when it is open in a buffer (Q3), bank 8
+slot 14 edk.act.del_char  Delete character at the cursor (moved from bank 1)
+slot 15 edk.act.del_eol   Delete to end of line (moved from bank 1)
+slot 16 edk.act.del_line  Delete the current line (moved from bank 1)
+slot 17 edk.act.pword     Move to the previous word (moved from bank 1)
+slot 18 edk.act.nword     Move to the next word (moved from bank 1)
+slot 19 edb.file.bufrow  Format one buffer-list row (fixed columns, M2.2), bank 8
+slot 20 edb.file.name  Copy a slot's full filename out of the FCB table (M2.2), bank 8
+slot 21 edb.file.close  Close a buffer slot: free its runs, release it, activate the next (M2.4), bank 8
+slot 22 edb.file.slotsDirty  Report a slot's state/dirty for the close prompt (M2.4), bank 8
+slot 23 fb.get.nonblank  Get column of first non-blank character (moved from bank 4)
+slot 24 edb.file.dirty.list  Compose the multi-buffer unsaved-changes message (M2.5), bank 8
+slot 25 edk.act.buf.jump  Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 slot 26 TRAP
-slot 27 TRAP
-slot 28 TRAP
-slot 29 TRAP
-slot 30 TRAP
-slot 31 TRAP
+slot 27 edb.file.showfooter  Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
+slot 28 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
+slot 29 edk.act.quit.key  Quit dialog keys: ENTER save-all+quit, F6/SPACE discard+quit, F9 back (WIP §17.5), bank 8
+slot 30 edb.file.syncactive  Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
+slot 31 edb.file.tablefresh  Force the FCB table back to lazy-init state at boot (WIP §24), bank 8
 slot 32 TRAP
 
-@vectors bank9   # 0/48 slots used
+@vectors bank9   # 0/52 slots used
 slot  1 TRAP
 slot  2 TRAP
 slot  3 TRAP
@@ -364,7 +368,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors banka   # 0/48 slots used
+@vectors banka   # 0/52 slots used
 slot  1 TRAP
 slot  2 TRAP
 slot  3 TRAP
@@ -398,7 +402,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bankb   # 0/48 slots used
+@vectors bankb   # 0/52 slots used
 slot  1 TRAP
 slot  2 TRAP
 slot  3 TRAP
@@ -432,7 +436,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bankc   # 0/48 slots used
+@vectors bankc   # 0/52 slots used
 slot  1 TRAP
 slot  2 TRAP
 slot  3 TRAP
@@ -466,7 +470,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bankd   # 0/48 slots used
+@vectors bankd   # 0/52 slots used
 slot  1 TRAP
 slot  2 TRAP
 slot  3 TRAP
@@ -500,7 +504,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors banke   # 3/48 slots used
+@vectors banke   # 3/52 slots used
 slot  1 rom.dialogs2ram  Copy dialogs data to ram
 slot  2 mem.sams.dialogs.on  Activate SAMS pages #2 and #3
 slot  3 mem.sams.dialogs.off  Deactivate SAMS pages #2 and #3
@@ -534,7 +538,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bankf   # 1/48 slots used
+@vectors bankf   # 1/52 slots used
 slot  1 dialog.help.content  Draw help dialog content
 slot  2 TRAP
 slot  3 TRAP
@@ -569,7 +573,7 @@ slot 31 TRAP
 slot 32 TRAP
 
 @stubs bank1
-raw  bank1-01-fm.loadfile.blk bank2 vec.1
+stub fm.loadfile bank2 vec.1 inline variant=regs
 stub fm.insertfile bank2 vec.2 inline variant=regs
 stub fm.run.ea5 bank2 vec.3 lean form=jmp
 stub fm.savefile bank2 vec.4 lean form=jmp
@@ -579,16 +583,28 @@ stub fm.browse.fname.prev bank2 vec.7 lean form=jmp
 stub fm.browse.fname.next bank2 vec.8 lean form=jmp
 stub fm.browse.fname.set bank2 vec.9 lean form=jmp
 stub fm.browse.updir bank2 vec.10 lean form=jmp
-stub fm.delfile bank2 vec.12 lean form=jmp
+helper bank8
+stub fm.delfile.guard bank8 vec.13 trmp helper=_trampoline.bank8.ret form=jmp comment="edk.act.cmdb.file.delete: refuse when the file is open in a buffer (Q3)"
+stub edk.act.del_char bank8 vec.14 lean form=jmp comment="keymap: delete character (moved to bank 8)"
+stub edk.act.del_eol bank8 vec.15 lean form=jmp comment="keymap: delete to end of line (moved to bank 8)"
+stub edk.act.del_line bank8 vec.16 lean form=jmp comment="keymap: delete line (moved to bank 8)"
+stub edk.act.pword bank8 vec.17 lean form=jmp comment="keymap: previous word (moved to bank 8)"
+stub edk.act.nword bank8 vec.18 lean form=jmp comment="keymap: next word (moved to bank 8)"
+stub edb.file.dirty.list bank8 vec.24 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number"
+stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over"
+stub edk.act.buf.jump bank8 vec.25 lean form=jmp comment="keymap: Ctrl+digit buffer jump (§3.8 refinement)"
+stub edk.act.save.all bank8 vec.28 lean form=jmp comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)"
+stub edk.act.quit.key bank8 vec.29 lean form=jmp comment="keymap: quit dialog keys - ENTER/F6/SPACE/F9 (WIP §17.5)"
+stub edb.file.tablefresh bank8 vec.31 lean form=jmp comment="boot: power-on-parity buffer tracking - drop the FCB table magic (WIP §24)"
 helper bank2
-raw  bank1-02-dialog.help.next.blk bank3 vec.1
+raw  bank1-01-dialog.help.next.blk bank3 vec.1
 stub dialog.help bank3 vec.1 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Help"
 stub dialog.open bank3 vec.2 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Open file"
 stub dialog.save bank3 vec.3 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Save file"
 stub dialog.insert bank3 vec.4 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Insert file at line"
 stub dialog.print bank3 vec.5 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Print file"
 stub dialog.file bank3 vec.6 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File"
-raw  bank1-03-dialog.unsaved.blk bank3 vec.7
+raw  bank1-02-dialog.unsaved.blk bank3 vec.7
 stub dialog.clipboard bank3 vec.8 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Copy clipboard to line ..."
 stub dialog.clipdev bank3 vec.9 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Configure clipboard device"
 stub dialog.config bank3 vec.10 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Configure"
@@ -600,18 +616,20 @@ stub dialog.cat bank3 vec.15 trmp helper=_trampoline.bank3 form=jmp comment="Sho
 stub dialog.goto bank3 vec.16 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Go to line"
 stub dialog.font bank3 vec.17 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Configure font"
 stub dialog.run bank3 vec.18 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Run"
-raw  bank1-04-dialog.main.blk bank3 vec.27
+raw  bank1-03-dialog.main.blk bank3 vec.27
 stub dialog.find bank3 vec.37 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Find"
 stub dialog.delete bank3 vec.38 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Delete File"
 stub dialog.cart.fg99 bank3 vec.39 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "FinalGROM 99 Cartridge"
-raw  bank1-05-_trampoline.bank3.blk
+raw  bank1-04-_trampoline.bank3.blk
 stub dialog.hist bank3 vec.40 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File history"
 stub dialog.hist.prev bank3 vec.41 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
 stub dialog.hist.next bank3 vec.42 trmp helper=_trampoline.bank3 form=jmp comment="Select file"
 stub dialog.hist.delete bank3 vec.43 trmp helper=_trampoline.bank3 form=jmp comment="Drop history entry"
 stub dialog.fav bank3 vec.49 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
-stub edk.act.cmdb.fav.toggle bank2 vec.18 lean form=bindirect comment="Flag or unflag a favorite"
-stub fm.resume bank2 vec.19 lean form=bindirect comment="RESUME boot load"
+stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Open buffers"
+stub dialog.bufs.key bank3 vec.52 trmp helper=_trampoline.bank3.ret form=bindirect comment="Dialog key dispatch: FCTN E/X select, digits jump, F6 close, F9 back - plain return trampoline: the dialog-show trampoline's trailing pane.cmdb.show would re-show the pane after F9 closed it (and pane.vdpdump skips the framebuffer dump while the pane is visible, stranding the dialog rows on screen)"
+stub edk.act.cmdb.fav.toggle bank2 vec.18 trmp helper=_trampoline.bank2.ret form=bindirect comment="Flag or unflag a favorite"
+stub fm.resume bank2 vec.19 trmp helper=_trampoline.bank2.ret form=bindirect comment="RESUME boot load"
 stub pane.show_hintx bank3 vec.19 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=bindirect
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp
@@ -643,7 +661,7 @@ stub fb.vdpdump bank4 vec.3 lean form=bindirect
 stub fb.restore bank4 vec.6 lean form=bindirect
 stub fb.refresh bank4 vec.7 lean form=bindirect
 stub fb.keep.cursor bank4 vec.42 lean form=bindirect
-stub fb.get.nonblank bank4 vec.8 lean form=jmp
+stub fb.get.nonblank bank8 vec.23 lean form=bindirect
 stub fb.tab.prev bank4 vec.9 lean form=jmp
 stub fb.tab.next bank4 vec.10 lean form=jmp
 stub fb.cursor.up bank4 vec.11 lean form=jmp
@@ -697,12 +715,12 @@ stub edk.act.filebrowser.nextcol bank6 vec.9 lean form=jmp
 stub edk.act.filebrowser.prevpage bank6 vec.10 lean form=jmp
 stub edk.act.filebrowser.nextpage bank6 vec.11 lean form=jmp
 stub pane.cursor.blink bank6 vec.17 lean form=jmp
-stub pane.cursor.hide bank6 vec.18 inline variant=plain comment="_trampoline.bank3 calls this before its far jump - the stub must not clobber @trmpvector"
+stub pane.cursor.hide bank6 vec.18 inline variant=plain
 stub cmdb.dialog.close bank6 vec.19 lean form=jmp
 stub edk.act.filebrowser.preview bank6 vec.21 lean form=jmp
 helper bank6
-raw  bank1-06-tibasic1.blk bank7 vec.4
-raw  bank1-07-tibasic.uncrunch.blk bank7 vec.5
+raw  bank1-05-tibasic1.blk bank7 vec.4
+raw  bank1-06-tibasic.uncrunch.blk bank7 vec.5
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub cart.fg99.mgr bank7 vec.8 inline variant=exitlabel
 stub rom.dialogs2ram banke vec.1 inline variant=exitlabel
@@ -715,7 +733,7 @@ stub pane.cursor.blink bank6 vec.17 lean form=bindirect
 stub pane.cursor.hide bank6 vec.18 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank3
-stub dialog.fav.to.open bank3 vec.50 lean form=jmp comment="Hand a directory catalog over to the file dialog"
+stub dialog.fav.to.open bank3 vec.50 trmp helper=_trampoline.bank3.ret form=jmp comment="Hand a directory catalog over to the file dialog"
 helper bank4
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
@@ -740,9 +758,16 @@ stub vdp.dump.patterns bank6 vec.1 lean form=jmp
 stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.cmdb.hide bank6 vec.6 inline variant=exitlabel
 stub tv.set.font bank6 vec.7 inline variant=exitlabel
-stub cfg.fav.toggle bank6 vec.12 lean form=jmp comment="Flag or unflag a favorite"
+stub cfg.fav.toggle bank6 vec.12 trmp helper=_trampoline.bank6.ret form=jmp comment="Flag or unflag a favorite"
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub mem.run.ea5 bank7 vec.6 inline variant=exitlabel
+stub sams.pool.extend bank6 vec.29 lean form=jmp
+stub sams.pool.free bank6 vec.27 lean form=jmp
+helper bank8
+stub edb.file.ixensure bank8 vec.8 trmp helper=_trampoline.bank8.ret form=jmp comment="Index run growth at page boundaries (loader)"
+stub edb.file.prepare bank8 vec.7 trmp helper=_trampoline.bank8.ret form=jmp comment="Open flow: prepare the target slot (dedupe/Q4/runs/reset)"
+stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Windows to the active file's mapping (load/save exits)"
+stub edb.file.loaddone bank8 vec.11 trmp helper=_trampoline.bank8.ret form=jmp comment="Load epilogue: winrestore + FCB snapshot (EOF)"
 
 @stubs bank3
 helper bank1
@@ -776,8 +801,8 @@ stub edb.find.replace.skip bank4 vec.45 lean form=jmp
 stub edb.find.replace.all bank4 vec.46 lean form=bindirect
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
-stub cfg.hist.drop bank5 vec.21 lean form=jmp comment="Drop history entry"
-stub cfg.fav.drop bank6 vec.13 lean form=jmp comment="Drop favorite entry"
+stub cfg.hist.drop bank5 vec.21 trmp helper=_trampoline.bank5.ret form=jmp comment="Drop history entry"
+stub cfg.fav.drop bank6 vec.13 trmp helper=_trampoline.bank6.ret form=jmp comment="Drop favorite entry"
 helper bank6
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 helper banke
@@ -785,6 +810,16 @@ stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp
 helper bankf
 stub dialog.help.content bankf vec.1 lean form=jmp
+helper bank8
+stub edb.file.bufrow bank8 vec.19 lean form=jmp
+stub edb.file.name bank8 vec.20 lean form=jmp
+stub edb.file.close bank8 vec.21 lean form=jmp
+stub edb.file.slotsDirty bank8 vec.22 lean form=jmp
+stub edb.file.prepare bank8 vec.7 lean form=jmp comment="Dialog digit on a free slot: carve it as a New file (target path, WIP §15)"
+stub edb.file.activate bank8 vec.6 lean form=jmp comment="ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)"
+stub edb.file.showfooter bank8 vec.27 lean form=jmp comment="Buffer-list footer: free SAMS page count (moved from bank 3 - rebalancing playbook)"
+stub edb.file.syncactive bank8 vec.30 lean form=jmp comment="Buffer dialog opens on live data: refresh the active slot's snapshot first (WIP §24)"
+stub fb.restore bank4 vec.6 lean form=bindirect comment="Carve redraw: fb.restore after prepare's target path (bindirect: the jmp form is out of trampoline range at the section's tail)"
 
 @stubs bank4
 helper bank1
@@ -802,6 +837,7 @@ stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp
 stub pane.filebrowser.preview bank6 vec.22 lean form=jmp
+stub edb.file.slottag bank6 vec.31 lean form=jmp comment="pane.topline: slot tag #N in the column-0 field (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom"
 helper banke
 stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp
@@ -836,6 +872,10 @@ stub tv.set.font bank6 vec.7 inline variant=plain
 helper bank6
 stub cfg.fav.init bank6 vec.14 lean form=jmp
 stub cfg.fav.load bank6 vec.15 lean form=jmp
+stub sams.pool.free bank6 vec.27 lean form=jmp
+helper bank8
+stub edb.file.ixfree bank8 vec.9 trmp helper=_trampoline.bank8.ret form=jmp comment="Return the index run above its base on new file"
+stub edb.file.reseed bank8 vec.12 trmp helper=_trampoline.bank8.ret form=jmp comment="Reset the active slot to a clean New file on new file"
 
 @stubs bank6
 stub pane.colorscheme.index bank4 vec.33 inline variant=plain
@@ -877,3 +917,28 @@ stub fb.refresh bank4 vec.7 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
 helper bank6
+
+@stubs bank8
+helper bank4
+stub fb.restore bank4 vec.6 lean form=bindirect
+helper bank6
+stub sams.pool.alloc bank6 vec.26 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.prepare: carve a file's text/index runs"
+stub sams.pool.free bank6 vec.27 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.prepare: return the text run if the index alloc fails"
+stub tv.reset bank7 vec.7 inline variant=exitlabel
+stub sams.pool.extend bank6 vec.29 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.ixensure: grow the index run one page"
+stub sams.pool.allocix bank6 vec.30 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.prepare: index run from the pool top"
+stub sams.pool.allocg bank6 vec.32 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.ixreloc: guarded block for a relocated index run (WIP §23)"
+stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=bindirect comment="quit dialog F9: back to the editor (WIP §17.5)"
+stub error.display bank4 vec.35 trmp helper=_trampoline.bank4.ret form=bindirect comment="edb.file.prepare: resource-full message"
+helper bank1
+stub edb.line.pack.fb bank1 vec.3 trmp helper=_trampoline.bank1.ret form=bindirect comment="edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot"
+helper bank2
+stub fm.delfile bank2 vec.12 trmp helper=_trampoline.bank2.ret form=bindirect comment="fm.delfile.guard: proceed path - the file is not open, delete it"
+stub fm.savefile bank2 vec.4 lean form=bindirect comment="edb.file.saveall: save one buffer under its own descriptor"
+helper bank5
+stub edk.act.home bank1 vec.13 lean form=bindirect comment="edk.fb.del: cursor home after a line delete"
+stub edk.act.up bank1 vec.14 lean form=bindirect comment="edk.fb.del: cursor up after a line delete"
+stub fb.refresh bank4 vec.7 lean form=bindirect comment="edk.fb.del: refresh after deleting at end of buffer (bindirect: the jmp form fell out of trampoline range once the §24 stubs shifted the section)"
+stub edb.line.del bank5 vec.9 lean form=bindirect comment="edk.fb.del: delete the line in the editor buffer"
+stub edb.clear.sams bank5 vec.1 lean form=bindirect comment="edb.file.close: the last buffer closed becomes a New file"
+stub vdp.cursor.tat bank6 vec.5 lean form=bindirect comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"

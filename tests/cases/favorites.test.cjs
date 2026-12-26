@@ -35,7 +35,7 @@ const CMDB_DIALOG = 0xa71e;
 const ID_DIALOG_OPEN = 10;   // id.dialog.open
 const ID_DIALOG_FAV = 36;    // id.dialog.fav
 
-// edb.dirty (edb.struct >a500 + 6) - the unsaved-changes guard peek.
+// edb.dirty (edb.struct >a500 + 6) - the buffer's modified flag.
 const EDB_DIRTY = 0xa506;
 
 /** The paths of the favorites list in RAM, in the order they were flagged. */
@@ -89,7 +89,8 @@ function listed(machine, rows = 10) {
 
 /** Open the Open dialog and load the DSK1 catalog into it. */
 function openCatalog(machine) {
-    // The buffer is clean at boot, so the unsaved-changes guard stays away.
+    // The buffer is clean at boot; the open flow no longer gates on
+    // edb.dirty anyway (multi-file, WIP §3.5).
     machine.combo('ctrl+o').run(40);      // the Open dialog
     machine.combo('ctrl+1').run(100);     // and the DSK1 catalog; the first
     return machine;                       // entry is selected and offered
@@ -385,29 +386,30 @@ test('FCTN-Y stays out of the way inside another dialog', () => {
                  assertions.describe(machine, 'FCTN-Y should not re-enter the picker from the Open dialog.'));
 });
 
-test('the picker warns about unsaved changes before it opens', () => {
+test('the picker opens straight away from a dirty buffer', () => {
     const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
 
     machine.type('X').run(20);                   // make the buffer dirty
     machine.combo('fctn+y').run(60);
 
-    assert.match(machine.screen().join('\n'), /Unsaved changes/,
-                 assertions.describe(machine, 'The picker should warn about unsaved changes first.'));
-
-    machine.press('f6').run(60);                 // proceed
+    // Multi-file (WIP §3.5): the picker no longer warns - a switch from
+    // a dirty buffer preserves the edits (edb.file.flushrow + the FCB
+    // snapshot), so there is nothing destructive to confirm.
+    assert.doesNotMatch(machine.screen().join('\n'), /Unsaved changes/,
+                 assertions.describe(machine, 'The picker should open without a warning.'));
     assert.match(machine.screen().join('\n'), /Favorites/,
-                 assertions.describe(machine, 'F6 should proceed to the picker.'));
+                 assertions.describe(machine, 'The picker should be up.'));
 });
 
-test('backing out of the warning keeps the editor and the changes', () => {
+test('backing out of the picker keeps the editor and the changes', () => {
     const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
 
     machine.type('X').run(20);
-    machine.combo('fctn+y').run(60);
+    machine.combo('fctn+y').run(60);             // picker opens straight away
     machine.press('esc').run(60);                // F9 back
 
     assert.doesNotMatch(machine.screen().join('\n'), /Unsaved changes/,
-                        'The warning should be gone.');
+                        'The picker should never have raised a warning.');
     assert.notEqual(machine.peek8(EDB_DIRTY), 0,
                     'Backing out should keep the buffer dirty.');
 });

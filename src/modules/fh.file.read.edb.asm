@@ -118,22 +118,40 @@ fh.file.read.pagof:
         jlt   fh.file.read.edb.setpage
                                     ; Keep the page, but check its mapping
         ;------------------------------------------------------
-        ; 1a2: Assert editor buffer capacity. Pages >40->ff are
-        ; the editor range; past >ff the index slot format (8-bit
-        ; page) and the 1 MB SAMS layout run out. Abort gracefully
-        ; instead of letting xsams.page.set crash on a bogus page.
+        ; 1a2: Grow the text run by one page (bank 6,
+        ; sams.pool.asm). The run grows contiguously from the
+        ; buffer's base page: extend takes the page directly
+        ; above the current top if it is free, so a full pool
+        ; aborts the load gracefully via the "Memory full"
+        ; callback instead of crashing. The base is the
+        ; buffer's lowest page (edb.sams.lopage - >40 in the
+        ; single-file model, the slot's txstart once multi-file
+        ; loads run); the loader tracks the top itself
+        ; (@fh.sams.hipage); the pool's resident bound
+        ; @edb.block.end grows with the run.
         ;------------------------------------------------------
-        mov   @fh.sams.hipage,tmp1
-        ci    tmp1,>00ff            ; Last page of the editor range?
-        jlt   fh.file.read.edb.growpage
-                                    ; No, room left - grow
-        b     @fh.file.read.edb.memfull
-                                    ; Yes, no page left - abort load
-fh.file.read.edb.growpage:
-        ;------------------------------------------------------
-        ; 1b: Increase SAMS page
-        ;------------------------------------------------------ 
-        inc   @fh.sams.hipage       ; Set highest SAMS page
+        mov   @fh.sams.hipage,tmp0
+        mov   @edb.sams.lopage,tmp1     ; Run base = lowest buffer page
+        dec   tmp1
+        s     tmp1,tmp0             ; tmp0 = hipage - (base-1) = run length
+        mov   tmp0,@parm2           ; parm2 = run length
+        mov   @edb.sams.lopage,tmp0
+        mov   tmp0,@parm1           ; parm1 = run start
+        bl    @sams.pool.extend     ; \ i  @parm1 = run start
+                                    ; /    i  @parm2 = run length
+                                    ; /    o  @outparm1 = 1 taken, 0 = none
+                                    ; The callee honours a status contract
+                                    ; (WIP §26 fix 2): Z set <=> refused, so
+                                    ; the bare JEQ below is sound even though
+                                    ; MOV stores no flags - hardening it with
+                                    ; a ci here does NOT fit (bank 2 sits at
+                                    ; its ceiling), the contract lives in the
+                                    ; pool module instead
+        mov   @outparm1,tmp1
+        jeq   fh.file.read.edb.memfull
+                                    ; Pool exhausted - abort load
+        inc   @fh.sams.hipage       ; Track the loader's top page
+        inc   @edb.block.end        ; The text run grew by one page
         mov   @edb.top.ptr,@edb.next_free.ptr
                                     ; Start at top of SAMS page again
         ;------------------------------------------------------
@@ -205,6 +223,24 @@ fh.file.read.edb.record:
         ; 2d: Empty line? The record is otherwise in the buffer
         ;------------------------------------------------------
 fh.file.read.edb.checkempty:
+        ;------------------------------------------------------
+        ; Index run growth (M1 step 4B): the record at line L
+        ; writes an index slot on page L/2048 - at a page
+        ; boundary, ensure the active slot's index run covers
+        ; that page plus the reorg margin page (bank 8 helper:
+        ; sams.pool.extend + ixlen maintenance in the FCB).
+        ; Pool exhausted -> the "Index full." path below.
+        ;------------------------------------------------------
+        mov   @fh.line,tmp0
+        andi  tmp0,>07ff
+        jne   fh.file.read.edb.checkempty.cont
+        mov   @fh.line,@parm1
+        bl    @edb.file.ixensure     ; \ i  @parm1 = line number
+                                    ; /    o  @outparm1 = 1 ok, 0 = pool full
+        mov   @outparm1,tmp0
+        ci    tmp0,0
+        jeq   fh.file.read.edb.memfull
+fh.file.read.edb.checkempty.cont:
         mov   @edb.next_free.ptr,@parm2      ; Needed in step 4b (index update)
         mov   @fh.reclen,tmp2
         jeq   fh.file.read.edb.prepindex.emptyline
@@ -276,8 +312,9 @@ fh.file.read.edb.memfull:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie
-                                    ; Restore SAMS windows
+        bl    @_fh.file.read.edb.abort
+                                    ; Free the partial pages, restore
+                                    ; SAMS windows
         ;------------------------------------------------------
         ; Callback "Memory full error"
         ;------------------------------------------------------
@@ -300,7 +337,9 @@ fh.file.read.edb.check.interrupt:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie  ; Restore SAMS windows
+        bl    @_fh.file.read.edb.abort
+                                    ; Free the partial pages, restore
+                                    ; SAMS windows
 
         mov   @fh.callback4,tmp0      ; Get pointer to Callback "File I/O error"
         jeq   fh.file.read.edb.prexit ; Skip callback
@@ -324,8 +363,9 @@ fh.file.read.edb.error:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie
-                                    ; Restore SAMS windows
+        bl    @_fh.file.read.edb.abort
+                                    ; Free the partial pages, restore
+                                    ; SAMS windows
         ;------------------------------------------------------
         ; Callback "File I/O error"
         ;------------------------------------------------------
@@ -340,21 +380,33 @@ fh.file.read.edb.eof:
         bl    @fh.file.close        ; Close file, clear fopmode and
                                     ; the DSR scratchpad garbage
 
-        bl    @mem.sams.setup.stevie
-                                    ; Restore SAMS windows
+        mov   @fh.sams.hipage,@edb.sams.hipage
+                                    ; Finalize the top BEFORE the
+                                    ; epilogue: loaddone's save
+                                    ; snapshots txend from it
+        mov   @fh.temp1,tmp0          ; Insert file or load file?
+        ci    tmp0,>ffff
+        jne   fh.file.read.edb.eof.adjust
+                                      ; Insert file, skip the adjustment
+        dec   @edb.lines              ; Load file, one-time adjustment -
+                                      ; BEFORE loaddone's snapshot, so
+                                      ; the FCB captures the adjusted
+                                      ; count, not the loader's transient
+                                      ; (initial 1 + records)
+fh.file.read.edb.eof.adjust:
+        bl    @edb.file.loaddone    ; Windows to the active slot's
+                                    ; mapping + FCB snapshot (the
+                                    ; per-file replacement for the
+                                    ; boot-layout restore)
         ;------------------------------------------------------
         ; Callback "Close file"
         ;------------------------------------------------------
-        mov   @fh.temp1,tmp0          ; Insert file or load file?
-        ci    tmp0,>ffff
-        jne   fh.file.read.edb.eof.callback
-                                      ; Insert file, skip to callback
-        dec   @edb.lines              ; Load file, one-time adjustment
-
 fh.file.read.edb.eof.callback:
         mov   @fh.callback3,tmp0      ; Get pointer to Callback "Close file"
         jeq   fh.file.read.edb.prexit ; Skip callback
         bl    *tmp0                   ; Run callback function                                    
+***************************************************************
+* Exit
 *--------------------------------------------------------------
 * Exit
 *--------------------------------------------------------------
@@ -368,3 +420,55 @@ fh.file.read.edb.prexit:
 *--------------------------------------------------------------
 fh.file.read.edb.exit:
         .popregs 3                  ; Pop registers and return to caller                                       
+***************************************************************
+* _fh.file.read.edb.abort  (private)
+* Abort a partially completed load: return the pages the load
+* consumed to the pool, then restore the SAMS windows.
+***************************************************************
+*  bl  @_fh.file.read.edb.abort
+*--------------------------------------------------------------
+* Remarks
+* The load is aborted (memory full, FCTN-4 interrupt or I/O
+* error) and edb.file.winrestore puts the windows back on the
+* active slot's mapping - the buffer is (or becomes) empty, so
+* every page above the base page is orphaned and goes back to
+* the pool. The base is the buffer's lowest page
+* (edb.sams.lopage). The successful EOF path does NOT use this:
+* its pages stay allocated for the loaded file, and it runs
+* edb.file.loaddone instead (winrestore + FCB snapshot). This
+* helper lives at the end of the module so the EOF callback's
+* fall-through reaches prexit untouched. It saves r11 on entry
+* because the winrestore call below would otherwise overwrite
+* the caller's return address (bl always reloads r11).
+********|*****|*********************|**************************
+_fh.file.read.edb.abort:
+        dect  stack
+        mov   r11,*stack            ; Save the caller's return address
+        mov   @fh.sams.hipage,tmp0
+        mov   @edb.sams.lopage,tmp1 ; Base = lowest buffer page
+        c     tmp0,tmp1             ; Anything above the base page?
+        jle   _fh.file.read.edb.abort.nofree
+                                    ; No - the load died on its first page
+        inc   tmp1
+        mov   tmp1,@parm1           ; Start = base+1
+        mov   @fh.sams.hipage,tmp0
+        dec   tmp1
+        s     tmp1,tmp0             ; Count = hipage - base
+        mov   tmp0,@parm2
+        bl    @sams.pool.free       ; \ i  @parm1 = start page
+                                    ; /    i  @parm2 = page count
+_fh.file.read.edb.abort.nofree:
+        clr   @edb.filename         ; Undo the name fm.loadfile staged with
+        li    tmp0,txt.newfile      ; "Change filename" before the load: the
+        mov   tmp0,@edb.filename.ptr ; target was never read, so the buffer
+                                    ; is a New file again. Left staged, the
+                                    ; next open's save(cur) re-snapshots it
+                                    ; and dedupe switches to this aborted
+                                    ; slot instead of retrying the load.
+        bl    @edb.file.winrestore  ; Windows to the active slot's
+                                    ; mapping (the per-file
+                                    ; replacement for the boot-layout
+                                    ; restore; no save - the aborted
+                                    ; slot keeps its prepare-time FCB)
+        mov   *stack+,r11           ; Restore the caller's return address
+        b     *r11                                       

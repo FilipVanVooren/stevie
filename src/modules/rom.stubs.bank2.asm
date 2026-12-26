@@ -451,3 +451,83 @@ mem.run.ea5:
 mem.run.ea5.exit:
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "sams.pool.extend"
+* bank6 vec.29
+********|*****|*********************|**************************
+sams.pool.extend:
+        mov   @sams.pool.extend.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+sams.pool.extend.vector:
+        data  vec.29
+
+***************************************************************
+* Stub for "sams.pool.free"
+* bank6 vec.27
+********|*****|*********************|**************************
+sams.pool.free:
+        mov   @sams.pool.free.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; Longjump
+sams.pool.free.vector:
+        data  vec.27
+
+***************************************************************
+* Trampoline bank 8 with return
+********|*****|*********************|**************************
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edb.file.ixensure"
+* bank8 vec.8
+********|*****|*********************|**************************
+edb.file.ixensure:
+        mov   @edb.file.ixensure.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Index run growth at page boundaries (loader)
+edb.file.ixensure.vector:
+        data  vec.8
+
+***************************************************************
+* Stub for "edb.file.prepare"
+* bank8 vec.7
+********|*****|*********************|**************************
+edb.file.prepare:
+        mov   @edb.file.prepare.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Open flow: prepare the target slot (dedupe/Q4/runs/reset)
+edb.file.prepare.vector:
+        data  vec.7
+
+***************************************************************
+* Stub for "edb.file.winrestore"
+* bank8 vec.10
+********|*****|*********************|**************************
+edb.file.winrestore:
+        mov   @edb.file.winrestore.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Windows to the active file's mapping (load/save exits)
+edb.file.winrestore.vector:
+        data  vec.10
+
+***************************************************************
+* Stub for "edb.file.loaddone"
+* bank8 vec.11
+********|*****|*********************|**************************
+edb.file.loaddone:
+        mov   @edb.file.loaddone.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Load epilogue: winrestore + FCB snapshot (EOF)
+edb.file.loaddone.vector:
+        data  vec.11
