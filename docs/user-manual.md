@@ -239,7 +239,7 @@ It gathers the file operations that are also available as control keys:
 | Ins/App | I, A | Insert a file at the cursor line / append a file (§8.4) |
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
-| **R**un | R | Run a program image — not yet available (§8.8) |
+| **R**un | R | Run a program image, EA5 (§8.8) |
 | **C**at | C | The catalog browser (§8.5) |
 | Hist/Favs | H, F | File history / favorites list (§8.6, §8.7) |
 
@@ -519,8 +519,8 @@ elsewhere; menu **Options → Save settings** writes it back.
   the dialog asks for the device name (`PIO`, `PI.PIO`, …). The `PRINTER`
   setting stores a default. F6 toggles the line-termination character for the
   print job, as in the Save dialog.
-- **`^J`** — run a program image (EA5). The dialog opens, but the feature is
-  **not yet available** in this version.
+- **`^J`** — run a program image (EA5): type a file or pick it from the
+  catalog; Stevie loads the image into memory and runs it.
 
 During any long operation, press **FCTN 4** to abort it — this is the
 console's BREAK key, and Stevie reports *File operation aborted by user
@@ -755,7 +755,7 @@ different panes, the table says which.
 | `^A` | Append file |
 | `^D` | Delete file (with a block marked: delete the block) |
 | `^P` | Print file (with a block marked: print the block) |
-| `^J` | Run program image (EA5) — not yet available |
+| `^J` | Run program image (EA5) |
 | `^Y` | File history |
 | FCTN Y | Favorites |
 | `^K` | Buffer list (in the Open dialog: flag/unflag favorite) |
@@ -863,9 +863,9 @@ active — note it down when reporting a problem.
 you choose Options → Save settings, and are read back from DSK1 at startup.
 Make sure you saved, and that DSK1 is the drive you expect at power-up (§11).
 
-**Run does nothing.** The EA5 run dialog reports *Feature not yet available.*
-in this version (§8.8). Stashing a marked block into a clipboard file with
-`^1` – `^3` is likewise listed on the block help line but not yet active (§9).
+**A marked block will not stash.** The block help line lists `^1` – `^3`
+for copying the block into a clipboard file, but those keys are not active
+in this version (§9).
 
 **Which keys work here?** The bottom help line changes with the screen — it
 shows the search hints once a search has matches, the TI BASIC session tag

@@ -151,6 +151,11 @@ moved:
   `edk.act.fb.clip.save.[1-3]` has no keymap binding: stashing a block into a
   clipboard file is unreachable. The manual documents the paste side (`^C` →
   *Copy clipboard to line*) and flags the save side as not active.
+- `txt.info.run` (*Feature not yet available.*) in `data.dialogs.asm` is a
+  dead string — nothing references it. The Run path is wired
+  (`edk.act.cmdb.file.run` → `fm.run.ea5` → `mem.run.ea5`) and the help
+  screens list `^J` as an ordinary key, so the manual documents Run as a
+  feature. Do not reintroduce the "unavailable" caveat from that string.
 - The generic *Unsaved changes* guard (ENTER saves, F6/SPACE proceeds, F9
   backs out) survives only for the destructive operations — New, Run, and
   loading a FinalGROM cartridge image. Opening, switching, and the history and
