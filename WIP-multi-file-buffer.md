@@ -4588,3 +4588,70 @@ Hints gathered, unresolved:
   the dialog HEADER while the confirm is pending (header is redrawn from
   a buffer anyway?) - needs its own feasibility pass, noted for honesty
   rather than promised.
+
+### 28.7 Measurement pass: "completed" -> "done" (first B2 probe)
+
+Renamed the six completion banners in data.strings.asm ('Load completed'
+etc. -> 'Load done') and reworked the test-side wording (harness
+clearMessage/saveFile waits, fileio big-file banner assertion, comment
+mentions). Suite re-run: 187/193, identical failure set - no regression.
+
+Measured effect on the resident segment (stevie_b0.lst symbol addresses,
+before -> after):
+
+    txt.done.insert  >3a66 -> >3a60      txt.done.copy   >3a9a -> >3a82
+    txt.done.save    >3a8a -> >3a78      txt.done.print  >3aaa -> >3a8c
+    txt.done.delete  >3aba -> >3a98      txt.done.clipboard >3ac8 -> >3aa6
+    def.fg99.fname   >3ea0 -> >3e7e
+
+Net: **34 bytes** freed at the tail of the resident string cluster;
+everything after shifts down by the same 34. Bank headroom tables are
+unchanged (these strings are resident, not banked). Naive arithmetic
+predicted 6 x 4 = 24 (content -5, even-pad +1 per string); the measured
+34 means the old odd-sized 15-byte blocks were costing an extra pad byte
+each that the new 9-byte blocks partly reclaim - listings beat mental
+math, as usual.
+
+Whether this unblocks 28.5 is answered separately below (dummy-module
+retest after this commit).
+
+### 28.8 B2 retest after the rename: the blocker does not reproduce
+
+With the 34 bytes from §28.7 in hand, the §28.5 experiment was rerun
+verbatim: a presence-only dummy module (`zzzprobe.asm`, two `b *r11`)
+added to ram.resident.asm. Result: **boots 3/3, editor ready** - where
+§28.5 recorded a deterministic never-boot.
+
+To rule out "the 34 bytes happen to be exactly enough", the headroom was
+then refilled and overshoot: a 54-character pad string was added next to
+the done banners while the dummy stayed in. Segment tail moved to
+>3ebc - past the old >3ea0/>3ea6 boundary at which §28.5 declared death -
+and boot came up READY **9/9 across three sample rounds**. Probe torn
+down afterwards; tree back at the rename commit, suite untouched.
+
+Verdict: there is no resident-segment growth constraint to find. The
+most likely explanation is the failure mode this file has warned about
+twice already (§28.5's own caution, §28.3-28.4): boot verdicts sampled
+right after a build under docker contention lie, and the original
+"deterministic" dummy failure was almost certainly one of those waves -
+the HEAD control and the dummy samples were not taken under equal
+conditions. Lesson re-learned the expensive way: a controlled
+experiment needs the control re-run interleaved with the treatment,
+not minutes apart on a busy host.
+
+Consequences for the open list:
+
+- **B2 (resident-segment blocker): closed, non-reproducible.** No
+  measurement plan needed; nothing gates module growth any more.
+- **T1 (buffer-number confirm prompt): unblocked.** The resident-helper
+  route of §28.4 is viable again; recreate edb.hint.asm from the
+  archived patch (wip-archives/1-ctrl-head.patch) plus the §28.2 design
+  and re-verify with a proper interleaved control.
+- **B1 (edit-growth relocation crash): unchanged.** Its silent-death
+  mystery was a runtime far-jump/continuation issue, never a boot
+  issue; §27.5's resume plan stands. The one thing §28.8 changes: if a
+  future attempt wants helper code reachable without vectors, resident
+  space genuinely exists now.
+- Harness hygiene: boot-check scripts used for experiments must run 3+
+  samples AND a HEAD control in the same session, alternating, before
+  any verdict is recorded here.

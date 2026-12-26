@@ -128,13 +128,14 @@ function main() {
     // 8. The Goto line dialog (^G).
     screen('08-goto', 'Goto', {go: (m) => m.combo('ctrl+g').run(15)});
 
-    // 9. The Open file dialog (^O). The sample text leaves the buffer dirty,
-    // so ^O raises the unsaved-changes guard first: SPACE (Proceed) gets to
-    // the dialog. The expected text must not match the guard - its key line
-    // ends in "ENTER Save", which /Open|New|Save/ used to do, so the shot
-    // could land on the guard instead of the dialog.
-    screen('09-open', /Open file/, {go: (m) => { m.combo('ctrl+o').run(15);
-                                                 m.press('space').run(15); }});
+    // 9. The Open file dialog (^O). Since M3 ("picker dirty gates gone")
+    // opening a file dialog over a dirty buffer switches without a prompt -
+    // the buffer is snapshotted into its slot - so ^O lands directly on the
+    // dialog and no proceed-keystroke is needed. An earlier version pressed
+    // SPACE here to clear the then-existing unsaved-changes guard; SPACE now
+    // means "parent directory" inside the dialog, so it would navigate the
+    // shot away from the freshly opened state.
+    screen('09-open', /Open file/, {go: (m) => m.combo('ctrl+o').run(15)});
 
     // 10. The Save file dialog (^S).
     screen('10-save', 'Save file', {go: (m) => m.combo('ctrl+s').run(15)});

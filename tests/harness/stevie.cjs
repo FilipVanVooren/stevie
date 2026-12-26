@@ -163,7 +163,7 @@ function ioErrorCode(machine) {
  */
 function clearMessage(machine, {timeout = 200} = {}) {
     for (let waited = 0; waited < timeout; waited++) {
-        if (!ioFailure(machine) && !/completed/i.test(machine.screen()[0])) return machine;
+        if (!ioFailure(machine) && !/\bdone\b/i.test(machine.screen()[0])) return machine;
         machine.run(1);
     }
     return machine;
@@ -194,7 +194,7 @@ function waitFileOperation(machine, done, {timeout = FILE_TIMEOUT, label = 'file
  * Load a file through the "Open file" dialog (^O).
  *
  * F3 clears the device the dialog prefills, so the path given here is what
- * Stevie opens. "Load completed" in the top line is cleared by a one-shot task
+ * Stevie opens. "Load done" in the top line is cleared by a one-shot task
  * after about a second - which in the tall modes can be gone before the first
  * check - so the file name that stays in the top line is the signal to wait
  * for. AUTOLOCK (off by default) locks the buffer afterwards when the settings
@@ -231,7 +231,7 @@ function saveFile(machine, name, options = {}) {
     machine.press('f3').run(5);
     machine.type(name).run(5);
     machine.press('enter');
-    waitFileOperation(machine, (m) => /save completed/i.test(topLineContent(m)),
+    waitFileOperation(machine, (m) => /save done/i.test(topLineContent(m)),
                       {timeout, label: `Saving ${name}`});
     machine.run(SETTLE * 5);
     return machine;
@@ -301,9 +301,9 @@ function bootStevie(options = {}) {
     if (held) input.releaseKeys(machine, held);
     machine.run(SETTLE);
 
-    /** Open a file through the dialog, waiting for "Load completed". */
+    /** Open a file through the dialog, waiting for "Load done". */
     machine.openFile = (name, options) => openFile(machine, name, options);
-    /** Save the buffer through the dialog, waiting for "Save completed". */
+    /** Save the buffer through the dialog, waiting for "Save done". */
     machine.saveFile = (name, options) => saveFile(machine, name, options);
     /** The message pane's I/O failure text, or null when there is none. */
     machine.ioFailure = () => ioFailure(machine);
