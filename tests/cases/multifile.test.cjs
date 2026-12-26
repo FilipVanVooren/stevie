@@ -440,7 +440,7 @@ test('a file larger than one index page loads as a second buffer', () => {
 
     assert.equal(machine.ioFailure(), null,
                  assertions.describe(machine, 'Loading a >2048-line file as the second buffer must not fail.'));
-    // NB: no top-line "Load completed" assertion here - the completion
+    // NB: no top-line "Load done" assertion here - the completion
     // banner occasionally loses its first character to the slot-tag redraw
     // (pre-existing; the fileio big-file case documents it). The record
     // count below is the real completion proof.

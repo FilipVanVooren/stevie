@@ -86,7 +86,7 @@ test('a big file loads into the editor without an I/O error', () => {
     for (let i = 0; i < 6000 && !banner; i++) {
         machine.run(1);
         const top = machine.screen()[0] || '';
-        if (/Load completed/i.test(top)) banner = top.trim();
+        if (/Load done/i.test(top)) banner = top.trim();
         else if (/Index full/i.test(machine.text())) break;  // failure path
     }
 
@@ -94,7 +94,7 @@ test('a big file loads into the editor without an I/O error', () => {
                  assertions.describe(machine, 'Loading a big file must not report an I/O error.'));
     assert.ok(banner !== '',
               assertions.describe(machine, 'The top line must report the load.'));
-    assert.match(banner, /Load completed/i,
+    assert.match(banner, /Load done/i,
                  assertions.describe(machine, 'The top line must report the load.'));
     assert.equal(machine.fileState().lines, LINES,
                  assertions.describe(machine, `All ${LINES} records must reach the editor buffer.`));
