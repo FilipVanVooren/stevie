@@ -619,7 +619,7 @@ dialog.fav.vector:
         data  vec.5
 
 ***************************************************************
-* Stub for dialog "Open buffers"
+* Stub for dialog "File Buffers"
 * bank3 vec.51
 ********|*****|*********************|**************************
 dialog.bufs:

@@ -236,7 +236,7 @@ function main() {
     // edited, so the list marks them dirty (*), the third untouched - listed
     // above the free slots. The slot numbers (#N), the dirty markers and the
     // line counts are the multi-buffer editor's at-a-glance state (WIP §3.8).
-    screen('19-buffers', 'Open buffers', {
+    screen('19-buffers', 'File Buffers', {
         withText: false,
         boot: {disk: 'TIFDC',
                disks: {DSK1: disk.diskFiles({ALPHA: ['FIRST FILE',

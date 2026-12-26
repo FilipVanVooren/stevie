@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261226-2015260
+0002               * BUILD: 261226-2049380
 0003               ***************************************************************
                    < stevie_b1.asm
 0025                       copy  "equ.rom.build.asm"   ; Cartridge build options
@@ -337,7 +337,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0134      006A     id.dialog.cart.type       equ  106     ; "Cartridge Type"
 0135      006B     id.dialog.basic           equ  107     ; "TI Basic"
 0136      006C     id.dialog.opt             equ  108     ; "Options"
-0137      006D     id.dialog.bufs            equ  109     ; "Open buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
+0137      006D     id.dialog.bufs            equ  109     ; "File Buffers" - the buffer-list switcher (no prompt: ENTER acts on the selected row)
 0138      006E     id.dialog.font            equ  110     ; "Configure font"
 0139      006F     id.dialog.shortcuts       equ  111     ; "Shortcuts"
 0140      0070     id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
@@ -16916,7 +16916,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0619 763C 7F90             data  vec.5
 0620               
 0621               ***************************************************************
-0622               * Stub for dialog "Open buffers"
+0622               * Stub for dialog "File Buffers"
 0623               * bank3 vec.51
 0624               ********|*****|*********************|**************************
 0625               dialog.bufs:
@@ -18680,11 +18680,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0342 7C7E 0F64             byte  key.fctn.9, id.dialog.main
 0343 7C80 7000             data  edk.act.cmdb.close.dialog
 0344               
-0345                       ; SPACE opens the buffer switcher instead of closing the menu:
-0346                       ; the ID >= 100 range's SPACE-closes fallback (edkey.key.
-0347                       ; process.addbuffer) only runs when no keymap entry matched.
-0348                       ; Same action the File menu's B and the ^K chord use.
-0349 7C82 2064             byte  key.space, id.dialog.main
+0345                       ; K opens the File Buffers list - the menu key moved from
+0346                       ; SPACE; with no entry matching SPACE the dispatcher falls
+0347                       ; through to its default menu handling. Same action the File
+0348                       ; menu's B and the ^K chord use.
+0349 7C82 4B64             byte  key.uc.k, id.dialog.main
 0350 7C84 763E             data  dialog.bufs
 0351                       ;-------------------------------------------------------
 0352                       ; Dialog: File
@@ -18854,7 +18854,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0516 7D42 0324             byte  key.fctn.1, id.dialog.fav
 0517 7D44 762A             data  dialog.hist.delete
 0518                       ;-------------------------------------------------------
-0519                       ; Dialog: Open buffers - the buffer-list switcher. One
+0519                       ; Dialog: File Buffers - the buffer-list switcher. One
 0520                       ; dispatch action serves ENTER, FCTN E/X, the digit keys
 0521                       ; and F6/F9: it reads @keycode1 itself (the keymap
 0522                       ; entries carry no payload). ENTER acts on the selected

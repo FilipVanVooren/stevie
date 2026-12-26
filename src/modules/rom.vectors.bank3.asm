@@ -60,7 +60,7 @@ extvec.47 data  edk.act.cmdb.replace.all ; Replace the current match and all tha
 extvec.48 data  edk.act.cmdb.case.toggle ; Toggle case sensitivity in Find/Replace
 extvec.49 data  cpu.crash           ;
 extvec.50 data  cpu.crash           ;
-extvec.51 data  dialog.bufs         ; Dialog "Open buffers" - the buffer-list switcher
+extvec.51 data  dialog.bufs         ; Dialog "File Buffers" - the buffer-list switcher
 extvec.52 data  dialog.bufs.key     ; Dialog key dispatch: FCTN E/X select, digits jump
 
 *--------------------------------------------------------------

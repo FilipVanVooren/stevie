@@ -135,7 +135,7 @@ slot 45 edk.act.cmdb.replace.one  Replace the current match, go to the next
 slot 46 edk.act.cmdb.replace.skip  Go to the next match without replacing
 slot 47 edk.act.cmdb.replace.all  Replace the current match and all that follow
 slot 48 edk.act.cmdb.case.toggle  Toggle case sensitivity in Find/Replace
-slot 51 dialog.bufs  Dialog "Open buffers" - the buffer-list switcher
+slot 51 dialog.bufs  Dialog "File Buffers" - the buffer-list switcher
 slot 52 dialog.bufs.key  Dialog key dispatch: FCTN E/X select, digits jump
 
 @vectors bank4   # 45/52 slots used  [extension island]
@@ -621,7 +621,7 @@ stub dialog.hist.prev bank9 vec.2 trmp helper=_trampoline.bank9 form=jmp comment
 stub dialog.hist.next bank9 vec.3 trmp helper=_trampoline.bank9 form=jmp comment="Select file"
 stub dialog.hist.delete bank9 vec.4 trmp helper=_trampoline.bank9 form=jmp comment="Drop history entry"
 stub dialog.fav bank9 vec.5 trmp helper=_trampoline.bank9 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
-stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "Open buffers"
+stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File Buffers"
 stub dialog.bufs.key bank3 vec.52 trmp helper=_trampoline.bank3.ret form=bindirect comment="Dialog key dispatch: FCTN E/X select, digits jump, F6 close, F9 back - plain return trampoline: the dialog-show trampoline's trailing pane.cmdb.show would re-show the pane after F9 closed it (and pane.vdpdump skips the framebuffer dump while the pane is visible, stranding the dialog rows on screen)"
 stub edk.act.cmdb.fav.toggle bank2 vec.18 trmp helper=_trampoline.bank2.ret form=bindirect comment="Flag or unflag a favorite"
 stub fm.resume bank2 vec.19 trmp helper=_trampoline.bank2.ret form=bindirect comment="RESUME boot load"

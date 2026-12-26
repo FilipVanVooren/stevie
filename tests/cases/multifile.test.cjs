@@ -201,7 +201,7 @@ test('deleting a file that is not open goes through', () => {
 });
 
 // ---------------------------------------------------------------------------
-// M2.2b: the buffer-list dialog ("Open buffers", File menu -> B)
+// M2.2b: the buffer-list dialog ("File Buffers", File menu -> B)
 // ---------------------------------------------------------------------------
 
 /** Open the buffer dialog: FCTN+9 (main menu), f (file menu), b (buffers). */
@@ -209,7 +209,7 @@ function openBufs(machine) {
     machine.press('esc').run(30);
     machine.type('f').run(30);
     machine.type('b').run(60);
-    machine.waitForText('Open buffers');
+    machine.waitForText('File Buffers');
 }
 
 test('the buffer dialog lists every slot with number, name and line count', () => {
@@ -312,7 +312,7 @@ test('digit keys switch to the buffer directly, F9 closes the dialog', () => {
     // F9 still closes the dialog without switching.
     openBufs(machine);
     machine.press('esc').run(60);   // FCTN+9 closes the dialog
-    assertions.screenLacks(machine, 'Open buffers');
+    assertions.screenLacks(machine, 'File Buffers');
     assert.equal(slotNum(machine), alpha, 'closing the dialog must not switch');
 });
 
@@ -366,7 +366,7 @@ test('ENTER on a selected free slot yields a New file', () => {
                  'the dialog must close');
     assert.ok(freecnt(machine) < before, 'the carve must take pool pages');
     assert.equal(fcb(machine, 2).state, 0xffff, 'slot 3 (index 2) must be in use');
-    assertions.screenLacks(machine, 'Open buffers');
+    assertions.screenLacks(machine, 'File Buffers');
 });
 
 // Cursor regression check (WIP §20): after a carve the cursor must stay in
@@ -875,7 +875,7 @@ test('digits above the FILES cap in the buffer dialog stay silent', () => {
 
     machine.type('5').run(40);            // slot 4 >= limit: silence
     assert.equal(slotNum(machine), 1, 'digit 5 names no buffer under FILES=3');
-    assertions.screenContains(machine, 'Open buffers');   // the dialog survives it
+    assertions.screenContains(machine, 'File Buffers');   // the dialog survives it
 
     machine.type('0').run(40);            // #10, also above the cap
     assert.equal(slotNum(machine), 1, 'digit 0 names no buffer under FILES=3');
@@ -940,7 +940,7 @@ test('digits above the FILES cap in the buffer dialog stay silent', () => {
                  'sanity: the resident buffer is dirty');
 
     machine.combo('ctrl+k').run(30);          // the documented buffer-list key
-    machine.waitForText('Open buffers');
+    machine.waitForText('File Buffers');
     // The dirty marker sits at fixed columns [65..66]; match it against
     // the same row rather than a loose substring.
     const row = machine.screen().find(r => /^#1\s+DSK1\.ALPHA/.test((r || '').trim()));
@@ -952,17 +952,17 @@ test('^K opens the buffer-list dialog', () => {
     const machine = boot({ALPHA, BETA});
 
     machine.combo('ctrl+k').run(30);
-    assertions.screenContains(machine, 'Open buffers');
+    assertions.screenContains(machine, 'File Buffers');
 
     // F9 closes the dialog again (existing behaviour, unchanged by the chord).
     machine.press('f9').run(30);
-    assertions.screenLacks(machine, 'Open buffers');
+    assertions.screenLacks(machine, 'File Buffers');
 });
 
-// SPACE in the main menu opens the buffer switcher instead of closing
-// the menu - the ID >= 100 range's SPACE-closes fallback only runs when
-// no keymap entry matched (WIP §21).
-test('SPACE in the main menu opens the buffer switcher', () => {
+// K in the main menu opens the File Buffers list - the menu key moved
+// from SPACE; the ^K chord in the editor and B in the File menu still
+// reach the same dialog.
+test('K in the main menu opens the File Buffers list', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
     machine.openFile('DSK1.BETA');
@@ -970,12 +970,12 @@ test('SPACE in the main menu opens the buffer switcher', () => {
     machine.press('esc').run(30);            // FCTN+9: main menu
     assertions.screenContains(machine, 'Main Menu');
 
-    machine.press('space').run(60);          // SPACE: the switcher
-    assertions.screenContains(machine, 'Open buffers');
+    machine.type('k').run(60);               // K: the File Buffers list
+    assertions.screenContains(machine, 'File Buffers');
     assertions.screenLacks(machine, 'Main Menu');
 
     machine.press('esc').run(60);            // F9 back to the editor
-    assertions.screenLacks(machine, 'Open buffers');
+    assertions.screenLacks(machine, 'File Buffers');
 });
 
 // ---------------------------------------------------------------------------
