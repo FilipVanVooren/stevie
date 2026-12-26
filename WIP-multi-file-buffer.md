@@ -4855,3 +4855,80 @@ word dumps around a failure (compare healthy vs dying runs word by
 word); caller/callee marker words in bank-8 code (bank 3 cannot afford
 markers - short branches go out of range at ~12 inserted bytes);
 peek16 on @>ffce-style debug words (they store MSB-first).
+
+## 30. T1 on bank-local ROM sources (the user's route): fully implemented, blocked by a second, deeper fault; reverted
+
+The §29.7 plan's preferred route - move txt.bufs.cpre/cpost out of the
+sliding >3000 window entirely into the host bank's own ROM (data.bank8.asm,
+copied by stevie_b8.asm), compose in bank 8 behind vector slot 32 (the §27
+TRAP reservation), scratch in rambuf+128 - was implemented end to end this
+session: new module + data file, wiring, registry slot/stub lines, generated
+stub, caller rewiring. Builds clean; gen_vectors check passes; boots 3/3 with
+interleaved HEAD control. Then it stopped making sense, in ways worth writing
+down before they evaporate:
+
+### 30.1 The stable failure signature
+
+Across several independent clean single-application builds:
+
+- The helper demonstrably runs: @dialog.bufs.confirm raises, @cmdb.panhint
+  becomes >a180, stage markers through length-store / loop-1 / '#' / loop-2 /
+  tail all fire, the caller-side post-call marker fires too (return path OK).
+- Yet every read of dialog.bufs.msg returns 0x83 filler at every observation
+  point (+2, +10, +30, +60 frames after F6), no matter whether the sources are
+  the old resident-window strings or the new bank-local ones.
+- A SOURCE-FREE stamp (>5A5A stored by the helper before any copying) also
+  fails to appear - so in those runs writes into the scratch region do not
+  persist at all, while a harness poke16 to >a180 outside the flow sticks
+  perfectly and marker words elsewhere fire normally.
+- F9 confirm-cancel clears the flag in some layouts and stays stuck in others
+  - behaviour is sensitive to code layout across otherwise identical builds.
+
+### 30.2 Bank-8 image geometry is itself unstable
+
+The string positions chase themselves between rebuilds: one build's listing
+cross-references cpre at >7D7E while the saved stevie_b8.bin puts different
+bytes at that offset; a later build moves them again. A mixed state carrying
+an extra entry-context probe call regressed six plain F6 buffer cases that
+pass at baseline - and vanished completely on revert (multifile back to 46/0,
+boots clean). Whatever places data.bank8 content in the bank image is not
+behaving like the fixed islands above it (rom.crash/vdpmodes/vectors use
+explicit aorg; a free-floating data section apparently does not get a stable
+home in the save output).
+
+### 30.3 Verdict and rule applied
+
+Two unexplained faults now stand between this feature and shipping: the
+§29.7 window assumption AND this write-placement/persistence problem. Per the
+standing rule (never leave a crash-prone or unexplained path in place) the
+feature was reverted whole: src back to HEAD, new files removed, vectors
+regenerated, build verified, multifile 46/0, boots 3/3 with control.
+
+### 30.4 What survives as solid knowledge
+
+- Every idiom lesson from §29.4 stands (movb=high byte, A-second-operand,
+  movb+srl runaway, inline loops over subroutine falls, ffce peek width,
+  bank-3 branch budget).
+- The registry/slot machinery works mechanically: slot-32 TRAP replacement,
+  generated lean jmp stub, farjump dispatch and return all exercised live.
+- The probe methodology that found today's facts: staged marker words,
+  time-resolved scratch dumps, source-free stamps, poke round-trips, and
+  ALWAYS re-confirming with a clean single application plus baseline suite.
+
+### 30.5 Resume plan (ordered, each step cheap and decisive alone)
+
+1. Decouple: a boot-time one-shot task (tv.task.oneshot pattern) that copies
+   the two parts into rambuf scratch WITHOUT any dialog involved, observed by
+   peek. If the copy sticks there, the fault needs the dialog flow; if not,
+   the fault is in far-target execution generally and §29's piece matrix must
+   be rerun under this lens.
+2. Give data.bank8.asm an explicit aorg island (like rom.crash.asm and the
+   vector table do) so its position in the bank image stops chasing rebuilds;
+   re-check listing-vs-bin agreement with a byte scan before trusting any
+   address-based experiment.
+3. Re-run the piece matrix (minimal / +loop / full) once 1 and 2 are clean;
+   only then retry delivery. Dialog-page-window composition (§29.7 step 3)
+   remains the documented fallback if scratch persistence stays hostile.
+4. B1 note: none of today's findings clear the §27 relocation crash; its
+   window-assumption family link still stands and §29.7 step 1 (name the
+   window flipper) remains the sharpest tool for both.
