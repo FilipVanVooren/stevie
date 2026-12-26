@@ -1,7 +1,7 @@
 * FILE......: dialog.bufs.asm
 * Purpose...: Dialog "Open buffers" - list the open editor buffers, switch between them
 
-* The buffer-list switcher (WIP-multi-file-buffer.md §3.8/Q5/Q10).
+* The buffer-list switcher 
 * One row per openable slot - the count follows edb.table.limit (the
 * STEVCFG FILES cap, 1..10), so a lower cap shows fewer rows; the
 * slot numbers stay a stable reference within the cap, and free
@@ -49,10 +49,6 @@
 *---------------------------------------------------------------
 dialog.bufs.head    equ  2           ; Column header (row 2, two rows of margin)
 dialog.bufs.first   equ  4           ; First slot row (head + 2: header, rule)
-; The row count is NOT a fixed ten: it follows edb.table.limit (the
-; FILES cap) at runtime, so a lower STEVCFG FILES value shows fewer
-; rows. (It used to be a hardcoded ten per Q10 - superseded: rows past
-; the cap can never hold a file, so showing them was misleading.)
 dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col screen)
 
 ***************************************************************
@@ -520,22 +516,24 @@ dialog.bufs.show:
         ; Column header and rule
         ;------------------------------------------------------
         bl    @putat
-              byte dialog.bufs.head,1
-              data txt.bufs.columns
+              byte dialog.bufs.head,2
+              data txt.bufs.colhead1
+
+        bl    @putat
+              byte dialog.bufs.head,67
+              data txt.bufs.colhead2
+
         bl    @hchar
               byte dialog.bufs.head+1,1,1,dialog.bufs.width + 1
               data EOL              ; Horizontal line below the header
+
         bl    @mem.sams.dialogs.off ; The strings are read - free
                                     ; >b000 for the table window
         ;------------------------------------------------------
         ; The shown slots - one row per slot up to the FILES cap
         ; (edb.table.limit), so the slot numbers are a stable
-        ; reference within the cap. Not putlst: each row is
-        ; formatted on demand by edb.file.bufrow into the one
-        ; shared row buffer. The slot index rides tmp4 across the
-        ; formatting and the display calls - bufrow's pushregs
-        ; frame saves it, and xutst0/putstr/yx2pnt/xpym2v only use
-        ; tmp0-tmp3. The row suffixes ('(free)' / ' lines') are RAM
+        ; reference within the cap. 
+        ; The row suffixes ('(free)' / ' lines') are RAM
         ; strings (data.strings.asm), not dialog-page strings, so
         ; they survive the pages being off - only the header/rule
         ; above need the pages.

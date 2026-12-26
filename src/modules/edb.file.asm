@@ -1587,7 +1587,7 @@ edb.file.bufrow.notdirty:
         li      tmp2,>2000
         movb    tmp2,*tmp1
         inc     tmp1
-        li      tmp2,>4c00                 ; 'L'
+        li      tmp2,>1D00                 ; 'L'
         movb    tmp2,*tmp1
 edb.file.bufrow.notlocked:
         ;---- lines + 1 -> stack, then unmap ----
@@ -2754,7 +2754,7 @@ w2.nosep:
         ci    tmp0,>000a
         jhe     w2.2dig
         sla   tmp0,8
-        li    tmp1,>3000                  ; '0'
+        li    tmp1,>3000                   ; '0'
         a       tmp0,tmp1                  ; tmp1 = '0' + N
         movb  tmp1,*tmp2
         inc   tmp2

@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261226-1107560
+0002               * BUILD: 261226-1808070
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -13509,8 +13509,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6CCC 2000     
 1588 6CCE D546  30         movb    tmp2,*tmp1
 1589 6CD0 0585  14         inc     tmp1
-1590 6CD2 0206  20         li      tmp2,>4c00                 ; 'L'
-     6CD4 4C00     
+1590 6CD2 0206  20         li      tmp2,>1D00                 ; 'L'
+     6CD4 1D00     
 1591 6CD6 D546  30         movb    tmp2,*tmp1
 1592               edb.file.bufrow.notlocked:
 1593                       ;---- lines + 1 -> stack, then unmap ----
@@ -15074,7 +15074,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      73E2 000A     
 2755 73E4 1407  14         jhe     w2.2dig
 2756 73E6 0A84  32         sla   tmp0,8
-2757 73E8 0205  20         li    tmp1,>3000                  ; '0'
+2757 73E8 0205  20         li    tmp1,>3000                   ; '0'
      73EA 3000     
 2758 73EC A144  18         a       tmp0,tmp1                  ; tmp1 = '0' + N
 2759 73EE D585  30         movb  tmp1,*tmp2

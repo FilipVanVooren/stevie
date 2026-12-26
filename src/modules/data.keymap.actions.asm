@@ -165,17 +165,8 @@ keymap_actions.editor:
         byte  key.ctrl.g, pane.focus.fb
         data  edk.act.block.goto.m1
         ;-------------------------------------------------------
-        ; Buffer access - the Ctrl+digit chords (§3.8 refinement).
-        ; ^1..^9 select buffers #1..#9 and ^0 selects buffer #10;
-        ; a chord naming a free slot yields it as a new file, and a
-        ; chord above the FILES cap is ignored. The routine lives in
-        ; bank 8 with the file machinery (bank 1 sits at the ceiling)
-        ; and reads @keycode1 itself - the keymap carries no payload.
-        ; Functions displaced by the chords kept a key where they are
-        ; always available: scroll.left -> ^W, tab prev -> ^T, the
-        ; buffer list -> ^K. Clipboard saves and find reset were
-        ; contextual (marked block / armed find) and gave way without
-        ; a replacement; TI Basic stays on FCTN+0.
+        ; Buffer access
+        ; ^1..^9 select buffers #1..#9 and ^0 selects buffer #10
         ;-------------------------------------------------------
         byte  key.ctrl.0, pane.focus.fb
         data  edk.act.buf.jump
@@ -268,37 +259,23 @@ keymap_actions.editor:
         byte  key.ctrl.y, pane.focus.fb
         data  dialog.hist
 
-        ; ^K opens the buffer-list switcher directly (the dialog rows
-        ; and the digit jump inside it are unchanged); the cmdb scope
-        ; keeps its own ^K (flag/unflag) while a picker is open.
+        ; ^K opens the buffer-list switcher directly
         byte  key.ctrl.k, pane.focus.fb
         data  dialog.bufs
 
-        ; FCTN+M saves every dirty buffer at once (Save All,
-        ; WIP §17) - the editor and the Save dialog share the
-        ; chord. Every Ctrl+letter is bound in the editor scope,
-        ; and on the FCTN side FCTN+A (the mnemonic) has no
-        ; hardware code (>00 = unassigned in equ.keys, like
-        ; fctn.c/f/g/i/o/p/r/t/u/z); of the remaining free FCTN
-        ; letters M/N/Q, Q is too close to the ^Q quit.
+        ; FCTN+M saves every dirty buffer at once (Save All)
         byte  key.fctn.m, pane.focus.fb
         data  edk.act.save.all
 
-        ; FCTN-Y opens the favorites picker directly; ^Y is taken by
-        ; the file history. The dialog.fav stub in this bank reaches
-        ; the dialog in bank 3.
+        ; FCTN-Y opens the favorites picker directly;
         byte  key.fctn.y, pane.focus.fb
         data  dialog.fav
 
-        ; ^R opens the Replace dialog. It was ^T before: Ctrl+T
-        ; opens a new tab in a browser and a page cannot prevent
-        ; that, so the chord never reached Stevie there. Run moved
-        ; to ^J to make room.
+        ; ^R opens the Replace dialog
         byte  key.ctrl.r, pane.focus.fb
         data  edk.act.cmdb.replace.enter
 
-        ; ^J runs the program image; it sat on ^R until the
-        ; Replace dialog took that chord.
+        ; ^J runs the program image
         byte  key.ctrl.j, pane.focus.fb
         data  dialog.run
 
@@ -903,10 +880,7 @@ keymap_actions.cmdb:
 
         byte  key.ctrl.z, pane.focus.cmdb
         data  pane.colorscheme.cycle   
-        ; ^V toggles the file preview in the catalog browser. The
-        ; editor's ^V (goto top of file) lives in the framebuffer
-        ; scope, so the two never meet. Not in keymap_repeat.actions:
-        ; a toggle stays single-press.
+  
         byte  key.ctrl.v, pane.focus.cmdb
         data  edk.act.filebrowser.preview
         ;------------------------------------------------------
