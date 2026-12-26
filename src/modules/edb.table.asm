@@ -104,8 +104,9 @@ _edb.table.enter.zero:
         ; the text base page >40 and the index base page >20
         ; that sams.pool.init marks at power-on, so these run
         ; records mirror that seed and _edb.file.rebuild
-        ; reproduces it exactly. Each run starts at a single
-        ; page and grows through extend (4B per-file model).
+        ; reproduces it exactly. The text run starts at the base
+        ; page plus the WIP §32 corridor (edb.text.resv) and grows
+        ; through extend; the index run stays a single page.
         ; The used extents (txend, idxhi) are seeded too:
         ; rebuild reads them, and an uninitialised 0 would mark
         ; a bogus range.
@@ -122,10 +123,16 @@ _edb.table.enter.zero:
         mov   tmp0,tmp1
         ai    tmp1,edb.fcb.txend
         mov   tmp3,*tmp1                         ; txend = >40 (base page)
-        li    tmp3,1
+        li    tmp3,1 + edb.text.resv             ; txlen = 1 + corridor
+                                                ; (WIP §32: the boot run
+                                                ;  reserves its growth
+                                                ;  headroom up front - the
+                                                ;  Q4 reuse path keeps these
+                                                ;  records as-is, so the
+                                                ;  corridor must live here)
         mov   tmp0,tmp1
         ai    tmp1,edb.fcb.txlen
-        mov   tmp3,*tmp1                         ; txlen = 1
+        mov   tmp3,*tmp1
         li    tmp3,sams.pool.base                ; >20
         mov   tmp0,tmp1
         ai    tmp1,edb.fcb.ixstart

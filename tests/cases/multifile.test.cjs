@@ -22,7 +22,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {bootStevie} = require('../harness/stevie.cjs');
+const {bootStevie, typeLines} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const {symbolAddress} = require('../harness/symbols.cjs');
@@ -484,6 +484,108 @@ test('a file larger than one index page loads as a second buffer', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Edit-growth corridors (WIP §32): typing into a buffer must cross 4K page
+// boundaries silently, even with another open file's run packed above it.
+// Pre-fix, the resident bump (edb.hipage.alloc) met the neighbour's marked
+// page at edb.block.end and took cpu.crash - "System crashed near >3844" -
+// about 50 long lines in (the §27.1 repro, kept alive by probe-textgrow).
+// Text runs now carve with edb.text.resv corridor pages beyond the used
+// extent (soft-marked in the pool bitmap): the bump walks reserved space,
+// and only genuine pool exhaustion reaches the wall. Flood shape from
+// tests/probe-textgrow.cjs: three small files, flood the middle one.
+// ---------------------------------------------------------------------------
+
+test('typing across 4K boundaries between packed buffers does not crash', () => {
+    const longLine = (tag) => ('X'.repeat(76) + tag).padEnd(79, 'Y');
+    const machine = boot({
+        FIRST: Array.from({length: 10}, (_, i) => longLine('a' + i)),
+        MID: ['MID ONE', 'MID TWO'],
+        LAST: ['LAST ONE', 'LAST TWO'],
+    });
+
+    machine.openFile('DSK1.FIRST');
+    machine.openFile('DSK1.MID');
+    const midSlot = slotNum(machine) - 1;          // fcb() indexes from 0
+    machine.openFile('DSK1.LAST');
+
+    // Geometry: MID's record must carry the corridor (txlen > 1) and LAST
+    // must start above MID's whole reserved allocation, not on its first
+    // growth page (the tight-packing adjacency of the pre-fix pool).
+    const mid = fcb(machine, midSlot);
+    const last = fcb(machine, slotNum(machine) - 1);
+    assert.ok(mid.txlen > 1, `MID must carve with corridor headroom (txlen=${mid.txlen})`);
+    assert.ok(last.txstart >= mid.txstart + mid.txlen,
+        `LAST >${last.txstart.toString(16)} must clear MID's allocation ` +
+        `>${mid.txstart.toString(16)}..>${(mid.txstart + mid.txlen - 1).toString(16)}`);
+
+    // Re-activate MID (dedupe) and flood: every ENTER packs a row through
+    // edb.line.pack.fb -> edb.hipage.alloc. 108 long lines ≈ 8.8 KB cross
+    // two 4K boundaries inside the 3-page reservation (~12 KB).
+    machine.openFile('DSK1.MID');
+    assert.equal(slotNum(machine), midSlot + 1, 'MID must be active again');
+    // Append semantics: activate restores the top-of-buffer view, so park
+    // the cursor at the buffer end (ctrl+B) first - typing at the top would
+    // scatter the flood through the file's existing content. The first
+    // chunk merges into "MID TWO" (an ENTER on a freshly restored clean
+    // line does not split - a verified input-path quirk, orthogonal to the
+    // fix); every later chunk lands on its own record and crosses the
+    // reservation's page boundaries at bursts 3 and 7.
+    machine.press('bot').run(60);
+    let lastTag = '';
+    for (let burst = 0; burst < 9; burst++) {
+        const lines = Array.from({length: 12}, (_, i) => longLine(`${burst}${i}`));
+        lastTag = `${burst}11`;
+        typeLines(machine, lines);
+        assert.doesNotMatch(machine.text(), /crash/i,
+            `the growth path crashed at burst ${burst} (pre-fix behaviour)`);
+    }
+    // The bump really crossed pages (the act that used to crash)...
+    const hipageAddr = symbolAddress('edb.sams.hipage');
+    assert.notEqual(hipageAddr, null, 'edb.sams.hipage is not in build/list.');
+    const hipage = machine.peek16(hipageAddr);
+    assert.ok(hipage > mid.txstart,
+        `resident hipage >${hipage.toString(16)} must have grown past >${mid.txstart.toString(16)}`);
+    // ...and the editor is alive with the tail on screen.
+    assert.ok(machine.text().includes(lastTag), 'the flooded buffer must show its latest lines');
+
+    // Switch away and back: the deactivation flushrow packs the dirty tail
+    // and the activation round-trips the FCB. Record-count arithmetic is
+    // deliberately NOT asserted here: the input path's parked-cursor quirk
+    // (an ENTER on a freshly restored clean line does not split, however
+    // the stream opens - verified across variants) shifts the total by one
+    // in ways orthogonal to the fix, and a phantom/merged line could mask
+    // a real loss inside a range check. Content integrity is pinned at
+    // both ends instead: the originals at the restored top view, the last
+    // typed marker after parking at the end - anything the growth, save or
+    // reload dropped shows up as a missing marker.
+    machine.openFile('DSK1.LAST');
+    machine.openFile('DSK1.MID');
+    assert.doesNotMatch(machine.text(), /crash/i, 'no crash anywhere in the growth path');
+    assert.ok(machine.text().includes('MID ONE') && machine.text().includes('MID TWO'),
+        "the file's original lines must survive the round trip");
+    machine.press('bot').run(60);
+    assert.ok(machine.text().includes(lastTag),
+        `the flooded tail (${lastTag}) must survive the round trip`);
+    assert.doesNotMatch(machine.text(), /crash/i, 'no crash anywhere in the growth path');
+
+    // Pool ledger still balances exactly after all that growth. (The
+    // corridor LEAK GUARD lives in the M2.4b F6 cases below: their
+    // freedPages getter now spans the union extent, so every suite run
+    // proves a close returns the reservation. Closing MID here would
+    // need the two-step dirty confirm - F6 arms dialog.bufs.confirm on
+    // an edited-but-unsaved slot, WIP M2.4 - which is a different
+    // contract than the growth path under test.)
+    const bitmap = symbolAddress('sams.pool.bitmap');
+    assert.notEqual(bitmap, null, 'sams.pool.bitmap is not in build/list.');
+    let marked = 0;
+    for (let p = 0x20; p <= 0xf2; p++) {
+        if (machine.peek8(bitmap + (p - 0x20))) marked++;
+    }
+    assert.equal(freecnt(machine) + marked, 0xf3 - 0x20,
+                 'free.cnt and the bitmap must agree after corridor growth');
+});
+
+// ---------------------------------------------------------------------------
 // M2.4b: closing a buffer (F6 in the buffer dialog) and the dialog-ID leak
 // ---------------------------------------------------------------------------
 
@@ -497,8 +599,13 @@ function fcb(machine, slot) {
         ixstart: u16(244), ixlen: u16(246),
         /** The snapshot's dirty word (edb.fcb.edb + 6): >ffff dirty, 0 clean. */
         dirty: u16(6),
-        /** Pages the close frees: the text used extent + the index run. */
-        get freedPages() { return (this.txend - this.txstart + 1) + this.ixlen; },
+        /** Pages the close frees: the text ALLOCATION - used extent ∪
+         *  carve-time corridor (WIP §32, whichever runs higher) - plus
+         *  the index run. */
+        get freedPages() {
+            const allocTop = this.txstart + this.txlen - 1;
+            return (Math.max(this.txend, allocTop) - this.txstart + 1) + this.ixlen;
+        },
     };
 }
 

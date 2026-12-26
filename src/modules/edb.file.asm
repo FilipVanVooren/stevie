@@ -238,12 +238,17 @@ _edb.file.claim.done:
 *      "[New file]" pointer edb.init stores - is reused; its
 *      boot runs {>20}/{>40} grow into the new file. Otherwise
 *      take a free slot (edb.table.alloc).
-*   4. Carve a 1-page text run (ascending first fit) + a 1-page
-*      index run (sams.pool.allocix - from the pool top, clear of
-*      the text growth path) and record them in the slot (the run
-*      record is written once at open; edb.table.save never
-*      touches it). If the index run fails, the text run goes back
-*      (sams.pool.free) and the slot is released.
+*   4. Carve a text run of 1 + edb.text.resv pages (ascending
+*      first fit - the extra pages are the WIP §32 growth
+*      corridor, soft-marked by the rebuild so neighbours stay
+*      clear of it; under pool pressure the corridor degrades to
+*      the bare page and tight packing returns - honest) + a
+*      1-page index run (sams.pool.allocix - from the pool top,
+*      clear of the text growth path) and record them in the slot
+*      (the run record is written once at open; edb.table.save
+*      never touches it). If the index run fails, the text run
+*      goes back (sams.pool.free, full allocated extent) and the
+*      slot is released.
 *   5. Point the resident state at the new slot's runs (>b000/
 *      >c000 windows, tv.sams shadows, edb.sams.*), then zero
 *      the slot's index run through >b000 - the per-file
@@ -441,19 +446,39 @@ _edb.file.prepare.newslot:
         ;     release happens first.
 _edb.file.prepare.newslot.ok:
         ;------------------------------------------------------
-        ; 4. Carve the runs: 1-page text (ascending first fit),
+        ; 4. Carve the runs: text of 1 + edb.text.resv pages
+        ;    (ascending first fit - the extra pages are the WIP
+        ;    §32 growth corridor; under pool pressure degrade to
+        ;    the bare 1 page and tight packing returns - honest),
         ;    then 1-page index (allocix - from the pool TOP, so
         ;    the index run never sits directly above the text
         ;    run's growth path; see sams.pool.allocix).
         ;------------------------------------------------------
-        li      tmp0,1
-        mov     tmp0,@parm1                  ; N = 1
+        li      tmp0,1 + edb.text.resv
+        mov     tmp0,@parm1                  ; N = 1 + corridor
         bl      @sams.pool.alloc             ; @outparm1 = start / 0
         mov     @outparm1,tmp1               ; tmp1 = txstart
         ci      tmp1,0
-        jne     _edb.file.prepare.tx.ok      ; Pool exhausted (the
-        b       @_edb.file.prepare.fail.tx   ; fail handlers sit past
-_edb.file.prepare.tx.ok:                     ; the tail, out of jeq range)
+        jne     _edb.file.prepare.tx.full    ; Corridor fit - the
+        ;---- degrade: retry the bare 1 page under pressure ----
+        li      tmp0,1
+        mov     tmp0,@parm1
+        bl      @sams.pool.alloc
+        mov     @outparm1,tmp1
+        ci      tmp1,0
+        jne     _edb.file.prepare.deg.ok     ; bare page got
+        b       @_edb.file.prepare.fail.tx   ; pool exhausted (the
+                                            ; fail handlers sit past
+                                            ; the tail - b @ only)
+_edb.file.prepare.deg.ok:
+        li      tmp3,1                       ; allocated extent
+        b       @_edb.file.prepare.tx.ok
+_edb.file.prepare.tx.full:
+        li      tmp3,1 + edb.text.resv       ; allocated extent
+_edb.file.prepare.tx.ok:
+        ;---- N rides the stack across allocix + table.enter ----
+        dect    stack
+        mov     tmp3,*stack                  ; [N] (deepest)
         bl      @sams.pool.allocix           ; @outparm1 = page / 0
         mov     @outparm1,tmp2               ; tmp2 = ixstart
         ci      tmp2,0
@@ -472,6 +497,7 @@ _edb.file.prepare.ix.ok:
         bl      @_edb.table.enter
         mov     *stack+,tmp1                 ; txstart
         mov     *stack+,tmp2                 ; ixstart
+        mov     *stack+,tmp3                 ; N (WIP §32)
         mov     tmp4,tmp0
         sla     tmp0,8                       ; slot * 256
         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txstart
@@ -479,8 +505,7 @@ _edb.file.prepare.ix.ok:
         mov     tmp4,tmp0
         sla     tmp0,8
         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txlen
-        li      tmp3,1
-        mov     tmp3,*tmp0                   ; txlen = 1
+        mov     tmp3,*tmp0                   ; txlen = allocated extent
         mov     tmp4,tmp0
         sla     tmp0,8
         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txend
@@ -658,12 +683,14 @@ _edb.file.prepare.fail.tx:
         b       @_edb.file.prepare.fail.out
 _edb.file.prepare.fail.ix:
         ;------------------------------------------------------
-        ; No room for the index run: return the text run, then
-        ; the slot.
+        ; No room for the index run: return the text run - the
+        ; FULL allocated extent, corridor included (WIP §32; [N]
+        ; rides on top of the descriptor, so popping it here also
+        ; restores the frame fail.out expects) - then the slot.
         ;------------------------------------------------------
+        mov     *stack+,tmp0                 ; N = allocated extent
         mov     tmp1,@parm1                  ; start = txstart
-        li      tmp0,1
-        mov     tmp0,@parm2                  ; count = 1
+        mov     tmp0,@parm2                  ; count = N
         bl      @sams.pool.free
         mov     tmp4,@parm1
         bl      @edb.table.free
@@ -1196,17 +1223,51 @@ edb.file.reseed:
         mov     tmp3,tmp1
         ai      tmp1,edb.fcb.edb + edb.filename - edb.struct
         clr     *tmp1                       ; find never matches an empty name
-        ;---- Text run back to base: txend = txstart, txlen = 1 ----
+        ;---- Text run back to base; txlen keeps the corridor ONLY
+        ; while it is provably intact (WIP §32): scan the bounded
+        ; (<= edb.text.resv) pages above txstart - every one still
+        ; marked means the reservation survived edb.clear.sams, keep
+        ; txlen; any gap falls back to the bare base page. An earlier
+        ; draft counted held pages with an UNBOUNDED walk and
+        ; committed a garbage txlen (470!) when its scan ran across
+        ; foreign memory - a bounded check cannot run away, and the
+        ; fallback equals the historical unconditional reset.
         mov     tmp3,tmp1
         ai      tmp1,edb.fcb.txstart
         mov     *tmp1,tmp2                  ; tmp2 = txstart
         mov     tmp3,tmp1
         ai      tmp1,edb.fcb.txend
         mov     tmp2,*tmp1                  ; txend = txstart
-        li      tmp2,1
+        ;---- intact check: tmp1 = candidate, tmp0 = countdown,
+        ; tmp2 = bitmap-address scratch (tmp3 = &slot stays locked) ----
         mov     tmp3,tmp1
         ai      tmp1,edb.fcb.txlen
-        mov     tmp2,*tmp1                  ; txlen = 1
+        mov     *tmp1,tmp0                  ; tmp0 = old txlen
+        dec     tmp0                        ; pages to check above base
+        jeq     _edb.file.reseed.txlen.one  ; nothing reserved -> bare page
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.txstart
+        mov     *tmp1,tmp1                  ; tmp1 = txstart
+_edb.file.reseed.check:
+        inc     tmp1                        ; next candidate page
+        li      tmp2,sams.pool.bitmap - sams.pool.base
+        a       tmp1,tmp2                   ; tmp2 = &bitmap[candidate]
+        movb    *tmp2,tmp2                  ; byte (high half)
+        ci      tmp2,0
+        jeq     _edb.file.reseed.txlen.one  ; gap -> reservation broken
+        dec     tmp0
+        jne     _edb.file.reseed.check
+        ;---- every reserved page survived: keep the old txlen ----
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.txlen
+        mov     *tmp1,tmp2                  ; tmp2 = old txlen (untouched)
+        b       @_edb.file.reseed.txlen.write
+_edb.file.reseed.txlen.one:
+        li      tmp2,1                      ; bare base page
+_edb.file.reseed.txlen.write:
+        mov     tmp3,tmp1
+        ai      tmp1,edb.fcb.txlen
+        mov     tmp2,*tmp1                  ; commit txlen
         ;---- Index run back to base: idxhi = ixstart, ixlen = 1 ----
         mov     tmp3,tmp1
         ai      tmp1,edb.fcb.ixstart
@@ -1871,9 +1932,9 @@ edb.file.slotsDirty.exit:
 *      slot stays as the clean New-file buffer.
 * The case flags ride the stack across the table exit and the pool
 * calls (which clobber tmp0-tmp3 and @parm1/2); the run values are
-* read fresh in the frees - the text free uses the used extent
-* [txstart, txend], because txlen is the stale carve-time value and
-* freeing by it would leak every page the run grew into. tmp4 (the
+* read fresh in the frees - the text free spans the union of the used
+* extent and the carve-time allocation (WIP §32: either alone strands
+* pages - the grown ones, or the corridor reservation). tmp4 (the
 * slot) survives everything; the stack is popped balanced on every
 * path.
 ********|*****|*********************|**************************
@@ -1973,13 +2034,16 @@ edb.file.close.frees:
         ; on both paths: case A (an inactive slot - nothing touched it
         ; since the save that deactivated it), case B (the activate
         ; above ran flushrow + save(cur), so txend is the resident
-        ; top). The text free uses the used extent [txstart, txend],
-        ; NOT txlen: the loader grows the run through sams.pool.extend
-        ; without committing txlen (bank 2 has no room for a table
-        ; write), so txlen is still the carve-time value and freeing
-        ; by it would leak every page the run grew into. The helpers
-        ; clobber tmp0-tmp3, so the values ride the stack across the
-        ; exit; tmp4 (the slot) survives.
+        ; top). The text free spans the UNION of the used extent
+        ; [txstart, txend] and the carve-time allocation [txstart,
+        ; txstart+txlen-1]: neither alone is safe - txlen stays the
+        ; carve-time value because the loader grows the run through
+        ; sams.pool.extend without committing it (bank 2 has no room
+        ; for a table write), so freeing by txlen alone would strand
+        ; the grown pages, and freeing by the used extent alone would
+        ; strand the WIP §32 corridor reservation above it. The
+        ; helpers clobber tmp0-tmp3, so the values ride the stack
+        ; across the exit; tmp4 (the slot) survives.
         ;----------------------------------------------------------
         bl      @_edb.table.enter
         mov     tmp4,tmp0
@@ -1996,6 +2060,14 @@ edb.file.close.frees:
         mov     tmp0,*stack                  ; [ixstart]
         mov     tmp4,tmp0
         sla     tmp0,8
+        ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txlen
+        mov     *tmp0,tmp0
+        dect    stack
+        mov     tmp0,*stack                  ; [txlen] (WIP §32: the
+                                            ; allocated extent - the
+                                            ; corridor rides with it)
+        mov     tmp4,tmp0
+        sla     tmp0,8
         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txend
         mov     *tmp0,tmp0
         dect    stack
@@ -2009,17 +2081,31 @@ edb.file.close.frees:
         bl      @_edb.table.exit
         mov     *stack+,tmp1                 ; txstart
         mov     *stack+,tmp2                 ; txend
-        mov     *stack+,tmp3                 ; ixstart
-        mov     *stack+,tmp0                 ; ixlen
-        ;---- free the index run: sams.pool.free(ixstart, ixlen) ----
-        mov     tmp3,@parm1
-        mov     tmp0,@parm2
-        bl      @sams.pool.free
-        ;---- free the text run: sams.pool.free(txstart, txend-txstart+1) ----
-        s     tmp1,tmp2                      ; tmp2 = txend - txstart
+        mov     *stack+,tmp3                 ; txlen (WIP §32)
+        mov     *stack+,tmp0                 ; ixstart
+        ;---- free the text run FIRST, over the UNION extent
+        ; [txstart, max(txend, txstart+txlen-1)] - the used pages
+        ; plus the carve-time corridor (WIP §32). Freeing the old
+        ; used extent alone would strand the reservation: the pages
+        ; stay marked forever and the pool shrinks by edb.text.resv
+        ; per closed buffer.
+        dec     tmp3                         ; txlen-1
+        a       tmp1,tmp3                    ; tmp3 = txstart+txlen-1 = top
+        c       tmp2,tmp3                    ; txend vs allocation top
+        jhe     edb.file.close.frees.keep    ; txend already higher
+        mov     tmp3,tmp2                    ; tmp2 = allocation top
+edb.file.close.frees.keep:
+        s       tmp1,tmp2                    ; tmp2 = extent end - txstart
         inc     tmp2                         ; +1 (the base page counts)
         mov     tmp1,@parm1
         mov     tmp2,@parm2
+        bl      @sams.pool.free              ; Preserves tmp0-tmp4
+        ;---- free the index run: sams.pool.free(ixstart, ixlen).
+        ; ixlen is the deepest word - pop it into the dead txstart
+        ; register; tmp0 (ixstart) and tmp4 (the slot) survive.
+        mov     *stack+,tmp1                 ; ixlen
+        mov     tmp0,@parm1
+        mov     tmp1,@parm2
         bl      @sams.pool.free
 edb.file.close.release:
         mov     tmp4,@parm1                  ; slot
@@ -2143,16 +2229,26 @@ _edb.file.rebuild.slot:
         mov   *tmp0,tmp0
         ci    tmp0,0
         jeq   _edb.file.rebuild.next        ; Free slot -> skip
-        ;---- Text run [txstart, txstart+txlen-1] ----
+        ;---- Text reservation (txend, txstart+txlen-1] - SOFT
+        ; (§32): the carve-time corridor beyond the used extent.
+        ; markresv skips the inverted range itself when the run
+        ; grew past its allocation (the loader extends without
+        ; committing txlen); the used-extent mark below covers
+        ; those pages as hard.
         mov   *stack,tmp1
         mov   tmp1,tmp0
-        ai    tmp0,edb.fcb.txstart
-        mov   *tmp0,tmp0                    ; tmp0 = txstart
-        ai    tmp1,edb.fcb.txlen
-        mov   *tmp1,tmp1                    ; tmp1 = txlen
-        dec   tmp1
-        a     tmp0,tmp1                     ; tmp1 = txstart+txlen-1
-        bl    @_edb.file.mark
+        ai    tmp0,edb.fcb.txlen
+        mov   *tmp0,tmp2                    ; tmp2 = txlen
+        ai    tmp1,edb.fcb.txstart
+        mov   *tmp1,tmp1                    ; tmp1 = txstart
+        a     tmp1,tmp2                     ; tmp2 = txstart+txlen (excl)
+        dec   tmp2                          ; tmp2 = allocation top (incl)
+        mov   *stack,tmp1
+        ai    tmp1,edb.fcb.txend
+        mov   *tmp1,tmp0                    ; tmp0 = txend
+        inc   tmp0                          ; tmp0 = resv start = txend+1
+        mov   tmp2,tmp1                     ; tmp1 = resv end = alloc top
+        bl    @_edb.file.markresv
         ;---- Text used extent [txstart, txend] ----
         mov   *stack,tmp1
         mov   tmp1,tmp0
@@ -2188,7 +2284,8 @@ _edb.file.rebuild.next:
         ; edb.block.end: the highest page the active file's
         ; resident bump may grow into (exclusive). The bump is
         ; bounded by the first pool page marked above the active
-        ; slot's saved text top - another open file's run - or
+        ; slot's saved top OR reserved-corridor top (WIP §32,
+        ; whichever is higher) - another open file's run - or
         ; the pool end when nothing is marked above. The pages
         ; the bump itself consumed stay unmarked (the 4A model);
         ; the next save+rebuild pair captures them (save
@@ -2206,8 +2303,29 @@ _edb.file.rebuild.block:
         sla     tmp0,8                      ; slot * 256
         ai      tmp0,edb.table.win + edb.table.slot0 + edb.fcb.txend
         mov     *tmp0,tmp4                  ; tmp4 = ACTIVE slot's txend
+        ;---- WIP §32: start the scan above the WHOLE reserved
+        ; allocation, corridor included. The slot's own soft marks
+        ; sit between txend and the allocation top; starting at
+        ; txend+1 would bound the bump at the saved top and every
+        ; edit past it would crash into its own reservation.
+        ; Candidate = max(txend+1, txstart+txlen); the extra reads
+        ; happen inside the table window (tmp2/tmp3 survive the
+        ; exit - only tmp0-1 are documented clobbers).
+        mov     tmp1,tmp2
+        sla     tmp2,8                      ; slot * 256
+        ai      tmp2,edb.table.win + edb.table.slot0 + edb.fcb.txstart
+        mov     *tmp2,tmp2                  ; tmp2 = txstart
+        mov     tmp1,tmp3
+        sla     tmp3,8
+        ai      tmp3,edb.table.win + edb.table.slot0 + edb.fcb.txlen
+        mov     *tmp3,tmp3                  ; tmp3 = txlen
+        a       tmp2,tmp3                   ; tmp3 = txstart+txlen (excl)
+        inc     tmp4                        ; txend+1
+        c       tmp4,tmp3                   ; candidates (flags tmp4-tmp3)
+        jhe     _edb.file.rebuild.blockorg  ; txend+1 already higher
+        mov     tmp3,tmp4                   ; candidate = allocation top
+_edb.file.rebuild.blockorg:
         bl      @_edb.table.exit            ; (clobbers tmp0-1 only)
-        inc     tmp4                        ; first candidate = txend+1
         ; &bitmap[index] = (txend+1) + (bitmap - base): the folded
         ; constant rides tmp1 and A's sum (op2) lands the POINTER back
         ; in tmp1 where the scan expects it. The old form put the sum
@@ -2305,6 +2423,51 @@ _edb.file.mark.loop:
         dec   tmp2
         jne   _edb.file.mark.loop
 _edb.file.mark.exit:
+        b     *r11
+***************************************************************
+* _edb.file.markresv
+* Soft-mark a reserved range in the pool bitmap (WIP §32)
+***************************************************************
+*  bl  @_edb.file.markresv     (private - bank 8 callers only)
+*--------------------------------------------------------------
+* INPUT
+* tmp0 = Start page
+* tmp1 = End page (inclusive)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* Clobbers tmp0-tmp4 (leaf - no stack, no pushregs), like
+* _edb.file.mark.
+*--------------------------------------------------------------
+* Remarks
+* Identical to _edb.file.mark except the stored byte: >0200 (a 2
+* in the HIGH byte) marks the range RESERVED-but-uncommitted -
+* the carve-time text corridor beyond txend. Every allocator
+* (alloc/allocix/allocg) treats any non-zero byte as taken, so
+* the reservation holds; sams.pool.extend alone distinguishes the
+* tiers (hard refuses, the run's own loader walks soft); and
+* _edb.file.rebuild re-derives every mark from the run records
+* each cycle, so a stray soft byte never outlives its record.
+* Same empty/inverted-range skip and idempotence as mark.
+***************************************************************
+_edb.file.markresv:
+        c     tmp1,tmp0                     ; end - start
+        jlt   _edb.file.markresv.exit       ; end < start -> empty range
+        mov   tmp1,tmp2
+        s     tmp0,tmp2                     ; tmp2 = end - start
+        inc   tmp2                          ; tmp2 = page count (>= 1)
+        li    tmp3,sams.pool.base
+        s     tmp3,tmp0                     ; tmp0 = start - base (index)
+        li    tmp3,sams.pool.bitmap
+        a     tmp3,tmp0                     ; tmp0 = &bitmap[index]
+        li    tmp4,>0200                    ; Reserved mark (byte = 2)
+_edb.file.markresv.loop:
+        movb  tmp4,*tmp0+
+        dec   tmp2
+        jne   _edb.file.markresv.loop
+_edb.file.markresv.exit:
         b     *r11
 ***************************************************************
 * _edb.file.eqname

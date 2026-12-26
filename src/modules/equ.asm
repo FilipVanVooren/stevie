@@ -602,6 +602,15 @@ edb.fcb.state       equ  248                ; slot state (>ffff in use)
 edb.fcb.fbrow       equ  250                ; fb.row - the cursor row (WIP §24;
                                             ; column rides +234, @wyx is rebuilt
                                             ; from the pair on activate)
+; Text-run corridor reservation (WIP §32): pages carved ABOVE a text
+; run's used extent that belong to the run's allocation but stay
+; uncommitted. The bitmap carries them as SOFT marks (>0200): every
+; allocator treats any non-zero byte as taken, sams.pool.extend alone
+; distinguishes the tiers (hard refuses, the run's own loader walks
+; soft), and edb.block.end bounds the resident bump at the far side.
+; 2 pages ≈ 8 KB ≈ 100 long lines of headroom per buffer; the wall
+; only returns at genuine pool exhaustion.
+edb.text.resv       equ  2                  ; corridor pages beyond txend
 ; Resident mirror of the active slot's number (1-10) for the top status line
 ; and messages, so they never touch the SAMS table per redraw. Free pool:
 ; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one
