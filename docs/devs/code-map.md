@@ -114,7 +114,7 @@ The UI is data-driven: dialog text, positions and key-marker colors are tables i
 | Cursor, scrolling, redraw | `fb.*.asm`, `pane.*.asm`, `task.vdp.panes.asm` |
 | Colors, fonts, ruler | `data.colorscheme.asm`, `pane.colorscheme.load.asm`, `tv.set.font.asm`, `src/assets/FONT*`, `data.patterns*.asm` |
 | File I/O, catalog, devices | `fm.*.asm`, `fh.*.asm`, `data.devices.asm`; UI in `dialog.file.*.asm` + `edk.cmdb.file.*.asm` |
-| Favorites list, its file or the picker | `cfg.fav.asm` (bank 6: list, file, defaults), picker `dialog.fav.asm` + F1 action `edk.cmdb.fav.toggle.asm` (banks 3/2), option row in `data.cfg.asm`, keys in `data.keymap.actions.asm` |
+| Favorites list, its file or the picker | `cfg.fav.asm` (bank 6: list, file, defaults), picker `dialog.fav.asm` + F1 action `edk.cmdb.fav.toggle.asm` (banks 9/2), option row in `data.cfg.asm`, keys in `data.keymap.actions.asm` |
 | Dialog or menu text/layout | `data.dialogs.asm` with the runtime in `dialog.asm` |
 | TI-Basic session or uncrunching | `tib.*.asm` (bank 7), token table `data.tib.tokens.asm` |
 | FinalGROM cartridge handling | `cart.fg99.mgr.asm`, `cart.fg99.run.asm`, `dialog.cart.*.asm` |

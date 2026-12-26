@@ -550,54 +550,73 @@ _trampoline.bank3:
                                     ; Show dialog in CMDB pane
 
 ***************************************************************
+* Trampoline 1 (bank 9, dialog)
+********|*****|*********************|**************************
+_trampoline.bank9:
+        bl    @pane.cursor.hide     ; Hide cursor
+        ;------------------------------------------------------
+        ; Call routine in specified bank
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        b     @edk.act.cmdb.show
+                                    ; Show dialog in CMDB pane
+
+***************************************************************
 * Stub for dialog "File history"
-* bank3 vec.40
+* bank9 vec.1
 ********|*****|*********************|**************************
 dialog.hist:
         mov   @dialog.hist.vector,@trmpvector
-        jmp   _trampoline.bank3     ; Show dialog
+        jmp   _trampoline.bank9     ; Show dialog
 dialog.hist.vector:
-        data  bankx.exttab+14
+        data  vec.1
 
 ***************************************************************
 * Stub for "dialog.hist.prev"
-* bank3 vec.41
+* bank9 vec.2
 ********|*****|*********************|**************************
 dialog.hist.prev:
         mov   @dialog.hist.prev.vector,@trmpvector
-        jmp   _trampoline.bank3     ; Select file
+        jmp   _trampoline.bank9     ; Select file
 dialog.hist.prev.vector:
-        data  bankx.exttab+16
+        data  vec.2
 
 ***************************************************************
 * Stub for "dialog.hist.next"
-* bank3 vec.42
+* bank9 vec.3
 ********|*****|*********************|**************************
 dialog.hist.next:
         mov   @dialog.hist.next.vector,@trmpvector
-        jmp   _trampoline.bank3     ; Select file
+        jmp   _trampoline.bank9     ; Select file
 dialog.hist.next.vector:
-        data  bankx.exttab+18
+        data  vec.3
 
 ***************************************************************
 * Stub for "dialog.hist.delete"
-* bank3 vec.43
+* bank9 vec.4
 ********|*****|*********************|**************************
 dialog.hist.delete:
         mov   @dialog.hist.delete.vector,@trmpvector
-        jmp   _trampoline.bank3     ; Drop history entry
+        jmp   _trampoline.bank9     ; Drop history entry
 dialog.hist.delete.vector:
-        data  bankx.exttab+20
+        data  vec.4
 
 ***************************************************************
 * Stub for dialog "Favorites"
-* bank3 vec.49
+* bank9 vec.5
 ********|*****|*********************|**************************
 dialog.fav:
         mov   @dialog.fav.vector,@trmpvector
-        jmp   _trampoline.bank3     ; Show dialog
+        jmp   _trampoline.bank9     ; Show dialog
 dialog.fav.vector:
-        data  bankx.exttab+32
+        data  vec.5
 
 ***************************************************************
 * Stub for dialog "Open buffers"

@@ -5,12 +5,12 @@
 * ROM 9: Vectors 1-32 (main table, bankx.vectab)
 *--------------------------------------------------------------
         aorg  bankx.vectab
-vec.1   data  cpu.crash             ;
-vec.2   data  cpu.crash             ;
-vec.3   data  cpu.crash             ;
-vec.4   data  cpu.crash             ;
-vec.5   data  cpu.crash             ;
-vec.6   data  cpu.crash             ;
+vec.1   data  dialog.hist           ; Dialog "File history"
+vec.2   data  dialog.hist.prev      ; Select the more recent file
+vec.3   data  dialog.hist.next      ; Select the less recent file
+vec.4   data  dialog.hist.delete    ; Drop the selected file from the history
+vec.5   data  dialog.fav            ; Dialog "Favorites"
+vec.6   data  dialog.fav.to.open    ; Hand a directory catalog over to the file dialog
 vec.7   data  cpu.crash             ;
 vec.8   data  cpu.crash             ;
 vec.9   data  cpu.crash             ;

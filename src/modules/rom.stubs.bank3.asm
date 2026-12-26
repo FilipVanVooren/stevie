@@ -359,26 +359,6 @@ pane.clock.time.vector:
         data  vec.15
 
 ***************************************************************
-* Stub for "cfg.hist.drop"
-* bank5 vec.21
-********|*****|*********************|**************************
-cfg.hist.drop:
-        mov   @cfg.hist.drop.vector,@trmpvector
-        jmp   _trampoline.bank5.ret ; Drop history entry
-cfg.hist.drop.vector:
-        data  vec.21
-
-***************************************************************
-* Stub for "cfg.fav.drop"
-* bank6 vec.13
-********|*****|*********************|**************************
-cfg.fav.drop:
-        mov   @cfg.fav.drop.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; Drop favorite entry
-cfg.fav.drop.vector:
-        data  vec.13
-
-***************************************************************
 * Trampoline bank 6 with return
 ********|*****|*********************|**************************
 _trampoline.bank6.ret:

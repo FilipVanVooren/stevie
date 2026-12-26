@@ -203,7 +203,10 @@ that installs the runtime copy:
 - `data.dialogs.asm` — canonical ROM copy in bank E (`dialogs`..`enddial`),
   copied to SAMS RAM pages #2/#3 at boot by `rom.dialogs2ram`. Bank 3 re-includes
   it under `aorg >b000` purely so dialog code assembles against the runtime
-  addresses. Do not add a third copy; new banks reach dialogs through the SAMS window.
+  addresses; bank 9 mirrors that scaffold for the pickers (same zero-cost
+  trick - >b000 lies outside the saved bank window, so the include consumes no
+  cartridge space). Do not add further copies; new banks reach dialogs through
+  the SAMS window.
 - `data.colorscheme.asm` — lives only in bank 4 (owner of
   `pane.colorscheme.index`, the sole reader of `tv.colorscheme.table`). Other
   banks cycle/read schemes through the vector stub. A stale second copy in
@@ -269,6 +272,14 @@ pool (banks 8-D, ~7.7 KB free each) instead of scattering single modules:
 Candidate clusters if needed: the TI-Basic bridge bank 7 → bank 8 (largest
 single relief, ~2–3 KB); a set of `edk.*` keyboard handlers bank 1 → bank 9
 (smaller win, each handler needs its own vector slot for the dispatcher).
+
+Applied 2026-12-26: the hist/fav picker cluster (`dialog.hist.asm` +
+`dialog.fav.asm`, ~900 B incl. the shared list helpers) moved bank 3 → bank 9,
+together with their six vector slots and the two picker-only stub records that
+left bank 3. This relieved the 4880/6080 bank-3 overflow: bank 3 went from 34 B
+spare (overflowing in the tall modes) to 922 B, bank 9 absorbed ~1.1 KB of its
+~8 KB. `gen_vectors.py` gained bank 9 as a stub bank (STUB_BANKS 1-9) for the
+move.
 
 ## Shared / cross-bank symbols
 
@@ -372,37 +383,11 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
 
 - `dialog`, `dialog.main`, `dialog.file`, `dialog.cart.type`, `dialog.cart.fg99`, `dialog.help` — Stevie function: dialog framework and specific dialogs.
 - `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.cat`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
-- `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next`, `dialog.hist.delete` — Stevie function:
-  the "File history" picker (vector slots 40-43; menu **File → History**, or **`^Y`** in the
-  editor). Opening it with a dirty editor buffer raises the "Unsaved changes" dialog first (as
-  `dialog.open` does), so its ENTER cannot silently discard changes. It draws one path per
-  row in the area the catalog browser uses - a single column, because a TIPI path with
-  subdirectories runs far past the twelve characters a catalog column holds - and copies the
-  selected path into the command line, so ENTER stays the ordinary `edk.act.cmdb.load` action and
-  typing still replaces the selection. `^E`/`^X` choose, ENTER opens and **FCTN/1** drops the
-  selected file from the list and from its file (`cfg.hist.drop`, vector slot 21, bank 5) - the
-  file write is deferred to `task.hist.save` (TMGR slot 5), the same mechanism the favorites
-  flag uses (see Bank 6), so a held key cannot drop twice;
-  dropping the last row moves the selection up and emptying the list clears the command line, so
-  ENTER can not open a path that was just dropped. The list itself belongs to `cfg.hist`
-  (bank 5); this dialog only reads it. The same routines serve the dialog "Favorites": they
-  dispatch on `@cmdb.dialog` and work on the favorites list (`cfg.fav`, bank 6) when that dialog
-  is active, through `dialog.list.count` and `dialog.list.base`; F1 drops from `cfg.hist` (slot
-  21, bank 5) or from `cfg.fav` (slot 13, bank 6) depending on the active dialog.
-- `dialog.fav` — Stevie function: the "Favorites" picker (vector slot 49, extension island;
-  **FCTN-Y** in the editor, or menu **File → Favorites**, then F). Opening it with a dirty editor
-  buffer raises the "Unsaved changes" dialog first (as `dialog.open` does), so its ENTER cannot
-  silently discard changes. It has no drawing code of its
-  own: it sets `@cmdb.dialog` to
-  `id.dialog.fav` (36) and reuses `dialog.hist.show/mark/command`. ENTER copies the selected
-  path into the command line, so ENTER stays the ordinary load action (and a directory path,
-  which ends with a period, is entered as a directory); FCTN/E and FCTN/X move the selection and
-  FCTN/1 drops it. The list itself belongs to `cfg.fav` (bank 6); this dialog only reads it.
-  ENTER on a directory favorite reads the catalog and hands the screen over to the file dialog
-  (`dialog.fav.to.open`, vector slot 50, called from `fm.directory.browser` through a bank-2
-  stub): the dialog ID and the pane chrome switch to the file dialog before the browser is
-  drawn, so FE/X and F1 browse the directory instead of the favorites list. The switch lives in
-  bank 3 because the dialog strings sit on the SAMS pages bank 2 cannot see.
+- The "File history" and "Favorites" pickers (`dialog.hist.asm`, `dialog.fav.asm`) moved to
+  bank 9 on 2026-12-26 to relieve this bank's 4880/6080 overflow - see *Banks 8-9 and A-F*
+  for their vectors, callers and dependencies. Extension-island slots 40-43 and 49-50 are
+  TRAP-filled; the bank-1 show/navigation stubs and the bank-2 handover stub now target
+  bank 9 vectors 1-6 through `_trampoline.bank9`.
 - `pane.show_hintx`, `pane.cmdb.draw`, `pane.cmdb.statlines` — Stevie function: pane and status display helpers.
 - `cmdb.refresh_prompt`, `cmdb.cmd.clear`, `cmdb.cmd.set`, `cmdb.cmd.preset`, `cmdb.cfg.fname` — Stevie function: command-buffer management.
 - `fm.lineterm`, `tv.clock.toggle`, `tv.autoinsert.toggle`, `tv.linelen.toggle` — Stevie function: editor toggles.
@@ -563,6 +548,36 @@ These banks do not carry the bulk of Stevie editor logic. They are mostly placeh
 
 Bank 8 now holds `edkey.key.repeat`, the frame-paced keyboard autorepeat
 engine, at far-jump vector 1. The normal key dispatcher remains in bank 1.
+
+Bank 9 hosts the two file pickers, moved here from bank 3 on 2026-12-26 when
+the multi-file buffer work pushed bank 3 past its guard in the 4880/6080 modes:
+
+- `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next`, `dialog.hist.delete`
+  (vectors 1-4) and `dialog.fav`, `dialog.fav.to.open` (vectors 5-6). The
+  "File history" picker opens via **`^Y`** or menu **File → History**; the
+  "Favorites" picker via **FCTN-Y** or menu **File → Favorites**, then F. Both
+  draw one path per row in the catalog-browser area and copy the selected path
+  into the command line, so ENTER stays the ordinary load action; FCTN/E and
+  FCTN/X choose and FCTN/1 drops the selection (`cfg.hist.drop`, bank 5 slot
+  21, or `cfg.fav.drop`, bank 6 slot 13, with the file write deferred to the
+  TMGR save tasks). `dialog.fav` has no drawing code of its own: it sets
+  `@cmdb.dialog` to `id.dialog.fav` and reuses the history routines, which
+  dispatch on `@cmdb.dialog` between the two lists (`dialog.list.count` /
+  `dialog.list.base`). The lists themselves belong to `cfg.hist` (bank 5) and
+  `cfg.fav` (bank 6); the pickers only read them. ENTER on a directory
+  favorite reads the catalog and hands the screen to the file dialog through
+  `dialog.fav.to.open`, called from `fm.directory.browser` via a bank-2 stub;
+  the switch must run where the dialog strings are visible (SAMS pages #2/#3),
+  which is why it travels with the picker instead of living in bank 2.
+- Callers: the bank-1 keymap reaches the show/navigation entries through stubs
+  that tail-jump `_trampoline.bank9` - the raw block
+  `build/stub-raw/bank1-07-_trampoline.bank9.blk`, the cursor-hide/show twin
+  of `_trampoline.bank3`; bank 2 uses the generated `_trampoline.bank9.ret`.
+- Outbound stubs (registry `@stubs bank9`): `cmdb.cmd.set` / `cmdb.cmd.cursor_eol`
+  (bank 3), `pane.colorscheme.load` (bank 4), `cfg.hist.drop` (bank 5),
+  `cfg.fav.drop` / `pane.cursor.blink` (bank 6), `mem.sams.dialogs.on/off`
+  (bank E). The bank also re-includes `data.dialogs.asm` at >b000 for label
+  resolution (see *Data residency rules*).
 
 - `data.bank8.asm`, `data.bank9.asm`, `data.banka.asm`, `data.bankb.asm`, `data.bankc.asm`, `data.bankd.asm`, `data.banke.asm` — Spectra2 low-level / data: reserved bank data.
 - `rom.stubs.banka.asm`, `rom.stubs.bankb.asm`, `rom.stubs.bankc.asm`, `rom.stubs.bankd.asm`, `rom.stubs.banke.asm`, `rom.stubs.bankf.asm` — Spectra2 low-level: bank-specific stub vectors.

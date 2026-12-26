@@ -85,8 +85,6 @@ main:
         copy  "dialog.file.print.asm"   ; Dialog "Print file"        
         copy  "dialog.file.run.asm"     ; Dialog "Run program image (EA5)"
         copy  "dialog.file.catalog.asm" ; Dialog "Catalog"
-        copy  "dialog.hist.asm"         ; Dialog "File history"
-        copy  "dialog.fav.asm"          ; Dialog "Favorites"
         copy  "dialog.bufs.asm"         ; Dialog "Open buffers" - the buffer-list switcher
         copy  "dialog.opt.asm"          ; Dialog "Options"
         copy  "dialog.opt.clip.asm"     ; Dialog "Configure clipboard"
