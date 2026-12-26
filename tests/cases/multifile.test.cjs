@@ -316,14 +316,18 @@ test('digit keys switch to the buffer directly, F9 closes the dialog', () => {
     assert.equal(slotNum(machine), alpha, 'closing the dialog must not switch');
 });
 
-// The column header labels '#' / Filename / '*' / Lines only - the
-// 'L' lock label was dropped (the lock column stays unlabeled).
-test('the buffer dialog column header drops the L lock label', () => {
+// The column header labels '#' / Filename / '*' / Lines only - there is no
+// 'L' lock label; the lock cell carries the glyph (>1D, which the harness
+// renders as a middot) that the header repeats over the lock column.
+test('the buffer dialog column header has no L lock label', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
     openBufs(machine);
+    // Two header strings now draw row 2: txt.bufs.colhead1 ('#   Filename')
+    // at column 2 and txt.bufs.colhead2 ('* ', >1D, '     Lines') at column
+    // 67 (dialog.bufs.show), replacing the old single txt.bufs.columns line.
     assertions.lineEquals(machine, 2,
-        '  #   Filename                                                     *       Lines');
+        '  #   Filename                                                     * \u00b7     Lines');
     machine.press('esc').run(60);
 });
 
