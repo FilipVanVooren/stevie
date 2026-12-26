@@ -128,7 +128,8 @@ cursor (the text after it closes up).
 ## Menus
 
 Press **F9** to open the **Main Menu**. It is the gateway to everything else.
-Press **F9** or **SPACE** again to close it.
+Press **F9** to close it. **SPACE** instead opens the list of open buffers
+(see [Several files at once](#several-files-at-once)).
 
 ![The Main Menu](images/manual/03-main-menu.png)
 
@@ -177,8 +178,9 @@ Main Menu → **F** opens the File menu:
 ![The File menu](images/manual/12-file-menu.png)
 
 It gathers the file operations that are also available as control keys: New,
-Open, Save, Insert/Append, Delete, Print, Run, Cat and Hist/Favs — H opens the
-file history, F the favorites list.
+Open, Save, Buffers, Insert/Append, Delete, Print, Run, Cat and Hist/Favs —
+H opens the file history, F the favorites list and B the list of buffers that
+are open at the same time.
 
 ## Searching and replacing
 
@@ -249,6 +251,23 @@ must be a period.
 
 Press **`^K`** to flag or unflag the selected file or directory as a favorite
 (see [Favorites](#favorites)).
+
+### Several files at once
+
+Opening another file does not throw the first one away: Stevie keeps up to
+**FILES** buffers in memory side by side (settings key `FILES`, 1 - 10), each
+with its own text, its own cursor position and its own unsaved changes.
+**B** in the File menu — or **SPACE** on the Main Menu — opens the buffer
+list:
+
+![The Open buffers list](images/manual/19-buffers.png)
+
+ENTER switches to the highlighted buffer, the number keys 1 - 0 jump straight
+to it, F6 closes it (Stevie asks first when it has unsaved changes) and F9
+backs out. Switching never asks to save: a dirty buffer simply waits for you,
+and **FCTN M** saves every dirty buffer in one go (see the quit dialog below).
+Opening past the FILES limit is refused with *Too many files.* rather than
+eating into memory something else owns.
 
 ### Save
 
@@ -489,6 +508,8 @@ gets a blank line, with its remark above the key instead.
 | `HISTFILE` | File that holds the history | default DSK1.STEVHIST |
 | `RESUME` | Open the most recent file at startup (needs HISTORY) | ON / OFF |
 | `PREVIEW` | Show a file preview in the catalog browser | ON / OFF |
+| `FILES` | How many files may stay open at once | 1 - 10 |
+| `FAVORITES` | File that holds the favorites list | default DSK1.STEVFAVS |
 | `FAVORITES` | File that holds the favorites | default DSK1.STEVFAVS |
 
 For example, to always show the ruler and the clock, and to lock files when
