@@ -4573,8 +4573,8 @@ Hints gathered, unresolved:
 
 - Tree reverted to HEAD (86a8be52 + this doc): src untouched, binaries
   rebuilt, suite 187/193 per §26.5. The full §28.2 sources survive in
-  git stash entry "wip-28-bisect"/"ctrl-head" lineage (see `git stash
-  list`); edb.hint.asm itself was deleted from the tree - recreate it
+  branch `wip/stash-archive-dec2026` (the stashes themselves were dropped after archiving;
+  see wip-archives/README.md there); edb.hint.asm itself was deleted from the tree - recreate it
   from §28.2 plus the header comments if the blocker yields.
 - Resume order: (1) solve 28.5 first - it gates ANY resident-segment
   growth, including future legitimate modules; (2) then recreate the

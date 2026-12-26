@@ -1,0 +1,694 @@
+diff --git a/WIP-multi-file-buffer.md b/WIP-multi-file-buffer.md
+index 53d4ebbf..9054765c 100644
+--- a/WIP-multi-file-buffer.md
++++ b/WIP-multi-file-buffer.md
+@@ -3940,3 +3940,144 @@ h. Toolchain note: `b label` assembles as "branch to REGISTER" - local
+ 4. §11.12's per-run growth RESERVATIONS remain unimplemented by choice:
+    relocation-on-demand covers index runs; text runs still grow
+    contiguously and exhaust gracefully.
++
++## 24. User test report - four buffer-management bugs: plan and status
++
++User feedback after live testing (night task, filed verbatim in spirit):
++
++1. "Cursor position per buffer is not saved. For each buffer you should
++   honour edb line position and cursor YX."
++2. "The values in the open buffer dialog is not synced. When opening the
++   buffer dialog it seems behind and I do not understand the refresh
++   logic on locked file and number of lines. Always refresh when the
++   dialog is opened."
++3. "Quit does not reset the buffer list. There are leftovers in memory
++   and I think that can lead to corruption. You need to know that stuff
++   in SAMS memory is not automatically cleared as long as power is on.
++   It loses content only when computer power is turned off. So when
++   exiting stevie make sure the buffer tracking is cleaned."
++4. "Shortcuts #1 to #0 do not honor the FILES value in the config value."
++
++### 24.1 Diagnosis (probes, current build ae5665b3)
++
++**Bug 1 - CONFIRMED.** `edb.table.save` snapshots fb.topline/column/
++vwco (FCB +232/+234/+236) but NOT the cursor row (fb.row) or @wyx, and
++`edb.file.activate` step 5 passes the OUTGOING buffer's @wyx to
++fb.restore ("@wyx is global in v1", its own comment admits). Probe:
++ALPHA positioned at fb.row=3, switch to BETA, move, chord back ->
++fb.row=0, @wyx=0; fb.column and fb.topline round-trip fine. So the
++scroll position survives but the cursor lands at the outgoing
++buffer's position - off-line on the returning buffer.
++
++**Bug 2 - CONFIRMED, and the asymmetry the user sensed is real.**
++Rows render from the FCB snapshot (edb.file.bufrow reads state/name/
++dirty/+218-locked/lines out of the slot image). The ACTIVE buffer's
++snapshot is only refreshed by the SWITCH paths (prepare/activate/dirty.
++list §11.21) - so the quit-confirm dialog shows true markers (it runs
++dirty.list's flushrow+save first) while the plain buffer dialog shows
++the state as of the last switch: missing '*', missing 'L', stale line
++counts. Probe: type+ENTER in ALPHA (resident dirty=>ffff), open the
++buffer dialog -> row #1 carries NO '*' marker.
++
++**Bug 3 - CONFIRMED by design reading.** SAMS/RAM persist across a
++quit-to-monitor and re-entry (power stays on). The FCB table header is
++magic-marked and initialised lazily ONCE (_edb.table.enter), and
++sams.pool.init runs only on the "first call after power-on" (the
++idx.booted gate) - so after quit+re-enter the old slots stay marked
++in-use with their names/runs: phantom buffers (find() activates them),
++shrunken capacity, ledger mismatches. tv.quit itself only resets the
++F18A and loads the legacy SAMS layout; nothing cleans the tracking.
++Three exits reach the monitor: edk.act.quit.key.discard / .enter (bank
++8) and edk.act.quit.final (bank 1, edk.fb.misc.asm).
++
++**Bug 4 - DOES NOT REPRODUCE.** FILES=3 via DSK1.STEVCFG: limit=>3 at
++boot (cfg.load clamps 1..max); digit '5' in the dialog: silent (no
++slot change, no carve); ^4/^0 chords: silent; the existing regression
++test covers the chords with a poked cap. Both gates use the proven
++`c @edb.table.limit,slot / jle exit` idiom and both the ENTER and
++digit arms re-check. The clamp path (cfg.line.parse.apply reads the
++entry max = edb.table.max) bounds even a garbage FILES value. Working
++hypotheses for the report: a stale binary predating the §15 gates, or
++a STEVCFG that never parsed (silent fallback to the default 10 -
++cfg.load reports "file not available" in @outparm1 but nothing surfaces
++it). Action: add the missing regression test for the DIALOG digit arm
++(only the chords were covered), document, and ask the user to retest
++with exact steps if it persists.
++
++### 24.2 Fix plan
++
++**Fix 1 - cursor state per buffer (edb.table.asm, edb.file.asm, equ.asm).**
++- FCB slot bytes 250..255 are free (slot size 256, state ends at 249):
++  add `edb.fcb.fbrow equ 250` (cursor row). Column already rides +234.
++- table.save: store fb.row; table.load: restore fb.row.
++- activate step 5: compute @parm1 = fb.row<<8 | fb.column (the
++  fb.keep.cursor invariant, the dialog.bufs.key.free idiom) instead of
++  carrying @wyx over; fb.restore writes it back to @wyx.
++- MIGRATION: bump edb.table.magic.val (>5a73 -> >5a74). Tables written
++  by older builds lack the field (and would load a garbage row from
++  persistent SAMS); the bump forces the lazy init to rebuild - the
++  table is runtime-only by design, so dropping it is safe and matches
++  Fix 3's lifecycle.
++
++**Fix 2 - always refresh on dialog open (edb.file.asm, dialog.bufs.asm,
++vector-registry).** New bank-8 entry `edb.file.syncactive`: flushrow +
++(if cur != >ffff) table.save(cur) - the dirty.list §11.21 head, lifted
++into its own routine (dirty.list then calls it, one source of truth).
++Register bank 8 slot 30 + a bank-3 stub; dialog.bufs calls it as its
++FIRST action - before mem.sams.dialogs.on, because a table remap must
++not run under mapped dialog pages. That covers the list AND the
++quit-confirm mode (both enter through dialog.bufs). Bank 3 spare is
++56 B; the call fits without a rebalancing move.
++
++**Fix 3 - clean the tracking on quit (edb.file.asm, edk.fb.misc.asm,
++vector-registry).** New bank-8 routine `edb.file.quitclean`, called
++after winrestore (windows back to the active file first - the cleanup
++must not pull the mapping out from under it) and before tv.quit, from
++all three exits:
++1. Reset the FCB table: map it, zero every slot state (all edb.table.
++   max slots, not just the cap), count=0, cur=>ffff, magic ABSENT ->
++   the next session's first table access lazily reseeds slot 0 exactly
++   like power-on.
++2. Reseed the pool ledger: sams.pool.init (new vector, bank 6) - bitmap
++   zeroed + seed marks, bounds, free.cnt, limit/edslot.num seeds. The
++   next boot's cfg.load re-applies FILES over the limit seed, so the
++   reseed cannot clobber the config.
++3. Clear idx.booted so the next entry's tv.reset runs the full index
++   clear again - parity with power-on for the index pages the reseeded
++   slot 0 claims.
++Bank-8 callers use the private label directly; bank 1 (at the ceiling,
++194 B spare) gets the generated stub (~10 B). Register quitclean as
++bank 8 slot 31 (+ sams.pool.init bank 6 slot 33 if unregistered -
++check).
++
++**Fix 4 - tests + documentation only.** New multifile case: dialog
++digits above the cap under FILES=3 stay silent (and a within-cap digit
++still carves, guarding §15); the chords case already exists. WIP note:
++if the user still sees it, capture the exact STEVCFG contents and
++whether Stevie was restarted after editing it.
++
++### 24.3 Test plan
++
++- Bug 1: probe -> regression test: two files, position the cursor
++  (down/right) and scroll a >screen file, switch away via chord, move
++  elsewhere, switch back, assert fb.row/fb.column/fb.topline/@wyx all
++  restored (white-box peeks + a screen-row spot check).
++- Bug 2: regression test: dirty the active buffer (type+ENTER), open
++  the dialog, assert row #1 carries '*'; lock variant if the lock key
++  is reachable from the harness; also assert the line-count column
++  tracks the live count.
++- Bug 3: regression test: open two files, quit clean (FCTN+= with no
++  dirty buffers goes straight out), let the monitor take over, then
++  white-box peek SAMS page >1f: every slot state 0 and the magic
++  absent; freecnt back at the seeded value.
++- Bug 4: the new digit test above; existing chord test unchanged.
++- Whole-suite gate: 3080 baseline (the §23.5 seven failures) plus the
++  new cases green; 6080 multifile green; all modes build; gen_vectors
++  check + check_structs OK.
++
++### 24.4 Status
++
++- [ ] Fix 1 (cursor state)      - planned
++- [ ] Fix 2 (dialog refresh)    - planned
++- [ ] Fix 3 (quit cleanup)      - planned
++- [ ] Fix 4 (digit test + docs) - planned
+diff --git a/src/modules/dialog.bufs.asm b/src/modules/dialog.bufs.asm
+index f8079764..b4dc3f6c 100644
+--- a/src/modules/dialog.bufs.asm
++++ b/src/modules/dialog.bufs.asm
+@@ -75,6 +75,17 @@ dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col scree
+ dialog.bufs:
+         .pushregs 0
+         ;------------------------------------------------------
++        ; WIP §24: refresh the ACTIVE slot's snapshot before any
++        ; row renders - bufrow reads the FCB image, and while a
++        ; slot is active the live state (typed row, dirty, locked,
++        ; line count) lives in the resident structures. Runs
++        ; first, before the dialog pages map: the save remaps
++        ; >b000 and its shadow restore would clobber mapped dialog
++        ; strings. Covers the list and the quit-confirm mode alike
++        ; (both enter through here).
++        ;------------------------------------------------------
++        bl    @edb.file.syncactive
++        ;------------------------------------------------------
+         ; The dialog strings live on the SAMS dialog pages (the
+         ; >b000 window), so they must be mapped while they are
+         ; read - pane.cmdb.draw turns them off again, and
+diff --git a/src/modules/edb.file.asm b/src/modules/edb.file.asm
+index 9e3ce20d..6f8750c1 100644
+--- a/src/modules/edb.file.asm
++++ b/src/modules/edb.file.asm
+@@ -101,11 +101,20 @@ edb.file.activate:
+         ;------------------------------------------------------
+         ; 5. Redraw for the new file. fb.restore is bank 4 - the
+         ;    bank-8 stub trampolines to it. @parm1 carries the
+-        ;    cursor YX (RAM survives the farjump); @wyx is global
+-        ;    in v1 (not part of the FCB snapshot) so it carries
+-        ;    over unchanged.
+-        ;------------------------------------------------------
+-        mov   @wyx,@parm1                   ; @parm1 = cursor YX
++        ;    cursor YX (RAM survives the farjump). The YX is
++        ;    REBUILT from the restored view state (WIP §24): the
++        ;    slot now carries fb.row (+250) beside fb.column
++        ;    (+234), and carrying @wyx over instead would place
++        ;    the cursor at the OUTGOING buffer's position. The
++        ;    invariant is @wyx = fb.row<<8 | fb.column (the
++        ;    fb.keep.cursor formula; the same rebuild the free-
++        ;    slot carve paths use); fb.restore writes @parm1 back
++        ;    to @wyx.
++        ;------------------------------------------------------
++        mov   @fb.row,tmp0                  ; \ rebuild the cursor YX
++        sla   tmp0,8
++        a     @fb.column,tmp0               ; / A leaves the sum in op2
++        mov   tmp0,@parm1                   ; @parm1 = cursor YX
+         bl    @fb.restore                   ; Redraw the framebuffer
+         ;------------------------------------------------------
+         ; Exit
+@@ -2447,6 +2456,105 @@ _edb.file.find.exit:
+         bl    @_edb.table.exit              ; Restore >b000 from shadow
+         .popregs 4
+ 
++***************************************************************
++* edb.file.syncactive
++* Refresh the active slot's FCB snapshot from resident state
++***************************************************************
++*  bl  @edb.file.syncactive      (farjump: bank 8, slot 30;
++*                                 bank-8 callers bl the label)
++*--------------------------------------------------------------
++* INPUT / OUTPUT
++* none
++*--------------------------------------------------------------
++* Register usage
++* tmp0-tmp1 (.pushregs 3 - the module convention).
++*--------------------------------------------------------------
++* Remarks
++* While a slot is active its FCB snapshot is stale: the typed row,
++* the dirty flag, the lock flag and the line count live in the
++* resident structures, not in the table. flushrow packs the current
++* framebuffer row, table.save writes the FCB (dirty.list's §11.21
++* head, lifted into its own entry so the buffer-list dialog can
++* refresh on open too - WIP §24 bug 2), and every table reader -
++* bufrow's * / L markers and count column, the quit gate's message,
++* the close prompt - sees the live buffer. The dialog must call this
++* BEFORE mapping the dialog pages: the save remaps >b000 and the
++* shadow restore would clobber mapped dialog strings.
++********|*****|*********************|**************************
++edb.file.syncactive:
++        .pushregs 3
++        bl      @_edb.file.flushrow           ; pack the uncommitted row first
++        mov     @edb.slot.num,tmp0
++        dec     tmp0                          ; 0-based slot index
++        mov     tmp0,@parm1
++        bl      @edb.table.save               ; same-bank label (bank 8)
++        .popregs 3
++
++***************************************************************
++* edb.file.quitclean
++* Clean the buffer tracking on exit - power-on-equivalent state
++***************************************************************
++*  bl  @edb.file.quitclean       (farjump: bank 8, slot 31;
++*                                 bank-8 callers bl the label)
++*--------------------------------------------------------------
++* INPUT / OUTPUT
++* none
++*--------------------------------------------------------------
++* Register usage
++* tmp0-tmp1 (.pushregs 3).
++*--------------------------------------------------------------
++* Remarks
++* SAMS and RAM persist across a quit-to-monitor as long as the
++* power stays on, and nothing re-initialises them on re-entry: the
++* FCB table is magic-marked and initialised lazily ONCE, and
++* sams.pool.init runs only on the first call after power-on (the
++* idx.booted gate). Without this cleanup the old session's slots
++* stay marked in-use with their names and runs: phantom buffers
++* (find() activates them), shrunken capacity and a ledger that no
++* longer matches the runs (WIP §24 bug 3). Called from all three
++* monitor-bound exits AFTER winrestore (the windows are back on the
++* active file's mapping first - the cleanup must not pull the
++* window state out from under it):
++*   1. FCB table: every slot state -> 0 across ALL edb.table.max
++*      slots (not just the cap), count=0, cur=>ffff, magic ABSENT -
++*      the next session's first table access lazily reseeds slot 0
++*      exactly like power-on. The slot images stay but go invisible:
++*      every walk gates on the state word.
++*   2. Pool ledger: sams.pool.init zeroes the bitmap, re-marks the
++*      boot seed runs, resets the bounds words, free.cnt and re-seeds
++*      edb.table.limit + edb.slot.num. The next boot's cfg.load
++*      re-applies FILES over the limit seed, so the config cannot be
++*      clobbered by the reseed.
++*   3. idx.booted cleared: the next tv.reset runs the full index
++*      clear again - parity with power-on for the index pages the
++*      reseeded slot 0 claims.
++* Dirty buffers are gone with the session by design - the confirm
++* dialog gates the loss, and the ENTER arm saves first (saveall runs
++* before this point on every path that reaches here).
++********|*****|*********************|**************************
++edb.file.quitclean:
++        .pushregs 3
++        li      tmp1,>cafe                    ; DEBUG entry marker
++        mov     tmp1,@fh.temp3
++        ;---- 1. FCB table: every slot free, header reset ----
++        bl      @_edb.table.enter             ; map (magic present: no reseed)
++        mov     @edb.tbl.magic,tmp1           ; DEBUG: magic seen through the window
++        mov     tmp1,@fh.temp2
++        li      tmp0,edb.table.max            ; every physical slot, cap aside
++        li      tmp1,edb.table.win + edb.table.slot0 + edb.fcb.state
++_edb.file.quitclean.loop:
++        clr     *tmp0                         ; state = 0 (free)
++        ai      tmp0,edb.table.slotsize
++        dec     tmp1
++        jne     _edb.file.quitclean.loop
++        clr     @edb.tbl.count                ; count = 0
++        li      tmp0,>ffff
++        mov     tmp0,@edb.tbl.cur             ; cur = >ffff (none active)
++        clr     @edb.tbl.magic                ; absent -> lazy reseed next time
++        bl      @_edb.table.exit
++        ;---- 2+3 TEMPORARILY DISABLED for bisection ----
++        .popregs 3
++
+ ***************************************************************
+ * edb.file.dirty.list
+ * Compose the multi-buffer unsaved-changes message (M2.5)
+@@ -2503,11 +2611,9 @@ edb.file.dirty.list:
+         ; routine returns (the gate), and it lists the slots
+         ; through bufrow.
+         ;------------------------------------------------------
+-        bl      @_edb.file.flushrow
+-        mov     @edb.slot.num,tmp0
+-        dec     tmp0                       ; 0-based slot index
+-        mov     tmp0,@parm1
+-        bl      @edb.table.save            ; save(active slot)
++        bl      @edb.file.syncactive          ; §11.21 refresh - the lifted head
++                                              ; (WIP §24): flushrow + save(cur) so
++                                              ; bufrow's markers read live state
+         bl      @_edb.table.enter
+         ;------------------------------------------------------
+         ; Pass 1: count the dirty slots and measure the message
+@@ -3247,6 +3353,7 @@ edk.act.quit.key:
+         b     @edk.act.quit.key.exit
+ edk.act.quit.key.discard:
+         bl    @edb.file.winrestore      ; same module
++        bl    @edb.file.quitclean       ; WIP §24: clean the buffer tracking
+         b     @tv.quit                  ; resident - leave for the monitor
+ edk.act.quit.key.back:
+         bl    @cmdb.dialog.close        ; bank 6 stub
+@@ -3258,6 +3365,7 @@ edk.act.quit.key.enter:
+         ci    tmp0,0
+         jne   edk.act.quit.key.raise
+         bl    @edb.file.winrestore
++        bl    @edb.file.quitclean       ; WIP §24: clean the buffer tracking
+         b     @tv.quit
+ edk.act.quit.key.raise:
+         ; Some buffers could not be saved - a nameless New
+diff --git a/src/modules/edb.table.asm b/src/modules/edb.table.asm
+index def98790..878d517e 100644
+--- a/src/modules/edb.table.asm
++++ b/src/modules/edb.table.asm
+@@ -341,6 +341,15 @@ _edb.table.save.copy:
+         mov   @fb.vwco,tmp2
+         mov   tmp2,*tmp1
+         ;------------------------------------------------------
++        ; Cursor row -> slot+250 (WIP §24): the column rides the
++        ; +234 field above; @wyx itself is rebuilt from fb.row +
++        ; fb.column on activate, so the pair is all a slot needs.
++        ;------------------------------------------------------
++        mov   tmp3,tmp1
++        ai    tmp1,edb.fcb.fbrow
++        mov   @fb.row,tmp2
++        mov   tmp2,*tmp1
++        ;------------------------------------------------------
+         ; Text-block end for the resident bound check -> slot+242
+         ;------------------------------------------------------
+         mov   tmp3,tmp1
+@@ -425,6 +434,14 @@ _edb.table.load.copy:
+         mov   *tmp1,tmp2
+         mov   tmp2,@fb.vwco
+         ;------------------------------------------------------
++        ; Cursor row <- slot+250 (WIP §24); activate rebuilds
++        ; @wyx from fb.row + fb.column after this.
++        ;------------------------------------------------------
++        mov   tmp3,tmp1
++        ai    tmp1,edb.fcb.fbrow
++        mov   *tmp1,tmp2
++        mov   tmp2,@fb.row
++        ;------------------------------------------------------
+         ; Mark active: cur = i, resident slot number = i+1
+         ;------------------------------------------------------
+         mov   @parm1,tmp2
+diff --git a/src/modules/edk.fb.misc.asm b/src/modules/edk.fb.misc.asm
+index 7dc9fd59..ca83a356 100644
+--- a/src/modules/edk.fb.misc.asm
++++ b/src/modules/edk.fb.misc.asm
+@@ -95,6 +95,8 @@ edk.act.quit.raise:
+         ;-------------------------------------------------------
+ edk.act.quit.final:
+         bl    @edb.file.winrestore
++        bl    @edb.file.quitclean       ; WIP §24: clean the buffer tracking
++                                        ; before the hand-over (bank-8 stub)
+         b     @tv.quit
+ 
+ 
+diff --git a/src/modules/equ.asm b/src/modules/equ.asm
+index 57ae6c87..3fdd83df 100644
+--- a/src/modules/equ.asm
++++ b/src/modules/equ.asm
+@@ -548,13 +548,17 @@ idx.free             equ  idx.struct + 226      ; >a6e2 end of used idx memory
+ ; is free, and all consumers are flow-level, never per-keystroke.
+ ;
+ ; Header (8 bytes):
+-;   +0  magic   >5a73 once initialized
++;   +0  magic   >5a74 once initialized
+ ;   +2  count   slots in use
+ ;   +4  cur     active slot index (>ffff = none)
+ ;-------------------------------------------------------------------------------
+ edb.table.page      equ  >1f                ; SAMS page holding the table
+ edb.table.win       equ  >b000              ; Window the table maps into (index window top, idx.top)
+-edb.table.magic.val equ  >5a73              ; Header magic once initialized
++edb.table.magic.val equ  >5a74              ; Header magic once initialized
++; (>5a74: bumped from >5a73 with the fbrow field below - tables written
++; by older builds lack it and SAMS persists across sessions, so the
++; bump forces the lazy init to rebuild rather than load a garbage
++; cursor row. WIP §24.)
+ ; edb.table.max is the PHYSICAL slot count the table is sized for: the
+ ; FILES setting can move the runtime cap (edb.table.limit) within 1..this,
+ ; and the table must hold that many slots on its single 4K page (10 * 256 + 8
+@@ -564,7 +568,7 @@ edb.table.magic.val equ  >5a73              ; Header magic once initialized
+ edb.table.max       equ  10                 ; Physical FCB slots
+ ; Header offsets, from edb.table.win (NOT CPU addresses - the table is a
+ ; SAMS page reached through the >b000 window, so fields are window-relative):
+-edb.tbl.hdr.magic   equ  0                  ; >5a73 once initialized
++edb.tbl.hdr.magic   equ  0                  ; >5a74 once initialized
+ edb.tbl.hdr.count   equ  2                  ; Slots in use
+ edb.tbl.hdr.cur     equ  4                  ; Active slot index (>ffff none)
+ ; Absolute (window-based) addresses of the header fields, for direct access
+@@ -595,6 +599,9 @@ edb.fcb.txend       equ  242                ; text block end page (bound)
+ edb.fcb.ixstart     equ  244                ; index run start page
+ edb.fcb.ixlen       equ  246                ; index run length (pages)
+ edb.fcb.state       equ  248                ; slot state (>ffff in use)
++edb.fcb.fbrow       equ  250                ; fb.row - the cursor row (WIP §24;
++                                            ; column rides +234, @wyx is rebuilt
++                                            ; from the pair on activate)
+ ; Resident mirror of the active slot's number (1-10) for the top status line
+ ; and messages, so they never touch the SAMS table per redraw. Free pool:
+ ; >ada0 = cfg.hist.resume, >ada2 = cfg.hist.pending, >ada4 = here. This one
+diff --git a/src/modules/rom.stubs.bank1.asm b/src/modules/rom.stubs.bank1.asm
+index f83cb0f5..d482e946 100644
+--- a/src/modules/rom.stubs.bank1.asm
++++ b/src/modules/rom.stubs.bank1.asm
+@@ -256,6 +256,16 @@ edk.act.quit.key:
+ edk.act.quit.key.vector:
+         data  vec.29
+ 
++***************************************************************
++* Stub for "edb.file.quitclean"
++* bank8 vec.31
++********|*****|*********************|**************************
++edb.file.quitclean:
++        mov   @edb.file.quitclean.vector,@trmpvector
++        jmp   _trampoline.bank8.ret ; Quit gate M2.6: clean the buffer tracking before tv.quit hands the machine over (WIP §24)
++edb.file.quitclean.vector:
++        data  vec.31
++
+ ***************************************************************
+ * Trampoline bank 2 with return
+ ********|*****|*********************|**************************
+diff --git a/src/modules/rom.stubs.bank3.asm b/src/modules/rom.stubs.bank3.asm
+index b4cf798e..f8c3f688 100644
+--- a/src/modules/rom.stubs.bank3.asm
++++ b/src/modules/rom.stubs.bank3.asm
+@@ -568,6 +568,16 @@ edb.file.showfooter:
+ edb.file.showfooter.vector:
+         data  vec.27
+ 
++***************************************************************
++* Stub for "edb.file.syncactive"
++* bank8 vec.30
++********|*****|*********************|**************************
++edb.file.syncactive:
++        mov   @edb.file.syncactive.vector,@trmpvector
++        jmp   _trampoline.bank8.ret ; Buffer dialog opens on live data: refresh the active slot's snapshot first (WIP §24)
++edb.file.syncactive.vector:
++        data  vec.30
++
+ ***************************************************************
+ * Stub for "fb.restore"
+ * bank4 vec.6
+diff --git a/src/modules/rom.stubs.bank8.asm b/src/modules/rom.stubs.bank8.asm
+index c50fd189..74f985be 100644
+--- a/src/modules/rom.stubs.bank8.asm
++++ b/src/modules/rom.stubs.bank8.asm
+@@ -64,7 +64,7 @@ _trampoline.bank6.ret:
+ ********|*****|*********************|**************************
+ sams.pool.alloc:
+         mov   @sams.pool.alloc.vector,@trmpvector
+-        jmp   _trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
++        b     @_trampoline.bank6.ret ; edb.file.prepare: carve a file's text/index runs
+ sams.pool.alloc.vector:
+         data  vec.26
+ 
+@@ -74,7 +74,7 @@ sams.pool.alloc.vector:
+ ********|*****|*********************|**************************
+ sams.pool.free:
+         mov   @sams.pool.free.vector,@trmpvector
+-        jmp   _trampoline.bank6.ret ; edb.file.prepare: return the text run if the index alloc fails
++        b     @_trampoline.bank6.ret ; edb.file.prepare: return the text run if the index alloc fails
+ sams.pool.free.vector:
+         data  vec.27
+ 
+@@ -105,7 +105,7 @@ tv.reset.exit:
+ ********|*****|*********************|**************************
+ sams.pool.extend:
+         mov   @sams.pool.extend.vector,@trmpvector
+-        jmp   _trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
++        b     @_trampoline.bank6.ret ; edb.file.ixensure: grow the index run one page
+ sams.pool.extend.vector:
+         data  vec.29
+ 
+@@ -115,7 +115,7 @@ sams.pool.extend.vector:
+ ********|*****|*********************|**************************
+ sams.pool.allocix:
+         mov   @sams.pool.allocix.vector,@trmpvector
+-        jmp   _trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
++        b     @_trampoline.bank6.ret ; edb.file.prepare: index run from the pool top
+ sams.pool.allocix.vector:
+         data  vec.30
+ 
+@@ -125,17 +125,27 @@ sams.pool.allocix.vector:
+ ********|*****|*********************|**************************
+ sams.pool.allocg:
+         mov   @sams.pool.allocg.vector,@trmpvector
+-        jmp   _trampoline.bank6.ret ; edb.file.ixreloc: guarded block for a relocated index run (WIP §23)
++        b     @_trampoline.bank6.ret ; edb.file.ixreloc: guarded block for a relocated index run (WIP §23)
+ sams.pool.allocg.vector:
+         data  vec.32
+ 
++***************************************************************
++* Stub for "sams.pool.init"
++* bank6 vec.33
++********|*****|*********************|**************************
++sams.pool.init:
++        mov   @sams.pool.init.vector,@trmpvector
++        b     @_trampoline.bank6.ret ; edb.file.quitclean: reseed the pool ledger on quit (WIP §24)
++sams.pool.init.vector:
++        data  bankx.exttab+0
++
+ ***************************************************************
+ * Stub for "cmdb.dialog.close"
+ * bank6 vec.19
+ ********|*****|*********************|**************************
+ cmdb.dialog.close:
+         mov   @cmdb.dialog.close.vector,@trmpvector
+-        jmp   _trampoline.bank6.ret ; quit dialog F9: back to the editor (WIP §17.5)
++        b     @_trampoline.bank6.ret ; quit dialog F9: back to the editor (WIP §17.5)
+ cmdb.dialog.close.vector:
+         data  vec.19
+ 
+@@ -145,7 +155,7 @@ cmdb.dialog.close.vector:
+ ********|*****|*********************|**************************
+ error.display:
+         mov   @error.display.vector,@trmpvector
+-        jmp   _trampoline.bank4.ret ; edb.file.prepare: resource-full message
++        b     @_trampoline.bank4.ret ; edb.file.prepare: resource-full message
+ error.display.vector:
+         data  bankx.exttab+4
+ 
+@@ -175,7 +185,7 @@ _trampoline.bank1.ret:
+ ********|*****|*********************|**************************
+ edb.line.pack.fb:
+         mov   @edb.line.pack.fb.vector,@trmpvector
+-        jmp   _trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
++        b     @_trampoline.bank1.ret ; edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot
+ edb.line.pack.fb.vector:
+         data  vec.3
+ 
+@@ -205,7 +215,7 @@ _trampoline.bank2.ret:
+ ********|*****|*********************|**************************
+ fm.delfile:
+         mov   @fm.delfile.vector,@trmpvector
+-        jmp   _trampoline.bank2.ret ; fm.delfile.guard: proceed path - the file is not open, delete it
++        b     @_trampoline.bank2.ret ; fm.delfile.guard: proceed path - the file is not open, delete it
+ fm.delfile.vector:
+         data  vec.12
+ 
+@@ -215,7 +225,7 @@ fm.delfile.vector:
+ ********|*****|*********************|**************************
+ fm.savefile:
+         mov   @fm.savefile.vector,@trmpvector
+-        jmp   _trampoline.bank2.ret ; edb.file.saveall: save one buffer under its own descriptor
++        b     @_trampoline.bank2.ret ; edb.file.saveall: save one buffer under its own descriptor
+ fm.savefile.vector:
+         data  vec.4
+ 
+@@ -245,7 +255,7 @@ _trampoline.bank5.ret:
+ ********|*****|*********************|**************************
+ edk.act.home:
+         mov   @edk.act.home.vector,@trmpvector
+-        jmp   _trampoline.bank1.ret ; edk.fb.del: cursor home after a line delete
++        b     @_trampoline.bank1.ret ; edk.fb.del: cursor home after a line delete
+ edk.act.home.vector:
+         data  vec.13
+ 
+@@ -255,7 +265,7 @@ edk.act.home.vector:
+ ********|*****|*********************|**************************
+ edk.act.up:
+         mov   @edk.act.up.vector,@trmpvector
+-        jmp   _trampoline.bank1.ret ; edk.fb.del: cursor up after a line delete
++        b     @_trampoline.bank1.ret ; edk.fb.del: cursor up after a line delete
+ edk.act.up.vector:
+         data  vec.14
+ 
+@@ -265,7 +275,7 @@ edk.act.up.vector:
+ ********|*****|*********************|**************************
+ fb.refresh:
+         mov   @fb.refresh.vector,@trmpvector
+-        jmp   _trampoline.bank4.ret ; edk.fb.del: refresh after deleting at end of buffer
++        b     @_trampoline.bank4.ret ; edk.fb.del: refresh after deleting at end of buffer (bindirect: the jmp form fell out of trampoline range once the §24 stubs shifted the section)
+ fb.refresh.vector:
+         data  vec.7
+ 
+@@ -275,7 +285,7 @@ fb.refresh.vector:
+ ********|*****|*********************|**************************
+ edb.line.del:
+         mov   @edb.line.del.vector,@trmpvector
+-        jmp   _trampoline.bank5.ret ; edk.fb.del: delete the line in the editor buffer
++        b     @_trampoline.bank5.ret ; edk.fb.del: delete the line in the editor buffer
+ edb.line.del.vector:
+         data  vec.9
+ 
+@@ -285,7 +295,7 @@ edb.line.del.vector:
+ ********|*****|*********************|**************************
+ edb.clear.sams:
+         mov   @edb.clear.sams.vector,@trmpvector
+-        jmp   _trampoline.bank5.ret ; edb.file.close: the last buffer closed becomes a New file
++        b     @_trampoline.bank5.ret ; edb.file.close: the last buffer closed becomes a New file
+ edb.clear.sams.vector:
+         data  vec.1
+ 
+@@ -295,6 +305,6 @@ edb.clear.sams.vector:
+ ********|*****|*********************|**************************
+ vdp.cursor.tat:
+         mov   @vdp.cursor.tat.vector,@trmpvector
+-        jmp   _trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
++        b     @_trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
+ vdp.cursor.tat.vector:
+         data  vec.5
+diff --git a/src/modules/rom.vectors.bank6.asm b/src/modules/rom.vectors.bank6.asm
+index 75de10dd..f6286a9f 100644
+--- a/src/modules/rom.vectors.bank6.asm
++++ b/src/modules/rom.vectors.bank6.asm
+@@ -37,6 +37,31 @@ vec.29  data  sams.pool.extend      ; Grow a run by one page if the page above i
+ vec.30  data  sams.pool.allocix     ; Allocate one SAMS page from the pool top (index runs), bank 6
+ vec.31  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
+ vec.32  data  sams.pool.allocg      ; Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
++*--------------------------------------------------------------
++* ROM 6: Vectors 33-52 (extension island, bankx.exttab)
++*           Referenced from other banks as bankx.exttab+offset
++*--------------------------------------------------------------
++        aorg  bankx.exttab
++extvec.33 data  sams.pool.init      ; Seed bitmap/bounds/free.cnt/limit at boot; re-run by the quit cleanup so the next session starts power-on clean (WIP §24), bank 6
++extvec.34 data  cpu.crash           ;
++extvec.35 data  cpu.crash           ;
++extvec.36 data  cpu.crash           ;
++extvec.37 data  cpu.crash           ;
++extvec.38 data  cpu.crash           ;
++extvec.39 data  cpu.crash           ;
++extvec.40 data  cpu.crash           ;
++extvec.41 data  cpu.crash           ;
++extvec.42 data  cpu.crash           ;
++extvec.43 data  cpu.crash           ;
++extvec.44 data  cpu.crash           ;
++extvec.45 data  cpu.crash           ;
++extvec.46 data  cpu.crash           ;
++extvec.47 data  cpu.crash           ;
++extvec.48 data  cpu.crash           ;
++extvec.49 data  cpu.crash           ;
++extvec.50 data  cpu.crash           ;
++extvec.51 data  cpu.crash           ;
++extvec.52 data  cpu.crash           ;
+ 
+ *--------------------------------------------------------------
+ * ROM identification string for CPU crash
+diff --git a/src/modules/rom.vectors.bank8.asm b/src/modules/rom.vectors.bank8.asm
+index 0e22bbbf..fd6cab5b 100644
+--- a/src/modules/rom.vectors.bank8.asm
++++ b/src/modules/rom.vectors.bank8.asm
+@@ -34,8 +34,8 @@ vec.26  data  0                     ;
+ vec.27  data  edb.file.showfooter   ; Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
+ vec.28  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
+ vec.29  data  edk.act.quit.key      ; Quit dialog keys: ENTER save-all+quit, F6/SPACE discard+quit, F9 back (WIP §17.5), bank 8
+-vec.30  data  0                     ;
+-vec.31  data  0                     ;
++vec.30  data  edb.file.syncactive   ; Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
++vec.31  data  edb.file.quitclean    ; Quit cleanup: reset the FCB table and reseed the pool ledger before tv.quit (WIP §24), bank 8
+ vec.32  data  0                     ;
+ 
+ *--------------------------------------------------------------
+diff --git a/src/stevie_b6.asm b/src/stevie_b6.asm
+index f4cb27e2..d2056d88 100644
+--- a/src/stevie_b6.asm
++++ b/src/stevie_b6.asm
+@@ -126,7 +126,7 @@ font2   bcopy "FONT7.bin"            ; Default font (Stevie 1.0 - 1.3Q)
+         ;-----------------------------------------------------------------------
+         ; Bank full check
+         ;-----------------------------------------------------------------------
+-        .ifge $, >7f88
++        .ifge $, >7f60
+               .error 'Aborted. Bank 6 cartridge program too large!'
+         .endif
+         ;-----------------------------------------------------------------------
