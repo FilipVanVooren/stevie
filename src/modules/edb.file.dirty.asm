@@ -288,41 +288,7 @@ w2.3dig:
         ci    tmp0,50
         jgt     w2.done
 w2.write:
-        ;---- separator? (wp != base -> not the first entry) ----
-        li    tmp0,rambuf+33
-        c       tmp0,tmp2
-        jeq     w2.nosep
-        li    tmp1,>2c00                  ; ','
-        movb  tmp1,*tmp2
-        inc   tmp2
-        li    tmp1,>2000                  ; ' '
-        movb  tmp1,*tmp2
-        inc   tmp2
-w2.nosep:
-        ;---- "#N" ----
-        li    tmp1,>2300                  ; '#'
-        movb  tmp1,*tmp2
-        inc   tmp2
-        mov   tmp3,tmp0
-        inc   tmp0                          ; N = i + 1
-        ci    tmp0,>000a
-        jhe     w2.2dig
-        sla   tmp0,8
-        li    tmp1,>3000                   ; '0'
-        a       tmp0,tmp1                  ; tmp1 = '0' + N
-        movb  tmp1,*tmp2
-        inc   tmp2
-        jmp     w2.adv
-w2.2dig:
-        li    tmp1,>3100                  ; '1' (N is 10)
-        movb  tmp1,*tmp2
-        inc   tmp2
-        ai    tmp0,-10
-        sla   tmp0,8
-        li    tmp1,>3000
-        a       tmp0,tmp1
-        movb  tmp1,*tmp2
-        inc   tmp2
+        bl      @_edb.dirty.numhdr           ; sep-if-needed + '#' + N (§35)
 w2.adv:
         inc   tmp3                          ; i++
         dect  stack
@@ -459,91 +425,27 @@ w1.done:
         ; Epilogue: verb suffix, length byte, count, window exit
         ;------------------------------------------------------
 wdone:
-        mov   *stack+,tmp3                  ; pop C
-        ;---- verb: C == 1 -> "has", else -> "have" ----
-        ci    tmp3,1
-        jne   wdone.plur
-        ; " has unsaved changes" (20 chars)
-        li    tmp0,>2000                  ; ' '
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6800                  ; 'h'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6100                  ; 'a'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>7300                  ; 's'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        jmp   wdone.mid
+        mov   *stack+,tmp4                  ; pop C (tmp4: xpym2m below
+                                            ; OVERWRITES tmp3 - the
+                                            ; tv.pad.string.asm contract)
+        ;---- verb + tail sentence: one template copy per form (WIP
+        ; §35 compaction - the hand-written char triples collapsed to
+        ; a single xpym2m each; output bytes identical by construction)
+        dect    stack
+        mov     tmp2,*stack                  ; [wp] across the copy call
+        ci      tmp4,1
+        jne     wdone.plur
+        li      tmp0,txt.dirty.has           ; " has unsaved changes"
+        li      tmp2,20
+        b       @wdone.copy
 wdone.plur:
-        ; " have unsaved changes" (21 chars)
-        li    tmp0,>2000                  ; ' '
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6800                  ; 'h'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6100                  ; 'a'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>7600                  ; 'v'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6500                  ; 'e'
-        movb  tmp0,*tmp2
-        inc   tmp2
-wdone.mid:
-        ; " unsaved changes" (15 chars, shared by both forms)
-        li    tmp0,>2000                  ; ' '
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>7500                  ; 'u'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6e00                  ; 'n'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>7300                  ; 's'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6100                  ; 'a'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>7600                  ; 'v'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6500                  ; 'e'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6400                  ; 'd'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>2000                  ; ' '
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6300                  ; 'c'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6800                  ; 'h'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6100                  ; 'a'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6e00                  ; 'n'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6700                  ; 'g'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>6500                  ; 'e'
-        movb  tmp0,*tmp2
-        inc   tmp2
-        li    tmp0,>7300                  ; 's'
-        movb  tmp0,*tmp2
-        inc   tmp2
+        li      tmp0,txt.dirty.have          ; " have unsaved changes"
+        li      tmp2,21
+wdone.copy:
+        mov     *stack,tmp1                  ; dst = wp (peek)
+        bl      @xpym2m                      ; clobbers tmp0-tmp3!
+        mov     *stack+,tmp2                 ; wp back
+        mov     tmp4,tmp3                    ; C back for the count store
         ;---- length byte = n = wp - base ----
         mov   tmp2,tmp0
         li    tmp1,rambuf+33
@@ -556,3 +458,65 @@ wdone.mid:
         bl      @_edb.table.exit              ; Restore >b000 from shadow
         .popregs 4
 
+
+***************************************************************
+* _edb.dirty.numhdr
+* Emit ", " (unless first entry) + '#' + decimal slot number
+***************************************************************
+*  bl  @_edb.dirty.numhdr     (private - edb.file.dirty.asm only)
+*--------------------------------------------------------------
+* INPUT
+* tmp3 = slot index i (0-based; the message shows i+1)
+* tmp2 = write pointer (advanced past what is emitted)
+*--------------------------------------------------------------
+* OUTPUT
+* tmp2 advanced. Clobbers tmp0-tmp1; tmp3/tmp4 preserved.
+*--------------------------------------------------------------
+* Remarks
+* Single emitter for the numbers-only form (WIP §35 compaction: the
+* hand-rolled sep/'#'/digit dances collapse into one leaf sub; the
+* with-names form keeps its inline copy until its loop frame is
+* untangled). No budget logic here - callers pre-check the 76-char
+* bound; the one/two-digit idiom is verbatim the original w2/write.
+***************************************************************
+_edb.dirty.numhdr:
+        li      tmp0,rambuf+33               ; first entry? (wp == base)
+        c       tmp0,tmp2
+        jeq     _edb.dirty.numhdr.nosep
+        li      tmp1,>2c00                   ; ','
+        movb    tmp1,*tmp2
+        inc     tmp2
+        li      tmp1,>2000                   ; ' '
+        movb    tmp1,*tmp2
+        inc     tmp2
+_edb.dirty.numhdr.nosep:
+        li      tmp1,>2300                   ; '#'
+        movb    tmp1,*tmp2
+        inc     tmp2
+        mov     tmp3,tmp0
+        inc     tmp0                          ; N = i + 1
+        ci      tmp0,>000a
+        jhe     _edb.dirty.numhdr.d2
+        sla     tmp0,8
+        li      tmp1,>3000                    ; '0'
+        a       tmp0,tmp1
+        movb    tmp1,*tmp2
+        inc     tmp2
+        b       *r11
+_edb.dirty.numhdr.d2:
+        li      tmp1,>3100                    ; '1' (N is 10)
+        movb    tmp1,*tmp2
+        inc     tmp2
+        ai      tmp0,-10
+        sla     tmp0,8
+        li      tmp1,>3000
+        a       tmp0,tmp1
+        movb    tmp1,*tmp2
+        inc     tmp2
+        b       *r11
+***************************************************************
+* Message templates for edb.file.dirty.list (WIP §35): the verb
+* forms of "... unsaved changes", copied verbatim into rambuf+32.
+***************************************************************
+txt.dirty.has   stri ' has unsaved changes'
+txt.dirty.have  stri ' have unsaved changes'

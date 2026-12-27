@@ -5367,3 +5367,97 @@ the existing house convention for bank-8-private identifiers and stay.
   after its single routine, matching edb.hipage.alloc.asm precedent.
 - Routine banners travelled verbatim, so every routine's INPUT/OUTPUT/
   register/Remarks contract stays readable at its new home.
+
+## 35. Phase 2: further splits in the multifile family + dirty.list compaction (LANDED)
+
+Status: branch `multifile-buffer-refactor` continued after phase 1 was
+reviewed and merged into dev (#118) and multi-file-buffer (#119). Rule
+applied (user): source files beyond ~350 lines get split where cohesive
+sub-components exist - a soft, module-dependent guide, not a hard cut.
+Scope limited to the multifile-buffer family per user direction ("the
+other parts ... will be refactored later"); edb.file.dirty.asm explicitly
+exempt from splitting but selected for compaction (35.2).
+
+### 35.1 Split map (phase-1 file -> phase-2 files, final line counts)
+
+| phase 1 | was | phase 2 | now |
+|---|---|---|---|
+| edb.file.open.asm | 679 | edb.file.open.asm + edb.file.carve.asm | 343 + 353 |
+| edb.file.runs.asm | 732 | edb.file.ixrun.asm + edb.file.ixreloc.asm + edb.file.bitmap.asm | 280 + 153 + 322 |
+| edb.file.switch.asm | 374 | edb.file.switch.asm + edb.file.loaddone.asm | 282 + 106 |
+| edb.file.bufinfo.asm | 371 | edb.file.bufinfo.asm (+ name -> lookup) | 295 + (lookup 239) |
+| untouched | | close 272, saveall 187, guard 125, edk.act.save.all 121, edk.act.quit.key 78, slottag 130 (bank 6) | |
+
+Cuts: the shared carve tail (corridor alloc/degrade/record, windows,
+ixclear, fail handlers) became edb.file.carve.asm - open jumps into it on
+success and on the digit-key target path; runs split along the two halves
+already visible in its structure (index-run lifecycle vs bitmap
+derivation), relocation keeping its own single-purpose file; winrestore +
+loaddone (the load-epilogue pair) left switch; edb.file.name joined the
+FCB name utilities in lookup. Method identical to §34: byte-exact tiling
+extractions, blank-line separation at every routine banner, house headers
+with provenance. Largest family file now 353 (carve - one cohesive
+algorithm, 3 lines past the soft guide); everything else <= 343.
+stevie_b8.asm's family copy list grew from 11 to 16 lines.
+
+### 35.2 dirty.list compaction (user-reported op bloat)
+
+What the reviewer saw: the writers hand-write char triples - ~55 lines /
+~120 ops for the verb + tail sentence alone - plus three duplicated
+"#N" emitters. Changes:
+
+- Suffix: two local stri templates (txt.dirty.has / txt.dirty.have, bytes
+  transcribed verbatim from the triple sequences) copied with ONE xpym2m
+  per form instead of 20/21 movb-triplets.
+- Numbers-only emitter: leaf sub `_edb.dirty.numhdr` (separator-if-needed
+  + '#' + one/two-digit idiom verbatim), called from w2.write.
+- The with-names (w1) emitter stays inline ON PURPOSE: its loop-frame
+  stash dance ([i'][wp'] convention) needs untangling before its emit
+  chunk can move; recorded as a follow-up candidate rather than touched
+  blind.
+- mknum considered and rejected: its operand contract (source / dest /
+  ASCII-offset / pad-char, padded-field semantics, no length surfaced at
+  the call site) suits fixed-width count displays (pane.topline et al.),
+  not sequential list concatenation. Noted so the next reader does not
+  re-litigate it.
+
+dirty.asm 558 -> 519 lines; writer-path op counts down sharply; output
+bytes identical by construction (budget constants, loop frames and the
+measure pass untouched).
+
+### 35.3 What the compaction surfaced (lessons retained)
+
+1. **xpym2m clobbers tmp3.** tv.pad.string.asm documents it ("Push tmp3
+   (get overwritten by xpym2m)"); edk.act.saveall.asm's banner claims
+   only tmp0-tmp2. The first epilogue draft kept the dirty count in tmp3
+   across the template copy: the count died, the ENTER-in-quit-dialog
+   path read 0 dirty and fell through to tv.quit - the BASIC READY screen
+   on a test expected to keep the dialog up. Caught by the targeted
+   subset in one cycle. Fix: C rides tmp4 (dead at that point) and is
+   restored before the count store. Trust defensive comments over
+   optimistic banners.
+2. **Bare-`b label` trap, third occurrence**: `b wdone.copy` assembled as
+   "Invalid register: WDONE.COPY" (§32.4 bug 4 already recorded the class;
+   this is the same miss again). Habit fix: after any edit batch,
+   `git diff | grep -E '^\+[[:space:]]+b[[:space:]]+[a-z_.]'` must come
+   back empty before building.
+3. **The message sentence has no on-screen consumer today**: the quit
+   dialog lists buffers through bufrow ROWS; a screen probe found only
+   the dialog header, never the "#N NAME ... have unsaved changes"
+   sentence. It remains a contract surface (OUTPUT of dirty.list, consumed
+   via rambuf+32) for future renders; the compaction preserves its bytes
+   regardless. Scratch probe (tests/probe-dirty-msg.cjs) removed at
+   commit - it could not observe the sentence and would mislead.
+
+### 35.4 Verification
+
+- Directional label parity: removed = {w2.nosep, w2.2dig, wdone.mid};
+  added = {_edb.dirty.numhdr(.nosep/.d2), wdone.copy} (the stri templates
+  carry no colon-labels) - exactly the intentional set; 187 -> 188 labels.
+- Builds x4 clean; gen_vectors check + check_structs OK (no vector or
+  registry change; numhdr/templates are private/local).
+- Targeted subset (quit / FCTN+M / dirty / Save cases) 9/9 @3080 on the
+  compacted image.
+- Full sweep: full suite **193/193 @3080**; mode sweep **85/85 @2480,
+  85/85 @4880, 83 pass + the 2 pre-existing tall-mode skips @6080** -
+  identical to the pre-split baseline, zero failures.

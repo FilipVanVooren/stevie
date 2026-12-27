@@ -67,10 +67,14 @@ main:
         bl    @cpu.crash            ; Should never get here
         copy  "edk.key.repeat.asm"  ; Frame-paced keyboard autorepeat
         copy  "edb.table.asm"       ; FCB table - per-file editor state (slots 2-5)
-        copy  "edb.file.open.asm"    ; Open prep: dedupe/Q4/slot, corridor carve
-        copy  "edb.file.lookup.asm"  ; FCB filename lookup helpers (find/eqname)
-        copy  "edb.file.runs.asm"    ; Index-run lifecycle + bitmap rebuild/marks
-        copy  "edb.file.switch.asm"  ; activate + winrestore/loaddone/reseed
+        copy  "edb.file.open.asm"    ; Open prep: dedupe/Q4/slot claim
+        copy  "edb.file.carve.asm"   ; Shared carve tail: corridor, windows, fails
+        copy  "edb.file.lookup.asm"  ; FCB name utilities (eqname/find/name)
+        copy  "edb.file.ixrun.asm"   ; Index-run lifecycle: ensure/move/free
+        copy  "edb.file.ixreloc.asm" ; Index-run relocation (§23)
+        copy  "edb.file.bitmap.asm"  ; Bitmap derivation + hard/soft marks
+        copy  "edb.file.switch.asm"  ; activate + reseed + mirror refreshers
+        copy  "edb.file.loaddone.asm"; Load epilogue: winrestore + rebuild
         copy  "edb.file.close.asm"   ; close + flushrow
         copy  "edb.file.dirty.asm"   ; slotsDirty + dirty.list message builder
         copy  "edb.file.bufinfo.asm" ; bufrow/showfooter/name dialog formatting

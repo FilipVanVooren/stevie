@@ -1,0 +1,218 @@
+---
+name: code-refactor
+description: Split oversized Stevie source modules into cohesive files and compact op-heavy TMS9900 assembly, with behavior-neutral verification. Use when a module under src/modules passes ~350 lines and hurts reviewability, when a component should be replaceable without touching a big file, when hand-written char-triple/digit-emitter loops smell like op bloat, or whenever refactoring Stevie assembly generally. Covers the byte-exact extraction method, house file/banner/blank-line conventions, the xas99 trap checklist (bare `b label`, MOVB high half, branch ranges, CI literal-only, clobber contracts), the build/test verification gates, and emulator-harness forensics traps. Companion to bank-refactor (that one moves clusters BETWEEN ROM banks; this one restructures WITHIN them) - read docs/devs/function-bank-overview.md and the WIP-multi-file-buffer.md sections named below for context. This skill is meant to grow: append dated lessons at the bottom, do not rewrite earlier ones.
+---
+
+# Code refactor: module splits and assembly compaction (Stevie)
+
+Two jobs live here, always verified the same way: **split** an oversized
+module into cohesive files, and **compact** hot assembly without changing
+a single output byte. Both are pure-move work: if the tests blink, you
+changed behavior and lost.
+
+## 0. Project structure in 60 seconds
+
+- `src/modules/*.asm` - one routine (or one concern) per file is the
+  house ideal; `src/stevie_b<N>.asm` `copy` lines decide what lands in
+  which 8 KB ROM bank and in what order. File names mirror their label
+  domain (`edb.file.close.asm` holds `edb.file.close`). **Filenames never
+  start with `_`**; private *labels* keep the leading underscore
+  (`_edb.file.rebuild`) as the house marker for bank-private identifiers.
+- Soft size guide (user's rule): beyond **~350 lines** a file usually
+  should not exist as one piece - split where cohesive sub-components
+  exist. Not a hard cut; judge by cohesion, not arithmetic.
+- Generated files - never hand-edit: `rom.vectors.bank*.asm`,
+  `rom.stubs.bank*.asm`, `equ.rom.build.asm`, `build/list/*`,
+  `build/bin/*`. Source of truth: `build/vector-registry.txt` +
+  `python3 build/tools/gen_vectors.py generate|check`.
+- Guards: `python3 build/tools/gen_vectors.py check`,
+  `build/tools/check_structs.py`, bank headroom table printed by every
+  build (banks 2 and 4 run LOW by design - watch them).
+- Living history: `WIP-multi-file-buffer.md` (append-only numbered §
+  sections; §32 corridors, §34 split phase 1, §35 split phase 2 +
+  compaction are this skill's case studies). `WIP-resident-refactor.md`
+  explains the resident-segment byte budget.
+- Sibling skills: `bank-refactor` (cross-bank moves), `user-manual`.
+
+## 1. Split procedure (byte-exact or nothing)
+
+1. **Inventory first.** Map every routine banner and top-level label to
+   line numbers (`grep -nE '^\*{20,}$'`, label greps). Banners tile the
+   file: block = `[title .. next-title-1]`, and each block's LAST line is
+   the opening star of the NEXT banner - that quirk makes concatenated
+   seams self-healing and forces a dangling-star trim at each file end.
+2. **Plan cohesive groups**, target <= ~350 lines/file, names after the
+   dominant label domain. Never rename labels during a split - vectors,
+   stubs and the registry reference them. Cross-file calls stay plain
+   same-bank `bl @label`; jumping mid-algorithm across files is legal
+   (same bank, assembler resolves) but say so in the new file's header.
+3. **Extract with awk line ranges**, never retyping:
+   `awk -v a=S -v b=E 'NR>=a&&NR<=b' old.asm > blk.NN.name`. Prove it:
+   concatenate the blocks back in original order and
+   `diff - <(sed '1,Hd' old.asm)` must be byte-identical (H = old file
+   header length).
+4. **New file shape** (house style, see any module): star box,
+   `* FILE......:` / `* Purpose...:` line, star, prose paragraph(s)
+   saying what the cluster does and why grouped, provenance note
+   ("Extracted verbatim from ... on branch ... (WIP §NN): pure move, no
+   logic changes"), star, then the blocks. Update the bank's `copy` list
+   in the same change; delete the superseded file.
+5. **Blank line between subroutines** (user rule): every routine banner
+   star gets an empty line above it. Mixed precedent exists in-tree
+   (`dialog.bufs.asm` separates, `sams.pool.asm` doesn't) - yours wins.
+   Blank lines emit nothing, so they cannot change the image.
+6. **Gates** (section 3). Only commit green.
+
+## 2. Compacting assembly (what actually paid off)
+
+- **Char triples die young.** ~3 ops per character written by hand
+  (`li/movb/inc`) is what the dirty.list quit-sentence did (~120 ops).
+  Replace with local `stri` templates + one `bl @xpym2m` per variant
+  (precedent: `txt.saveall.*` in `edk.act.save.all.asm`). Transcribe
+  template bytes from the original sequences and count them - equality
+  by construction, then let the suite confirm.
+- **Duplicated emitters collapse into one leaf sub** (`b *r11` return,
+  documented clobber set in its banner). Only move chunks whose loop
+  bookkeeping you fully understand - if frames stash values derived
+  inside the chunk, leave it and record a follow-up (phase 2 left
+  w1.hdr inline for exactly this reason).
+- **mknum is for counts, not lists.** Contract: `bl @mknum` with
+  `data src-word / data dst / byte ascii-offset / byte pad-char`;
+  padded-field semantics, no length surfaced at call sites. Fine for
+  right-aligned counters (pane.topline et al.); wrong tool for sequential
+  concatenation into a message buffer.
+- **Budget constants and measure passes stay untouched** while you
+  compact writers - degradation ladders (fit/no-fit thresholds) are
+  behavior; only the emitting guts are free.
+
+## 3. Verification gates (run all, in order)
+
+1. `./build/build.sh 2480 3080 4880 6080` and **count** errors:
+   `errs=$(... | grep -cE '\*\*\*\* Error|Out of range|Aborted')`.
+   An echoed "BUILD CLEAN" next to real errors has happened - trust the
+   count. A failed build leaves STALE images: tests then pass against
+   the old ROM and lie to you.
+2. `python3 build/tools/gen_vectors.py check` + `check_structs.py`.
+3. Directional label parity: union of labels in the new file set vs
+   `git show HEAD:<old>`; the delta must equal exactly your intentional
+   removals/additions (`comm -23` / `-13`).
+4. Binary compare (`cmp` of `build/bin/stevie*.bin` vs a saved copy) is
+   a PURE-MOVE proof only when module order/layout is preserved -
+   reordering across files shifts addresses and operand bytes. Either
+   way bank E carries the build-date stamp (`EBuild: YYMMDD-...`): a
+   6-byte diff confined there is legitimate churn.
+5. Tests: iterate with targeted subsets
+   (`node --test --test-name-pattern="..." cases/X.test.cjs`), then the
+   full shape before committing: full suite @3080 plus mode subset
+   (`./run.sh --no-build 2480 4880 6080 multifile pool sams bigidx
+   fileio blocks navigation editing`). Known-good baseline (Dec 2026):
+   193/193 @3080; 85/85 @2480; 85/85 @4880; 83 pass + 2 pre-existing
+   tall-mode skips @6080. Anything else is a regression you own.
+6. Behavior-affecting compaction: capture a BEFORE artifact first
+   (screen/message/RAM dump via a scratch probe), rebuild, recapture,
+   diff. Scratch probes live in `tests/probe-*.cjs` and get deleted
+   before commit unless they earn a permanent home in `cases/`.
+
+## 4. xas99 / TMS9900 trap checklist (every one hit for real)
+
+- `b label` is BRANCH-TO-REGISTER. Unconditional jumps need `b @label`.
+  Hit THREE times in one workstream (§32.4, §35.3). After any edit
+  batch: `git diff | grep -E '^\+[[:space:]]+b[[:space:]]+[a-z_.]'`
+  must come back empty before building.
+- MOVB loads/stores land in the register's HIGH half: byte compares use
+  `>0100`/`>0200`-style immediates, never bare 1/2.
+- No `JGE` mnemonic - use `jhe`/`jlt`. Conditional branches are SHORT
+  (~±0x83): handlers "past the tail" need `b @` or a relay; the original
+  comment warning about this is load-bearing, read it before jump-editing.
+- `CI` is literal-only: comparing a loop counter against an equate
+  ADDRESS compares the address. Use `C reg,@word` or reload patterns the
+  house uses (`c @edb.table.limit,tmp1`).
+- `A src,dst` lands the sum in the SECOND-listed operand (op2). Copy
+  working fold idioms verbatim (`li tmp,c-base / a idx,tmp`).
+- **Re-derive register state after every store sequence.** Field-pointer
+  leftovers bit the reseed walker: after `mov *tmp1,...` writes a field,
+  tmp1 is an ADDRESS, not the value you think (§35 lineage). Same class:
+  after touching a stack frame, re-read the PUSHES, not the pop comments
+  (LIFO swap bug, §34 era).
+- Prefer BOUNDED scans over unbounded counting when reading derived
+  state; an unbounded walk that meets foreign memory commits garbage
+  (the 470-txlen incident). Fallback-to-known-good beats cleverness.
+- Trust defensive comments over optimistic banners: xpym2m clobbers
+  tmp0-**tmp3** (tv.pad.string.asm says so explicitly; another banner
+  claimed tmp0-2 and lied - it zeroed a count mid-flow). Verify at
+  definition/call sites before relying on a clobber claim anywhere.
+- UTF-8 discipline: `§` is C2 A7. A lone A7 (latin-1 rewrites) derails
+  xas99 with bogus syntax cascades. Check bytes before blaming code.
+- Leaf-sub return is `b *r11`; `.pushregs n` frames cover tmp0..tmpn -
+  know which tmps a helper may eat before passing live values in them.
+
+## 5. Clobber contract cheat-sheet (verify before trusting, again)
+
+| helper | eats | notes |
+|---|---|---|
+| `xpym2m` | tmp0-tmp3 | copy rotate: tmp0=src tmp1=dst tmp2=count |
+| `_edb.file.mark/resv` | tmp0-tmp4 | leaf, `b *r11`, inverted ranges skipped |
+| `_edb.table.enter/exit` | tmp0-tmp3 | window + shadow discipline |
+| bank-6 pool stubs | preserve tmp0-4 | `.pushregs 4` inside callee |
+| bank-8 private helpers | tmp4 survives by convention | re-derive anyway |
+
+## 6. Orientation facts that speed up any session here
+
+- FCB table lives on SAMS page >1f, visible through the >b000 window
+  only while mapped; resident mirrors (`edb.slot.num` etc.) exist so
+  redraws never touch the table. Tests peek raw SAMS via
+  `machine.memory().getCardById('SAMS').ram` when windows lie.
+- Pool bitmap tiers (WIP §32): hard >0100 committed, soft >0200
+  corridor reservation; `alloc/allocix/allocg` treat any non-zero as
+  taken; only `extend` distinguishes tiers; `rebuild` re-derives
+  bitmap + `free.cnt` + `edb.block.end` from FCB records every cycle;
+  `edb.block.end` = first marked page above max(txend+1, txstart+txlen).
+- Quit/save flow map (post-§35): `edb.file.dirty.asm` (slotsDirty +
+  dirty.list message builder), `edb.file.saveall.asm` (bulk core),
+  `edk.act.save.all.asm` (FCTN+M action), `edk.act.quit.key.asm`
+  (quit-dialog routing). The rambuf+32 sentence dirty.list composes has
+  NO on-screen consumer today (dialog lists bufrow ROWS) - it is a
+  contract surface, keep its bytes stable.
+- Bank headroom as of Dec 2026: b2=4, b4=88 are the pressure points;
+  b9/a-d hold overflow pool space.
+
+## 7. Harness & forensics traps
+
+- `JS99ER_HOME` default resolves to `~/github/js99er` (the checkout with
+  `src/app/emulator/classes/` layout). Do NOT point it at other js99er
+  copies on disk (newer ones moved everything to `emulator/devices/`).
+- `tests/node_modules` can vanish between sessions (it did, overnight);
+  fix = `cd tests && npm install`. It is gitignored now; the tracked
+  broken circular symlink that used to live there is gone for good.
+- Emulator forensics: `cpu.crash` saves the caller word at `@>ffce`;
+  after a crash/reset, peeks through the >a000 region LIE (window
+  diversion / reboot state) - trust raw SAMS dumps and listings instead.
+- Input quirks (verified, orthogonal to ROM): `machine.type('\n')` ==
+  `press('enter')`; a lone ENTER on a freshly restored CLEAN line does
+  not split (parked-cursor merges bite exact-count assertions - pin
+  integrity at both ends instead); closing a DIRTY buffer is two-step
+  by design (first F6 arms `dialog.bufs.confirm`); dialog line counts
+  read `edb.lines + 1`.
+- Sweep runs take ~5 min (multifile) to ~25 min (full × modes): launch
+  with nohup to `/tmp/sweepN.log`, poll with `ps -p`, remember TAP
+  output is block-buffered (empty log != hung run).
+
+## 8. Process conventions
+
+- WIP doc: append-only dated `## NN.` sections with a Status line;
+  record plans, maps, verification numbers and LESSONS (bugs caught are
+  the most valuable paragraphs - future sessions grep them).
+- Commits: source + regenerated `build/` artifacts ride together;
+  docs/skill changes may ride or split, keep them logical; commit
+  messages carry the verification story. **Never push unless asked.**
+- Branch naming for this workstream: `multifile-buffer-refactor`
+  (phase branches merged by the user via PR - offer, don't assume).
+- No version bump for pure moves/refactors/bugfixes; bumps are for
+  feature cuts.
+
+## 9. Growth log (append dated entries; never rewrite above)
+
+- 2026-12-27 (session: §34/§35): created after phase-1 split (11 files)
+  and phase-2 (16 family files) + dirty.list compaction. Case studies:
+  WIP §32 (corridor fix incl. reseed bounded-scan rescue), §34 (split
+  method v1), §35 (splits v2 + compaction + xpym2m/tmp3 catch).
