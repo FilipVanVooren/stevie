@@ -762,6 +762,17 @@ keymap_actions.cmdb:
         byte  key.enter, id.dialog.goto
         data  edk.act.cmdb.goto
         ;-------------------------------------------------------
+        ; Dialog: Load into buffer (stage-2b WIP §6 shape ii)
+        ; Post-pick prompt for targeting specific buffer slot.
+        ; ENTER parses digit/proceeds; F9 cancels entirely.
+        ; Both keys route through single dispatcher reading @keycode1.
+        ;-------------------------------------------------------
+        byte  key.enter, id.dialog.loadbuf
+        data  edk.act.loadbuf.key
+        
+        byte  key.fctn.9, id.dialog.loadbuf
+        data  edk.act.loadbuf.key
+        ;-------------------------------------------------------
         ; Dialog: find
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.find

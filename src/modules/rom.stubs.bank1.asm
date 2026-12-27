@@ -246,6 +246,16 @@ edb.file.tablefresh.vector:
         data  vec.31
 
 ***************************************************************
+* Stub for "edk.act.cmdb.load.buf"
+* bank8 vec.32
+********|*****|*********************|**************************
+edk.act.cmdb.load.buf:
+        mov   @edk.act.cmdb.load.buf.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; open-into-buffer prompt machinery (stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot
+edk.act.cmdb.load.buf.vector:
+        data  vec.32
+
+***************************************************************
 * Trampoline bank 2 with return
 ********|*****|*********************|**************************
 _trampoline.bank2.ret:

@@ -6,6 +6,18 @@
 *---------------------------------------------------------------
 edk.act.cmdb.load:
         .pushregs 0                 ; Push return address and registers on stack
+        
+        ;===========================================================
+        ; STAGE-2B GATE PREPARATION: Save triggering dialog identifier
+        ; Needed to distinguish Open dialog (gets new gating per WIP §6)
+        ; from Catalog/History/Favorites (keep old auto-path behavior).
+        ; Stored in temp RAM word; init-on-entry in callee resets safely.
+        ; Per shape-(ii) approved seq 33 + binding condition iii.
+        ;===========================================================
+        movb    @cmdb.dialog,tmp0   ; Read dialog ID byte (values: 10=open, 25=cat, etc.)
+        clr     @loadbuf.pending.slot  ; Clear target slot field first
+        movb    tmp0,@loadbuf.pending.slot  ; Store dialog ID temporarily here
+        
         ;-------------------------------------------------------
         ; Read directory if last character is '.'
         ;-------------------------------------------------------
@@ -58,8 +70,64 @@ edk.act.cmdb.load.checklen:
                                     ; keep dispatching to the hidden
                                     ; dialog. Clear it with the pane.
         bl    @pane.cmdb.hide       ; Hide CMDB pane
+        
+        ;===========================================================
+        ; STAGE-2B GATE INSERTION POINT (shape ii, approved seq 33)
+        ; Only id.dialog.open triggers new gating behavior; catalog/
+        ; history/favorites fall through to existing auto-load path.
+        ; Skip-gate detects boot-pristine state per Q4 precondition:
+        ;   cur==0 && count==1 && !edb.dirty && filename.ptr==txt.newfile
+        ; Pristine -> straight load (current behavior); else -> prompt.
+        ;===========================================================
+        movb    @loadbuf.pending.slot,tmp0  ; Retrieve saved dialog ID
+        ci      tmp0,id.dialog.open         ; Is this the Open dialog? (ID=10)
+        jne     edk.act.cmdb.load.file      ; No -> skip gate, use existing path
+        
+        ; Yes: Open dialog detected — run skip-gate check
+        ; Read table state via FCB window (_edb.table.enter/exit pattern)
+        bl      @_edb.table.enter           ; Map FCB table into viewable window
+        
+        ; Check condition 1: cur==0 (no active slot selected)
+        li      tmp0,edb.table.win + edb.tbl.hdr.cur
+        mov     *tmp0,tmp1
+        ci      tmp1,0
+        jne     edk.act.cmdb.load.gate_not_pristine
+        
+        ; Check condition 2: count==1 (exactly one slot allocated)
+        li      tmp0,edb.table.win + edb.tbl.hdr.count
+        mov     *tmp0,tmp1
+        ci      tmp1,1
+        jne     edk.act.cmdb.load.gate_not_pristine
+        
+        ; Check condition 3: edb.dirty==0 (resident flag for current slot)
+        clr     tmp1                        ; Will compare against resident word
+        c       @edb.dirty,tmp1             ; Z=1 when dirty==0
+        jeq     edk.act.cmdb.load.gate_check_filename
+        jmp     edk.act.cmdb.load.gate_not_pristine
+        
+edk.act.cmdb.load.gate_check_filename:
+        ; Check condition 4: filename.ptr points to txt.newfile string
+        ; (indicates clean [New file] buffer, not user-modified content)
+        li      tmp0,edb.filename.ptr       ; Resident word address
+        mov     *tmp0,tmp1
+        li      tmp2,txt.newfile            ; Expected pointer value
+        c       tmp1,tmp2
+        jne     edk.act.cmdb.load.gate_not_pristine
+        
+        ; All four conditions met: BOOT-PRISTINE state confirmed
+        bl      @_edb.table.exit            ; Unmap FCB table window
+        jmp     edk.act.cmdb.load.file      ; Proceed with straight auto-load
+        
+edk.act.cmdb.load.gate_not_pristine:
+        ; Non-pristine state detected -> raise prompt instead of auto-loading
+        bl      @_edb.table.exit            ; Unmap FCB table window BEFORE branching
+        b       @edk.act.cmdb.load.buf      ; Tail-branch to bank-8 prompt machinery
+        ; L1 NOTE: parm block scratch across farjump boundary is acceptable here
+        ; because callee performs init-on-entry resetting all pending-state words
+        ; unconditionally. No reliance on caller's parm values post-call.
+        
         ;-------------------------------------------------------
-        ; Load file
+        ; Load file (existing path for all dialogs + pristine Open)
         ;-------------------------------------------------------
 edk.act.cmdb.load.file:       
         clr   @edb.special.file     ; Reset special file flag

@@ -81,6 +81,7 @@ main:
         copy  "edb.file.saveall.asm" ; bulk-save core (FCTN+M)
         copy  "edk.act.save.all.asm" ; FCTN+M key action + result message
         copy  "edk.act.quit.key.asm" ; quit-confirm key routing
+        copy  "edk.act.cmdb.load.buf.asm" ; open-into-buffer prompt machinery (stage-2b WIP §6)
         copy  "fm.delfile.guard.asm" ; refuse deleting an open file (Q3)
         ;------------------------------------------------------
         ; Editor keyboard actions - moved from bank 1 (the

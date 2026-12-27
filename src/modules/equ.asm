@@ -117,6 +117,7 @@ id.dialog.fav             equ  36      ; "Favorites"
 id.dialog.print           equ  40      ; "Print file"
 id.dialog.printblock      equ  50      ; "Print block"
 id.dialog.goto            equ  60      ; "Goto"
+id.dialog.loadbuf         equ  61      ; "Load into buffer" - open-into-buffer prompt (WIP stage-2b)
 id.dialog.find            equ  70      ; "Find"
 id.dialog.replace         equ  71      ; "Replace" - text to replace
 id.dialog.replace.with    equ  72      ; "Replace" - replacement text
@@ -649,6 +650,21 @@ dialog.bufs.confirm equ  >a6e8              ; Close-confirm pending (resident RA
 ; reads 0 there; the gate clears it right after the call, so its
 ; lifetime is exactly the dialog.bufs invocation.
 dialog.quitmode     equ  >a6ea              ; Quit-confirm mode switch (resident RAM word)
+
+; loadbuf.pending.desc / .slot / .confirm - Open-into-buffer prompt pending-state words
+; (WIP-open-into-buffer.md §6 stage-2b). These follow the documented free-pool chain past
+; dialog.quitmode (>a6ea) toward cmdb.struct (>a700). Runtime-extent safety confirmed by
+; Lane A address-map verification (resident-inventory branch ca004f8d / PR #126):
+; sams.pool.edb bitmap extent dies at >a6E3 inclusive (equ.asm:522-523); region boundary
+; strictly nine bytes below first candidate. Post-#122 clamps make cross-reach statically
+; impossible; pre-#122 residual goes downward away from these words. Empirical cross-check:
+; bufs.confirm/quitmode ship green with mark traffic firing every save/load/grow.
+; Fallback zones if owner prefers zero theoretical exposure: cpu.scrpad1@>8300 tail,
+; cpu.scrpad2@>ae00 (both documented alternatives per dirtyrow L3/L4 discipline).
+loadbuf.pending.desc    equ  >a6ec          ; Descriptor pointer preserved across prompt raise
+loadbuf.pending.slot    equ  >a6ee          ; Parsed target slot index (0-8, 9=#10, >ffff=auto)
+loadbuf.confirm         equ  >a6f0          ; Occupied-slot confirm flag (0=normal, >ffff=pending)
+
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
 ;-------------------------------------------------------------------------------

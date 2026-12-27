@@ -451,11 +451,46 @@ Measured 2a deltas (build ×4 clean, skipped-modes=0):
 
 Diff surface: edk.cmdb.file.load.asm +11/−4 (comments+swap only), rom.stubs.bank1.asm +19 (generated inline stub), rom.vectors.bank2.asm ±1 (trap→vector); no hand-written module logic beyond documented swap.
 
-Recon corrections noted for 2b implementation (verify before wiring):
+Recon corrections + complete callee convention table for 2b implementation 
+(verified against source before wiring; binding requirement i, seq 35):
 
-- **edb.file.slotsDirty INPUT is @parm2 (slot index), NOT @parm1** — source reads `mov @parm2,tmp4` immediately after _edb.table.enter; differs from edb.file.close (@parm1=slot). Adjust L1 shielding ledger + caller setup accordingly.
-- edb.file.name definition not found under expected label/file in initial grep sweep; locate precise symbol + signature before composing confirm-hint text.
-- Pending-RAM allocation targets identified: free pool words >a6ec/>a6ee/>a6f0 (three consecutive even addresses past dialog.quitmode >a6ea, before cmdb.struct >a700) suffice for pending-descriptor-ptr + pending-target-slot + confirm-flag trio. Per dirtyrow L3 lesson: VERIFY freeness by watching across idle frames via harness symbols.cjs BEFORE trusting; never hand-compute struct offsets (L4).
+#### Per-call-site contract verification (every routine on the 2b path)
+
+| Routine | Input Reg(s) | Output Contract | Farjump? | Source Verified |
+|---------|--------------|-----------------|----------|----------------|
+| **edb.file.slotsDirty** | @parm2 = slot idx | @outparm1: >ffff=in-use dirty, 0=in-use clean, >fffe=free | No (intra-bank-8) | dirty.asm:L3 `mov @parm2,tmp4` ✓ |
+| **edb.file.name** | @parm2 = slot idx | rambuf+32=[len][filename], @outparm1=0 success / >ffff free-slot exit | No (intra-bank-8) | lookup.asm:L186 label found + body extracted ✓ |
+| **edb.file.close** | @parm1 = slot idx | Side-effect only (free runs, release, activate next/reseed); cases A/B/C documented | No (intra-bank-8) | close.asm banner docs ✓ DIVERGES from above two |
+| **film** | Data operand: target_addr,fill_byte,count | Clears buffer inline | Resident macro/inline | dialog.goto precedent confirms any-bank callable ✓ |
+| **cpym2m/xpym2m** | Data operand: src_desc,dst_dest,count | Byte copy; advances tmp0/tmp1 ptrs by count | Resident macro/inline | Proven in edk.act.cmdb.load glue ✓ |
+| **pane.cmdb.hide** | None (internal state) | Hides CMDB pane, restores editor view | Yes → bank4 vec.36 | Existing stub @stubs bank1 ✓ |
+| **cmdb.cmd.getlength** | None (reads cmdlen) | @outparm1 = command length bytes | Yes → bank3 vec.N | Standard goto/find pattern ✓ |
+| **edk.act.top** | None | Cursor to line 1, exit action frame | Resident/internal | Definition edk.fb.mov.topbot.asm:L7 ✓ terminal after load |
+| **mem.sams.dialogs.on/off** | None | Activate/deactivate SAMS pages #2/#3 for dialog rendering | Yes → banke vec.2/3 | dialog.goto lines 26+63 precedent ✓ |
+| **pane.cursor.blink** | None | Show blinking cursor in active field | Yes → bank6 vec.17 | dialog.goto line 59 precedent ✓ |
+| **fm.loadfile.slot** | @parm1=descriptor ptr, @parm7=target (>ffff=auto) | Internal completion handling; effectively terminal | Yes → bank2 vec.20 (new inline stub) | Wrapper canonicalises parm7→parm2 internally; stale-safe ✓ |
+
+#### Critical call-contract divergence (§15.2 generalization)
+
+**slotsDirty/name use @parm2 NOT @parm1**, despite family similarity to close(@parm1). This divergence generalizes the §15.2 lesson from code copies to CALL CONTRACTS: private transcription assuming uniformity would silently corrupt state. All caller setups MUST target correct register per table above. Root cause verified: both routines read slot index from @parm2 immediately upon entry (`mov @parm2,tmp4`), whereas close reads from @parm1 per its banner documentation.
+
+#### Extended L1 shielding ledger (binding requirement ii, seq 35)
+
+Parm block scratch crosses trampoline/farjump boundaries REGARDLESS of which register carries the value. Even though slotsDirty/name are intra-bank-8 today (no farjump), future relocation or refactoring could introduce cross-bank calls. Defensive discipline:
+
+- Treat ALL parm reads post-call as suspect until proven stable through measurement
+- Current plan avoids dependence (proceed call doesn't re-read parms after fm.loadfile.slot)
+- Shield/reload pattern required whenever code AFTER a farjump needs pre-call parm values
+- @outparm channels verified stable across boundaries (marker relay test, dirtyrow L1 finding)
+- Documentation ensures future maintainers don't assume safety based on current intra-bank placement
+
+#### Pending-RAM allocation status
+
+Targets identified: free pool words >a6ec(pending.desc.ptr) / >a6ee(pending.target.slot) / >a6f0(loadbuf.confirm). Established chain >a6e4(limit) → >a6e6(clear.skip) → >a6e8(bufs.confirm) → >a6ea(quitmode) → [candidates] → >a700(cmdb.struct boundary) provides 11-word headroom. Zero competing equate claims via comprehensive grep. sams.pool.bitmap resolved as relative offset within SAMS structure (equ.asm:L509), not absolute >a6xx placement.
+
+**Orchestrator conditional-goe issued (seq 37)**: house-pattern preferred OVER scrpad redirects when Lane A's runtime-extent verification clears condition. A answering whether pool-edb bitmap extent can physically reach >a6ec-f0 during carve/rebuild under stale records (dynamic write ranges invisible to static analysis). A's answer + reasoning will append as address-map confirmation to PR #126 docs.
+
+Meanwhile (don't idle): integrating convention table here, finishing skeleton validation, drafting equates locally uncommitted. THE MOMENT A's note lands: if go → commit per house pattern with pointer-comment citing #126 confirmation; if no-go → redirect to cpu.scrpad1 >8300 tail with deviation-justification note.
 
 cmd='A' preset DROP approved conditionally (condition iv): length==0 ≡ 'A' in parse rule removes preset machinery for zero behavior change; HINT TEXT must explicitly document ENTER=#1(auto); dedicated 2b test case pins bare-ENTER-on-empty-command → auto-load-into-#1 behavior. Without both, deviation invalid.
 
