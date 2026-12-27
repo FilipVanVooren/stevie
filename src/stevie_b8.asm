@@ -67,7 +67,17 @@ main:
         bl    @cpu.crash            ; Should never get here
         copy  "edk.key.repeat.asm"  ; Frame-paced keyboard autorepeat
         copy  "edb.table.asm"       ; FCB table - per-file editor state (slots 2-5)
-        copy  "edb.file.asm"        ; File activation + pool bitmap rebuild (slot 6)
+        copy  "edb.file.open.asm"    ; Open prep: dedupe/Q4/slot, corridor carve
+        copy  "edb.file.lookup.asm"  ; FCB filename lookup helpers (find/eqname)
+        copy  "edb.file.runs.asm"    ; Index-run lifecycle + bitmap rebuild/marks
+        copy  "edb.file.switch.asm"  ; activate + winrestore/loaddone/reseed
+        copy  "edb.file.close.asm"   ; close + flushrow
+        copy  "edb.file.dirty.asm"   ; slotsDirty + dirty.list message builder
+        copy  "edb.file.bufinfo.asm" ; bufrow/showfooter/name dialog formatting
+        copy  "edb.file.saveall.asm" ; bulk-save core (FCTN+M)
+        copy  "edk.act.save.all.asm" ; FCTN+M key action + result message
+        copy  "edk.act.quit.key.asm" ; quit-confirm key routing
+        copy  "fm.delfile.guard.asm" ; refuse deleting an open file (Q3)
         ;------------------------------------------------------
         ; Editor keyboard actions - moved from bank 1 (the
         ; rebalancing playbook, function-bank-overview.md): bank 1

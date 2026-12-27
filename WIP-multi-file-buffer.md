@@ -5297,3 +5297,73 @@ deferred half of §26.4 survives without any one conversation carrying it.
   it (§32.6).
 - The degraded-carve and reseed windows (§32.6) share the same
   refuse-and-message endgame; one status contract should serve all three.
+
+## 34. edb.file.asm split into 11 concern files - LANDED (branch multifile-buffer-refactor)
+
+Status: shipped on `multifile-buffer-refactor`, cut from the multi-file-
+buffer tip (ba651fa4, post-§33). Pure-move refactor: no logic changes,
+no vector/stub/registry changes, no version bump.
+
+### 34.1 Why
+
+edb.file.asm had grown to 3,514 lines / 165 KB - 2.6x the next-largest
+hand-written module - spanning open/carve, the index-run lifecycle, the
+bitmap rebuild, switching, close, dirty reporting, buffer-dialog
+formatting, bulk save, and two key-action routers that historically
+landed there out of convenience. Too large to review as a unit; the
+project's one-routine-per-file ideal was explicitly not the target -
+cohesive concern groups were.
+
+### 34.2 The split (verbatim extraction, banners kept as-is)
+
+| new file | routines (original relative order kept) | ~lines |
+|---|---|---|
+| edb.file.open.asm | claim, prepare, ixclear | 660 |
+| edb.file.lookup.asm | eqname, find | 150 |
+| edb.file.runs.asm | ixensure, ixreloc, ixmove, ixfree, rebuild, mark, markresv | 710 |
+| edb.file.switch.asm | activate, reseed, winrestore, loaddone, syncactive, tablefresh | 350 |
+| edb.file.close.asm | close, flushrow | 255 |
+| edb.file.dirty.asm | slotsDirty, dirty.list | 540 |
+| edb.file.bufinfo.asm | bufrow, showfooter, name | 360 |
+| edb.file.saveall.asm | saveall | 175 |
+| edk.act.save.all.asm | edk.act.save.all (FCTN+M action) | 110 |
+| edk.act.quit.key.asm | edk.act.quit.key cluster | 65 |
+| fm.delfile.guard.asm | fm.delfile.guard (Q3) | 110 |
+
+Method: byte-exact awk range extraction tiling the original exactly
+(29 blocks + the 36-line file header = 3,514; proven by concatenation-
+diff against the source minus its header). Each new file carries the
+house FILE/Purpose header plus a provenance note. stevie_b8.asm's
+single copy line became 11 ordered copy lines. Cross-file calls remain
+plain same-bank `bl @label`; nothing new crosses a bank boundary.
+Naming: filenames never carry a leading underscore (user rule, checked
+tree-wide - the only `_`-prefixed files anywhere are .venv pip
+internals); private underscore LABELS (`_edb.file.rebuild` & co.) are
+the existing house convention for bank-8-private identifiers and stay.
+
+### 34.3 Verification
+
+- Label parity: 183/183 top-level labels identical vs the old file.
+- Bank 8 image size unchanged: spare exactly 388 B before and after
+  (pure move, zero code growth).
+- Blank-line separation between subroutines added at every routine
+  banner (reviewer request; mixed precedent existed - dialog.bufs.asm
+  separated, sams.pool.asm did not). Blank lines emit nothing: all
+  bank binaries re-built byte-IDENTICAL except bank E's 6-byte build
+  stamp (`EBuild: 261227-0948550` -> `-1012390`) - the mechanical proof
+  that the split + restyle changed no code.
+- Build x4 modes clean; gen_vectors check + check_structs OK.
+- Test sweep: full suite **193/193 @3080**; mode sweep (multifile/pool/
+  sams/bigidx/fileio/blocks/navigation/editing) **85/85 @2480,
+  85/85 @4880, 83 pass + the 2 pre-existing tall-mode skips @6080** -
+  identical to the pre-split baseline, zero failures.
+
+### 34.4 Notes for reviewers
+
+- Largest file drops 3,514 -> ~725 lines; every file has a one-sentence
+  purpose in its header.
+- The edk.act.* routers now sit beside their namesake family
+  (edk.act.buf.jump.asm et al.); fm.delfile.guard gets a file named
+  after its single routine, matching edb.hipage.alloc.asm precedent.
+- Routine banners travelled verbatim, so every routine's INPUT/OUTPUT/
+  register/Remarks contract stays readable at its new home.
