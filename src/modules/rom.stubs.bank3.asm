@@ -179,16 +179,6 @@ fm.directory.vector:
         data  vec.6
 
 ***************************************************************
-* Stub for "fm.browse.fname.set"
-* bank2 vec.9
-********|*****|*********************|**************************
-fm.browse.fname.set:
-        mov   @fm.browse.fname.set.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.browse.fname.set.vector:
-        data  vec.9
-
-***************************************************************
 * Stub for "fm.clock.read"
 * bank2 vec.11
 ********|*****|*********************|**************************

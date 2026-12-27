@@ -117,6 +117,14 @@ main:
         copy  "tv.linelen.toggle.asm"     ; Toggle line length display                
         copy  "tib.dialog.helper.asm"     ; Helper functions for TI Basic dialog
         ;-----------------------------------------------------------------------
+        ; Catalog filename helpers (moved from bank 2 under the rebalancing
+        ; playbook - bank 2 sat at 4 bytes spare; WIP-open-into-buffer.md §9)
+        ;-----------------------------------------------------------------------
+        copy  "fm.browse.fname.set.asm"  ; Create string with device/filename
+        copy  "fm.browse.fname.prev.asm" ; Pick prev filename in filename list
+        copy  "fm.browse.fname.next.asm" ; Pick next filename in filename list
+        copy  "fm.browse.updir.asm"      ; Directory up
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank3.asm"     ; Bank specific stubs

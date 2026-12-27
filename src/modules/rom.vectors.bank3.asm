@@ -49,10 +49,10 @@ extvec.36 data  dialog              ; Dialog initialisation code
 extvec.37 data  dialog.find         ; Dialog "Find"
 extvec.38 data  dialog.delete       ; Dialog "Delete file"
 extvec.39 data  dialog.cart.fg99    ; Dialog "FinalGROM 99 Cartridge"
-extvec.40 data  cpu.crash           ;
-extvec.41 data  cpu.crash           ;
-extvec.42 data  cpu.crash           ;
-extvec.43 data  cpu.crash           ;
+extvec.40 data  fm.browse.fname.prev
+extvec.41 data  fm.browse.fname.next
+extvec.42 data  fm.browse.fname.set ;
+extvec.43 data  fm.browse.updir     ;
 extvec.44 data  edk.act.cmdb.replace.enter ; ENTER in dialog "Replace" (opens step 1 from ^T)
 extvec.45 data  edk.act.cmdb.replace.one ; Replace the current match, go to the next
 extvec.46 data  edk.act.cmdb.replace.skip ; Go to the next match without replacing

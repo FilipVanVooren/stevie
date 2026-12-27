@@ -531,3 +531,33 @@ edb.file.loaddone:
         jmp   _trampoline.bank8.ret ; Load epilogue: winrestore + FCB snapshot (EOF)
 edb.file.loaddone.vector:
         data  vec.11
+
+***************************************************************
+* Trampoline bank 3 with return
+********|*****|*********************|**************************
+_trampoline.bank3.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 3
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank3.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fm.browse.fname.set"
+* bank3 vec.42
+********|*****|*********************|**************************
+fm.browse.fname.set:
+        mov   @fm.browse.fname.set.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; catalog filename preset - residual bank-2 caller (edk.cmdb.fav.toggle) after the browse quartet moved to bank 3 (WIP-open-into-buffer rebalance)
+fm.browse.fname.set.vector:
+        data  bankx.exttab+18

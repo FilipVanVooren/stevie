@@ -87,46 +87,6 @@ fm.directory.vector:
         data  vec.6
 
 ***************************************************************
-* Stub for "fm.browse.fname.prev"
-* bank2 vec.7
-********|*****|*********************|**************************
-fm.browse.fname.prev:
-        mov   @fm.browse.fname.prev.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.browse.fname.prev.vector:
-        data  vec.7
-
-***************************************************************
-* Stub for "fm.browse.fname.next"
-* bank2 vec.8
-********|*****|*********************|**************************
-fm.browse.fname.next:
-        mov   @fm.browse.fname.next.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.browse.fname.next.vector:
-        data  vec.8
-
-***************************************************************
-* Stub for "fm.browse.fname.set"
-* bank2 vec.9
-********|*****|*********************|**************************
-fm.browse.fname.set:
-        mov   @fm.browse.fname.set.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.browse.fname.set.vector:
-        data  vec.9
-
-***************************************************************
-* Stub for "fm.browse.updir"
-* bank2 vec.10
-********|*****|*********************|**************************
-fm.browse.updir:
-        mov   @fm.browse.updir.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.browse.updir.vector:
-        data  vec.10
-
-***************************************************************
 * Trampoline bank 8 with return
 ********|*****|*********************|**************************
 _trampoline.bank8.ret:
@@ -917,6 +877,46 @@ _trampoline.bank3.ret:
         ;------------------------------------------------------
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fm.browse.fname.prev"
+* bank3 vec.40
+********|*****|*********************|**************************
+fm.browse.fname.prev:
+        mov   @fm.browse.fname.prev.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+fm.browse.fname.prev.vector:
+        data  bankx.exttab+14
+
+***************************************************************
+* Stub for "fm.browse.fname.next"
+* bank3 vec.41
+********|*****|*********************|**************************
+fm.browse.fname.next:
+        mov   @fm.browse.fname.next.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+fm.browse.fname.next.vector:
+        data  bankx.exttab+16
+
+***************************************************************
+* Stub for "fm.browse.fname.set"
+* bank3 vec.42
+********|*****|*********************|**************************
+fm.browse.fname.set:
+        mov   @fm.browse.fname.set.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+fm.browse.fname.set.vector:
+        data  bankx.exttab+18
+
+***************************************************************
+* Stub for "fm.browse.updir"
+* bank3 vec.43
+********|*****|*********************|**************************
+fm.browse.updir:
+        mov   @fm.browse.updir.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+fm.browse.updir.vector:
+        data  bankx.exttab+20
 
 ***************************************************************
 * Stub for "fb.ruler.init"

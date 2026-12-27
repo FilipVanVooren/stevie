@@ -63,10 +63,10 @@ slot  3 fm.run.ea5
 slot  4 fm.savefile
 slot  5 fm.newfile
 slot  6 fm.directory
-slot  7 fm.browse.fname.prev
-slot  8 fm.browse.fname.next
-slot  9 fm.browse.fname.set
-slot 10 fm.browse.updir
+slot  7 TRAP
+slot  8 TRAP
+slot  9 TRAP
+slot 10 TRAP
 slot 11 fm.clock.read
 slot 12 fm.delfile
 slot 13 file.vmem
@@ -130,6 +130,10 @@ slot 36 dialog  Dialog initialisation code
 slot 37 dialog.find  Dialog "Find"
 slot 38 dialog.delete  Dialog "Delete file"
 slot 39 dialog.cart.fg99  Dialog "FinalGROM 99 Cartridge"
+slot 40 fm.browse.fname.prev
+slot 41 fm.browse.fname.next
+slot 42 fm.browse.fname.set
+slot 43 fm.browse.updir
 slot 44 edk.act.cmdb.replace.enter  ENTER in dialog "Replace" (opens step 1 from ^T)
 slot 45 edk.act.cmdb.replace.one  Replace the current match, go to the next
 slot 46 edk.act.cmdb.replace.skip  Go to the next match without replacing
@@ -573,10 +577,6 @@ stub fm.run.ea5 bank2 vec.3 lean form=jmp
 stub fm.savefile bank2 vec.4 lean form=jmp
 stub fm.newfile bank2 vec.5 lean form=jmp
 stub fm.directory bank2 vec.6 lean form=jmp
-stub fm.browse.fname.prev bank2 vec.7 lean form=jmp
-stub fm.browse.fname.next bank2 vec.8 lean form=jmp
-stub fm.browse.fname.set bank2 vec.9 lean form=jmp
-stub fm.browse.updir bank2 vec.10 lean form=jmp
 helper bank8
 stub fm.delfile.guard bank8 vec.13 trmp helper=_trampoline.bank8.ret form=jmp comment="edk.act.cmdb.file.delete: refuse when the file is open in a buffer (Q3)"
 stub edk.act.del_char bank8 vec.14 lean form=jmp comment="keymap: delete character (moved to bank 8)"
@@ -650,6 +650,10 @@ stub edk.act.cmdb.replace.all bank3 vec.47 lean form=jmp
 stub edk.act.cmdb.case.toggle bank3 vec.48 lean form=jmp
 stub error.display bank4 vec.35 lean form=bindirect
 helper bank3
+stub fm.browse.fname.prev bank3 vec.40 lean form=jmp
+stub fm.browse.fname.next bank3 vec.41 lean form=jmp
+stub fm.browse.fname.set bank3 vec.42 lean form=jmp
+stub fm.browse.updir bank3 vec.43 lean form=jmp
 stub fb.ruler.init bank4 vec.1 lean form=bindirect
 stub fb.colorlines bank4 vec.2 lean form=bindirect
 stub fb.vdpdump bank4 vec.3 lean form=bindirect
@@ -763,6 +767,8 @@ stub edb.file.ixensure bank8 vec.8 trmp helper=_trampoline.bank8.ret form=jmp co
 stub edb.file.prepare bank8 vec.7 trmp helper=_trampoline.bank8.ret form=jmp comment="Open flow: prepare the target slot (dedupe/Q4/runs/reset)"
 stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Windows to the active file's mapping (load/save exits)"
 stub edb.file.loaddone bank8 vec.11 trmp helper=_trampoline.bank8.ret form=jmp comment="Load epilogue: winrestore + FCB snapshot (EOF)"
+helper bank3
+stub fm.browse.fname.set bank3 vec.42 lean form=jmp comment="catalog filename preset - residual bank-2 caller (edk.cmdb.fav.toggle) after the browse quartet moved to bank 3 (WIP-open-into-buffer rebalance)"
 
 @stubs bank3
 helper bank1
@@ -779,7 +785,6 @@ stub pane.cursor.hide bank6 vec.18 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank2
 stub fm.directory bank2 vec.6 lean form=jmp
-stub fm.browse.fname.set bank2 vec.9 lean form=jmp
 stub fm.clock.read bank2 vec.11 lean form=jmp
 stub fb.scan.fname bank4 vec.4 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
@@ -875,7 +880,6 @@ stub pane.colorscheme.index bank4 vec.33 inline variant=plain
 helper bank1
 stub edkey.keyscan.hook.debounce bank1 vec.12 lean form=jmp
 helper bank2
-stub fm.browse.fname.set bank2 vec.9 lean form=jmp
 stub file.vmem bank2 vec.13 lean form=jmp
 stub fh.file.open bank2 vec.14 lean form=jmp
 stub fh.file.read.rec bank2 vec.15 lean form=jmp
@@ -883,6 +887,7 @@ stub fh.file.close bank2 vec.17 lean form=jmp
 helper bank3
 stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
 stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
+stub fm.browse.fname.set bank3 vec.42 lean form=jmp
 helper bank4
 stub pane.filebrowser bank4 vec.37 lean form=jmp
 stub pane.filebrowser.hilight bank4 vec.38 lean form=jmp
