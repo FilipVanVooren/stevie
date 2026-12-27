@@ -397,9 +397,67 @@ Findings this sketch rests on, all verified in source:
   cancel aborts with nothing claimed), cap-edge error-stay, duplicate
   visibility (D1), Insert/Append regression guard. multifile.test.cjs grows
   ~6-8 cases; §15.5 harness lessons apply (per-frame state sampling).
-- **Bank accounting preview:** bank-8 module ~150-250 B of 506 (watch at
-  write time); bank 1 +10-12 B of 158; bank-e strings ~60-100 B; bank-2
-  wrapper — pending the ruling (the escalation's whole point).
+- **Bank accounting (post-ruling, measured):** bank-8 module budget ~150-250 B
+  of 506 spare (re-verify at write time post-any-rebase); bank 1 keymap delta
+  +10-12 B of 158; bank-e strings ~60-100 B of ~4 KB; the stage-1 wrapper
+  LANDED in bank 2 at 84 B (S = 7520515b: b2 >7E00/392 ok) — the
+  capacity-dependent line resolved itself in-band.
+
+#### Stage-2 execution log — slot decisions & cross-lane reservation map (2026-12-27, orchestrator directive)
+
+Reservation map (orchestrator-authoritative; my dev-based gen_vectors view is
+blind to these): bank-6 slots **33/34 = dirtyrow-redraw (#125, merges ahead)**,
+bank-6 slot **35 = RESERVED for Lane B's P1-a prefix helper** (edk.line.prefix).
+Policy applied: force-skip {33,34,35}; never reuse numbers vacated by an
+unmerged move (bank-2 slots 7-10 stay TRAP rather than being rehired for the
+new vector — other lanes' branches still see them as the quartet); the five
+legacy DEAD slots (bank6 v28, bank8 v2-5) treated as NOT free (hygiene pass
+deferred — dead ≠ free).
+Choices (first TRAP immediately above each bank's highest USED slot;
+gen_vectors check enforces uniqueness at write time; recorded here + pinged
+to the orchestrator before wiring):
+
+- **bank 2 slot 20 ← fm.loadfile.slot** — the bank-8 action reaches it through
+  a new `stub fm.loadfile.slot bank2 vec.20` line under the existing
+  `helper bank2` in @stubs bank8, placed per the R trampoline-adjacency rule
+  (highest used today = 19 fm.resume).
+- **bank 8 slot 32 ← edk.act.cmdb.load.buf** — highest used = 31
+  edb.file.tablefresh; slot 26 is a free GAP inside the used range — left
+  alone to keep the monotonic-append convention and avoid tripping any
+  in-flight branch numbering.
+
+Neither number touches {33,34,35} in any bank namespace.
+
+#### Stage-2 integration-shape ruling (orchestrator seq 33, 2026-12-27) — AMENDMENT to sketch above
+
+**Shape (ii) APPROVED over sketch-original.** The sketched "new rebound action in bank 8 duplicating edk.act.cmdb.load glue" is superseded by: KEEP the single load action in bank 1, extend it in place with (a) final call swapped fm.loadfile → fm.loadfile.slot with @parm7=>ffff (behaviour-IDENTICAL BY CONSTRUCTION — wrapper canonicalises >ffff to the exact auto branch via ci/jeq; plain fm.loadfile never consults parm7; verified independently by orchestrator in S-push review), and (b) an @cmdb.dialog==id.dialog.open-gated insertion point AFTER copy-to-heap.top/hide-pane where skip-gate runs: pristine → straight load; else → tail-branch to bank-8 stub raising prompt. Prompt machinery (raise/parse/occupied-gate/confirm/proceed) lives in bank 8 behind slot 32; its proceed is the only targeted caller. Net: ~25–35 B bank-1 addition, ZERO glue duplication, Shape-A intact, one home for the load action.
+
+Rationale (recorded per binding condition iii):
+
+- **Callee-resolution unpredictability:** sketched bank-8 module would call film/cpym2m/pane.cmdb.hide/cmdb.cmd.getlength/edk.act.top, three of which are NOT registry vectors and resolve differently across bank assembly contexts → duplicated glue genuinely UNSAFE, not merely smelly.
+- **Shape-A / §15.2 precedent:** private transcription of shared algorithms has corrupted resident state before (buf.jump header note); keeping one actionable body eliminates divergence risk entirely.
+- **Parm7-canonicalisation proof:** >ffff sentinel routes through identical code path as today's plain fm.loadfile, making cat/hist/fav binders provably unaffected (not hoped, proved). Orchestrator confirmed canonicalisation path personally during S review.
+- **Tail-branch discipline:** bank-1→bank-8 stub hop obeys R trampoline-adjacency rule AND L1 parm-scratch-across-farjump ledger; proceed-chain shields/reloads as designed.
+
+Commit split honored per condition (v): **2a** = pure plumbing proof (call-swap + bank-1 inline stub vec.20 + regenerated artifacts; HARD gate byte-equal suite ×4 baseline — ANY delta stops and pings before proceeding). **2b** = gate + prompt + parse + confirm + targeted proceed + test cases incl. bare-ENTER-on-empty → auto pinning (condition iv). Independent orchestrator suite rerun deferred to FINAL stage-2 green checkpoint (post-2b normally).
+
+Measured 2a deltas (build ×4 clean, skipped-modes=0):
+
+| bank | before | after | delta |
+|------|--------|-------|-------|
+| 1 | >7EE2 / 166 | **>7F02 / 134** | −32 B (inline-regs stub + seto/comment expansion; ≥130 floor met per condition ii) |
+| 2 | >7E00 / 392 | >7E00 / 392 | unchanged (slot 20 TRAP→vector; zero code-byte cost) |
+| 3 | >7DC0 / 416 | >7DC0 / 416 | unchanged |
+
+Diff surface: edk.cmdb.file.load.asm +11/−4 (comments+swap only), rom.stubs.bank1.asm +19 (generated inline stub), rom.vectors.bank2.asm ±1 (trap→vector); no hand-written module logic beyond documented swap.
+
+Recon corrections noted for 2b implementation (verify before wiring):
+
+- **edb.file.slotsDirty INPUT is @parm2 (slot index), NOT @parm1** — source reads `mov @parm2,tmp4` immediately after _edb.table.enter; differs from edb.file.close (@parm1=slot). Adjust L1 shielding ledger + caller setup accordingly.
+- edb.file.name definition not found under expected label/file in initial grep sweep; locate precise symbol + signature before composing confirm-hint text.
+- Pending-RAM allocation targets identified: free pool words >a6ec/>a6ee/>a6f0 (three consecutive even addresses past dialog.quitmode >a6ea, before cmdb.struct >a700) suffice for pending-descriptor-ptr + pending-target-slot + confirm-flag trio. Per dirtyrow L3 lesson: VERIFY freeness by watching across idle frames via harness symbols.cjs BEFORE trusting; never hand-compute struct offsets (L4).
+
+cmd='A' preset DROP approved conditionally (condition iv): length==0 ≡ 'A' in parse rule removes preset machinery for zero behavior change; HINT TEXT must explicitly document ENTER=#1(auto); dedicated 2b test case pins bare-ENTER-on-empty-command → auto-load-into-#1 behavior. Without both, deviation invalid.
 
 ### Rejected options (analysis kept for the record)
 
