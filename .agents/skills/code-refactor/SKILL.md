@@ -332,3 +332,24 @@ Pre-handoff visual checklist (every UI-affecting change, EVERY variant):
   `dialog.help.data.pageN:` label. Before blaming putlst/xutst0/emulator for
   one-character losses or chained strings after a data edit, re-verify the
   assembled index words (pointer/count/pad/cutover) in build/list hexdump.
+- 2026-12-27 (session: save-then-activate crash, WIP §36): two traps worth
+  carrying. (1) A stale FCB field can turn a bitmap marker loop into a
+  negative-index scribble over the resident struct - range-guard every
+  index-from-field helper (mark/markresv now skip out-of-pool ranges), and in
+  rebuild prefer fallback-to-known-good extents over trusting one word.
+  (2) `sams.pool.count` is a derived EQU expression: symbolAddress() resolves
+  it to garbage, so "corrupted pool count" readings were phantom; read stored
+  words directly (`sams.pool.bitmap - 2` for free.cnt). Byte-level
+  before/after memory diffs fingerprint writers far better than word peeks:
+  the contiguous 0x02 run starting at >a600 named markresv instantly.
+- 2026-12-27 (session: §36 fix, assembler take-3): three self-inflicted build
+  errors worth memorising because each has a house rule behind it: (1) clamp
+  conditions after `c a,b` must be re-derived per condition - the end-clamp
+  wanted `jlt` against `c last-1,end` and shipped as `jgt` twice, which
+  clamped EVERY normal range and starved the pool (53/53 passed only because
+  the failed build left a stale image - ALWAYS recount build errors before
+  trusting test results); (2) bare local labels (`_ma:`) uppercase into one
+  shared symbol across helpers (Duplicate symbol) - bank-private labels get
+  fully-qualified unique names; (3) the classic bare `b label` register
+  branch again. Fix sequence ended green: guards clamp into the pool +
+  post-clamp inversion check, fallback removed after A/B isolation.

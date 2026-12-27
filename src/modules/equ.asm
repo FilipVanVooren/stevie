@@ -789,6 +789,9 @@ edb.rpl.free      equ  free.acec + 184 ; **free** up to >adff (92 bytes)
 ; >ada6..>adff (no symbols, no raw refs; the value stack is far below at
 ; >a800..>a8ff and cpu.scrpad2 above at >ae00). Keep this tail >= 79 bytes if
 ; the replace/search struct ever grows.
+; Boundary with the dirty-row redraw lane: growing this buffer past >adf9
+; would land on fb.rowdirty.sum (>adff), their O(1) dump-summary byte - the
+; unmapped tail above is exactly >adfa..>adff and stops both ways.
 edb.diag.rowbuf    equ  edb.rpl.free + 2    ; Row buffer (79 of the 90 free bytes)
 edb.diag.namemax   equ  60                  ; Filename field width in a row
 edb.diag.footrow   equ  15                  ; Footer row (first + rows + 1: blank line above)
