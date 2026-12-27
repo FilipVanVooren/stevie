@@ -203,3 +203,87 @@ question 2's option matrix stays open for the owner; question 4 and 5 stand
 as written. Next step remains: owner picks the pilot and the mechanism, then
 implementation starts from a fresh measurement on whatever dev tip carries
 Lanes B/C.
+
+## tv.devpath bounds audit (P2-d, 2026-12-27): Lane B's L7 watch item, investigated
+
+Same branch as the inventory pass above, separate logical commit, docs-only.
+Symptom under investigation (Lane B report): transient nonzero reads of
+tv.linenum.visible (>a2e4) in polluted builds; hypothesis = an off-by-one or
+NUL overflow in some tv.devpath writer hitting exactly the word after the
+80-byte devpath field (>a294..>a2e3).
+
+### Layout confirmation (equ.asm)
+
+tv.struct = >a200. tv.error.msg = +68 (>a244, max 80 bytes -> >a244..>a293);
+tv.devpath = +148 (>a294, max 80 bytes -> >a294..>a2e3); tv.linenum.visible =
++228 (>a2e4); tv.free = +230. The symptom word is EXACTLY the first word
+after devpath, so any writer that crosses devpath's 80-byte bound lands on it
+with string bytes - matching the observed "transient nonzero" shape (ASCII
+characters, not a flag value). Legitimate writers of >a2e4 are only
+edk.fb.linenum's clr/seto toggle, which makes foreign ASCII there a clean
+fingerprint.
+
+### Writer enumeration with bound verdicts
+
+| # | site | direction | bound verdict |
+|---|------|-----------|---------------|
+| 1 | fm.directory.asm :113-125 "Setup path" | parm1 string -> tv.devpath | **UNBOUNDED** - copies length-byte+1 bytes via xpym2m with no cap against 80 |
+| 2 | edk.cmdb.file.dir.asm :90 (directory.device) | cmdb.cmdall -> tv.devpath | bounded: fixed cpym2m len 80 |
+| 3 | cfg.apply.asm cfg.apply.string | config record -> target field | bounded: truncated at cfg.string.max (60) |
+| 4 | edk.cmdb.updir.asm :53 | tv.devpath -> cmdb.cmdall | read-side, bounded 80 |
+| 5 | dialog.browser/catalog/pick presets, panes | reads only | n/a |
+
+The unbounded sink (#1) is reachable with long sources because six callers
+pass cmdb.cmdall - the 256-byte command-line buffer - as @parm1:
+edk.act.cmdb.file.{append, delete, insert, load, run} each do
+`li tmp0,cmdb.cmdall / mov tmp0,@parm1 / bl @fm.directory`. The command line
+has NO filename-style cap anywhere (grep for namemax across cmdb*/dialog*
+returns nothing; the only limit is cmdb.size = 256). Any command string of
+80+ characters therefore makes fm.directory write past >a2e3 - first victim
+tv.linenum.visible (>a2e4), then whatever follows inside tv.struct.
+
+Sibling defect with the same shape, one field earlier: error.display.asm
+:20-40 copies an error message as chars+1 into tv.error.msg (>a244..>a293)
+with no cap; a message of 80+ characters spills into tv.devpath itself. It
+cannot reach >a2e4 directly (80-byte field absorbs it), but it corrupts the
+device path silently - same family, worth fixing in the same breath.
+
+Callers that pass tv.devpath itself (updir, fm.delfile, file.dir device
+path) self-copy and cannot overflow regardless of content.
+
+### Reproduction attempt (watchpoint-style, per the §37-O1 recipe pattern)
+
+Probe: boot 3080 with a DSK1 file; ctrl+o (file dialog); fctn+d (delete
+dialog binding per keymap :369); type 100 chars; ENTER; sample >a2e4 and the
+eight bytes after it at t+50/150/400 ms. Result: offsets verified live
+(devpath >a294, linenum.visible >a2e4); devpath kept its 'TIPI.' preset
+untouched; >a2e4 word stayed 0 through all samples; no crash. NOT reproduced
+through this chord sequence - either the dialog caps/replaces input before
+it reaches cmdb.cmdall, or the fctn+d routing did not engage from a cold
+catalog. Honest limitation recorded: reachability THROUGH THE UI is unproven
+tonight; the mechanism itself is proven statically (unbounded copy + uncapped
+source buffer + exact neighbor geometry), and any future caller that hands
+fm.directory an 80+ character string trips it with no warning at all.
+
+### Verdict
+
+CONFIRMED at source level (unbounded length copy into a fixed 80-byte field
+whose neighbour is the observed symptom word), NOT yet confirmed through a
+user-reachable keystroke sequence. Classification: latent overflow with a
+live sink; severity rises with every new caller of fm.directory.
+
+### Proposed minimal fix (DOCUMENTED ONLY - owner sign-off required, no src touched tonight)
+
+Option A (recommended, two-site inline clamp): in fm.directory "Setup path",
+after computing tmp2 = length+1, clamp `ci tmp2,80 / jhe keep / li tmp2,80`
+before xpym2m; identically in error.display for tv.error.msg. Two instructions
+each at known sites, no new coupling, no behavioral change for any string
+that already fits.
+Option B: shared bounded-copy helper (_str.copy.capped) used by both sites
+and every future path-string writer. Cleaner invariant ("no path-field copy
+is ever unbounded"), larger blast radius tonight-adjacent work would have to
+carry through review.
+Recommendation: A now if the owner wants the guard shipped quickly after
+#122 clears; B whenever a refactor window opens. Either way, add a regression
+case: craft a >79-char command string into the relevant action and assert
+>a2e4..>a2e5 unchanged (test-only pin, same spirit as §37.6 H1).
