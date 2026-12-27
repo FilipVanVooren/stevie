@@ -324,3 +324,43 @@ Application triggers:
 
 Status of the underlying finding: unchanged - CONFIRMED at source level,
 latent with a live sink; the deferral is scheduling, not doubt.
+
+### Address-map confirmation for Lane C stage-2b (P2-e routing, 2026-12-27)
+
+Question routed here as SAMS-pool-semantics owner: do >a6ec, >a6ee, >a6f0
+fall inside any live sams.pool structure or dynamic write range? Lane C wants
+them for dialog pending-state after the documented free-pool chain
+>a6e4 edb.table.limit -> >a6e6 idx.clear.skip -> >a6e8 dialog.bufs.confirm ->
+>a6ea dialog.quitmode -> [candidates] -> >a700 cmdb.struct.
+
+(a) GO for >a6ec/ee/f0. Reasoning in one paragraph: the pool-edb struct is a
+fixed EQU at >a608 (equ.asm:507), not a dynamic placement - equ.asm:458 heads
+the whole region "SAMS page pool @>a608->a6e3" - and its only byte-array
+resident is the free-page bitmap at >a60A (equ.asm:509, +2), one byte per
+pool page over >a620..>f2 = 211 pages (equ.asm:522), occupying exactly
+>a60A..>a6DC inclusive (equ.asm:523 comment says so verbatim). Past it sit
+only word-aligned bound markers - pad >a6DD, edb.block.end >a6DE (+212),
+idx.run.end >a6E0, idx.free >a6E2 - so the region dies at >a6E3, nine bytes
+strictly below Lane C's first candidate. Every dynamic writer into the bitmap
+is independently bounded: sams.pool.alloc stops its scan at
+bitmap+count (jhe .none), allocix walks backwards from &bitmap[count-1],
+extend refuses targets >= sams.pool.last before marking, and post-#122 the
+rebuild-derived mark/markresv ranges clamp into [base, last-1] - so no
+legitimate write, and no clamp-confined write, can land above >a6DC, let
+alone reach >a6EC-f0. Empirical cross-check agrees: >a6e8/>a6ea ship today
+and pass green buffer-dialog and quit-confirm suites while the bitmap is
+live; mark traffic fires on every save/load/grow, so any overlap would show
+as intermittent clobbering of those flags - the silence is what disjointness
+looks like. Residual honest caveats: pre-#122 (current dev, unclamped), a
+corrupted FCB record with a multi-pool-span txlen could in principle drive a
+positive overflow past >a6DC - the same corruption class §36's clamps close,
+and such writes would leave contiguous >0100/>0200 marker bytes, an obvious
+fingerprint should anyone ever see them; queue order puts #122 ahead of
+Lane C's lane anyway. No neighbor gap needed; cpu.scrpad1 (>8300 tail, 79+B
+documented) and cpu.scrpad2 (>ae00) remain the fallbacks of record if the
+owner ever wants zero pre-#122 exposure.
+
+(b) Not applicable - verdict is GO.
+
+Record added docs-only on resident-inventory per single-writer discipline;
+line refs above are against that branch's tree (equ.asm unchanged since dev).
