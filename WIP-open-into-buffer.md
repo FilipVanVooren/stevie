@@ -1,9 +1,9 @@
 # WIP — open a file into a specific buffer (target-slot load)
 
-Status: **CAPACITY BLOCKER RESOLVED — bank-2 rebalance EXECUTED & MEASURED
-(2026-12-27; orchestrator ruling Option 1 minimum-footprint; b2 spare 4→476,
-b3 906→416, b1 byte-identical).** Stage-1 wrapper unblocked: rebalance commit
-staged locally, push gated on the full suite ×4. Stage
+Status: **STAGE 1 LANDED — R+D+S PUSHED (tip 7520515b); STARTING STAGE 2
+FROM THE §6 SKETCH.** Rebalance executed & measured (b2 spare 4→476 post-R,
+→392 post-S with the 84 B wrapper; b3 906→416; b1 byte-identical);
+wrapper commit S gates green on baseline-equal suite ×4. Stage
 0 complete (probes resolved, baseline green modulo the recorded pre-existing
 4880 failure, rulings logged). All four design decisions are settled (user, planning
 session): entry point = **Option B post-pick prompt with a skip rule**
@@ -451,7 +451,7 @@ Findings this sketch rests on, all verified in source:
      prepare's Q4 use). The skip-gate therefore costs one window pair plus
      two resident compares — still cheap, but the original "no table window
      needed" expectation was half wrong; recorded so nobody re-derives it.
-1. **Core pass-through — CODE WRITTEN, UNBLOCKED (rebalance landed; §9).**
+1. **Core pass-through — LANDED (S = 7520515b).**
    `fm.loadfile.slot` wrapper entry (parm7 -> canonicalised cap check ->
    @parm2 -> shared body by branch at `fm.loadfile.target`; Shape A — the
    two frame instructions are the only duplication) + prepare contract/
@@ -468,9 +468,10 @@ Findings this sketch rests on, all verified in source:
    wrapper; the target claim+carve mechanics themselves are covered by
    the landed chord/dialog-digit tests, WIP §15/§19). Status detail in
    §9 (bank-2 ceiling) — ruling landed 2026-12-27 (Option 1, minimum-
-   footprint): the rebalance rides as its own commit first (§9 executed
-   record), the wrapper stash pops onto it, and build ×4 + full suite
-   gate the push.
+   footprint): rebalance rode first as R = a4bd9875 (docs D = 8ad5a773),
+   wrapper stash popped onto it, build ×4 + full suite ×4 baseline-equal
+   (sole known 4880 ^N-linum), pushed as S = 7520515b. Wrapper footprint
+   84 B: bank 2 >7DAC/476 → >7E00/392 ok; banks 1/3 untouched.
 2. **UI (Option B).** New action rebound for `key.enter, id.dialog.open`
    (catalog-trigger branch preserved); skip-gate; "Load into buffer" prompt
    dialog (new ID < 100, goto pattern); digit/A parsing + cap check;
