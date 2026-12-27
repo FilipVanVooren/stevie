@@ -185,8 +185,17 @@ sams.pool.free.exit:
 *             is not free (nothing changed)
 *--------------------------------------------------------------
 * Remarks
-* Target page = start + len. If its bitmap byte is 0 (free), mark
-* it allocated, drop free.cnt by 1 and return 1; else return 0.
+* Target page = start + len. Tier check (WIP §32 corridors):
+* only a HARD mark (>0100 - somebody's committed run) refuses the
+* extend; a SOFT mark (>0200 - this run's own carve-time corridor
+* reservation, re-derived by _edb.file.rebuild from txlen) is
+* walkable, because the bank-2 loader grows blindly through pages
+* its FCB already reserves. Free (0) takes as before. Taken pages
+* are upgraded to hard; free.cnt drops ONLY for a genuinely free
+* page - a soft page was already counted marked, so skipping the
+* decrement keeps the free.cnt + marked-bytes ledger exact
+* mid-load. Returns 1 (Z clear) / 0 (Z set) per the status
+* contract below.
 * Used by the editor bump path to grow a file's text run page by
 * page without a full alloc.
 ********|*****|*********************|**************************
@@ -205,17 +214,28 @@ sams.pool.extend:
         s     tmp1,tmp0                     ; tmp0 = index
         li    tmp1,sams.pool.bitmap
         a     tmp1,tmp0                     ; tmp0 = &bitmap[index]
-        ; is the target page free?
+        ; Target-page tier check (WIP §32 corridors): only a HARD
+        ; mark (>0100) refuses; SOFT (>0200, this run's own
+        ; reservation) and free (0) take. No foreign run can reach
+        ; a soft page without crossing the owner's hard body first
+        ; (geometrically excluded - see the module Remarks).
         clr   tmp2                          ; tmp2 = byte scratch
-        movb  *tmp0,tmp2                    ; tmp2 = byte
-        ci    tmp2,0
-        jne   sams.pool.extend.fail         ; allocated -> cannot extend
-        ; take the page: mark allocated (>0100), free.cnt -= 1
+        movb  *tmp0,tmp2                    ; tmp2 = byte (high half)
+        ci    tmp2,>0100
+        jeq   sams.pool.extend.fail         ; hard mark -> owned, cannot extend
+        ; take the page: upgrade the mark to hard (>0100). free.cnt
+        ; drops only for a genuinely free page (ledger exactness,
+        ; module Remarks).
         li    tmp3,>0100
         movb  tmp3,*tmp0
+        ci    tmp2,0
+        jeq   sams.pool.extend.take_free    ; was free -> cnt -= 1
+        b     @sams.pool.extend.taken       ; was soft  -> cnt untouched
+sams.pool.extend.take_free:
         mov   @sams.pool.free.cnt,tmp2
         dec   tmp2
         mov   tmp2,@sams.pool.free.cnt
+sams.pool.extend.taken:
         li    tmp2,1
         mov   tmp2,@outparm1                ; result = 1 (extended)
         sla   tmp2,1                        ; STATUS CONTRACT: leave Z clear -

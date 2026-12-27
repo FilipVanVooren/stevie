@@ -5004,3 +5004,296 @@ unaffected.
    and this session's probe scripts (/tmp/probe-final.cjs lineage, with the
    scenario corrections of 31.2 baked in). Promote into
    cases/multifile.test.cjs and sweep the suite before committing anything.
+
+## 32. Edit-growth corridors - the §27.1 adjacency crash is FIXED and tested (LANDED)
+
+Status: shipped on `multi-file-buffer`. Addresses §26.4(a) (the carve-time
+corridor alternative to relocation), retires the §27.1 repro and supersedes
+the §27.5 resume plan (the relocation route stays unbuilt by choice - see
+32.1). Version untouched (bugfix, not a feature cut).
+
+### 32.1 Why not the §27 relocation route
+
+The §27 bring-up night left `edb.textgrow` (bank 8, vec.32) committing its
+FIRST relocation correctly and then dying silently on continued typing
+(§27.5: frozen edb.lines, no banner, ST deep, PC wandering; the inline
+allocg variant did not cure it either; far-jump stack discipline prime
+suspect). Its /tmp artifacts are gone; only this document and the committed
+probe survived. Re-applying §27.3 means reopening an unexplained runtime
+fault plus resident-segment surgery and a new vector - the wrong shape for
+closing the branch. §26.4(a) had already blessed the alternative: **carve-time
+corridor reservations**. That is what landed.
+
+Red baseline, captured before touching code (probe-textgrow on HEAD):
+slots FIRST/MID/LAST carve to >20-ish/>22/>23 - first-fit packs them TIGHT
+("adjacent above MID: true") - flooding MID walks hip >22 -> >23 and at
+burst 3 takes `System crashed near >3844, Caller address near >716A`,
+exactly the §27.1 mechanism (bump meets the neighbour's marked page at
+edb.block.end).
+
+### 32.2 The design - two-tier bitmap marks + a reserved corridor
+
+`edb.text.resv equ 2` (equ.asm): every text run carves with 1 + resv pages.
+The pages beyond the used extent are the CORRIDOR, carried in the pool
+bitmap as a second mark tier:
+
+- **Hard (>0100, byte 1)** - committed/used pages: run bodies, used extents,
+  everything the allocators mark today. Unchanged semantics.
+- **Soft (>0200, byte 2)** - RESERVED-but-uncommitted: the corridor slice
+  `(txend, txstart+txlen-1]`, written by `_edb.file.markresv` (a copy of
+  `_edb.file.mark` with the other stored byte) from `_edb.file.rebuild`.
+
+Tier semantics fall out almost for free:
+
+- `alloc`/`allocix`/`allocg` test any non-zero byte as taken - **unchanged**;
+  soft marks reserve the corridor from every other allocation automatically.
+- `sams.pool.extend` is the ONLY tier-aware routine: it refuses hard marks
+  (`ci tmp2,>0100 / jeq fail`) and walks soft ones. That single check is
+  what lets the bank-2 loader keep extending blindly through pages its FCB
+  already reserves - **zero loader changes** (bank 2 has 4 bytes spare and
+  stays that way) and **zero resident changes** (the bump never consults
+  the bitmap anyway; it is bounded by edb.block.end alone).
+- Ledger hygiene: extend skips the free.cnt decrement when the page it
+  takes was ALREADY marked (soft) - the free.cnt + marked-bytes balance the
+  tests assert stays exact mid-load instead of drifting by one per consumed
+  corridor page. rebuild recomputes both from the records each cycle anyway.
+- `sams.pool.free` is value-agnostic (clears any non-zero, counts it) - the
+  union free below works unmodified.
+
+The bookkeeping that makes the tiers coherent:
+
+- **Carve** (`_edb.file.prepare.newslot.ok`): alloc N = 1+resv, degrading to
+  the bare page under fragmentation (honest pressure behaviour - tight
+  packing returns when the pool cannot spare the reservation). N rides the
+  stack across allocix + table.enter and is recorded as txlen; `fail.ix`
+  frees the FULL allocated extent (popping [N] also restores the frame
+  fail.out expects - the old hardcoded count=1 would have stranded the
+  corridor on the index-failure path).
+- **Boot seed** (edb.table.asm): slot 0 seeds txlen = 1+resv, so the Q4
+  reuse path - which records nothing and keeps the boot runs - carries its
+  corridor from power-on; the first rebuild soft-marks >41/>42 and the
+  reused slot's loader walks them through the tier-aware extend.
+- **rebuild**: the text-run alloc-range mark becomes the soft resv range
+  (markresv skips the inverted range itself when the run grew past its
+  stale carve-time txlen); the used-extent hard mark is unchanged. The
+  block-end scan origin becomes **max(txend+1, txstart+txlen)** - without
+  this the run's OWN soft marks sit at txend+1 and bound the bump at the
+  saved top (every edit past it would "grow into" its own reservation).
+- **reseed** (close-last-slot New-file reset): txlen keeps the corridor
+  ONLY while it is provably intact - a bounded check scans at most
+  edb.text.resv pages above the base and every one must still be marked
+  (edb.clear.sams frees [base+1, hipage] just before, so grown buffers
+  fail the check); any gap falls back to the historical unconditional
+  txlen=1. The first draft's unbounded held-extent walk is a cautionary
+  tale - see 32.4 bug 3.
+- **close** (`edb.file.close.frees`): the text free spans the UNION extent
+  [txstart, max(txend, txstart+txlen-1)]. Neither endpoint alone is safe:
+  the used extent strands the corridor (pool shrinks by resv per closed
+  buffer), txlen alone strands everything the loader grew past the stale
+  carve-time value. The frame pushes [ixlen][ixstart][txlen][txend]
+  [txstart] and pops LIFO into txstart/txend/txlen/ixstart + a late ixlen
+  peek-pop (see 32.4 bug 1 for how that ordering was nearly got wrong).
+- **Crash path untouched**: genuine exhaustion still takes cpu.crash - the
+  documented last resort. Graceful grow-refusal with caller-abort plumbing
+  remains §26.4(b) / M4 future work; corridors move the wall from "first
+  boundary crossing with a neighbour above" (~50 long lines) to "reservation
+  exhausted AND pool crowded" (~150 long lines per buffer, worst case).
+
+Geometry consequence worth stating plainly: first-fit now skips whole
+allocations (marks included), so **tight text-to-text adjacency no longer
+forms at open time** - the post-fix pool cannot even construct the pre-fix
+crash geometry through normal operation. The regression test therefore
+verifies the contract (corridor present, neighbour clear of the allocation,
+bound pinned at the allocation edge, crossings inside it, zero loss) rather
+than reproducing adjacency itself.
+
+### 32.3 Verification
+
+- New permanent case in `cases/multifile.test.cjs`: **"typing across 4K
+  boundaries between packed buffers does not crash"** - three small files
+  (the §27.1/probe shape), geometry asserts (MID txlen > 1; LAST starts at
+  or above MID's allocation top), 108-line flood in 9 bursts with a
+  per-burst crash canary, hipage-crossing proof, both-ends content
+  integrity after the switch-away/back round trip (originals at the
+  restored top view; last typed marker after parking at the end), and the
+  free.cnt + marked == 211 ledger balance. RED on HEAD ("MID must carve
+  with corridor headroom (txlen=1)"), GREEN after.
+- The two existing F6 close cases became corridor LEAK GUARDS for free:
+  their `freedPages` getter now spans the union extent, so every suite run
+  proves a close returns the reservation (and the grown pages).
+- probe-textgrow.cjs kept as the historical diagnostic, burst count trimmed
+  14 -> 10 so its flood stays inside the new reservation (~150 long lines
+  for a 3-page run) and reports the fixed behaviour.
+- Suite + build results: see 32.3a.
+- pool.test.cjs needs NO changes and got none: boot/init stay exactly as
+  they were (>41 unmarked, 209 free - the corridor marks appear only when
+  a rebuild derives them from the records), the loader upgrades soft->hard
+  as it walks (post-load "every page up to the top marked" still holds),
+  and newFile's clear+reseed restores the pre-load ledger exactly (the
+  reseed walk counts only pages still marked; free() counts back only
+  previously-marked pages). Verified by analysis AND by the sweeps below.
+
+### 32.3a Results (final sweep)
+
+- Multifile 3080: **47/47** - including both F6 leak-guard cases (union
+  freedPages getter), the two dirty-confirm cases, and the new corridor
+  case (RED on HEAD: "MID must carve with corridor headroom (txlen=1)";
+  GREEN after).
+- Full suite: **193/193 @3080**. Mode sweep (multifile/pool/sams/bigidx/
+  fileio/blocks/navigation/editing): **85/85 @2480, 85/85 @4880,
+  83 pass + the 2 pre-existing tall-mode skips @6080** - zero failures
+  anywhere. The sweeps also earned their keep mid-work: they caught BOTH
+   reseed-bug iterations (32.4 bug 3) deterministically before any commit.
+- probe-textgrow: 10-burst flood (120 records) reports **no crash**; the
+  block bound stays pinned at the far side of the 3-page reservation.
+- pool.test.cjs needed NO changes (analysis + empirical: boot state,
+  loader walk-upgrade and newfile ledger restore all hold under tiers).
+- Banks: 6 net -10 B (1288 spare), 8 net -186 B (388 spare); others
+  unchanged. gen_vectors check clean (no registry/stub changes);
+  check_structs OK; all four modes build.
+
+### 32.4 Bugs caught during the work (lessons retained)
+
+1. **LIFO frame swap in close-frees**: the [txlen] push was first inserted
+   BETWEEN [txend] and [txstart], while the pop block still handed
+   tmp2=txend / tmp3=txlen to the union maths - every close would have
+   computed a runaway release range (free(>22, 36)-class). Caught by
+   re-deriving the frame from the PUSH order before the suite ever ran;
+   the test had masked it behind the M2.4 dirty-confirm gate (below).
+   Lesson: after touching a stack frame, re-read the pushes, not the pop
+   comments.
+2. **The jeq-range trap re-fired**: the degraded-carve path first used
+   `jeq @_edb.file.prepare.fail.tx` - the very distance the original
+   comment warned about ("fail handlers sit past the tail"). Restructured
+   to adjacent short jumps + the proven `b @` long form.
+3. **The reseed txlen reset - two garbage commits and a bounded-scan
+   rescue (found by pool.test.cjs)**: the first reseed draft seeded its
+   held-extent walk with `inc tmp1` while tmp1 held the txEND *field
+   pointer* left over from the preceding store - not txstart. A garbage
+   txlen followed, and the next rebuild inflated it into ~18 phantom soft
+   marks ("reloading after new file reuses the same pool pages": 181 vs
+   199 free). Reloading txstart from the FCB did NOT cure it - the
+   unbounded counter still committed a garbage length (470!) at runtime
+   and the following reload died into a crash-reboot spin (PC frozen at
+   the boot VDP-check tail, screen "NO F18A ...", all >a000-region
+   peeks reading foreign content - post-crash forensics through the
+   window-diverted region lie; trust the raw SAMS record dumps).
+   Final shape: a BOUNDED intactness check - scan at most edb.text.resv
+   pages above the base, keep txlen only while every reserved page is
+   still marked, else fall back to the historical unconditional txlen=1.
+   Pool suite 5/5. Lessons: prefer bounded scans over unbounded counting
+   when reading derived state; re-derive register state after every store
+   sequence; and `b label` WITHOUT the @ is branch-to-REGISTER (xas99:
+   "Invalid register") - it fired again here, one edit after it had been
+   written into the lessons list.
+4. Toolchain re-confirms: MOVB lands bytes in the HIGH half (tier compares
+   use >0100/>0200, not 1/2); no JGE mnemonic (jhe/jlt only); `b label` is
+   branch-to-register (always `b @label`).
+
+### 32.5 Harness/editor quirks mapped while building the test (orthogonal to the fix - recorded so nobody re-derives them)
+
+- An ENTER on a freshly restored CLEAN line does not split, however the
+  stream opens: bot-park + bare `press('enter')`, a leading `\n` in the
+  typed string, and even dirtying the line with a space first all failed
+  to produce the split record; ENTERs embedded in the stream AFTER typed
+  characters land fine. Net effect: the first flood chunk deterministically
+  merges into the last existing line (±1 record). The test pins content
+  integrity at BOTH ENDS instead of asserting an exact total - a phantom/
+  merged line could otherwise mask a real loss inside a range check.
+- `machine.type('\n')` is literally `press(machine,'enter')` (input.cjs
+  maps char-by-char) - there is no separate newline delivery path.
+- Closing a DIRTY buffer is two-step BY DESIGN (M2.4, dialog.bufs.asm):
+  the first F6 arms `dialog.bufs.confirm` and swaps the hint; a second F6
+  confirms the discard. The growth test therefore does not close its
+  flooded buffer (that would conflate contracts); leak coverage lives in
+  the clean-buffer F6 cases via the union getter.
+- A trailing dirty row IS counted once committed: idle flush between calls
+  and the flushrow-on-switch both land it (flood bursts added exactly +12
+  records each, boundaries included).
+- Buffer-dialog line counts read `edb.lines + 1` (existing convention,
+  multifile.test.cjs header) - do not confuse with the raw mirror.
+
+### 32.6 Residuals (accepted, documented)
+
+- Degraded carve under fragmentation yields a 1-page run: adjacency can
+  reform and the wall returns there. Honest pressure behaviour; the memfull
+  message path already exists for the allocate-fails case.
+- Close of a GROWN buffer frees everything up to hipage; the reseeded
+  New-file record then holds txlen=1 (no corridor). A later open can pack
+  tight above it - a narrow window of the original class, reachable only
+  through close-grown-then-reopen sequences.
+- Exhaustion still crashes (last resort). §26.4(b)'s graceful refuse +
+  caller-abort plumbing stays M4 - now scoped in §33.
+- Text-run relocation (general, waste-free growth) remains unbuilt; the
+  corridor trades ~2 pages per open slot (~9.5% worst-case pool overhead at
+  ten slots) for zero hot-path risk and zero bank-2/resident churn.
+- ixlen reads 2 for every slot in the probes (index headroom reserved by
+  the index machinery) - pre-existing, untouched here, noted only so the
+  freedPages arithmetic in tests keeps accounting for it.
+
+### 32.7 Files touched
+
+- src/modules/equ.asm: `edb.text.resv` + rationale comment.
+- src/modules/sams.pool.asm: extend tier check + cnt-skip; Remarks rewritten.
+- src/modules/edb.file.asm: carve N + degrade + [N] frame; fail.ix full
+  extent; `_edb.file.markresv`; rebuild soft resv-mark + block-end scan
+  origin; reseed held-extent walk; close union free (+frame reorder);
+  header/comment updates.
+- src/modules/edb.table.asm: boot seed txlen = 1+resv.
+- tests/cases/multifile.test.cjs: the new case; freedPages union getter;
+  typeLines import.
+- tests/probe-textgrow.cjs: burst trim + §32 header note.
+- Repo hygiene: the tracked tests/node_modules entry was a BROKEN CIRCULAR
+  SYMLINK (target = itself; npm reify removed it - which is why jsdom never
+  resolved before). Deleted for real; .gitignore gains `node_modules/`; the
+  working install comes from `cd tests && npm install`.
+
+## 33. M4 remainder scoping note - graceful growth refusal (IDEA, not started)
+
+Status: scoped only, no code. Opened 2026-12-26 after §32 landed, so the
+deferred half of §26.4 survives without any one conversation carrying it.
+
+### 33.1 Current behaviour (verified during the §32 work)
+
+- Typing-growth exhaustion: the resident bump (`edb.hipage.alloc`) past
+  `edb.block.end` saves the caller address to @>ffce and takes
+  `cpu.crash` - the bounded halt screen ("System crashed near >XXXX /
+  Caller address near >XXXX" + WP/ST + register dump). Bounded by design
+  (halts with diagnostics, no corruption) but FATAL, and a reset
+  re-initialises the pool and the FCB table (sams.pool.init / the edb.
+  table seed), so the session's unsaved edits are effectively lost.
+- The asymmetry worth fixing: open/load exhaustion already degrades
+  politely (prepare's fail path shows txt.memfull.load; index growth ends
+  in the graceful "Index full." via idx.run.end - §11.12), so today the
+  editor refuses loads but dies mid-keystroke. §32's corridors moved the
+  typing wall out of ordinary reach (~3-page reservation per buffer; the
+  wall needs growth past roughly 150 long lines AND another marked run or
+  the pool edge above) - hence "last resort", but still a crash screen.
+
+### 33.2 Shape of the graceful version (expands §26.4(b))
+
+1. Status contract instead of the crash: the house idiom exists -
+   sams.pool.extend's Z-flag convention (§26 fix 2: refused = Z set,
+   callers test with a bare JEQ). edb.hipage.alloc could adopt the same:
+   bound hit -> return refused, never jump to cpu.crash.
+2. Caller-abort plumbing (the hard half): every pack caller must handle
+   refusal identically - cursor-leave pack, ENTER, and the save/print/
+   find flushes (_edb.file.flushrow et al.) - abandoning the unpack with
+   the row left dirty in the framebuffer, showing the memory-full
+   message, and keeping the editor usable (save what fits / close buffers
+   to free pages). Half-handled callers mean half-packed rows or stale
+   bounds.
+3. Space: all of this lives in the RESIDENT segment at its 8K bin limit
+   (~380 B slack per WIP-resident-refactor.md). Recommended sequencing:
+   the resident refactor first (cold-code offload buys room), then the
+   status-contract swap, then the abort plumbing - with tests that force
+   genuine pool exhaustion (small-pool config or a bitmap pre-fill
+   probe), since the normal suite never gets near the wall.
+
+### 33.3 Relations to other deferred items
+
+- Text-run relocation (§27 lineage) remains the general waste-free
+  alternative to corridors; either can precede this item, neither blocks
+  it (§32.6).
+- The degraded-carve and reseed windows (§32.6) share the same
+  refuse-and-message endgame; one status contract should serve all three.

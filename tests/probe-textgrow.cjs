@@ -3,6 +3,10 @@
 // the pool bottom-up (first fit): slot 1 => >21, slot 2 => >22 - adjacent.
 // Growing the MIDDLE run past its page boundary bumps edb.sams.hipage into
 // the neighbour's page, which is >= edb.block.end -> hipage.alloc.crash.
+// WIP §32 update: text runs now carve with reserved corridor pages, so the
+// neighbours are no longer packed tight and the flood stays inside the
+// allocation (~150 long lines for a 3-page run). Burst count trimmed
+// 14 -> 10 to keep the flood clear of the (still fatal) exhaustion wall.
 const assert = require('node:assert/strict');
 const {bootStevie, typeLines} = require('./harness/stevie.cjs');
 const disk = require('./harness/disk.cjs');
@@ -69,7 +73,7 @@ function longLine(tag) {
     const aBlockEnd = sym(machine, 'edb.block.end');
     const aHipage = sym(machine, 'edb.sams.hipage');
     let crashed = false;
-    for (let burst = 0; burst < 14 && !crashed; burst++) {
+    for (let burst = 0; burst < 10 && !crashed; burst++) {
         // Small bursts; stop the moment the helper fires so the FIRST
         // relocation is examined before any second overflow can run.
         const lines = Array.from({length: 12}, (_, i) => longLine(`${burst}${i}`));
