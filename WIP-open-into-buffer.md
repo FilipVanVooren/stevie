@@ -295,6 +295,110 @@ guard, and keeping the rule strict keeps the stage-2 UI minimal. The broad
 stay rejected. If the user objects later, the gate is a few instructions —
 a small revert, recorded here so the decision survives review.
 
+### Implementation sketch (stage-2 prep — read-only source walk, 2026-12-27; NO code until the §9 capacity ruling lands AND stage 1 is green — staging discipline)
+
+Findings this sketch rests on, all verified in source:
+
+- **Dialog ID must be < 100 and > 30.** equ.asm range comments: >= 100 hides
+  the prompt and stops character buffering (§16 behavior); "> 30 means file
+  catalog is unsupported" (no device chords). The prompt wants buffered
+  digits and NO catalog chords. In use below 100: 10-15, 20, 25, 30, 35,
+  36, 40, 50, 60, 70, 71, 72, 80. **Proposal: `id.dialog.loadbuf equ 61`**
+  — adjacent to goto=60 (same "type a small value" family); do NOT reuse 37
+  (vacated by bufs' §16 move — leave vacated IDs alone). Dispatch is
+  per-ID keymap-driven; the existing gaps prove gaps safe.
+- **FOUR binders share `edk.act.cmdb.load`** (data.keymap.actions.asm
+  :393/475/492/508): id.dialog.open, id.dialog.cat (+ its directory-device
+  variant), id.dialog.hist. Rebind **only id.dialog.open's** ENTER; cat/hist
+  keep the old auto path — consistent with the Open-only / favorites-resume-
+  auto scope decisions. The old routine stays fully alive (it still has
+  three binders — no dead-code question at all).
+- **Parse idiom** (`edk.act.cmdb.goto`, bank 1, 75 lines — the template):
+  cmdb.cmd.getlength -> empty exit -> parse -> invalid -> error exit ->
+  push result -> @cmdb.dialog.close -> act -> exit via
+  @edkey.keyscan.hook.debounce. For the prompt a single-char rule beats
+  tv.uint16.pack: byte-compare cmdb.cmd[0] ('1'-'9' -> slot 0-8; '0' ->
+  slot 9 (#10); 'A' or length==0 -> auto/>ffff; anything else -> the
+  error-stay path of §6). Preset cmd='A' at raise time so a habitual ENTER
+  = auto (the one-press friction floor of §6).
+- **Chained-dialog precedent:** Ctrl+R inside the Open dialog raises
+  dialog.run mid-flow (bank 3) — @cmdb.dialog overwritten + full setup
+  (mem.sams.dialogs.on re-called first, per run's idempotent pattern).
+  Prompt raise = the dialog.goto template verbatim (dialogs.on -> ID ->
+  panhead/panhint/pankeys/keycolors -> cmd set/preset -> cursor blink).
+- **Action placement:** the load/goto actions live in bank 1
+  (stevie_b1.asm:111/126) but bank 1 sits at 158 B spare — new module
+  **edk.cmdb.load.buf.asm in bank 8** (506 B spare; file-machinery home;
+  edk.act.buf.jump precedent, "the rebalancing playbook") holding: the
+  wrapped loader action ('.' trigger + copy-to-heap.top preserved verbatim
+  from edk.act.cmdb.load, then skip-gate, then straight fm.loadfile OR
+  prompt-raise), the prompt-setup routine, and the prompt ENTER/F9 action
+  (parse + occupied-gate + confirm replica + proceed/cancel). Registry:
+  new bank-8 slot + `stub edk.act.cmdb.load.buf bank8 vec.N lean
+  form=jmp` (build/vector-registry.txt — the dirtyrow hotspot, disjoint
+  sections, rebase per coordinator). Bank 3 (952 B) is the fallback if
+  bank 8 tightens at write time.
+- **Keymap delta (bank 1, ~10-12 B of 158):** rebind key.enter,id.dialog.open
+  -> stub (0 delta, same entry size); ADD key.enter,id.loadbuf +
+  key.fctn.9,id.loadbuf -> the one action (~2 entries x 5-6 B). There is
+  NO global F9-close for input dialogs — each ID binds its own
+  (replace.confirm -> cmdb.dialog.close, main -> edk.act.cmdb.close.dialog)
+  — hence the explicit F9 entry; cancel rides inside the action.
+- **Pending-state lifecycle — init-on-entry kills the dangling-word trap**
+  (the option-C lesson, applied pre-emptively): the descriptor pointer
+  (heap.top copy) + target word live in named RAM words; the wrapped
+  action's PROLOGUE RESETS THEM UNCONDITIONALLY on every entry, so a word
+  stranded by an abandoned prompt can never hijack a later flow — every
+  intentional flow writes fresh values before any read. Within a session,
+  every labeled exit clears (proceed/consume, cancel); parse-error-stays
+  leaves them (session continues). Single-owner discipline noted in the
+  module header.
+- **Skip-gate** (in the wrapped action, before raising): boot-pristine =
+  ONE `_edb.table.enter/exit` pair reading edb.tbl.cur + edb.tbl.count
+  (probe (b): they live behind the table window) + resident compares
+  cur==0 && count==1 && edb.dirty==0 && edb.filename.ptr==txt.newfile (the
+  Q4 precondition verbatim; the approved strict reading, §6). Pristine ->
+  today's path untouched (hide pane + fm.loadfile). Else -> raise prompt.
+- **Occupied-target gate** (prompt ENTER with a digit): bl
+  @edb.file.slotsDirty(slot) (probe (a) bonus find; >fffe free / 0 clean /
+  >ffff dirty) -> free: proceed; occupied (decision (a): clean AND dirty
+  both confirm): hint-swap confirm replica per probe (a) — flag word +
+  swallow rule adapted to the prompt pane (flag set: ENTER = discard-and-
+  proceed, F9 = cancel-all, everything else inert including typed chars),
+  naming the slot via **edb.file.name** (bank-8 vec.20 — §16 left it dead
+  "for a future consumer"; this is that consumer: rambuf+32 [len][filename]
+  feeds the confirm composer). DISCARD -> bl @edb.file.close(slot) (cases
+  A/B/C handle placement; the slot is genuinely free before the claim) ->
+  proceed. CANCEL -> abort everything (clear pending, close prompt, stay
+  in editor; the "reopen Open with text intact" alternative is recorded as
+  polish, rejected for v1: dialog.open's preset would clobber the typed
+  name anyway).
+- **Strings -> data.dialogs.asm ONLY** (copied labels-only into
+  stevie_b3/b9 + as dialog data relocated >b000 in stevie_be — a separate
+  budget from the FULL resident segment; bank-e spare ~4 KB; head-byte
+  pattern per txt.head.open: `byte <len>,<color>,<ctrl>` + text).
+  Inventory: txt.head.loadbuf (' Load into buffer '), txt.hint.loadbuf
+  (digit/A legend), txt.hint.loadbuf.confirm (names #N FILENAME + unsaved
+  marker; the discard/cancel voice mirrors txt.bufs.confirm 'Unsaved
+  changes - F6 discard, F9 cancel'), txt.keys.loadbuf + col.keys.loadbuf.
+  Exact wording at write time against the 80-column width.
+- **THE ONE capacity-dependent line:** proceed calls
+  fm.loadfile.slot(@parm1 = pending descriptor ptr, @parm7 = target|>ffff)
+  — wrapper location per the §9 ruling (bank-2 rebalance / bank-8 vector
+  host / defer). Everything above that line is ruling-independent; stage 2
+  can be built up to (but not through) the call under any ruling.
+- **Test hooks** (WIP §8 items become harness cases): keyboard-only e2e
+  (openFile-style typing + prompt digits; machine.openFile precedent types
+  paths in the dialog); white-box slot assertions allowed via symbols.cjs /
+  listing addresses (README-sanctioned). Cases: cold-start skip (no prompt,
+  straight #1), targeted-digit load, busy-confirm branches (discard loads /
+  cancel aborts with nothing claimed), cap-edge error-stay, duplicate
+  visibility (D1), Insert/Append regression guard. multifile.test.cjs grows
+  ~6-8 cases; §15.5 harness lessons apply (per-frame state sampling).
+- **Bank accounting preview:** bank-8 module ~150-250 B of 506 (watch at
+  write time); bank 1 +10-12 B of 158; bank-e strings ~60-100 B; bank-2
+  wrapper — pending the ruling (the escalation's whole point).
+
 ### Rejected options (analysis kept for the record)
 
 - **A — typed token** (`#3 DSK1.F` prefix / `DSK1.F/3` suffix) in the
