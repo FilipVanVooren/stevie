@@ -1,6 +1,6 @@
 ---
 name: code-refactor
-description: Split oversized Stevie source modules into cohesive files and compact op-heavy TMS9900 assembly, with behavior-neutral verification. Use when a module under src/modules passes ~350 lines and hurts reviewability, when a component should be replaceable without touching a big file, when hand-written char-triple/digit-emitter loops smell like op bloat, or whenever refactoring Stevie assembly generally. Covers the byte-exact extraction method, house file/banner/blank-line conventions, the xas99 trap checklist (bare `b label`, MOVB high half, branch ranges, CI literal-only, clobber contracts), the build/test verification gates, and emulator-harness forensics traps. Companion to bank-refactor (that one moves clusters BETWEEN ROM banks; this one restructures WITHIN them) - read docs/devs/function-bank-overview.md and the WIP-multi-file-buffer.md sections named below for context. This skill is meant to grow: append dated lessons at the bottom, do not rewrite earlier ones.
+description: Split oversized Stevie source modules into cohesive files and compact op-heavy TMS9900 assembly, with behavior-neutral verification. Also owns the collaboration norms for visual and behavioural craft on Stevie UI surfaces (help dialogs, menus, buffer lists): audit-first, pixel-verified, mechanism-over-trade-off (see Process Conventions). Use when a module under src/modules passes ~350 lines and hurts reviewability, when a component should be replaceable without touching a big file, when hand-written char-triple/digit-emitter loops smell like op bloat, or whenever refactoring Stevie assembly generally. Covers the byte-exact extraction method, house file/banner/blank-line conventions, the xas99 trap checklist (bare `b label`, MOVB high half, branch ranges, CI literal-only, clobber contracts), the build/test verification gates, and emulator-harness forensics traps. Companion to bank-refactor (that one moves clusters BETWEEN ROM banks; this one restructures WITHIN them) - read docs/devs/function-bank-overview.md and the WIP-multi-file-buffer.md sections named below for context. This skill is meant to grow: append dated lessons at the bottom, do not rewrite earlier ones.
 ---
 
 # Code refactor: module splits and assembly compaction (Stevie)
@@ -209,6 +209,60 @@ changed behavior and lost.
   (phase branches merged by the user via PR - offer, don't assume).
 - No version bump for pure moves/refactors/bugfixes; bumps are for
   feature cuts.
+
+### Collaboration norms - visual & behavioural craft
+
+Read this before touching ANY UI surface, before the split procedure and
+before the traps. The owner of this repo reviews rendered screens mode by
+mode and sees what compilers cannot: a lost leading character, a header one
+row low, a blank-line count off by one, a stray fragment hovering above a
+panel border. Technical correctness is table stakes; the art lives in
+spacing rhythm, column balance, grouping cues and how an app feels in the
+hand. Norms distilled from the help-dialog review rounds (2026-12-27):
+
+- **Pixels are the deliverable.** Verify every claim with UNFILTERED raw
+  screen dumps for every affected mode. Filtered views have hid whole halves
+  of a screen before (dump row numbers are right-aligned: rows >= 10 carry
+  no leading space, so anchor greps with `^\s*\d+`). Never conclude "looks
+  good" from source-level reasoning alone.
+- **Audit before edit.** For any multi-variant surface (four help modes,
+  menus, dialogs) build the inventory/diff tool FIRST - normalized entry
+  sets compared across variants - and treat its output as the acceptance
+  gate: presence parity everywhere plus layout quality, not one mode pretty.
+- **Whitespace is design language.** Blank lines carry grouping and rhythm;
+  a section header must sit adjacent to its group; separators are exactly
+  the specified number of blanks. When capacity or geometry blocks the spec,
+  propose a mechanism that preserves it (mode-scoped conditionals, row
+  budget arithmetic) instead of silently dropping content or accepting a
+  trade-off the owner never sanctioned.
+- **Micro-details are defects.** One char lost (`ctrl y` rendering as
+  ` trl y`), a banner a row off its sibling, stale pixels beside a panel:
+  these fail review even when "everything else renders", because the eye is
+  trained on exact rows. Run the checklist below on every UI-affecting change.
+- **Behaviour has craft too.** Lists refresh after mutation, hint and key
+  lines stay truthful, confirmations match state (dirty-close is two-step
+  by design), a dialog redraw clears completely - feel is part of the spec.
+- **One variable per build cycle; measure, don't theorise.** Assembler and
+  renderer internals were mis-modelled repeatedly while the truth sat in a
+  listing hexdump or in one more dump. After structural surgery, diff against
+  git HEAD; suspect your own tooling (count helpers, grep anchors, index
+  math) before blaming the environment or the emulator.
+- **Disclose self-inflicted damage early and plainly.** Candour kept this
+  iteration fast; concealment would have burned three more rounds.
+- **Close each turn with evidence** tied to the artifact the owner will
+  eyeball next, and accept terse closures gracefully ("X looks perfect.
+  Now on to Y") - the next instruction is already queued.
+
+Pre-handoff visual checklist (every UI-affecting change, EVERY variant):
+
+  [ ] first character of every line intact (no `ctrl` -> `trl` losses)
+  [ ] group headers adjacent to their groups; separator blanks exactly N
+  [ ] every active column draws through the last content row; no stale
+      fragment anywhere (masks must cover full width where needed)
+  [ ] panels/frames never touched: content stops one row above the border
+  [ ] no wrap artifacts (long string leaking into another column or row)
+  [ ] page indicators agree with the real page count; paging cadence sane
+  [ ] dumps raw and unfiltered for every mode, not only the changed one
 
 ## 9. Growth log (append dated entries; never rewrite above)
 
