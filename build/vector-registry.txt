@@ -259,6 +259,7 @@ slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank
 slot 30 sams.pool.allocix  Allocate one SAMS page from the pool top (index runs), bank 6
 slot 31 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
 slot 32 sams.pool.allocg  Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
+slot 35 edb.line.merge  Prefix-merge pack of a scrolled frame-buffer row (WIP-hscroll P1-a; slots 33/34 reserved by dirtyrow-redraw)
 
 @vectors bank7   # 8/52 slots used
 slot  1 mem.sams.set.legacy
@@ -714,6 +715,7 @@ stub pane.cursor.hide bank6 vec.18 inline variant=plain
 stub cmdb.dialog.close bank6 vec.19 lean form=jmp
 stub edk.act.filebrowser.preview bank6 vec.21 lean form=jmp
 helper bank6
+stub edb.line.merge bank6 vec.35 lean form=bindirect comment="edb.line.pack.fb: scrolled rows need the prefix merge (WIP-hscroll-pack-data-loss P1-a)"
 raw  bank1-05-tibasic1.blk bank7 vec.4
 raw  bank1-06-tibasic.uncrunch.blk bank7 vec.5
 stub tv.reset bank7 vec.7 inline variant=exitlabel

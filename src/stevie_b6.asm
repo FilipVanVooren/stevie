@@ -75,6 +75,7 @@ main:
         copy  "vdp.cursor.tat.fb.asm"        ; VDP cursor framebuffer
         copy  "vdp.cursor.tat.cmdb.asm"      ; VDP cursor CMDB
         copy  "vdp.cursor.tat.cmdb.hide.asm" ; VDP cursor CMDB
+        copy  "edb.line.merge.asm"         ; Prefix-merge pack of scrolled rows
         copy  "tv.set.font.asm"              ; Set current font
         ;-----------------------------------------------------------------------
         ; Catalog (filebrowser) navigation
@@ -126,7 +127,10 @@ font2   bcopy "FONT7.bin"            ; Default font (Stevie 1.0 - 1.3Q)
         ;-----------------------------------------------------------------------
         ; Bank full check
         ;-----------------------------------------------------------------------
-        .ifge $, >7f88
+        ; Bank full check - >7f60 because bank 6 carries the vector
+        ; extension island (slots 33+) since the scrolled-row crunch fix
+        ; (WIP-hscroll-pack-data-loss.md, P1-a)
+        .ifge $, >7f60
               .error 'Aborted. Bank 6 cartridge program too large!'
         .endif
         ;-----------------------------------------------------------------------
