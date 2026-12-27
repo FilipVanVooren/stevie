@@ -1,12 +1,15 @@
 # WIP — open a file into a specific buffer (target-slot load)
 
-Status: **PLAN ONLY — no code written.** All four design decisions are
-settled (user, planning session): entry point = **Option B post-pick prompt
-with a skip rule**, occupied slot = **confirm-replace via the close flow**,
-duplicates = **honor the target**, scope = **Open only**. Ready for stage
-0/1 sign-off (§7). Companion docs: `WIP-multi-file-buffer.md` (the
-multi-file machine, §12.5 open flow, §15 target-slot carve),
-`WIP-harmonize-file-handling.md` (the fh.file tiers).
+Status: **STAGE 0 DONE — probes resolved, owner rulings recorded; no src
+/code touched yet.** All four design decisions are settled (user, planning
+session): entry point = **Option B post-pick prompt with a skip rule**
+(skip-rule reading **ruled APPROVED** by the orchestrator, §6), occupied
+slot = **confirm-replace via the close flow** (corrected to the shipped
+two-answer confirm, §5/D2), duplicates = **honor the target**, scope =
+**Open only**. Stage-0 baseline: 3080 green 193/193; the four-mode sweep
+was running at commit time (§7). Next: stage 1 (core pass-through). Companion
+docs: `WIP-multi-file-buffer.md` (the multi-file machine, §12.5 open flow,
+§15 target-slot carve), `WIP-harmonize-file-handling.md` (the fh.file tiers).
 
 ## 1. Goal
 
@@ -98,12 +101,22 @@ dialog, chords).
 
 ## 4. Core change (design — small on purpose)
 
-- **`fm.loadfile` gains an optional target input.** Preferred shape: a new
-  parm word (`@parm7` = target slot, `>ffff` = none) read in the prologue and
-  moved into `@parm2` before the prepare call — or a `fm.loadfile.slot`
-  wrapper that sets `@parm2` and falls into `fm.loadfile` (Shape A
-  discipline: no second copy of the algorithm; the §15 lesson). All existing
-  callers stay untouched (they leave the new word unset -> `>ffff`).
+- **`fm.loadfile` gains an optional target input — DECIDED SHAPE: a second
+  entry, `fm.loadfile.slot`** (Shape A discipline: shared body by branch,
+  no second copy of the algorithm; the §15 lesson). `fm.loadfile` stays
+  byte-identical in behaviour (still forces `@parm2 => ffff`); the new
+  entry repeats the two frame instructions (`.pushregs 2` / `.pushparms 8`),
+  reads `@parm7` (the parm words all exist: `parm7 equ core1.top + 10`,
+  equ.asm:180, and `pushparms 8` already saves/restores p1-p8),
+  **canonicalises** it, stores `@parm2`, and branches into the fm.loadfile
+  body at a label placed just after the old force line. Canonicalisation is
+  NOT optional: existing callers leave `@parm7` holding stale garbage, and
+  prepare's 0z validation accepts ANY word `< edb.table.limit` as a real
+  slot (it only screens `>ffff` and `>= limit`) — the wrapper must map
+  everything outside `0..limit-1` (plus explicit `>ffff`) to `>ffff` using
+  the proven `c @edb.table.limit,tmp` + `jle` idiom (§15.2 bug 2), so a
+  stale word can never hijack an untargeted open. Stage-2 callers reach the
+  wrapper via a bank stub if they sit outside bank 2.
 - **`edb.file.prepare`: no algorithmic change.** The target path already
   claims, carves, maps, resets, activates and returns the slot index;
   `fm.loadfile` then loads into it. Work here is contract/banner hygiene:
@@ -147,7 +160,7 @@ for clean and occupied:
 | Target slot state | Behaviour                                                    |
 |-------------------|--------------------------------------------------------------|
 | free              | claim + carve + load (the enhancement proper)                |
-| occupied          | confirm naming "#N FILENAME" (+ dirty marker) — **save / discard / cancel**, reusing `edb.file.close`'s M2.4b confirm states; then the targeted load proceeds on the freed slot; **cancel aborts the whole open** (nothing claimed, file never loaded, pending target dropped) |
+| occupied          | confirm naming "#N FILENAME" (+ dirty marker) — **discard / cancel** (the two answers the close flow actually ships; see the correction below), then the targeted load proceeds on the freed slot; **cancel aborts the whole open** (nothing claimed, file never loaded, target dropped) |
 
 Sequencing: confirm-replace = `edb.file.close(slot N)` (frees runs, releases
 the slot, activates a remaining slot or reseeds a New file — cases B/C
@@ -156,11 +169,42 @@ normal prepare steps 0/1 flush+snapshot whatever is now active -> load. No
 new confirmation machinery invented; the close core is bank-8 and live since
 §11.21.
 
-**Stage-2 probe (risk):** the confirm STATES live in `dialog.bufs.key`
-(dialog-scoped). Raising them from the new prompt context needs verification
-— if the states cannot be raised outside the buffer dialog, the fallback is
-a minimal confirm drawn by the new dialog itself (same three answers, same
-strings). Decide at stage 2 with a probe, not on paper.
+**Probe (a) — RESOLVED (stage 0, source walk of dialog.bufs.asm +
+edb.file.close.asm).** Two findings, one a correction to this section's
+first draft:
+
+1. `edb.file.close` is a **prompt-free core** — @parm1 = slot, cases A/B/C
+   (inactive / active-with-others / last-into-New-file), frees the union
+   text extent + index run, bank-8 farjump slot 21, callable from anywhere
+   through the established stubs. It lifts cleanly; no dialog coupling.
+2. The confirm is **not a raisable routine** — it is inline key-state
+   machinery in `dialog.bufs.key`: a `dialog.bufs.confirm` flag word set by
+   F6 on a dirty slot (state read via `edb.file.slotsDirty`: >fffe free /
+   0 clean / >ffff dirty), hint swapped to `txt.bufs.confirm`, list redrawn;
+   while the flag is set F6 discards (`edb.file.close`), F9 cancels, every
+   other key is swallowed; the flag clears on both outcomes and on dialog
+   open. **And the shipped v1 confirm offers DISCARD/CANCEL only —
+   "Save-and-close is deferred"** (verbatim comment at
+   `dialog.bufs.key.close`). The earlier draft of D2 promised
+   save/discard/cancel; that does not match what M2.4b shipped. Corrected
+   decision: the new prompt dialog **replicates the micro-state-machine**
+   (flag + hint swap + swallow rule + redraw — ~20 lines, the budgeted
+   fallback is now the plan) with the same two answers, strings extended to
+   name the slot and file; save-and-replace stays deferred exactly where
+   save-and-close is deferred, so the promise is uniform across entry
+   points. Users who want their edits keep them by cancelling, saving
+   manually, and retrying — the same contract the buffer dialog gives today.
+
+   Note the gate is deliberately STRICTER than bare F6-close: `key.close`
+   closes a CLEAN slot without asking (`key.close.clean` -> straight to
+   `edb.file.close`); the targeted-load gate confirms on ANY occupied slot
+   (decision (a): one consistent rule), because a replace destroys the
+   buffer's identity even when nothing was edited.
+
+Bonus find for the gating code: `edb.file.slotsDirty` (bank-8 stub) already
+answers free/clean/dirty per slot — the gate calls it instead of hand-
+rolling table-window state reads (the idiom `dialog.bufs.key.apply`/
+`.enter` use).
 
 ### D3 — entry point: **OPTION B — POST-PICK PROMPT** (decided, §6)
 
@@ -240,9 +284,14 @@ RESUME (slot 0 holds a file -> prompt), after any carve or close-reseed
 (count > 1 -> prompt), after closing everything back to pristine (-> skip,
 auto #1, matching "all buffers are empty anyway").
 
-**Flagged for the user:** this is my interpretation of "all buffers are
-empty" — veto welcome before stage 2; the gate is a few instructions either
-way.
+**RULING (orchestrator 01a2b940, 2026-12-27): the strict reading is
+APPROVED as written** — if every buffer is empty (the boot-pristine state
+above), the open skips the prompt and loads into #1. Rationale on record:
+nothing is loaded, so there is no unsaved-work or slot-clobber risk to
+guard, and keeping the rule strict keeps the stage-2 UI minimal. The broad
+"every in-use slot is untouched" variant (and its carved-#3 pitfall, above)
+stay rejected. If the user objects later, the gate is a few instructions —
+a small revert, recorded here so the decision survives review.
 
 ### Rejected options (analysis kept for the record)
 
@@ -265,12 +314,35 @@ way.
 
 ## 7. Staging (repo norms: build 4 modes + full suite green per stage)
 
-0. **Plan + probes.** Baseline suite run. Probes: (a) can `edb.file.close`'s
-   confirm states be raised outside `dialog.bufs` scope, or does the new
-   dialog need its own minimal confirm (D2 risk)? (b) confirm the Q4-state
-   gate words are readable without the table window (expected: yes —
-   `edb.tbl.count`, `edb.tbl.cur`, `edb.dirty`, `edb.filename.ptr` are
-   resident/page-0).
+0. **Plan + probes — DONE (2026-12-27).**
+   - Baseline: 3080-mode **193/193 GREEN** (smoke run, log
+     `/tmp/openbuf-smoke-3080.log`); the four-mode sweep (2480/3080/4880/
+     6080, log `/tmp/openbuf-baseline-all.log`) was still running when this
+     section was written — numbers get appended here when it lands. Toolchain
+     verified end-to-end: docker `easyxdt99:3.6.5-cpython3.14-slim`
+     assembly + js99er harness from the worktree.
+   - **Runbook for this worktree (learned the hard way, relayed to the
+     orchestrator for the other lanes):** `export
+     JS99ER_HOME=/Users/filipvv/github/js99er` before every `run.sh` — the
+     default resolution from a worktree two levels deep lands on
+     `ti994a/js99er`, a NEWER checkout whose sources moved to
+     `emulator/devices/` while the harness still probes the legacy
+     `emulator/classes/ti994a.ts` (machine.cjs loads it too). `tests/
+     node_modules` copied into the worktree up front (it can vanish between
+     sessions — `npm install` otherwise). TAP output block-buffers under
+     nohup: an empty log does not mean a hung run.
+   - **Probe (a) resolved** — see §5/D2: close core lifts cleanly; the
+     confirm is inline two-answer key-state machinery the new dialog
+     replicates; `edb.file.slotsDirty` is the gating helper.
+   - **Probe (b) resolved — with a correction:** `edb.dirty` (struct+6) and
+     `edb.filename.ptr` (struct+20) ARE resident (edb.struct = >a500, CPU
+     RAM, readable from any bank, no window needed). But `edb.tbl.count` /
+     `edb.tbl.cur` are `edb.table.win + edb.tbl.hdr.*` — they live BEHIND
+     the FCB-table window and must be read inside an `_edb.table.enter` /
+     `_edb.table.exit` pair (the exact pattern `edb.file.close` phase 1 and
+     prepare's Q4 use). The skip-gate therefore costs one window pair plus
+     two resident compares — still cheap, but the original "no table window
+     needed" expectation was half wrong; recorded so nobody re-derives it.
 1. **Core pass-through.** `fm.loadfile` optional target (parm7/wrapper) +
    prepare contract update + claim-busy backstop message. Harness cases
    driving `edb.file.prepare`'s target path WITH a descriptor (bank-8
@@ -325,9 +397,20 @@ sampling after `machine.combo()` misses the dispatch window.
 - Operand-order idiom (A leaves its sum in the SECOND operand) — the
   corruption class this codebase has hit three times (§15.2, lookup draft,
   allocix scan).
-- The close-confirm lift (D2) is the only genuinely uncertain piece —
-  probe (a) in stage 0 decides between reusing the states and drawing a
-  minimal confirm; budget for the fallback, not for a redesign.
+- ~~The close-confirm lift (D2) is the only genuinely uncertain piece~~ —
+  RESOLVED by probe (a): replicate the two-answer micro-state-machine in the
+  new dialog (§5/D2); no shared-routine refactor, no redesign budget left.
+- Worktree environment: JS99ER_HOME export + node_modules copy + TAP
+  buffering — see the §7 stage-0 runbook (applies to every lane working in
+  a worktree two levels deep).
+- Merge order per the orchestrator (2026-12-27): bitmap crash-fix (01a2b3ac)
+  first, then dirtyrow-redraw (01a2b8f3), then open-into-buffer LAST.
+  Expect trivial disjoint-section conflicts in `equ.asm` (dialog ID) and
+  `build/vector-registry.txt` (stage-2 bank-8 vector) — this lane rebases.
+  dirtyrow added bank-6 vectors 33/34 and lowered the bank-6 code-ceiling
+  guard to >7f60; v1 of this lane adds NO bank-6 vectors (action code rides
+  bank 8 + resident stub, `edk.act.buf.jump` precedent), so the guard does
+  not bite — re-check the registry after any rebase if that changes.
 
 ## 10. Decision record
 
@@ -339,7 +422,9 @@ sampling after `machine.combo()` misses the dispatch window.
 | —  | Insert/Append scope | Open only; Insert/Append untouched (no buffer is created there) |
 | —  | Favorites / resume | Stay auto in v1 (structural: they bypass the dialog) |
 
-Remaining soft spots (non-blocking): the skip-rule interpretation (§6 —
-strict Q4-state; veto welcome), the confirm-lift probe result (stage 0),
+Update history: the skip-rule interpretation (§6) was FLAGGED for veto and
+is now **ruled APPROVED as written** (orchestrator, 2026-12-27; small revert
+if the user objects later). The confirm-lift probe (§5/D2) and the gate-word
+probe (§7 stage 0) are RESOLVED. Remaining soft spot (non-blocking):
 prompt default display (proposed: `A`, polish candidate: last-used or
 active-buffer number later).
