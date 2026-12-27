@@ -298,3 +298,13 @@ vdp.cursor.tat:
         b     @_trampoline.bank6.ret ; edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)
 vdp.cursor.tat.vector:
         data  vec.5
+
+***************************************************************
+* Stub for "fb.markrow"
+* bank6 vec.34
+********|*****|*********************|**************************
+fb.markrow:
+        mov   @fb.markrow.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; edk.fb.del: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)
+fb.markrow.vector:
+        data  bankx.exttab+2

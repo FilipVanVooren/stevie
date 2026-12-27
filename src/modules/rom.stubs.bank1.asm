@@ -1725,3 +1725,13 @@ rom.dialogs2ram:
 rom.dialogs2ram.exit:
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fb.dumpdirty"
+* bank6 vec.33
+********|*****|*********************|**************************
+fb.dumpdirty:
+        mov   @fb.dumpdirty.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; pane.vdpdump: try a partial dump of the flagged rows before falling back to the full dump (WIP-dirtyrow-redraw)
+fb.dumpdirty.vector:
+        data  bankx.exttab+0
