@@ -1,7 +1,9 @@
 # WIP — open a file into a specific buffer (target-slot load)
 
-Status: **STAGE 1 CODE WRITTEN — BLOCKED on bank-2 cartridge capacity (spare
-4 B on this lineage); escalated to the orchestrator, ruling pending.** Stage
+Status: **CAPACITY BLOCKER RESOLVED — bank-2 rebalance EXECUTED & MEASURED
+(2026-12-27; orchestrator ruling Option 1 minimum-footprint; b2 spare 4→476,
+b3 906→416, b1 byte-identical).** Stage-1 wrapper unblocked: rebalance commit
+staged locally, push gated on the full suite ×4. Stage
 0 complete (probes resolved, baseline green modulo the recorded pre-existing
 4880 failure, rulings logged). All four design decisions are settled (user, planning
 session): entry point = **Option B post-pick prompt with a skip rule**
@@ -449,7 +451,7 @@ Findings this sketch rests on, all verified in source:
      prepare's Q4 use). The skip-gate therefore costs one window pair plus
      two resident compares — still cheap, but the original "no table window
      needed" expectation was half wrong; recorded so nobody re-derives it.
-1. **Core pass-through — CODE WRITTEN, BUILD-BLOCKED (capacity, see §9).**
+1. **Core pass-through — CODE WRITTEN, UNBLOCKED (rebalance landed; §9).**
    `fm.loadfile.slot` wrapper entry (parm7 -> canonicalised cap check ->
    @parm2 -> shared body by branch at `fm.loadfile.target`; Shape A — the
    two frame instructions are the only duplication) + prepare contract/
@@ -465,8 +467,10 @@ Findings this sketch rests on, all verified in source:
    deliberate: with no UI caller there is no black-box path to the
    wrapper; the target claim+carve mechanics themselves are covered by
    the landed chord/dialog-digit tests, WIP §15/§19). Status detail in
-   §9 (bank-2 ceiling) — the src edits sit uncommitted in the worktree
-   until the capacity ruling lands.
+   §9 (bank-2 ceiling) — ruling landed 2026-12-27 (Option 1, minimum-
+   footprint): the rebalance rides as its own commit first (§9 executed
+   record), the wrapper stash pops onto it, and build ×4 + full suite
+   gate the push.
 2. **UI (Option B).** New action rebound for `key.enter, id.dialog.open`
    (catalog-trigger branch preserved); skip-gate; "Load into buffer" prompt
    dialog (new ID < 100, goto pattern); digit/A parsing + cap check;
@@ -530,6 +534,11 @@ sampling after `machine.combo()` misses the dispatch window.
   guard to >7f60; v1 of this lane adds NO bank-6 vectors (action code rides
   bank 8 + resident stub, `edk.act.buf.jump` precedent), so the guard does
   not bite — re-check the registry after any rebase if that changes.
+  Shapes CONFIRMED at dirtyrow's 2026-12-27 heads-up: they pushed 0f97aa25
+  (equ.asm fb-struct tail now ends +255, flag block >a3c6..>a3ff; registry
+  bank-6 slots 33/34 + stubs in banks 1/4/8) — overlaps this lane's
+  @stubs bank1/bank6 edits → expect keep-both positional conflicts at
+  rebase; resolve + regenerate via gen_vectors, never hand-edit.
 - **CAPACITY BLOCKER — bank 2 is at its ceiling on this lineage (recorded
   2026-12-27, escalated to the orchestrator, ruling pending).** Stash-
   verified fact: the re-based tree (origin/dev ecf94207; src confirmed
@@ -562,31 +571,92 @@ sampling after `machine.combo()` misses the dispatch window.
   (multi-file work filled bank 2 down to 4 B), so a future harmonize merge
   interacts with whatever is chosen here.
 
-  **Execution plan if option 1 is ruled** (recorded as prep, NOT executed —
-  the authorship question is pending): move unit = the fm.browse quartet
-  (fname.set/prev/next/updir; assembled footprints from the pristine-base
-  symbol table: 182/92/102/124 B, ~500 B combined -> bank-2 spare 4 B ->
-  ~504 B; alternatives if the owner prefers: fh.file.load.bin+ea5 ~984 B,
-  or edk.act.cmdb.fav.toggle — the action-prefixed label under module
-  edk.cmdb.fav.toggle.asm, which is why a plain symbol hunt missed it).
-  Mechanics verified against the registry: the quartet owns bank-2 vector
-  slots 7-10 (@vectors bank2 section) and its callers already sit behind
-  generated stubs in rom.stubs.bank1.asm — so the move is: copy-list line
-  stevie_b2.asm -> host-bank main; slot entries 7-10 relocate between
-  @vectors sections; their `stub ... bank2 vec.N` lines flip bank
-  attribution; gen_vectors tooling regenerates; NO caller source changes.
-  Host-bank data (authoritative stash-test bank table): banks a-d are
-  near-empty reserves (0/52 vector slots, ~8 KB spare), bank 9 carries
-  6/52 slots + ~1.2 KB (6916 B spare), bank e 4022 B, bank f 5764 B,
-  bank 6 1288 B, bank 3 952 B — placement choice follows house convention
-  (owner/orchestrator domain; a-d look purpose-reserved, 9 already hosts
-  light config content). Stage-2 interaction is ONE line: the stub
-  attribution of the fm.loadfile.slot call inside the planned bank-8
-  action module points at whichever bank ends up hosting the wrapper;
-  everything else in the §6 sketch is location-independent. Verification
-  per repo norm: the move lands as its own logical commit, build x4 +
-  full suite green before and after, then the wrapper commit rides on top
-  (cheap rebases, per the orchestrator's separation rule).
+  **RULING RECEIVED 2026-12-27 (orchestrator):** OPTION 1, minimum-footprint
+  variant — relocate ONLY the fm.browse quartet; loader pair stays put;
+  authorship delegated (precedent §11.17/§11.23) with five mandatory
+  conditions (single mechanical commit, zero behavioural/caller-source
+  change; host from a FRESH report avoiding banks 8/6; tooling-only registry
+  edits with check green and no dead/dangling slots introduced; before/after
+  recorded in §7/§9; FULL suite ×4 gates the push) and sequencing
+  [rebalance] → [stage-1 wrapper] → stage 2.
+
+  **EXECUTED 2026-12-27** — what landed:
+
+  - Move unit: the fm.browse quartet (fname.set/prev/next/updir; listing
+    footprints 182/92/102/124 B ≈ 500 B gross). Loader pair stayed in
+    bank 2 per the ruling.
+  - Host: **bank 3**, chosen from the fresh pre-move report (906 B spare);
+    bank 8 (506 B — reserved for the stage-2 prompt module) and bank 6
+    (dirtyrow tightening it toward ~890 B) avoided per condition 2; bank 5
+    rejected outright (256 B spare < quartet footprint).
+  - Registry: bank2 slots 7-10 → TRAP (numbering preserved, no renumber
+    ripple); bank3 island slots 40-43 ← prev/next/set/updir (relative order
+    preserved; the 7+33=40 alignment is coincidence). Stub lines retargeted
+    in sections 1/3/6; bank3's orphaned fname.set stub REMOVED (dialog.file.*
+    callers became intra-bank post-move); residual-caller coverage ADDED
+    (bank2: edk.cmdb.fav.toggle; bank6: the five edk.cmdb.filebrowser.*);
+    `helper bank3` trampoline record in section 1. All edits via
+    gen_vectors.py generate/check — check green, nothing hand-edited.
+  - **TRAP (cost two build rounds; house-wide lesson):** lean-jmp stubs
+    reference `_trampoline.bankN.ret`, emitted AT the section's `helper
+    bankN` record position, and a bare jmp has a hard short range. Round 1
+    put the four stubs at the section top → refs ran ahead of the label
+    (Unknown symbol) and overshot; round 2 inserted them BETWEEN an existing
+    neighbour group and its helper record → stretched TWO neighbouring
+    lean-jmp stubs past range (Out of range ±0x8a / ±0x80). Round 3 (green)
+    places the block IMMEDIATELY AFTER the matching helper record — the
+    bank6-proven geometry (definition first, refs tens of bytes below).
+    Rule for future moves: relocate-as-a-block adjacent-after-helper, never
+    interleaved into an existing group's tail; geometry-grep the trampoline
+    label vs the new stub labels before building.
+  - Measurements (fresh before/after runs; full 4-mode build clean,
+    skipped-modes=0, bins regenerated):
+
+    | bank | before         | after          | delta |
+    |------|----------------|----------------|-------|
+    | 2    | >7F84 / 4 LOW  | >7DAC / 476 ok | net 472 B freed |
+    | 3    | >7BD6 / 906 ok | >7DC0 / 416 ok | absorbed 490 B |
+    | 1    | >7EE2 / 166    | >7EE2 / 166    | identical — pure permutation (correctness signal) |
+
+    Arithmetic closes: b2 freed = ~500 gross out − ~28 (new stub + helper
+    trampoline) back = 472; b3 absorbed = 500 gross − ~10 orphan-stub
+    removal = 490. All other banks byte-identical ends, verified row-by-row
+    against the fresh before-run (this doc's older "bf 5764" figure was a
+    stale pre-multifile number; fresh runs show 5804 on both sides). The
+    stage-1 wrapper's 60-90 B need now fits with ~390-420 B to spare.
+  - vector_report: 0 duplicate targets, 0 broken references; all four
+    quartet slots referenced — slot 42 (fname.set) reached from THREE stub
+    sections (bank1+bank2+bank6), exactly matching the caller map. Five
+    DEAD slots are PRE-EXISTING legacy outside this diff (bank6 vec.28
+    sams.pool.freecnt; bank8 vec.2-5 edb.table.alloc/free/save/load):
+    untouched, noted per the ruling; a strict-zero-dead reap would mean
+    editing other lanes' vestigial entries inside a mechanical-move commit
+    (condition-1 purity), and some may be pointer-reached where the report
+    cannot see → candidate for a separate hygiene pass. Loose reading of
+    condition 3 ("no NEW dead/dangling + check green") flagged to the
+    orchestrator for confirmation.
+  - Conditions status: (1) ✓ single logical commit, zero behavioural/
+    caller-source edits (diff = copy lists + registry + generated files +
+    artifacts per the 9167888c convention); (2) ✓ host from fresh report,
+    8/6 avoided, numbers self-verified; (3) ✓ tooling-only, check green
+    (dead-slot caveat above); (4) ✓ this record; (5) ⏳ FULL suite ×4
+    running (--no-build against the fresh bins) — push gated on green;
+    expected delta vs baseline: none (the recorded 4880 ^N-linum failure
+    stays attributed to base state per the ruling).
+  - Sequencing: [R rebalance commit — local, push-gated] → [stage-1 wrapper
+    commit — stash pops onto R, own build ×4 + suite gate] → stage 2 from
+    the §6 sketch. Rebase collision with dirtyrow 0f97aa25 anticipated in
+    the merge-order bullet above.
+- **dirtyrow carry-ins (WIP-dirtyrow-redraw.md §7, measured on-platform):**
+  L1 — the parm block is SCRATCH across any stub/farjump boundary (@parm1
+  marker written natively before `bl @<cross-bank stub>` reads back destroyed
+  after return; @outparm1 as a RETURN channel verified stable) → the stage-2
+  confirm path must shield/reload anything read after edb.file.close /
+  edb.file.name; never trust @parmN post-call. L3/L4 — verify any "free" RAM
+  zone by watching it across idle frames before parking the pending-state
+  word there, and resolve addresses via tests/harness/symbols.cjs, never
+  hand-computed struct offsets. L5 — grep the build log for errors before
+  believing ANY probe result (failed modes leave stale roms in place).
 
 ## 10. Decision record
 
