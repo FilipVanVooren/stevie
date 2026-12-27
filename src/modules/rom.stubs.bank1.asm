@@ -28,6 +28,25 @@ fm.loadfile.exit:
         .popregs 0                  ; Pop registers and return to caller
 
 ***************************************************************
+* Stub for "fm.loadfile.slot"
+* bank2 vec.20
+********|*****|*********************|**************************
+fm.loadfile.slot:
+        .pushregs 0                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; Call function in bank 2
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank2.rom        ; | i  p0 = bank address
+              data vec.20           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+fm.loadfile.slot.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
 * Stub for "fm.insertfile"
 * bank2 vec.2
 ********|*****|*********************|**************************

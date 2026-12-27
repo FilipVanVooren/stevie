@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261227-2330170
+0002               * BUILD: 261228-0003030
 0003               ***************************************************************
                    < stevie_b2.asm
 0025                       ;-----------------------------------------------------------------------
@@ -18531,7 +18531,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024 7FA8 61E2     vec.17  data  fh.file.close         ; Close the file and clear up
 0025 7FAA 7A42     vec.18  data  edk.act.cmdb.fav.toggle ; Flag or unflag the picker selection in the favorites
 0026 7FAC 6C50     vec.19  data  fm.resume             ; RESUME boot load of the most recent history file
-0027 7FAE 2026     vec.20  data  cpu.crash             ;
+0027 7FAE 6BFC     vec.20  data  fm.loadfile.slot      ; Load DV80 into a chosen buffer slot (@parm7; >ffff = auto)
 0028 7FB0 2026     vec.21  data  cpu.crash             ;
 0029 7FB2 2026     vec.22  data  cpu.crash             ;
 0030 7FB4 2026     vec.23  data  cpu.crash             ;

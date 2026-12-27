@@ -68,9 +68,16 @@ edk.act.cmdb.load.file:
         li    tmp0,heap.top         ; Pass filename as parm1
         mov   tmp0,@parm1           ; (1st line in heap)
 
-        bl    @fm.loadfile          ; Load DV80 file
+        seto  @parm7                ; Target slot: >ffff = auto-pick. Stage-2a plumbing
+                                    ; proof - behaviour-identical to plain fm.loadfile
+                                    ; per the S-wrapper canonicalisation (ci >ffff/jeq
+                                    ; keeps the exact auto branch; plain fm.loadfile never
+                                    ; consults parm7). See WIP-open-into-buffer §6/§9.
+        bl    @fm.loadfile.slot     ; Load DV80 file into chosen buffer slot
                                     ; \ i  parm1 = Pointer to length-prefixed
-                                    ; /            device/filename string
+                                    ; |         device/filename string
+                                    ; | i  parm7 = Target slot (>ffff = auto-pick;
+                                    ; /         canonicalised by wrapper, stale-safe)
         ;-------------------------------------------------------
         ; Exit
         ;-------------------------------------------------------

@@ -76,7 +76,7 @@ slot 16 fh.file.write.rec  Write one record from RAM
 slot 17 fh.file.close  Close the file and clear up
 slot 18 edk.act.cmdb.fav.toggle  Flag or unflag the picker selection in the favorites
 slot 19 fm.resume  RESUME boot load of the most recent history file
-slot 20 TRAP
+slot 20 fm.loadfile.slot  Load DV80 into a chosen buffer slot (@parm7; >ffff = auto)
 slot 21 TRAP
 slot 22 TRAP
 slot 23 TRAP
@@ -572,6 +572,7 @@ slot 32 TRAP
 
 @stubs bank1
 stub fm.loadfile bank2 vec.1 inline variant=regs
+stub fm.loadfile.slot bank2 vec.20 inline variant=regs
 stub fm.insertfile bank2 vec.2 inline variant=regs
 stub fm.run.ea5 bank2 vec.3 lean form=jmp
 stub fm.savefile bank2 vec.4 lean form=jmp
