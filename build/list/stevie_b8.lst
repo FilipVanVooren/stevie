@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261227-2304080
+0002               * BUILD: 261227-2330170
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11449,97 +11449,106 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0093               *          carried on the stack and restored at exit, unused.
 0094               * @parm2 = Target-slot request (WIP §15): >ffff - no target,
 0095               *          the normal open flow; < edb.table.limit - carve that
-0096               *          slot as a New file (the caller must have verified it
-0097               *          free). Read in the prologue and stashed on the stack:
-0098               *          the calls below (flushrow's bank-1 stub alone)
-0099               *          clobber @parm2. Callers that do not use a target
-0100               *          (fm.loadfile) must set >ffff explicitly.
-0101               *--------------------------------------------------------------
-0102               * OUTPUT
-0103               * @outparm1 = Slot index (0..limit-1) of a freshly prepared
-0104               *            slot - the caller proceeds with the load into it;
-0105               *            >ffff  the file is already open: its slot is
-0106               *                   activated (full switch, redraw included),
-0107               *                   the caller skips the load;
-0108               *            >fffe  prepare failed (table full or the pool is
-0109               *                   exhausted) - nothing was allocated, the
-0110               *                   caller shows the memory-full message.
-0111               * @outparm2 = 0 (reserved; the action fits in @outparm1 for v1)
-0112               *--------------------------------------------------------------
-0113               * Register usage
-0114               * tmp0-tmp4 (.pushregs 4). tmp4 carries the slot index (cur /
-0115               * the new slot) across every call - the table helpers, the
-0116               * bank-6 stubs and film clobber only tmp0-tmp3. The caller's
-0117               * filename descriptor is saved on the stack and restored at
-0118               * exit (the pool stubs use @parm1 as scratch).
-0119               *--------------------------------------------------------------
-0120               * Remarks
-0121               * The open flow of WIP-multi-file-buffer.md §12.5, minus the
-0122               * load itself (the caller does it):
-0123               *
-0124               *   1. Flush the uncommitted framebuffer row into the text run,
-0125               *      then snapshot the outgoing buffer into its slot - its edits
-0126               *      are preserved, not destroyed (the point of multi-file; the
-0127               *      row flush is what makes the snapshot complete - without it
-0128               *      the typed-but-unpacked row dies with the framebuffer,
-0129               *      WIP §11.15).
-0130               *   2. Dedupe: an already-open file is activated instead
-0131               *      (_edb.file.find + edb.file.activate); the caller then
-0132               *      skips the load.
-0133               *   3. Q4: an untouched "New file" in slot 0 - the only slot in
-0134               *      the table, resident not dirty, filename still the
-0135               *      "[New file]" pointer edb.init stores - is reused; its
-0136               *      boot runs {>20}/{>40} grow into the new file. Otherwise
-0137               *      take a free slot (edb.table.alloc).
-0138               *   4. Carve a text run of 1 + edb.text.resv pages (ascending
-0139               *      first fit - the extra pages are the WIP §32 growth
-0140               *      corridor, soft-marked by the rebuild so neighbours stay
-0141               *      clear of it; under pool pressure the corridor degrades to
-0142               *      the bare page and tight packing returns - honest) + a
-0143               *      1-page index run (sams.pool.allocix - from the pool top,
-0144               *      clear of the text growth path) and record them in the slot
-0145               *      (the run record is written once at open; edb.table.save
-0146               *      never touches it). If the index run fails, the text run
-0147               *      goes back (sams.pool.free, full allocated extent) and the
-0148               *      slot is released.
-0149               *   5. Point the resident state at the new slot's runs (>b000/
-0150               *      >c000 windows, tv.sams shadows, edb.sams.*), then zero
-0151               *      the slot's index run through >b000 - the per-file
-0152               *      replacement for sams.idx.clear's single-file range, which
-0153               *      must not run for a new slot (it could wipe other open
-0154               *      files' runs). The idx.clear.skip one-shot makes tv.reset's
-0155               *      idx.init respect that. Order matters: idx.init derives
-0156               *      idx.sams.lopage from the tv.sams.b000 shadow, and the
-0157               *      zeroing loop's film clobbers tmp0-tmp3.
-0158               *   6. tv.reset for the fresh editor. The fresh buffer is clean
-0159               *      (edb.init leaves edb.dirty alone; its other callers gate
-0160               *      dirty upstream, but prepare may run with the outgoing
-0161               *      buffer dirty).
-0162               *   7. Snapshot the fresh state into the slot, mark it active
-0163               *      (edb.table.save/load) and rebuild the pool bitmap from
-0164               *      the run table (_edb.file.rebuild) - the bitmap stays a
-0165               *      derived cache of the FCB records (§12.7).
-0166               *
-0167               * The text run carries no content yet: the caller's load grows
-0168               * it through sams.pool.extend; index-run growth (ixlen
-0169               * maintenance) arrives with the loader rework.
-0170               *
-0171               * Target-slot requests (WIP §15, Shape A): @parm2 = >ffff means
-0172               * "no target" - the normal flow above runs (dedupe -> Q4 ->
-0173               * edb.table.alloc, the FIRST FREE slot). @parm2 <
-0174               * edb.table.limit names a SPECIFIC slot: the prologue validates
-0175               * it and stashes it on the stack; after the outgoing buffer is
-0176               * preserved (steps 0/1) and the bitmap rebuilt (step 1b), step
-0177               * 1c claims the target (_edb.file.claim) and runs the shared
-0178               * carve tail from .newslot.ok. Dedupe and Q4 have nothing to say
-0179               * about a slot the caller verified free, and no file loads into
-0180               * it - the slot keeps its [New file] identity. The digit/chord
-0181               * handlers are the callers; there is no second copy of the carve
-0182               * algorithm - the tail is reached by label, so the entries cannot
-0183               * diverge (the parallel-entry shape of attempt #1, WIP §15.2).
-0184               ********|*****|*********************|**************************
-0185               edb.file.prepare:
-0186                       .pushregs 4
+0096               *          slot (the caller must have verified it free). Two
+0097               *          caller classes ride this path: the digit/chord
+0098               *          handlers stop after prepare (the slot keeps its
+0099               *          [New file] identity), and fm.loadfile.slot (WIP-open-
+0100               *          into-buffer.md §4) carries the descriptor in @parm1
+0101               *          and LOADS into the carved slot - the tail is
+0102               *          slot-agnostic, the caller does the load. Read in the
+0103               *          prologue and stashed on the stack: the calls below
+0104               *          (flushrow's bank-1 stub alone) clobber @parm2.
+0105               *          Callers that do not use a target (fm.loadfile) must
+0106               *          set >ffff explicitly.
+0107               *--------------------------------------------------------------
+0108               * OUTPUT
+0109               * @outparm1 = Slot index (0..limit-1) of a freshly prepared
+0110               *            slot - the caller proceeds with the load into it;
+0111               *            >ffff  the file is already open: its slot is
+0112               *                   activated (full switch, redraw included),
+0113               *                   the caller skips the load;
+0114               *            >fffe  prepare failed (table full or the pool is
+0115               *                   exhausted) - nothing was allocated, the
+0116               *                   caller shows the memory-full message.
+0117               * @outparm2 = 0 (reserved; the action fits in @outparm1 for v1)
+0118               *--------------------------------------------------------------
+0119               * Register usage
+0120               * tmp0-tmp4 (.pushregs 4). tmp4 carries the slot index (cur /
+0121               * the new slot) across every call - the table helpers, the
+0122               * bank-6 stubs and film clobber only tmp0-tmp3. The caller's
+0123               * filename descriptor is saved on the stack and restored at
+0124               * exit (the pool stubs use @parm1 as scratch).
+0125               *--------------------------------------------------------------
+0126               * Remarks
+0127               * The open flow of WIP-multi-file-buffer.md §12.5, minus the
+0128               * load itself (the caller does it):
+0129               *
+0130               *   1. Flush the uncommitted framebuffer row into the text run,
+0131               *      then snapshot the outgoing buffer into its slot - its edits
+0132               *      are preserved, not destroyed (the point of multi-file; the
+0133               *      row flush is what makes the snapshot complete - without it
+0134               *      the typed-but-unpacked row dies with the framebuffer,
+0135               *      WIP §11.15).
+0136               *   2. Dedupe: an already-open file is activated instead
+0137               *      (_edb.file.find + edb.file.activate); the caller then
+0138               *      skips the load.
+0139               *   3. Q4: an untouched "New file" in slot 0 - the only slot in
+0140               *      the table, resident not dirty, filename still the
+0141               *      "[New file]" pointer edb.init stores - is reused; its
+0142               *      boot runs {>20}/{>40} grow into the new file. Otherwise
+0143               *      take a free slot (edb.table.alloc).
+0144               *   4. Carve a text run of 1 + edb.text.resv pages (ascending
+0145               *      first fit - the extra pages are the WIP §32 growth
+0146               *      corridor, soft-marked by the rebuild so neighbours stay
+0147               *      clear of it; under pool pressure the corridor degrades to
+0148               *      the bare page and tight packing returns - honest) + a
+0149               *      1-page index run (sams.pool.allocix - from the pool top,
+0150               *      clear of the text growth path) and record them in the slot
+0151               *      (the run record is written once at open; edb.table.save
+0152               *      never touches it). If the index run fails, the text run
+0153               *      goes back (sams.pool.free, full allocated extent) and the
+0154               *      slot is released.
+0155               *   5. Point the resident state at the new slot's runs (>b000/
+0156               *      >c000 windows, tv.sams shadows, edb.sams.*), then zero
+0157               *      the slot's index run through >b000 - the per-file
+0158               *      replacement for sams.idx.clear's single-file range, which
+0159               *      must not run for a new slot (it could wipe other open
+0160               *      files' runs). The idx.clear.skip one-shot makes tv.reset's
+0161               *      idx.init respect that. Order matters: idx.init derives
+0162               *      idx.sams.lopage from the tv.sams.b000 shadow, and the
+0163               *      zeroing loop's film clobbers tmp0-tmp3.
+0164               *   6. tv.reset for the fresh editor. The fresh buffer is clean
+0165               *      (edb.init leaves edb.dirty alone; its other callers gate
+0166               *      dirty upstream, but prepare may run with the outgoing
+0167               *      buffer dirty).
+0168               *   7. Snapshot the fresh state into the slot, mark it active
+0169               *      (edb.table.save/load) and rebuild the pool bitmap from
+0170               *      the run table (_edb.file.rebuild) - the bitmap stays a
+0171               *      derived cache of the FCB records (§12.7).
+0172               *
+0173               * The text run carries no content yet: the caller's load grows
+0174               * it through sams.pool.extend; index-run growth (ixlen
+0175               * maintenance) arrives with the loader rework.
+0176               *
+0177               * Target-slot requests (WIP §15, Shape A): @parm2 = >ffff means
+0178               * "no target" - the normal flow above runs (dedupe -> Q4 ->
+0179               * edb.table.alloc, the FIRST FREE slot). @parm2 <
+0180               * edb.table.limit names a SPECIFIC slot: the prologue validates
+0181               * it and stashes it on the stack; after the outgoing buffer is
+0182               * preserved (steps 0/1) and the bitmap rebuilt (step 1b), step
+0183               * 1c claims the target (_edb.file.claim) and runs the shared
+0184               * carve tail from .newslot.ok. Dedupe and Q4 have nothing to say
+0185               * about a slot the caller verified free. The digit/chord callers
+0186               * stop here - the slot keeps its [New file] identity; fm.loadfile.slot
+0187               * (WIP-open-into-buffer.md §4) additionally rides the path WITH a
+0188               * descriptor and loads into the carved slot (the tail is
+0189               * slot-agnostic; the load lives in the caller). There is no second
+0190               * copy of the carve algorithm - the tail is reached by label, so
+0191               * the entries cannot diverge (the parallel-entry shape of attempt
+0192               * #1, WIP §15.2).
+0193               ********|*****|*********************|**************************
+0194               edb.file.prepare:
+0195                       .pushregs 4
      **** ****     > PUSHREGS
 0001 641C 0229  22         ai    stack,-(4 * 2 + 4)   ; Make room on stack for registers
      641E FFF4     
@@ -11552,196 +11561,196 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 642C 0229  22         ai    stack,-(4 * 2 + 2)   ; Set stack pointer back to original position
      642E FFF6     
                    < edb.file.open.asm
-0187                       ;------------------------------------------------------
-0188                       ; 0z. Read + validate the target request NOW (WIP §15):
-0189                       ;     the calls below clobber @parm2 (flushrow's bank-1
-0190                       ;     stub alone writes it), so the request cannot be
-0191                       ;     honoured later from the parm word. >ffff or a slot
-0192                       ;     >= edb.table.limit: no target - step 1c runs the
-0193                       ;     normal open flow. The validated word rides the
-0194                       ;     stack ABOVE the descriptor (pushed second): step
-0195                       ;     1c peeks and pops it before the dedupe peeks the
-0196                       ;     descriptor, so both paths continue with the frame
-0197                       ;     exactly as before and every epilogue stays put.
-0198                       ;------------------------------------------------------
-0199 6430 C120  34         mov     @parm2,tmp0
+0196                       ;------------------------------------------------------
+0197                       ; 0z. Read + validate the target request NOW (WIP §15):
+0198                       ;     the calls below clobber @parm2 (flushrow's bank-1
+0199                       ;     stub alone writes it), so the request cannot be
+0200                       ;     honoured later from the parm word. >ffff or a slot
+0201                       ;     >= edb.table.limit: no target - step 1c runs the
+0202                       ;     normal open flow. The validated word rides the
+0203                       ;     stack ABOVE the descriptor (pushed second): step
+0204                       ;     1c peeks and pops it before the dedupe peeks the
+0205                       ;     descriptor, so both paths continue with the frame
+0206                       ;     exactly as before and every epilogue stays put.
+0207                       ;------------------------------------------------------
+0208 6430 C120  34         mov     @parm2,tmp0
      6432 A014     
-0200 6434 0284  22         ci      tmp0,>ffff
+0209 6434 0284  22         ci      tmp0,>ffff
      6436 FFFF     
-0201 6438 1307  14         jeq     _edb.file.prepare.0z.done
-0202 643A 8120  34         c       @edb.table.limit,tmp0       ; target >= limit? (the cfg.fav
+0210 6438 1307  14         jeq     _edb.file.prepare.0z.done
+0211 643A 8120  34         c       @edb.table.limit,tmp0       ; target >= limit? (the cfg.fav
      643C A6E4     
-0203 643E 1202  14         jle     _edb.file.prepare.0z.none   ; drop idiom: not addressable)
-0204 6440 0460  28         b       @_edb.file.prepare.0z.done
+0212 643E 1202  14         jle     _edb.file.prepare.0z.none   ; drop idiom: not addressable)
+0213 6440 0460  28         b       @_edb.file.prepare.0z.done
      6442 6448     
-0205               _edb.file.prepare.0z.none:
-0206 6444 0204  20         li      tmp0,>ffff
+0214               _edb.file.prepare.0z.none:
+0215 6444 0204  20         li      tmp0,>ffff
      6446 FFFF     
-0207               _edb.file.prepare.0z.done:
-0208 6448 0649  14         dect  stack
-0209 644A C660  46         mov   @parm1,*stack                  ; [descriptor] - restore at exit
+0216               _edb.file.prepare.0z.done:
+0217 6448 0649  14         dect  stack
+0218 644A C660  46         mov   @parm1,*stack                  ; [descriptor] - restore at exit
      644C A016     
-0210 644E 0649  14         dect  stack
-0211 6450 C644  30         mov     tmp0,*stack                  ; [target] (>ffff = none)
-0212                       ;------------------------------------------------------
-0213                       ; 0. Flush the uncommitted framebuffer row into the SAMS
-0214                       ;    text run before the snapshot: the FCB carries
-0215                       ;    pointers, view state and bounds - not the row - and
-0216                       ;    the target's fb.restore redraw rebuilds the
-0217                       ;    framebuffer from the target's text, so an unflushed
-0218                       ;    row would be silently lost (WIP §11.15).
-0219                       ;------------------------------------------------------
-0220 6452 06A0  32         bl      @_edb.file.flushrow
-     6454 7020     
+0219 644E 0649  14         dect  stack
+0220 6450 C644  30         mov     tmp0,*stack                  ; [target] (>ffff = none)
 0221                       ;------------------------------------------------------
-0222                       ; 1. Snapshot the outgoing buffer into its slot (its
-0223                       ;    edits are preserved). cur = >ffff (no active slot)
-0224                       ;    -> nothing to save.
-0225                       ;------------------------------------------------------
-0226 6456 06A0  32         bl      @_edb.table.enter
-     6458 6104     
-0227 645A C220  34         mov     @edb.tbl.cur,tmp4            ; tmp4 = cur (survives exit)
-     645C B004     
-0228 645E 06A0  32         bl      @_edb.table.exit
-     6460 61A8     
-0229 6462 C808  38         mov     tmp4,@parm1
-     6464 A016     
-0230 6466 0288  22         ci      tmp4,>ffff
-     6468 FFFF     
-0231 646A 1302  14         jeq     _edb.file.prepare.snapdone   ; No active slot
-0232 646C 06A0  32         bl      @edb.table.save              ; save(cur)
-     646E 6280     
-0233               _edb.file.prepare.snapdone:
+0222                       ; 0. Flush the uncommitted framebuffer row into the SAMS
+0223                       ;    text run before the snapshot: the FCB carries
+0224                       ;    pointers, view state and bounds - not the row - and
+0225                       ;    the target's fb.restore redraw rebuilds the
+0226                       ;    framebuffer from the target's text, so an unflushed
+0227                       ;    row would be silently lost (WIP §11.15).
+0228                       ;------------------------------------------------------
+0229 6452 06A0  32         bl      @_edb.file.flushrow
+     6454 7020     
+0230                       ;------------------------------------------------------
+0231                       ; 1. Snapshot the outgoing buffer into its slot (its
+0232                       ;    edits are preserved). cur = >ffff (no active slot)
+0233                       ;    -> nothing to save.
 0234                       ;------------------------------------------------------
-0235                       ; 1b. Rebuild the pool bitmap BEFORE any allocation.
-0236                       ;     save(cur) refreshed the active slot's txend/idxhi
-0237                       ;     to the true tops - the bitmap is the allocator's
-0238                       ;     only source of truth, and the resident bump and
-0239                       ;     _idx.samspage.get consume pages without marking
-0240                       ;     them (the 4A model), so the rebuild is what keeps
-0241                       ;     a later pool.alloc from handing out pages the
-0242                       ;     active buffer already grew into.
+0235 6456 06A0  32         bl      @_edb.table.enter
+     6458 6104     
+0236 645A C220  34         mov     @edb.tbl.cur,tmp4            ; tmp4 = cur (survives exit)
+     645C B004     
+0237 645E 06A0  32         bl      @_edb.table.exit
+     6460 61A8     
+0238 6462 C808  38         mov     tmp4,@parm1
+     6464 A016     
+0239 6466 0288  22         ci      tmp4,>ffff
+     6468 FFFF     
+0240 646A 1302  14         jeq     _edb.file.prepare.snapdone   ; No active slot
+0241 646C 06A0  32         bl      @edb.table.save              ; save(cur)
+     646E 6280     
+0242               _edb.file.prepare.snapdone:
 0243                       ;------------------------------------------------------
-0244 6470 06A0  32         bl      @_edb.file.rebuild
+0244                       ; 1b. Rebuild the pool bitmap BEFORE any allocation.
+0245                       ;     save(cur) refreshed the active slot's txend/idxhi
+0246                       ;     to the true tops - the bitmap is the allocator's
+0247                       ;     only source of truth, and the resident bump and
+0248                       ;     _idx.samspage.get consume pages without marking
+0249                       ;     them (the 4A model), so the rebuild is what keeps
+0250                       ;     a later pool.alloc from handing out pages the
+0251                       ;     active buffer already grew into.
+0252                       ;------------------------------------------------------
+0253 6470 06A0  32         bl      @_edb.file.rebuild
      6472 6B1A     
-0245                       ;------------------------------------------------------
-0246                       ; 1c. Target-slot request? (WIP §15, Shape A) - the
-0247                       ;     prologue validated @parm2 and stashed the result;
-0248                       ;     the outgoing buffer is preserved (steps 0/1) and
-0249                       ;     the bitmap rebuilt (step 1b), so the carve can run.
-0250                       ;     Pop [target] first: both paths continue with the
-0251                       ;     descriptor on top, exactly as the frame was before
-0252                       ;     the prologue's extra push.
-0253                       ;------------------------------------------------------
-0254 6474 C119  26         mov     *stack,tmp0                 ; [target] peek
-0255 6476 0229  22         ai      stack,2                      ; pop it
+0254                       ;------------------------------------------------------
+0255                       ; 1c. Target-slot request? (WIP §15, Shape A) - the
+0256                       ;     prologue validated @parm2 and stashed the result;
+0257                       ;     the outgoing buffer is preserved (steps 0/1) and
+0258                       ;     the bitmap rebuilt (step 1b), so the carve can run.
+0259                       ;     Pop [target] first: both paths continue with the
+0260                       ;     descriptor on top, exactly as the frame was before
+0261                       ;     the prologue's extra push.
+0262                       ;------------------------------------------------------
+0263 6474 C119  26         mov     *stack,tmp0                 ; [target] peek
+0264 6476 0229  22         ai      stack,2                      ; pop it
      6478 0002     
-0256 647A 0284  22         ci      tmp0,>ffff
+0265 647A 0284  22         ci      tmp0,>ffff
      647C FFFF     
-0257 647E 130A  14         jeq     _edb.file.prepare.normal     ; No target: the open flow
-0258 6480 C204  18         mov     tmp0,tmp4                   ; target slot survives the helpers
-0259 6482 06A0  32         bl      @_edb.file.claim            ; state => in use, count++
+0266 647E 130A  14         jeq     _edb.file.prepare.normal     ; No target: the open flow
+0267 6480 C204  18         mov     tmp0,tmp4                   ; target slot survives the helpers
+0268 6482 06A0  32         bl      @_edb.file.claim            ; state => in use, count++
      6484 63DC     
-0260 6486 0287  22         ci      tmp3,>ffff
+0269 6486 0287  22         ci      tmp3,>ffff
      6488 FFFF     
-0261 648A 1302  14         jeq     _edb.file.prepare.fail.busy ; In use: contract violation -
-0262                       ;     the callers gate on the slot state (slotsDirty /
-0263                       ;     the table read), so this cannot fire in practice.
-0264                       ;     Report resource-full; nothing was claimed. (The
-0265                       ;     trampoline keeps the jeq in range - fail.out sits
-0266                       ;     past the whole tail.)
-0267 648C 0460  28         b       @_edb.file.prepare.newslot.ok
+0270 648A 1302  14         jeq     _edb.file.prepare.fail.busy ; In use: contract violation -
+0271                       ;     the callers gate on the slot state (slotsDirty /
+0272                       ;     the table read), so this cannot fire in practice.
+0273                       ;     Report resource-full; nothing was claimed. (The
+0274                       ;     trampoline keeps the jeq in range - fail.out sits
+0275                       ;     past the whole tail.)
+0276 648C 0460  28         b       @_edb.file.prepare.newslot.ok
      648E 6522     
-0268               _edb.file.prepare.fail.busy:
-0269 6490 0460  28         b       @_edb.file.prepare.fail.out
+0277               _edb.file.prepare.fail.busy:
+0278 6490 0460  28         b       @_edb.file.prepare.fail.out
      6492 66D6     
-0270               _edb.file.prepare.normal:
-0271                       ;------------------------------------------------------
-0272                       ; 2. Dedupe: is the file already open? (find assumes
-0273                       ;    every in-use slot carries a valid edb image - the
-0274                       ;    save above guarantees it for the active slot, and
-0275                       ;    the lazy table init zeroes slot 0's image.)
-0276                       ;------------------------------------------------------
-0277 6494 C819  46         mov     *stack,@parm1                ; descriptor
+0279               _edb.file.prepare.normal:
+0280                       ;------------------------------------------------------
+0281                       ; 2. Dedupe: is the file already open? (find assumes
+0282                       ;    every in-use slot carries a valid edb image - the
+0283                       ;    save above guarantees it for the active slot, and
+0284                       ;    the lazy table init zeroes slot 0's image.)
+0285                       ;------------------------------------------------------
+0286 6494 C819  46         mov     *stack,@parm1                ; descriptor
      6496 A016     
-0278 6498 06A0  32         bl      @_edb.file.find              ; @outparm1 = slot / >ffff
+0287 6498 06A0  32         bl      @_edb.file.find              ; @outparm1 = slot / >ffff
      649A 679C     
-0279 649C C120  34         mov     @outparm1,tmp0
+0288 649C C120  34         mov     @outparm1,tmp0
      649E A018     
-0280 64A0 0284  22         ci      tmp0,>ffff
+0289 64A0 0284  22         ci      tmp0,>ffff
      64A2 FFFF     
-0281 64A4 1622  14         jne     _edb.file.prepare.switch     ; Open -> activate it
-0282                       ;------------------------------------------------------
-0283                       ; rebuild (through _edb.file.mark) clobbers tmp0-tmp4,
-0284                       ; so tmp4 no longer holds the active slot the prologue
-0285                       ; loaded. Reload cur before the Q4 check - the reuse
-0286                       ; path and the shared tail both index the FCB by tmp4.
-0287                       ;------------------------------------------------------
-0288 64A6 06A0  32         bl      @_edb.table.enter
-     64A8 6104     
-0289 64AA C220  34         mov     @edb.tbl.cur,tmp4            ; tmp4 = cur (reload)
-     64AC B004     
-0290 64AE 06A0  32         bl      @_edb.table.exit
-     64B0 61A8     
+0290 64A4 1622  14         jne     _edb.file.prepare.switch     ; Open -> activate it
 0291                       ;------------------------------------------------------
-0292                       ; 3. Q4: reuse an untouched "New file" slot?
-0293                       ;------------------------------------------------------
-0294 64B2 0288  22         ci      tmp4,0
+0292                       ; rebuild (through _edb.file.mark) clobbers tmp0-tmp4,
+0293                       ; so tmp4 no longer holds the active slot the prologue
+0294                       ; loaded. Reload cur before the Q4 check - the reuse
+0295                       ; path and the shared tail both index the FCB by tmp4.
+0296                       ;------------------------------------------------------
+0297 64A6 06A0  32         bl      @_edb.table.enter
+     64A8 6104     
+0298 64AA C220  34         mov     @edb.tbl.cur,tmp4            ; tmp4 = cur (reload)
+     64AC B004     
+0299 64AE 06A0  32         bl      @_edb.table.exit
+     64B0 61A8     
+0300                       ;------------------------------------------------------
+0301                       ; 3. Q4: reuse an untouched "New file" slot?
+0302                       ;------------------------------------------------------
+0303 64B2 0288  22         ci      tmp4,0
      64B4 0000     
-0295 64B6 162C  14         jne     _edb.file.prepare.newslot    ; Active slot != 0
-0296 64B8 C120  34         mov     @edb.dirty,tmp0
+0304 64B6 162C  14         jne     _edb.file.prepare.newslot    ; Active slot != 0
+0305 64B8 C120  34         mov     @edb.dirty,tmp0
      64BA A506     
-0297 64BC 0284  22         ci      tmp0,0
+0306 64BC 0284  22         ci      tmp0,0
      64BE 0000     
-0298 64C0 1627  14         jne     _edb.file.prepare.newslot    ; Edited New file
-0299 64C2 0204  20         li      tmp0,txt.newfile
+0307 64C0 1627  14         jne     _edb.file.prepare.newslot    ; Edited New file
+0308 64C2 0204  20         li      tmp0,txt.newfile
      64C4 3B00     
-0300 64C6 8804  34         c       tmp0,@edb.filename.ptr
+0309 64C6 8804  34         c       tmp0,@edb.filename.ptr
      64C8 A514     
-0301 64CA 1622  14         jne     _edb.file.prepare.newslot    ; A loaded buffer
-0302 64CC 06A0  32         bl      @_edb.table.enter
+0310 64CA 1622  14         jne     _edb.file.prepare.newslot    ; A loaded buffer
+0311 64CC 06A0  32         bl      @_edb.table.enter
      64CE 6104     
-0303 64D0 C120  34         mov     @edb.tbl.count,tmp0
+0312 64D0 C120  34         mov     @edb.tbl.count,tmp0
      64D2 B002     
-0304 64D4 0284  22         ci      tmp0,1
+0313 64D4 0284  22         ci      tmp0,1
      64D6 0001     
-0305 64D8 1304  14         jeq     _edb.file.prepare.reuse.mapped ; Slot 0 alone -> reuse
-0306 64DA 06A0  32         bl      @_edb.table.exit
+0314 64D8 1304  14         jeq     _edb.file.prepare.reuse.mapped ; Slot 0 alone -> reuse
+0315 64DA 06A0  32         bl      @_edb.table.exit
      64DC 61A8     
-0307 64DE 0460  28         b       @_edb.file.prepare.newslot
+0316 64DE 0460  28         b       @_edb.file.prepare.newslot
      64E0 6510     
-0308               _edb.file.prepare.reuse.mapped:
-0309 64E2 06A0  32         bl      @_edb.table.exit
+0317               _edb.file.prepare.reuse.mapped:
+0318 64E2 06A0  32         bl      @_edb.table.exit
      64E4 61A8     
-0310               _edb.file.prepare.reuse:
-0311                       ;------------------------------------------------------
-0312                       ; Reuse slot 0 (tmp4 = cur = 0): its boot runs grow into
-0313                       ; the new file. The shared tail reads the run record -
-0314                       ; the authority for the clear and the window setup -
-0315                       ; from the slot's FCB image (tmp4 names the slot and
-0316                       ; survives the table helpers, unlike tmp1/tmp2).
-0317                       ;------------------------------------------------------
-0318 64E6 0460  28         b       @_edb.file.prepare.windows
-     64E8 65CE     
-0319               _edb.file.prepare.switch:
+0319               _edb.file.prepare.reuse:
 0320                       ;------------------------------------------------------
-0321                       ; Already open: activate that slot (save cur -> load
-0322                       ; target -> rebuild -> remap -> redraw) and tell the
-0323                       ; caller to skip the load.
-0324                       ;------------------------------------------------------
-0325 64EA C804  38         mov     tmp0,@parm1                  ; target slot
+0321                       ; Reuse slot 0 (tmp4 = cur = 0): its boot runs grow into
+0322                       ; the new file. The shared tail reads the run record -
+0323                       ; the authority for the clear and the window setup -
+0324                       ; from the slot's FCB image (tmp4 names the slot and
+0325                       ; survives the table helpers, unlike tmp1/tmp2).
+0326                       ;------------------------------------------------------
+0327 64E6 0460  28         b       @_edb.file.prepare.windows
+     64E8 65CE     
+0328               _edb.file.prepare.switch:
+0329                       ;------------------------------------------------------
+0330                       ; Already open: activate that slot (save cur -> load
+0331                       ; target -> rebuild -> remap -> redraw) and tell the
+0332                       ; caller to skip the load.
+0333                       ;------------------------------------------------------
+0334 64EA C804  38         mov     tmp0,@parm1                  ; target slot
      64EC A016     
-0326 64EE 06A0  32         bl      @edb.file.activate
+0335 64EE 06A0  32         bl      @edb.file.activate
      64F0 6CCA     
-0327 64F2 0205  20         li      tmp1,>ffff
+0336 64F2 0205  20         li      tmp1,>ffff
      64F4 FFFF     
-0328 64F6 C805  38         mov     tmp1,@outparm1               ; Switched - skip the load
+0337 64F6 C805  38         mov     tmp1,@outparm1               ; Switched - skip the load
      64F8 A018     
-0329 64FA 04E0  34         clr     @outparm2
+0338 64FA 04E0  34         clr     @outparm2
      64FC A01A     
-0330 64FE C839  50         mov     *stack+,@parm1               ; Restore the descriptor
+0339 64FE C839  50         mov     *stack+,@parm1               ; Restore the descriptor
      6500 A016     
-0331                       .popregs 4
+0340                       .popregs 4
      **** ****     > POPREGS
 0002 6502 C239  30         mov   *stack+,tmp4          ; Pop tmp4
 0005 6504 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
@@ -11751,22 +11760,22 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 650C C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 650E 045B  20         b     *r11                  ; Return
                    < edb.file.open.asm
-0332               _edb.file.prepare.newslot:
-0333                       ;------------------------------------------------------
-0334                       ; Take a free slot (the default: no target was given).
-0335                       ;------------------------------------------------------
-0336 6510 06A0  32         bl      @edb.table.alloc             ; @outparm1 = slot / >ffff
+0341               _edb.file.prepare.newslot:
+0342                       ;------------------------------------------------------
+0343                       ; Take a free slot (the default: no target was given).
+0344                       ;------------------------------------------------------
+0345 6510 06A0  32         bl      @edb.table.alloc             ; @outparm1 = slot / >ffff
      6512 61BC     
-0337 6514 C220  34         mov     @outparm1,tmp4
+0346 6514 C220  34         mov     @outparm1,tmp4
      6516 A018     
-0338 6518 0288  22         ci      tmp4,>ffff
+0347 6518 0288  22         ci      tmp4,>ffff
      651A FFFF     
-0339 651C 1602  14         jne     _edb.file.prepare.newslot.ok
-0340 651E 0460  28         b       @_edb.file.prepare.fail.noslot ; Table full (the FILES
+0348 651C 1602  14         jne     _edb.file.prepare.newslot.ok
+0349 651E 0460  28         b       @_edb.file.prepare.fail.noslot ; Table full (the FILES
      6520 66DE     
-0341                       ;     cap) - show "Too many files.", not the pool's "Index full.";
-0342                       ;     then report >fffe. Nothing was allocated, so no run/slot
-0343                       ;     release happens first.
+0350                       ;     cap) - show "Too many files.", not the pool's "Index full.";
+0351                       ;     then report >fffe. Nothing was allocated, so no run/slot
+0352                       ;     release happens first.
                    < stevie_b8.asm
 0071                       copy  "edb.file.carve.asm"   ; Shared carve tail: corridor, windows, fails
      **** ****     > edb.file.carve.asm

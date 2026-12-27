@@ -93,11 +93,17 @@ _edb.file.claim.done:
 *          carried on the stack and restored at exit, unused.
 * @parm2 = Target-slot request (WIP §15): >ffff - no target,
 *          the normal open flow; < edb.table.limit - carve that
-*          slot as a New file (the caller must have verified it
-*          free). Read in the prologue and stashed on the stack:
-*          the calls below (flushrow's bank-1 stub alone)
-*          clobber @parm2. Callers that do not use a target
-*          (fm.loadfile) must set >ffff explicitly.
+*          slot (the caller must have verified it free). Two
+*          caller classes ride this path: the digit/chord
+*          handlers stop after prepare (the slot keeps its
+*          [New file] identity), and fm.loadfile.slot (WIP-open-
+*          into-buffer.md §4) carries the descriptor in @parm1
+*          and LOADS into the carved slot - the tail is
+*          slot-agnostic, the caller does the load. Read in the
+*          prologue and stashed on the stack: the calls below
+*          (flushrow's bank-1 stub alone) clobber @parm2.
+*          Callers that do not use a target (fm.loadfile) must
+*          set >ffff explicitly.
 *--------------------------------------------------------------
 * OUTPUT
 * @outparm1 = Slot index (0..limit-1) of a freshly prepared
@@ -176,11 +182,14 @@ _edb.file.claim.done:
 * preserved (steps 0/1) and the bitmap rebuilt (step 1b), step
 * 1c claims the target (_edb.file.claim) and runs the shared
 * carve tail from .newslot.ok. Dedupe and Q4 have nothing to say
-* about a slot the caller verified free, and no file loads into
-* it - the slot keeps its [New file] identity. The digit/chord
-* handlers are the callers; there is no second copy of the carve
-* algorithm - the tail is reached by label, so the entries cannot
-* diverge (the parallel-entry shape of attempt #1, WIP §15.2).
+* about a slot the caller verified free. The digit/chord callers
+* stop here - the slot keeps its [New file] identity; fm.loadfile.slot
+* (WIP-open-into-buffer.md §4) additionally rides the path WITH a
+* descriptor and loads into the carved slot (the tail is
+* slot-agnostic; the load lives in the caller). There is no second
+* copy of the carve algorithm - the tail is reached by label, so
+* the entries cannot diverge (the parallel-entry shape of attempt
+* #1, WIP §15.2).
 ********|*****|*********************|**************************
 edb.file.prepare:
         .pushregs 4
