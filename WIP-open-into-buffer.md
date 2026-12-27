@@ -1,7 +1,9 @@
 # WIP — open a file into a specific buffer (target-slot load)
 
-Status: **STAGE 0 DONE — probes resolved, owner rulings recorded; no src
-/code touched yet.** All four design decisions are settled (user, planning
+Status: **STAGE 1 CODE WRITTEN — BLOCKED on bank-2 cartridge capacity (spare
+4 B on this lineage); escalated to the orchestrator, ruling pending.** Stage
+0 complete (probes resolved, baseline green modulo the recorded pre-existing
+4880 failure, rulings logged). All four design decisions are settled (user, planning
 session): entry point = **Option B post-pick prompt with a skip rule**
 (skip-rule reading **ruled APPROVED** by the orchestrator, §6), occupied
 slot = **confirm-replace via the close flow** (corrected to the shipped
@@ -343,11 +345,24 @@ a small revert, recorded here so the decision survives review.
      prepare's Q4 use). The skip-gate therefore costs one window pair plus
      two resident compares — still cheap, but the original "no table window
      needed" expectation was half wrong; recorded so nobody re-derives it.
-1. **Core pass-through.** `fm.loadfile` optional target (parm7/wrapper) +
-   prepare contract update + claim-busy backstop message. Harness cases
-   driving `edb.file.prepare`'s target path WITH a descriptor (bank-8
-   vector) — no UI yet; proves claim+carve+load lands the file in the named
-   slot, and that close-then-target works (D2 sequencing).
+1. **Core pass-through — CODE WRITTEN, BUILD-BLOCKED (capacity, see §9).**
+   `fm.loadfile.slot` wrapper entry (parm7 -> canonicalised cap check ->
+   @parm2 -> shared body by branch at `fm.loadfile.target`; Shape A — the
+   two frame instructions are the only duplication) + prepare contract/
+   Remarks updates naming the two caller classes (digit/chord stop after
+   prepare; fm.loadfile.slot loads). Claim-busy backstop MESSAGE deferred
+   to stage 2 — the resident string segment is full (data.strings.asm:
+   txt.err.toomany needed a 16-byte trim pair; "butts against main at
+   >3ea6 with no slack"), so the honest "buffer in use" string must be
+   budgeted with the stage-2 dialog strings (dialog-page strings have
+   their own home on the SAMS dialog pages) or paired with another trim;
+   the route stays unreachable behind the slotsDirty gate meanwhile (§4).
+   Harness: the descriptor-driving e2e case moves to stage 2 (DEVIATION,
+   deliberate: with no UI caller there is no black-box path to the
+   wrapper; the target claim+carve mechanics themselves are covered by
+   the landed chord/dialog-digit tests, WIP §15/§19). Status detail in
+   §9 (bank-2 ceiling) — the src edits sit uncommitted in the worktree
+   until the capacity ruling lands.
 2. **UI (Option B).** New action rebound for `key.enter, id.dialog.open`
    (catalog-trigger branch preserved); skip-gate; "Load into buffer" prompt
    dialog (new ID < 100, goto pattern); digit/A parsing + cap check;
@@ -411,6 +426,37 @@ sampling after `machine.combo()` misses the dispatch window.
   guard to >7f60; v1 of this lane adds NO bank-6 vectors (action code rides
   bank 8 + resident stub, `edk.act.buf.jump` precedent), so the guard does
   not bite — re-check the registry after any rebase if that changes.
+- **CAPACITY BLOCKER — bank 2 is at its ceiling on this lineage (recorded
+  2026-12-27, escalated to the orchestrator, ruling pending).** Stash-
+  verified fact: the re-based tree (origin/dev ecf94207; src confirmed
+  IDENTICAL to origin/multi-file-buffer, so the base move did not cause
+  this) builds green with **bank 2 ending at >7F84 against the >7f88
+  limit — 4 bytes spare, flagged LOW** by bank_report before any of this
+  lane's edits. The stage-1 wrapper (frame duplication .pushregs 2 /
+  .pushparms 8 — mandatory, the shared epilogue pops the same frame — plus
+  canonicalisation and the branch, est. ~60-90 B) trips the
+  `.error 'Aborted. Bank 2 cartridge program too large!'` guard in
+  stevie_b2.asm; all four modes fail. Attribution is clean (stash test:
+  base alone green). No shave reaches 4 B: comments cost zero, the frame
+  symmetry is forced by Shape A, and every alternative that routes a
+  target through bank 2's fm.loadfile body needs at least the wrapper's
+  footprint IN bank 2 (in-band parm signalling = the stale-word trap;
+  duplicating the load half in bank 8 = Shape-A violation; extracting the
+  post-prepare half into a bank-2 routine = +overhead bytes > 4). Options
+  on the table for the orchestrator: (1) a bank-2 rebalance commit first —
+  move cold, already-vectored modules out (candidates: the fm.browse.
+  fname.prev/next/updir trio, registry slots 7-10 with existing stubs;
+  and/or fh.file.load.bin/ea5, the harmonize doc's "different operation
+  class") — precedented by the §11.17/§11.23 rebalances and the
+  edk.act.buf.jump-to-bank-8 move; (2) host the wrapper in bank 8 (~506 B
+  spare) behind a new vector+stub for fm.loadfile.target — keeps bank 2 at
+  4 B spare, brittle for every lane, and adds an unusual internal-label
+  vector to the shared registry; (3) defer — stage 1 ships docs-only and
+  the wrapper folds into stage 2 with whichever fix is chosen. Context for
+  sequencing: harmonize-file-handling measured bank 2 at 402->564 B free
+  ON ITS OWN LINEAGE (branched from options-file); this lineage diverged
+  (multi-file work filled bank 2 down to 4 B), so a future harmonize merge
+  interacts with whatever is chosen here.
 
 ## 10. Decision record
 
