@@ -17,7 +17,9 @@ future feature draws from, and the history of §28.3-28.5 shows how
 expensive it is to guess wrong about its limits.
 
 Bank headroom tells the same story from the other side: bank 2 has 4
-bytes spare, bank 3 has 42, bank 4 has 92. Anything that can move out of
+bytes spare, bank 3 has 906 (the WIP-multi-file-buffer §picker move to
+bank 9 freed it - was 42 when this note opened), bank 4 has 88,
+bank 8 has 388 after the §32 corridors. Anything that can move out of
 the crowded banks OR out of resident RAM relieves real pressure.
 
 ## The idea

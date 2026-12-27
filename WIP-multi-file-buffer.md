@@ -5223,7 +5223,7 @@ than reproducing adjacency itself.
   tight above it - a narrow window of the original class, reachable only
   through close-grown-then-reopen sequences.
 - Exhaustion still crashes (last resort). §26.4(b)'s graceful refuse +
-  caller-abort plumbing stays M4.
+  caller-abort plumbing stays M4 - now scoped in §33.
 - Text-run relocation (general, waste-free growth) remains unbuilt; the
   corridor trades ~2 pages per open slot (~9.5% worst-case pool overhead at
   ten slots) for zero hot-path risk and zero bank-2/resident churn.
@@ -5247,3 +5247,53 @@ than reproducing adjacency itself.
   SYMLINK (target = itself; npm reify removed it - which is why jsdom never
   resolved before). Deleted for real; .gitignore gains `node_modules/`; the
   working install comes from `cd tests && npm install`.
+
+## 33. M4 remainder scoping note - graceful growth refusal (IDEA, not started)
+
+Status: scoped only, no code. Opened 2026-12-26 after §32 landed, so the
+deferred half of §26.4 survives without any one conversation carrying it.
+
+### 33.1 Current behaviour (verified during the §32 work)
+
+- Typing-growth exhaustion: the resident bump (`edb.hipage.alloc`) past
+  `edb.block.end` saves the caller address to @>ffce and takes
+  `cpu.crash` - the bounded halt screen ("System crashed near >XXXX /
+  Caller address near >XXXX" + WP/ST + register dump). Bounded by design
+  (halts with diagnostics, no corruption) but FATAL, and a reset
+  re-initialises the pool and the FCB table (sams.pool.init / the edb.
+  table seed), so the session's unsaved edits are effectively lost.
+- The asymmetry worth fixing: open/load exhaustion already degrades
+  politely (prepare's fail path shows txt.memfull.load; index growth ends
+  in the graceful "Index full." via idx.run.end - §11.12), so today the
+  editor refuses loads but dies mid-keystroke. §32's corridors moved the
+  typing wall out of ordinary reach (~3-page reservation per buffer; the
+  wall needs growth past roughly 150 long lines AND another marked run or
+  the pool edge above) - hence "last resort", but still a crash screen.
+
+### 33.2 Shape of the graceful version (expands §26.4(b))
+
+1. Status contract instead of the crash: the house idiom exists -
+   sams.pool.extend's Z-flag convention (§26 fix 2: refused = Z set,
+   callers test with a bare JEQ). edb.hipage.alloc could adopt the same:
+   bound hit -> return refused, never jump to cpu.crash.
+2. Caller-abort plumbing (the hard half): every pack caller must handle
+   refusal identically - cursor-leave pack, ENTER, and the save/print/
+   find flushes (_edb.file.flushrow et al.) - abandoning the unpack with
+   the row left dirty in the framebuffer, showing the memory-full
+   message, and keeping the editor usable (save what fits / close buffers
+   to free pages). Half-handled callers mean half-packed rows or stale
+   bounds.
+3. Space: all of this lives in the RESIDENT segment at its 8K bin limit
+   (~380 B slack per WIP-resident-refactor.md). Recommended sequencing:
+   the resident refactor first (cold-code offload buys room), then the
+   status-contract swap, then the abort plumbing - with tests that force
+   genuine pool exhaustion (small-pool config or a bitmap pre-fill
+   probe), since the normal suite never gets near the wall.
+
+### 33.3 Relations to other deferred items
+
+- Text-run relocation (§27 lineage) remains the general waste-free
+  alternative to corridors; either can precede this item, neither blocks
+  it (§32.6).
+- The degraded-carve and reseed windows (§32.6) share the same
+  refuse-and-message endgame; one status contract should serve all three.
