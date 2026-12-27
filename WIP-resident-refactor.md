@@ -287,3 +287,40 @@ Recommendation: A now if the owner wants the guard shipped quickly after
 #122 clears; B whenever a refactor window opens. Either way, add a regression
 case: craft a >79-char command string into the relevant action and assert
 >a2e4..>a2e5 unchanged (test-only pin, same spirit as §37.6 H1).
+
+### P2-d prepared fixes + application triggers (added 2026-12-27, post-ruling)
+
+Coordinator ruling after the bank-headroom collision check: Option A splits
+badly against live capacity, so tonight ships NO code; both proven hunks are
+preserved as patches instead and each has an explicit application trigger.
+
+Measurements behind the ruling (throwaway detached worktree on
+origin/dirtyrow-redraw tip 8f08fba6, clean 3080 build, zero errors):
+bank 2 spare = 4 bytes, bank 4 spare = 10 bytes AFTER Lane B's hook and stub
+additions land ahead of this fix in the merge queue. The clamp's honest
+minimum encoding measures 10 bytes (proven by applying the identical hunk to
+error.display on dev: bank 4 went 88 -> 78). Against a 10-byte-spare bank 4
+the error.display clamp leaves zero margin - under the ~15-byte safety rule
+that fails branch (b)'s in-file reclaim test too: error.display.asm is 50
+lines of pure code with no strings or tables of its own to reclaim from.
+Hence fallback (c): defer both sites.
+
+Preserved hunks (inside worktree wip-devpathclamp/stevie, untracked by design
+so the branch stays pristine at ecf94207):
+- fm-directory-clamp.patch  - fm.directory "Setup path" bound (bank 2 host)
+- error-display-clamp.patch - error.display message bound (bank 4 host)
+Both apply cleanly onto the module bodies quoted in the audit table above;
+re-verify bank spares on whatever dev tip exists at application time before
+trusting either number again.
+
+Application triggers:
+1. error.display hunk: once #125 (dirtyrow) is merged AND a bank-4 window or
+   an in-bank-4 reclaim appears with >= 25 bytes spare (clamp 10 + 15 margin).
+2. fm.directory hunk: once Lane C's rebalance R merges into dev carrying the
+   bank-2 relief (~4B -> ~476B per coordinator); re-measure, then apply.
+3. Whichever lands first gets the pin case from §37.6-H1 spirit alongside
+   (crafted >79-char string; assert >a2e4..>a2e5 unchanged and devpath intact),
+   gates full-suite x4 per standing discipline.
+
+Status of the underlying finding: unchanged - CONFIRMED at source level,
+latent with a live sink; the deferral is scheduling, not doubt.
