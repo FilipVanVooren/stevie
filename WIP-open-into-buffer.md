@@ -562,6 +562,32 @@ sampling after `machine.combo()` misses the dispatch window.
   (multi-file work filled bank 2 down to 4 B), so a future harmonize merge
   interacts with whatever is chosen here.
 
+  **Execution plan if option 1 is ruled** (recorded as prep, NOT executed —
+  the authorship question is pending): move unit = the fm.browse quartet
+  (fname.set/prev/next/updir; assembled footprints from the pristine-base
+  symbol table: 182/92/102/124 B, ~500 B combined -> bank-2 spare 4 B ->
+  ~504 B; alternatives if the owner prefers: fh.file.load.bin+ea5 ~984 B,
+  or edk.act.cmdb.fav.toggle — the action-prefixed label under module
+  edk.cmdb.fav.toggle.asm, which is why a plain symbol hunt missed it).
+  Mechanics verified against the registry: the quartet owns bank-2 vector
+  slots 7-10 (@vectors bank2 section) and its callers already sit behind
+  generated stubs in rom.stubs.bank1.asm — so the move is: copy-list line
+  stevie_b2.asm -> host-bank main; slot entries 7-10 relocate between
+  @vectors sections; their `stub ... bank2 vec.N` lines flip bank
+  attribution; gen_vectors tooling regenerates; NO caller source changes.
+  Host-bank data (authoritative stash-test bank table): banks a-d are
+  near-empty reserves (0/52 vector slots, ~8 KB spare), bank 9 carries
+  6/52 slots + ~1.2 KB (6916 B spare), bank e 4022 B, bank f 5764 B,
+  bank 6 1288 B, bank 3 952 B — placement choice follows house convention
+  (owner/orchestrator domain; a-d look purpose-reserved, 9 already hosts
+  light config content). Stage-2 interaction is ONE line: the stub
+  attribution of the fm.loadfile.slot call inside the planned bank-8
+  action module points at whichever bank ends up hosting the wrapper;
+  everything else in the §6 sketch is location-independent. Verification
+  per repo norm: the move lands as its own logical commit, build x4 +
+  full suite green before and after, then the wrapper commit rides on top
+  (cheap rebases, per the orchestrator's separation rule).
+
 ## 10. Decision record
 
 | # | Question | Decision |
