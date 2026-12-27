@@ -216,3 +216,65 @@ changed behavior and lost.
   and phase-2 (16 family files) + dirty.list compaction. Case studies:
   WIP §32 (corridor fix incl. reseed bounded-scan rescue), §34 (split
   method v1), §35 (splits v2 + compaction + xpym2m/tmp3 catch).
+- 2026-12-27 (session: help-dialog propagation): `data.help.<mode>.asm`
+  format cracked and two renderer landmines mapped. Page index row =
+  (pointer, display-count, padding, cutover word); `putlst` walks a
+  length-prefixed stream where each `stri` is one entry AND each box-header
+  block (`byte NN` length introducer + pad rows + `text`) is one entry, so
+  the count field must equal stri-count + text-count: overcount spills the
+  next page's bytes onto screen (the `rites` garbage), undercount truncates.
+  Landmine 2: adding/moving entries inside a 24-row or 48-row page can make
+  the draw path emit one mangled or doubled string (deterministic per ROM
+  bytes, survives reopen, independent of counts) - streams verified
+  byte-perfect via listing hex-walk while the screen still lied. Policy that
+  shipped: full mirror only in modes verifying clean (3080, 6080); elsewhere
+  in-place rewords only, baseline entry order kept. Verify every mode/page
+  with an emulator dump probe (ctrl-h, SPACE xN, machine.dump()), never by
+  eyeballing source alone. Cutover-row bottom fragment ('rite files') on
+  2480 predates all of this and is accepted as-is.
+- 2026-12-27 (follow-up, 24x80 layout): `dialog.help.content.clear` does not
+  reach the bottom content row in 24-row mode, so a page whose list stops one
+  row short keeps stale pixels from the previous page there (the `rite files`
+  ghost). Data-side rule: every page's display-count must end its list exactly
+  on the last content row so fresh text overwrites the stale band; also never
+  ship a zero-length `stri ''` tail - putlst treats it as early-exit, which
+  silently drops everything after it (that was hiding the license banner on
+  24x80 page 3). Verified by dumping all pages of all four modes.
+- 2026-12-27 (follow-up 2, 24x80 rebalance): final landing rules for help
+  data on 24-row screens - every column must draw through the last content
+  row (row 15) or the uncleared bottom band shows stale pixels from the
+  previous page; spacer `stri ' '` entries double as masks so any column can
+  be padded to exact row coverage; display-count = stri + text-block entries,
+  set exactly. A literal two-column split of page 3 kept corrupting its
+  second drawn entry (truncated or displaced strings) across five layouts -
+  still unexplained, renderer-level, single column stayed stable over ~6
+  builds; if ever revisited, root-cause putlst/xutst0 first. Verification
+  trap that cost an hour: machine.dump() right-aligns row numbers, so rows
+  >= 10 have NO leading space - anchor screen greps with ^\s*\d+ or you
+  silently lose the bottom half and misread "truncation" that never happened.
+- 2026-12-27 (follow-up 3, row-shift trick): when a 24x80 help page needs one
+  more row than its columns offer, shift the whole content block up one row
+  instead of dropping entries: dialog.help.content's cursor origin becomes
+  `.ifeq vdpmode, 2480` byte 1,0 else byte 2,0 (size-neutral, tall modes keep
+  their verified layout). Columns then hold 15 entries (rows 1-15); every
+  group tail gets an 80-space `stri` mask so the last row clears full-width
+  (narrow spacers only clear cols 0-36 and leave stale pixels right of them).
+  Page display-counts must be recomputed per page after such reshuffles
+  (entries = stri + text blocks; cutover word stays at the switch row).
+- 2026-12-27 (follow-up 4, the phantom desync): hours were lost believing a
+  renderer flaw when the real fault was self-inflicted: an index-based line
+  surgery had overwritten the File-picker header block (`byte` pads + `text`)
+  with two blanks, orphaning its length introducer and misparsing every later
+  entry into chained garbage on screen. Rules born from it: after any
+  structural edit, diff the file against git HEAD and confirm every
+  text-block introducer/pad pairing survived; never reuse indices computed
+  before a deletion; and pick corruption-detector tokens that cannot match
+  intact strings ('trl e' matched healthy 'ctrl e' for an hour).
+- 2026-12-27 (follow-up 5, suspect your own tooling first): the 48x80 "phantom
+  renderer desync" of this session was a bug in the helper script that syncs
+  display-counts: it counted entries from the page-1 label through END OF FILE
+  on multi-page files and wrote the inflated total into the index table, which
+  putlst then spilled as garbage. Per-page gates MUST reset at every
+  `dialog.help.data.pageN:` label. Before blaming putlst/xutst0/emulator for
+  one-character losses or chained strings after a data edit, re-verify the
+  assembled index words (pointer/count/pad/cutover) in build/list hexdump.

@@ -69,7 +69,11 @@ dialog.help.content.clear:
         ; Display help screen
         ;------------------------------------------------------
         bl    @at                   ; Set cursor position
+        .ifeq vdpmode, 2480
+              byte 1,0              ; Y=1, X=0 - 24-row modes start one row higher
+        .else
               byte 2,0              ; Y=2, X=0
+        .endif
 
         mov   @cmdb.dialog.var,tmp3 ; Get Page index
         sla   tmp3,3                ; Multiply by 8 to get offset in pages array
