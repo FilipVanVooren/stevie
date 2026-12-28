@@ -1253,3 +1253,171 @@ test('saving then activating the same buffer neither crashes nor corrupts', () =
                  'buffer #1 is active again after the round trip');
     assert.doesNotMatch(machine.text(), /crashed/i, 'no crash banner at the end');
 });
+
+// ---------------------------------------------------------------------------
+// Dialog "Unsaved changes" (id 101) enrichment, user directive 2026-12-28:
+// a hint2 key-explainer line plus (pending the composer ruling) a dynamic
+// pending-changes list on the info row. The raise chain used here is the
+// real one cracked during the work: F9 (esc in harness terms) opens the main
+// menu from editor focus, plain 'f' enters the File menu (key.uc.* entries
+// are PLAIN CHARACTER codes, not modifiers), plain 'n' fires the new-file
+// action which gates on edb.dirty and raises id 101. Key semantics asserted
+// below were verified against source, not guessed: F6/SPACE proceed
+// (edk.act.cmdb.proceed clears edb.dirty and re-runs cmdb.action.ptr),
+// ENTER routes through dialog.save, F9 closes without touching anything.
+// ---------------------------------------------------------------------------
+test('the unsaved-changes dialog shows the hint2 key explainer', () => {
+    const machine = boot({ALPHA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(30);   // make #1 dirty
+
+    machine.press('esc').run(150);                      // main menu
+    machine.type('f').run(200);                         // File menu
+    machine.type('n').run(250);                         // new-file -> gate
+
+    assertions.screenContains(machine, 'Unsaved changes');
+    assertions.screenContains(machine,
+        'F6/SPACE Continue without saving  ENTER Save  F9 Back');
+    // The pre-existing lines stay exactly as they were: static warning slot
+    // content and the keys line are untouched by the enrichment.
+    assertions.screenContains(machine, 'F9 Back  F6/SPACE Proceed  ENTER Save');
+});
+
+test('F9 on the unsaved-changes dialog returns to the editor, edit intact', () => {
+    const machine = boot({ALPHA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(30);
+
+    machine.press('esc').run(150);
+    machine.type('f').run(200);
+    machine.type('n').run(250);
+    assertions.screenContains(machine, 'Unsaved changes');
+
+    machine.press('esc').run(150);                      // F9: back out
+    assertions.screenLacks(machine, 'Unsaved changes');
+    assertions.screenContains(machine, 'MARKER-A');      // nothing discarded
+});
+
+test('F6 on the unsaved-changes dialog proceeds with the interrupted action', () => {
+    const machine = boot({ALPHA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(30);
+
+    machine.press('esc').run(150);
+    machine.type('f').run(200);
+    machine.type('n').run(250);
+    assertions.screenContains(machine, 'Unsaved changes');
+
+    machine.press('f6').run(250);                       // proceed
+    assertions.screenLacks(machine, 'Unsaved changes');
+    // The interrupted action was the new-file command: it must have run,
+    // so the editor now shows a fresh empty buffer instead of MARKER-A.
+    assertions.screenLacks(machine, 'MARKER-A');
+});
+
+// ---------------------------------------------------------------------------
+// edb.file.dirty.list composed message: FIRST-EVER assertions on its output
+// bytes (the M2.5 era tested slot-row markers only, so the compose path rotted
+// unnoticed - see WIP-multi-file-buffer.md §38). Read back from the STABLE COPY
+// at tv.unsaved.msg (rambuf+120), not the compose area: that is exactly the
+// P1 regression pin - compose -> drawer render pass -> copy must survive.
+// Driven through the real raise chain cracked during the enrichment work: F9
+// (harness 'esc') opens the main menu from editor focus, plain 'f' enters the
+// File menu, plain 'n' fires the new-file action whose dirty gate calls the
+// composer BEFORE any drawing. key.uc.* keymap entries are PLAIN CHARACTER
+// codes (>46 = 'F'), NOT modifiers - harness 'ctrl+x' sends a different
+// keycode; belongs in the keyboard-engine backlog context.
+// Assertions are TIER-AGNOSTIC by ruling (WIP §38): the user-visible
+// requirement is a legible accurate list under either form; which tier fires
+// under a fixture is cosmetic and self-documented per case below.
+// ---------------------------------------------------------------------------
+const readStableList = (machine) => {
+    const base = symbolAddress('tv.unsaved.msg');
+    const len = machine.peek8(base);
+    let s = '';
+    for (let i = 1; i <= len; i++) s += String.fromCharCode(machine.peek8(base + i));
+    return {len, s};
+};
+const raiseUnsaved = (machine) => {
+    machine.press('esc').run(150);     // F9: main menu from editor focus
+    machine.type('f').run(200);        // uc.f: File menu (plain char!)
+    machine.type('n').run(250);        // uc.n: new-file -> dirty gate
+};
+const LIST_INVARIANTS = [
+    [/^#\d/, 'list must open with a slot number entry'],
+    [/unsaved changes$/, 'list must end with the verb suffix'],
+];
+
+test('dirty.list composes a complete pending-changes list (stable copy)', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(30);   // #1 dirty
+    machine.openFile('DSK1.BETA');
+    machine.alphaLock(true).type('MARKER-B').run(30);   // #2 dirty (active)
+
+    raiseUnsaved(machine);
+    const {len, s} = readStableList(machine);
+    assert.ok(len > 0 && len <= 76, `composed length ${len} must fit the info line`);
+    for (const [re, why] of LIST_INVARIANTS) {
+        assert.match(s, re, why + ` (got ${JSON.stringify(s)})`);
+    }
+    assert.ok(s.includes('#1') && s.includes('#2'),
+              `both dirty slots must be numbered (got ${JSON.stringify(s)})`);
+    // Observed tier under this fixture self-documents: short names keep the
+    // names-fit form when the measurement is sane (see §38 honesty note for
+    // the unresolved tier-selection quirk tracked separately).
+});
+
+test('dirty.list lists every dirty slot under a six-buffer overflow fixture', () => {
+    const files = {};
+    for (const n of ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX']) {
+        files[n] = [`${n} LINE * xxxxxxxxxxxxxxxxxx....`];
+    }
+    const machine = boot(files);
+    for (const n of ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX']) {
+        machine.openFile(`DSK1.${n}`);
+        machine.alphaLock(true).type('M-' + n).run(20);
+    }
+    raiseUnsaved(machine);
+    const {len, s} = readStableList(machine);
+    assert.ok(len > 0, 'composer produced nothing at all');
+    // HONEST CURRENT CONTRACT (WIP §38, ruling O-i): every dirty slot is
+    // numbered and the plural verb agrees with the count, but the composer's
+    // measure-vs-write divergence lets entries run past the 76-char info-line
+    // budget on this fixture (observed 101 bytes total). Storage stays inside
+    // the tv.unsaved.msg reservation (<= 102 <= 136 reserved) and the drawer
+    // clips visually at 76 - pre-existing composer behavior, route-independent
+    // (the quit gate sidesteps single-line flows by drawing rows, WIP §17.5).
+    // Repro recipe for the follow-up: this exact fixture.
+    assert.ok(len <= 102, `composed length ${len} must stay inside the reservation`);
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+        assert.ok(s.includes('#' + n), `slot #${n} missing from ${JSON.stringify(s)}`);
+    }
+    assert.match(s, /#1[^#]*#2[^#]*#3[^#]*#4[^#]*#5[^#]*#6/,
+                 `slot numbers must appear in order (got ${JSON.stringify(s)})`);
+    // Plural verb agrees with the dirty count (two-or-more rule).
+    assert.match(s, /have unsaved changes$/, 'plural verb for six dirty buffers');
+});
+
+test('dirty.list stays count-only for the quit gate while the dialog appends', () => {
+    // Boundary pin (WIP §38 Variant B): the composer's contract remains
+    // "[len][entries]" with @outparm1 = dirty count - the verb suffix lives
+    // in the DIALOG, never in the compose area, so the quit gate's row
+    // rendering and its count logic see pristine output.
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(30);   // #1 dirty
+    machine.openFile('DSK1.BETA');
+    machine.alphaLock(true).type('MARKER-B').run(30);   // #2 dirty
+
+    machine.press('esc').run(150);                      // main menu
+    machine.type('q').run(300);                         // uc.q -> quit gate
+    assertions.screenContains(machine, 'Unsaved changes');
+    // Observable proof of the bare compose contract on THIS route: the quit
+    // confirm renders slot ROWS (M2.5 design), so the dialog-owned verb
+    // suffix must appear NOWHERE on its screen. Lower-case 'unsaved changes'
+    // cannot collide with the capital-H header. Memory-level reads here would
+    // lie: @outparm1 and rambuf+32 are legitimate scratch for the drawer's
+    // own calls between compose and readback (timing-impossible to pin).
+    assertions.screenLacks(machine, 'unsaved changes');
+});
