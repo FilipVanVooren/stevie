@@ -167,13 +167,30 @@ test('ruler ON + gutter ON: partial output equals the full-dump reference', () =
     machine.run(20);
     assertions.lineEquals(machine, 2, '    1 RULER ONE'); // ruler owns screen row 1
     assert.deepEqual(flagWords(machine), [],
-        assertions.describe(machine, 'flags consumed before the reference capture'));
+        assertions.describe(machine, 'flags consumed before the composite step'));
 
-    // Snapshot the SIT editor area as rendered by the PARTIAL path. With
-    // the ruler visible the editor starts one SIT row lower (the ruler
-    // owns vdp.fb.toprow.sit) - exactly the shift fb.linenum.dump applies.
-    const sitBase = 0x50 + (machine.peek16(symbolAddress('tv.ruler.visible')) !== 0 ? 0x50 : 0);
-    const rows = config.modeInfo(mode).rows - 2; // status lines above/below
+    // ANTI-VACUITY STEP (review round, 2026-12-28): the original version
+    // grabbed 'partialRender' here with NO flags pending - the verdict
+    // was then >0000 and BOTH snapshots were full-dump renders, so the
+    // comparison below proved nothing (measured: the pre-fix image, whose
+    // composite landed one SIT row HIGH under ruler-on, sailed through
+    // this vacuous equality). Leave a row flagged and wake the gate so
+    // the COMPOSITE path genuinely runs under ruler-on right before the
+    // snapshot: row 3 (odd -> LOW half of word 1).
+    const rdBase = symbolAddress('fb.rowdirty');
+    machine.poke16(rdBase + 2, 0x00ff);         // flag row 3 only
+    machine.poke16(symbolAddress('fb.dirty'), 0xffff); // wake the pane gate
+    machine.run(15);
+    assert.deepEqual(flagWords(machine), [],
+        assertions.describe(machine, 'the composite pass must have consumed the poked row-3 flag'));
+
+    // Snapshot the SIT area as rendered by the PARTIAL path: ruler row +
+    // every editor row (with the ruler visible the editor starts one SIT
+    // row lower - exactly the shift fb.linenum.dump applies; including the
+    // ruler row catches any mis-landed composite directly). The window
+    // ends at the SIT limit for the mode (3080: >0050..>095F).
+    const sitBase = 0x50;
+    const rows = config.modeInfo(mode).rows - 1; // ruler row + editor rows (+ bottom status row, state-identical across both grabs)
     const grab = () => {
         const bytes = [];
         for (let r = 0; r < rows; r++)
@@ -182,10 +199,11 @@ test('ruler ON + gutter ON: partial output equals the full-dump reference', () =
     };
     const partialRender = grab();
 
-    // Force the FULL-dump reference over the identical state: raise the
-    // redraw trigger white-box style; with no row flags pending the
-    // verdict is >0000 and fb.vdpdump repaints every visible row through
-    // fb.linenum.dump (ruler-shifted base included).
+    // Force the FULL-dump reference over the IDENTICAL state: raise the
+    // redraw trigger white-box style again; the composite just consumed
+    // the only flag, so the verdict is >0000 and fb.vdpdump repaints
+    // every visible row through fb.linenum.dump (ruler-shifted base
+    // included). Same window, same UI state, no input in between.
     machine.poke16(symbolAddress('fb.dirty'), 0xffff);
     machine.run(30);
     const fullRender = grab();
@@ -199,6 +217,92 @@ test('ruler ON + gutter ON: partial output equals the full-dump reference', () =
     machine.combo('ctrl+n').run(40);
     assert.equal(machine.peek16(symbolAddress('tv.linenum.visible')), 0,
         assertions.describe(machine, 'the gutter toggle must restore to OFF'));
+});
+
+test('composite under ruler-on lands at the ruler-shifted slot (white-box FB poke)', () => {
+    // Direct detector for the review-round CRITICAL class: a flagged-row
+    // composite under ruler-on MUST land at the ruler-shifted SIT slot
+    // (vdp.fb.toprow.sit + colsline + row*colrow), never one row high.
+    // Fully deterministic - no keyboard timing, no comparison subtleties:
+    // write witness bytes straight into the frame buffer, flag the row,
+    // wake the gate, then assert WHERE the composite put them. Against the
+    // pre-fix image (entry wiped @parm3 before its reader, so the ruler
+    // shift never applied) this case FAILS on the first content assert:
+    // the witness bytes land at >00a0 instead of >00f0.
+    const machine = bootStevie({mode, disk: 'TIFDC',
+                                disks: {DSK1: disk.diskImage('STEVCFG',
+                                        ['LINENUM = ON', 'RULER = ON'])}});
+    machine.run(20);
+    machine.alphaLock(true).type('PROBE LINE');
+    machine.run(30);
+    machine.combo('ctrl+v').run(30);   // normalize the view window
+    machine.run(20);
+    assert.notEqual(machine.peek16(symbolAddress('tv.ruler.visible')), 0,
+        assertions.describe(machine, 'RULER = ON must be active for this case.'));
+    assert.deepEqual(flagWords(machine), [],
+        assertions.describe(machine, 'precondition: no flags pending before the poke'));
+
+    // Witness bytes into FB row 1 (raw 80-byte rows at fb.top.ptr + r*colsline)
+    const fbPtr = machine.peek16(symbolAddress('fb.top.ptr'));
+    const witness = 'WITNESS!';
+    for (let i = 0; i < witness.length; i++) machine.poke8(fbPtr + 80 + i, witness.charCodeAt(i));
+
+    const rulerBefore = Array.from({length: 80}, (_, c) => machine.peekVdp8(0x50 + c));
+
+    // Flag row 1 (odd -> LOW half of word 0) and wake the pane gate.
+    machine.poke16(symbolAddress('fb.rowdirty'), 0x00ff);
+    machine.poke16(symbolAddress('fb.dirty'), 0xffff);
+    machine.run(15);
+
+    assert.deepEqual(flagWords(machine), [],
+        assertions.describe(machine, 'the composite pass must consume the poked flag'));
+
+    // Correct placement: row 1's ruler-shifted slot is >00f0 (>00a0 base +
+    // 1*colrow). Full composite layout: 5-digit number ('    2' - topline 0
+    // + row 1 + 1), separator blank, text from column linenum.width.
+    const slotText = (addr) => Array.from({length: 80}, (_, c) => {
+        const b = machine.peekVdp8(addr + c);
+        return (b >= 32 && b < 127) ? String.fromCharCode(b) : '.';
+    }).join('');
+    const row1Slot = slotText(0xf0);
+    const row0Slot = slotText(0xa0);
+    assert.ok(row1Slot.startsWith('    2 ' + witness),
+        assertions.describe(machine,
+            `row-1 composite must render at its ruler-shifted slot >00f0 as '    2 ${witness}...', got "${row1Slot.slice(0, 20)}"`));
+    assert.ok(!row0Slot.includes(witness),
+        assertions.describe(machine, 'row 0 slot must stay untouched by a row-1 composite'));
+
+    // The ruler row itself must survive untouched (a one-high landing of
+    // ANY flagged row would corrupt it unless the pane ruler redraw masks
+    // it within the same frame - assert the bytes directly anyway).
+    const rulerAfter = Array.from({length: 80}, (_, c) => machine.peekVdp8(0x50 + c));
+    assert.deepEqual(rulerAfter, rulerBefore,
+        assertions.describe(machine, 'the ruler row must be byte-identical after the composite'));
+
+    // PHASE 2 (review round WARNING 2): the BOTTOM visible row must be
+    // serviced too. The gut loop originally inherited the raw loop's
+    // pre-decrement countdown, which processes only scrrows-1 rows - the
+    // bottom row's flag would strand forever while verdict >ffff suppresses
+    // full dumps. After the conversion to fb.linenum.dump's
+    // test-then-post-decrement form this phase pins the corrected coverage
+    // (it FAILS against the pre-conversion loop: the witness never lands).
+    const scrrows = machine.peek16(symbolAddress('fb.scrrows'));
+    const bottom = scrrows - 1;
+    assert.ok(bottom >= 1, assertions.describe(machine, 'sanity: viewport must have rows'));
+    const fbPtr2 = machine.peek16(symbolAddress('fb.top.ptr'));
+    for (let i = 0; i < witness.length; i++)
+        machine.poke8(fbPtr2 + bottom * 80 + i, witness.charCodeAt(i));
+    const rd2 = symbolAddress('fb.rowdirty');
+    machine.poke16(rd2 + (bottom >> 1) * 2, bottom % 2 ? 0x00ff : 0xff00); // parity-correct half
+    machine.poke16(symbolAddress('fb.dirty'), 0xffff);
+    machine.run(15);
+    assert.deepEqual(flagWords(machine), [],
+        assertions.describe(machine, 'the composite pass must consume the bottom-row flag'));
+    const bottomSlot = 0xa0 + bottom * 80;   // ruler-shifted editor base (>00a0)
+    const bt = slotText(bottomSlot);
+    assert.ok(bt.includes(witness),
+        assertions.describe(machine,
+            `bottom row ${bottom} composite must land at its ruler-shifted slot >${bottomSlot.toString(16)}, got "${bt.slice(0, 24)}"`));
 });
 
 test('structural events with gutter ON still repaint (full-dump fallback intact)', () => {

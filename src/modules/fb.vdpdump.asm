@@ -77,9 +77,13 @@ fb.vdpdump.partial:
         ci    tmp0,0
         jne   fb.vdpdump.exit       ; >ffff: screen up to date
         ;------------------------------------------------------
-        ; Full dump (>0000 verdict) - fall-through keeps the
-        ; bank-4 image 2 B smaller than the jeq/jmp pair it
-        ; replaces; the shared dirty-clear below saves 4 more.
+        ; Full dump (>0000 verdict) - the fall-through saves 2 B
+        ; versus the jeq/jmp pair it replaces and the shared
+        ; dirty-clear below saves 4 more, but the staging block
+        ; above adds more than that back: MEASURED net for this
+        ; file is image +2 B (spare -2 B: 14->12 at 2480/3080,
+        ; 10->8 at 4880/6080). Direction note for future readers:
+        ; spare SHRANK, the bank4 image GREW by 2 B.
         ;------------------------------------------------------
 fb.vdpdump.full:
         mov   @tv.linenum.visible,tmp0

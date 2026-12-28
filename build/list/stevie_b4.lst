@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261228-1815080
+0002               * BUILD: 261228-1829170
 0003               ***************************************************************
                    < stevie_b4.asm
 0025                       ;-----------------------------------------------------------------------
@@ -12850,68 +12850,72 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      67E4 0000     
 0078 67E6 161A  14         jne   fb.vdpdump.exit       ; >ffff: screen up to date
 0079                       ;------------------------------------------------------
-0080                       ; Full dump (>0000 verdict) - fall-through keeps the
-0081                       ; bank-4 image 2 B smaller than the jeq/jmp pair it
-0082                       ; replaces; the shared dirty-clear below saves 4 more.
-0083                       ;------------------------------------------------------
-0084               fb.vdpdump.full:
-0085 67E8 C120  34         mov   @tv.linenum.visible,tmp0
+0080                       ; Full dump (>0000 verdict) - the fall-through saves 2 B
+0081                       ; versus the jeq/jmp pair it replaces and the shared
+0082                       ; dirty-clear below saves 4 more, but the staging block
+0083                       ; above adds more than that back: MEASURED net for this
+0084                       ; file is image +2 B (spare -2 B: 14->12 at 2480/3080,
+0085                       ; 10->8 at 4880/6080). Direction note for future readers:
+0086                       ; spare SHRANK, the bank4 image GREW by 2 B.
+0087                       ;------------------------------------------------------
+0088               fb.vdpdump.full:
+0089 67E8 C120  34         mov   @tv.linenum.visible,tmp0
      67EA A2E4     
-0086 67EC 1613  14         jne   fb.vdpdump.linenum    ; Line numbers visible? Then the
-0087                                                   ; dump runs row by row with the
-0088                                                   ; gutter, and needs neither the
-0089                                                   ; block copy setup below nor its
-0090                                                   ; registers
-0091 67EE C160  34         mov   @parm1,tmp1
+0090 67EC 1613  14         jne   fb.vdpdump.linenum    ; Line numbers visible? Then the
+0091                                                   ; dump runs row by row with the
+0092                                                   ; gutter, and needs neither the
+0093                                                   ; block copy setup below nor its
+0094                                                   ; registers
+0095 67EE C160  34         mov   @parm1,tmp1
      67F0 A016     
-0092                       ;------------------------------------------------------
-0093                       ; Setup start position in VDP memory
-0094                       ;------------------------------------------------------
-0095 67F2 0204  20         li    tmp0,vdp.fb.toprow.sit
+0096                       ;------------------------------------------------------
+0097                       ; Setup start position in VDP memory
+0098                       ;------------------------------------------------------
+0099 67F2 0204  20         li    tmp0,vdp.fb.toprow.sit
      67F4 0050     
-0096                                                   ; VDP target address (Xth line on screen!)
-0097 67F6 C1A0  34         mov   @tv.ruler.visible,tmp2
+0100                                                   ; VDP target address (Xth line on screen!)
+0101 67F6 C1A0  34         mov   @tv.ruler.visible,tmp2
      67F8 A210     
-0098                                                   ; Is ruler visible on screen?
-0099 67FA 1302  14         jeq   fb.vdpdump.calc       ; No, continue with calculation
-0100 67FC A120  34         a     @fb.colsline,tmp0     ; Yes, add 2nd line offset
+0102                                                   ; Is ruler visible on screen?
+0103 67FA 1302  14         jeq   fb.vdpdump.calc       ; No, continue with calculation
+0104 67FC A120  34         a     @fb.colsline,tmp0     ; Yes, add 2nd line offset
      67FE A30E     
-0101                       ;------------------------------------------------------
-0102                       ; Refresh VDP content with framebuffer
-0103                       ;------------------------------------------------------
-0104               fb.vdpdump.calc:
-0105 6800 3960  74         mpy   @fb.colsline,tmp1     ; columns per line * number of rows in parm1
+0105                       ;------------------------------------------------------
+0106                       ; Refresh VDP content with framebuffer
+0107                       ;------------------------------------------------------
+0108               fb.vdpdump.calc:
+0109 6800 3960  74         mpy   @fb.colsline,tmp1     ; columns per line * number of rows in parm1
      6802 A30E     
-0106                                                   ; 16 bit part is in tmp2!
-0107 6804 C160  34         mov   @fb.top.ptr,tmp1      ; RAM Source address
+0110                                                   ; 16 bit part is in tmp2!
+0111 6804 C160  34         mov   @fb.top.ptr,tmp1      ; RAM Source address
      6806 A300     
-0108               
-0109 6808 0286  22         ci    tmp2,0                ; \ Exit early if nothing to copy
+0112               
+0113 6808 0286  22         ci    tmp2,0                ; \ Exit early if nothing to copy
      680A 0000     
-0110 680C 1307  14         jeq   fb.vdpdump.exit       ; /
-0111               
-0112 680E 06A0  32         bl    @xpym2v               ; Copy to VDP
+0114 680C 1307  14         jeq   fb.vdpdump.exit       ; /
+0115               
+0116 680E 06A0  32         bl    @xpym2v               ; Copy to VDP
      6810 24EC     
-0113                                                   ; \ i  tmp0 = VDP target address
-0114                                                   ; | i  tmp1 = RAM source address
-0115                                                   ; / i  tmp2 = Bytes to copy
-0116               
-0117 6812 1002  14         jmp   fb.vdpdump.clrdirty
-0118                       ;------------------------------------------------------
-0119                       ; Dump row by row, line numbers in the gutter
-0120                       ;------------------------------------------------------
-0121               fb.vdpdump.linenum:
-0122 6814 06A0  32         bl    @fb.linenum.dump      ; \ i @parm1 = Number of lines
+0117                                                   ; \ i  tmp0 = VDP target address
+0118                                                   ; | i  tmp1 = RAM source address
+0119                                                   ; / i  tmp2 = Bytes to copy
+0120               
+0121 6812 1002  14         jmp   fb.vdpdump.clrdirty
+0122                       ;------------------------------------------------------
+0123                       ; Dump row by row, line numbers in the gutter
+0124                       ;------------------------------------------------------
+0125               fb.vdpdump.linenum:
+0126 6814 06A0  32         bl    @fb.linenum.dump      ; \ i @parm1 = Number of lines
      6816 6826     
-0123                                                   ; /
-0124               fb.vdpdump.clrdirty:
-0125 6818 04E0  34         clr   @fb.dirty             ; Reset frame buffer dirty flag
+0127                                                   ; /
+0128               fb.vdpdump.clrdirty:
+0129 6818 04E0  34         clr   @fb.dirty             ; Reset frame buffer dirty flag
      681A A31A     
-0126                       ;------------------------------------------------------
-0127                       ; Exit
-0128                       ;------------------------------------------------------
-0129               fb.vdpdump.exit:
-0130                       .popregs 2                  ; Pop registers and return to caller
+0130                       ;------------------------------------------------------
+0131                       ; Exit
+0132                       ;------------------------------------------------------
+0133               fb.vdpdump.exit:
+0134                       .popregs 2                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0008 681C C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 681E C179  30         mov   *stack+,tmp1          ; Pop tmp1

@@ -31,8 +31,15 @@
 *            and fb.vdpdump.full); ignored in raw mode (the raw
 *            path deliberately keeps its no-ruler-adjustment
 *            start - see its comment).
-* This entry consumes both words (clears them) so a stale value
-* can never leak into the next call.
+* Sanitisation: @parm2 (the ROUTER) is cleared at entry so a
+* stale word can never misroute the next call; @parm3 is NOT
+* cleared at entry - doing so wiped the ruler word before its
+* single reader (the composite base below, review round
+* 2026-12-28 CRITICAL fix). It is consumed THERE instead, right
+* after the shift decision; raw mode never reads it, and the
+* bank-4 hook restages both words verbatim on every call
+* whenever the gutter is shown, so the reader always sees the
+* current call's value (details at the entry block).
 *   reads @fb.rowdirty, @fb.scrrows, @fb.top.ptr, @fb.topline,
 *         @vdp.fb.toprow.sit, @edb.lines - and NOTHING from
 *         tv.*: the gutter/ruler decision is made natively in
@@ -58,8 +65,19 @@
 * rambuf+22 = FB source of current row     both run at once;
 *                                          +8 rule per memory-map.md)
 * Gutter mode (fb.dumpdirty.gut) keeps its OWN loop state here -
-* the raw loop above never touches these offsets, and no other
-* module reaches past rambuf+40 (map verified by grep):
+* the raw loop above never touches these offsets. The safety
+* argument is NOT an owner map (memory-map.md: rambuf has no
+* standing owner, and users DO reach past +40 - e.g.
+* pane.cmdb.draw.asm copies its banner to rambuf+64 and fills a
+* marker buffer at rambuf+80 during its own calls). It is
+* INTRA-CALL EXCLUSIVITY: nothing else runs inside a
+* fb.dumpdirty call chain (xpym2v/mknum touch only their
+* documented operands - mknum's digits land in its p2 buffer,
+* rambuf+0..+4 here, matching the fb.linenum.dump precedent;
+* cooperative execution means no task/interrupt interleaves
+* mid-call), and every gut entry re-initialises +48..+56 before
+* first use, so the slice cannot collide with itself across
+* calls either:
 * rambuf+48 = Row being scanned
 * rambuf+50 = Rows left
 * rambuf+52 = VDP target of current row (ruler-adjusted base)
@@ -75,14 +93,27 @@ fb.dumpdirty:
         ; stages @parm2 = @tv.linenum.visible and, when the
         ; gutter is shown, @parm3 = @tv.ruler.visible - both
         ; verbatim. tmp3 carries the gutter word - free again
-        ; once the dispatch below picks the loop - and both are
-        ; consumed here so stale words (other modules leave live
-        ; values in the parm block) can never misroute the next
-        ; call.
+        ; once the dispatch below picks the loop.
+        ; Sanitisation rationale (review round, 2026-12-28):
+        ; ONLY the ROUTER (@parm2) is cleared here. @parm3 is
+        ; deliberately NOT touched at entry - its single reader
+        ; is the composite base below (~:291), which runs AFTER
+        ; this point, and clearing here wiped the ruler word
+        ; before that read (measured: every composite landed one
+        ; SIT row HIGH under ruler-on). Safety of deferring the
+        ; consume: raw mode never reads @parm3; fb.dumpdirty is
+        ; only reachable through the fb.vdpdump hook, which
+        ; restages BOTH words verbatim on EVERY call whenever
+        ; the gutter is shown (and @parm3 only in that same
+        ; branch - so a nonzero router word always implies a
+        ; freshly staged ruler word from the current call); the
+        ; three other fb.vdpdump callers stage @parm1 only and
+        ; nothing runs between the hook's stores and this load.
+        ; @parm3 is consumed at its reader (fb.dumpdirty.gut.base).
         ;------------------------------------------------------
         mov   @parm2,tmp3
-        clr   @parm2
-        clr   @parm3
+        clr   @parm2                ; Router hygiene: a stale word
+                                    ; must never misroute the next call
         ;------------------------------------------------------
         ; Decide: partial dump possible?
         ;   - @fb.dirty set    -> structural change, full dump
@@ -305,9 +336,18 @@ fb.dumpdirty.gut.base:
         ;------------------------------------------------------
 fb.dumpdirty.gut.loop:
         mov   @rambuf+50,tmp0       ; Rows left
-        dec   tmp0                  ; Sets the flags
-        jeq   fb.dumpdirty.done     ; None left (scrrows >= 1 always)
-        mov   tmp0,@rambuf+50       ; Store back
+        jeq   fb.dumpdirty.done     ; None left. Test-then-post-
+                                    ; decrement (the fb.linenum.dump
+                                    ; form, mirrored per mandate)
+                                    ; services EXACTLY scrrows rows
+                                    ; 0..scrrows-1 INCLUDING the
+                                    ; bottom visible row; the raw
+                                    ; loop's pre-decrement form above
+                                    ; skips it (pre-existing since
+                                    ; 0f97aa25 - kept byte-identical
+                                    ; there per the dev-equivalence
+                                    ; mandate, noted as a follow-up
+                                    ; in WIP-dirtyrow-redraw §9.7).
         ;--- Row flagged? (word load + half compare - identical
         ; discipline to the raw loop: *tmp0 indirect only, even
         ; rows in the HIGH half of their word, odd in the LOW
@@ -413,6 +453,8 @@ fb.dumpdirty.gtblank:
         ; the two routines can never drift apart).
         ;------------------------------------------------------
 fb.dumpdirty.gtadvance:
+        dec   @rambuf+50            ; One row less (post-decrement,
+                                    ; fb.linenum.dump.advance form)
         inc   @rambuf+48            ; Next row index
         mov   @rambuf+52,tmp0
         ai    tmp0,colrow           ; Next VDP row
