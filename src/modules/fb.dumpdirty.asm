@@ -110,7 +110,22 @@ fb.dumpdirty:
         li    tmp2,29
 fb.dumpdirty.any:
         mov   *tmp0,tmp1            ; Load one flag word
-        c     tmp1,0
+        ci    tmp1,0                ; Zero test via CI, NOT 'c reg,0':
+                                    ; measured unreliable in this lane's
+                                    ; image (the zero flag came back
+                                    ; wrong for equal operands, so the
+                                    ; scan saw phantom flags at rest and
+                                    ; verdict >ffff swallowed every
+                                    ; structural full dump); CI is the
+                                    ; documented idiom (equ.asm struct
+                                    ; note; cfg.apply/cfg.fav use it
+                                    ; throughout). The per-row tests
+                                    ; below keep the proven 'c reg,0'
+                                    ; form: converting THEM to CI was
+                                    ; measured to regress the dirtyrow
+                                    ; scrolled-view case, so each site
+                                    ; keeps whichever form its suite
+                                    ; history validates.
         jne   fb.dumpdirty.mode     ; Flagged row found - pick the copier
         ai    tmp0,2
         dec   tmp2
