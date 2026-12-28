@@ -959,8 +959,12 @@ helper bank3
 stub cmdb.cmd.set bank3 vec.25 lean form=jmp
 stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
 stub cmdb.cmd.getlength bank3 vec.23 lean form=jmp comment="open-into-buffer parse: how many characters were typed (WIP stage-2b)"
+stub pane.cmdb.draw bank3 vec.20 lean form=jmp comment="open-into-buffer raise/confirm repaint: paints the pane from the pan* fields, managing the SAMS pages itself (WIP stage-2b)"
 helper bank4
+stub fb.cursor.top bank4 vec.15 lean form=jmp comment="open-into-buffer proceed: view-sync after the nested load - the classic caller ends via edk.act.top (cursor-top + debounce); replicating just the cursor half keeps the dialog-action return exit (WIP stage-2b)"
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
+stub pane.cmdb.show bank4 vec.41 lean form=bindirect comment="open-into-buffer raise: re-show the pane after the gate pre-probe hide (WIP stage-2b)"
+stub pane.cmdb.hide bank4 vec.36 lean form=jmp comment="open-into-buffer machinery: hide the picker pane before raising the prompt (WIP stage-2b)"
 helper bank5
 stub cfg.hist.drop bank5 vec.21 trmp helper=_trampoline.bank5.ret form=jmp comment="Drop history entry"
 helper bank6
@@ -976,3 +980,4 @@ helper bank8
 stub edb.file.name bank8 vec.20 lean form=jmp comment="open-into-buffer confirm: fetch the outgoing slot's filename"
 stub edb.file.close bank8 vec.21 lean form=jmp comment="open-into-buffer replace path: close the outgoing buffer first (D2 confirm-replace)"
 stub edb.file.slotsDirty bank8 vec.22 lean form=jmp comment="open-into-buffer occupied gate: slot state/dirty report"
+stub edb.file.activate bank8 vec.6 lean form=jmp comment="open-into-buffer proceed: activate+redraw the freshly loaded slot - nested callers miss the classic post-action redraw (WIP stage-2b)"

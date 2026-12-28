@@ -7,17 +7,6 @@
 edk.act.cmdb.load:
         .pushregs 0                 ; Push return address and registers on stack
         
-        ;===========================================================
-        ; STAGE-2B GATE PREPARATION: Save triggering dialog identifier
-        ; Needed to distinguish Open dialog (gets new gating per WIP §6)
-        ; from Catalog/History/Favorites (keep old auto-path behavior).
-        ; Stored in temp RAM word; init-on-entry in callee resets safely.
-        ; Per shape-(ii) approved seq 33 + binding condition iii.
-        ;===========================================================
-        movb    @cmdb.dialog,tmp0   ; Read dialog ID byte (values: 10=open, 25=cat, etc.)
-        clr     @loadbuf.pending.slot  ; Clear target slot field first
-        movb    tmp0,@loadbuf.pending.slot  ; Store dialog ID temporarily here
-        
         ;-------------------------------------------------------
         ; Read directory if last character is '.'
         ;-------------------------------------------------------
@@ -62,6 +51,14 @@ edk.act.cmdb.load.checklen:
               data cmdb.cmdlen,heap.top,80
                                     ; Copy filename from command line to buffer
 
+        ;-------------------------------------------------------
+        ; Capture the triggering dialog ID FIRST (seq 33e): tmp0
+        ; survives the whole farjump excursion - rom.farjump and
+        ; both callee frames (.pushregs 3) preserve tmp0-tmp3 by
+        ; contract - so no RAM scratch word is needed (the older
+        ; >a6ee stash proved corruptible at runtime).
+        ;-------------------------------------------------------
+        mov     @cmdb.dialog,tmp0
         clr   @cmdb.dialog          ; The load consumes the command line
                                     ; and pane.cmdb.hide hides the pane,
                                     ; but the dialog ID would linger -
@@ -69,32 +66,27 @@ edk.act.cmdb.load.checklen:
                                     ; E/X, and F6 since M2.4b) would
                                     ; keep dispatching to the hidden
                                     ; dialog. Clear it with the pane.
-        bl    @pane.cmdb.hide       ; Hide CMDB pane
-        
+        bl    @pane.cmdb.hide       ; Hide CMDB pane BEFORE the probe:
+                                    ; the FCB-table window mapping and
+                                    ; the dialog-string window share
+                                    ; >b000, so the pane must be dead
+                                    ; while _edb.table.enter/exit run
         ;===========================================================
-        ; STAGE-2B GATE (shape ii, approved seq 33 - the pristine
-        ; check itself lives in the bank-8 probe: _edb.table.* are
-        ; bank-8-internal labels, orchestrator ruling seq 33a; the
-        ; machinery moved to bank 9, ruling seq 33c).
-        ; Only id.dialog.open triggers gating; catalog/history/
-        ; favorites fall through to the existing auto-load path.
-        ; The probe answers via the pending.slot sentinel:
-        ;   >ffff = boot-pristine -> straight load below (current
-        ;          behaviour, unchanged);
-        ;   0     = prompt parked in the bank-9 machinery -> clean
-        ;          return; later keys dispatch through the
-        ;          id.dialog.loadbuf keymap bindings.
+        ; STAGE-2B GATE (shape ii seq 33; pristine check in the
+        ; bank-8 probe per ruling 33a; machinery in bank 9 per 33c;
+        ; tmp0-held ID per 33e). Branch outcomes:
+        ;   id != open          -> classic path (already hidden)
+        ;   probe says pristine -> classic path (straight load)
+        ;   probe parked the    -> clean return; the bank-9
+        ;     prompt (sentinel 0)   machinery owns pane + ID
         ;===========================================================
-        mov     @loadbuf.pending.slot,tmp0  ; Word read: the entry clr made
-                                            ; the high byte clean (MOV B alone
-                                            ; would leave it dirty - house
-                                            ; idiom compares whole words)
-        ci      tmp0,id.dialog.open         ; Is this the Open dialog? (ID=10)
-        jne     edk.act.cmdb.load.file      ; No -> skip gate, use existing path
+        ci      tmp0,id.dialog.open        ; Is this the Open dialog? (ID=10)
+        jne     edk.act.cmdb.load.file     ; No -> classic path
 
         bl      @rom.farjump               ; Hand control to the bank-8 pristine
-              data bank8.rom,vec.32,bankid  ; probe; its return resumes us here
-        mov     @loadbuf.pending.slot,tmp0 ; Sentinel read-back (word!)
+              data bank8.rom,vec.32,bankid ; probe; its return resumes us here
+        mov     @loadbuf.pending.slot,tmp0 ; Sentinel read-back (probe-written,
+                                           ; no calls in between: clobber-immune)
         ci      tmp0,>ffff
         jeq     edk.act.cmdb.load.file     ; Boot-pristine -> straight auto-load
         .popregs 0                         ; Prompt parked: return to keyscan

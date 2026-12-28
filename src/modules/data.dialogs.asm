@@ -99,7 +99,7 @@ col.keys.append    equ col.keys.default1
 ; every bank. Bank 8 cannot include this file (residency rules:
 ; no further copies); dialog.loadbuf.fields in bank 9 wires them.
 ;--------------------------------------------------------------
-txt.head.loadbuf     byte 13,4,1
+txt.head.loadbuf     byte 20,4,1
                      text ' Load into buffer '
 txt.hint.loadbuf     stri 'ENTER=#1(auto) 1-9,0=slot F9=cancel'
                      even

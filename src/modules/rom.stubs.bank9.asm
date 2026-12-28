@@ -59,6 +59,16 @@ cmdb.cmd.getlength.vector:
         data  vec.23
 
 ***************************************************************
+* Stub for "pane.cmdb.draw"
+* bank3 vec.20
+********|*****|*********************|**************************
+pane.cmdb.draw:
+        mov   @pane.cmdb.draw.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; open-into-buffer raise/confirm repaint: paints the pane from the pan* fields, managing the SAMS pages itself (WIP stage-2b)
+pane.cmdb.draw.vector:
+        data  vec.20
+
+***************************************************************
 * Trampoline bank 4 with return
 ********|*****|*********************|**************************
 _trampoline.bank4.ret:
@@ -79,6 +89,16 @@ _trampoline.bank4.ret:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* Stub for "fb.cursor.top"
+* bank4 vec.15
+********|*****|*********************|**************************
+fb.cursor.top:
+        mov   @fb.cursor.top.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; open-into-buffer proceed: view-sync after the nested load - the classic caller ends via edk.act.top (cursor-top + debounce); replicating just the cursor half keeps the dialog-action return exit (WIP stage-2b)
+fb.cursor.top.vector:
+        data  vec.15
+
+***************************************************************
 * Stub for "pane.colorscheme.load"
 * bank4 vec.31
 ********|*****|*********************|**************************
@@ -87,6 +107,26 @@ pane.colorscheme.load:
         jmp   _trampoline.bank4.ret ; Longjump
 pane.colorscheme.load.vector:
         data  vec.31
+
+***************************************************************
+* Stub for "pane.cmdb.show"
+* bank4 vec.41
+********|*****|*********************|**************************
+pane.cmdb.show:
+        mov   @pane.cmdb.show.vector,@trmpvector
+        b     @_trampoline.bank4.ret ; open-into-buffer raise: re-show the pane after the gate pre-probe hide (WIP stage-2b)
+pane.cmdb.show.vector:
+        data  bankx.exttab+16
+
+***************************************************************
+* Stub for "pane.cmdb.hide"
+* bank4 vec.36
+********|*****|*********************|**************************
+pane.cmdb.hide:
+        mov   @pane.cmdb.hide.vector,@trmpvector
+        jmp   _trampoline.bank4.ret ; open-into-buffer machinery: hide the picker pane before raising the prompt (WIP stage-2b)
+pane.cmdb.hide.vector:
+        data  bankx.exttab+6
 
 ***************************************************************
 * Trampoline bank 5 with return
@@ -296,3 +336,13 @@ edb.file.slotsDirty:
         jmp   _trampoline.bank8.ret ; open-into-buffer occupied gate: slot state/dirty report
 edb.file.slotsDirty.vector:
         data  vec.22
+
+***************************************************************
+* Stub for "edb.file.activate"
+* bank8 vec.6
+********|*****|*********************|**************************
+edb.file.activate:
+        mov   @edb.file.activate.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; open-into-buffer proceed: activate+redraw the freshly loaded slot - nested callers miss the classic post-action redraw (WIP stage-2b)
+edb.file.activate.vector:
+        data  vec.6

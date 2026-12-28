@@ -20,8 +20,6 @@
 ***************************************************************
 edk.act.loadbuf.probe:
         .pushregs 3                 ; tmp0-tmp3 + r11 (table.enter contract)
-        li      tmp0,>00b8          ; DBG-MARKER-P (temporary, bank 8 has room)
-        movb    tmp0,@cpu.scrpad2+2
         clr     @loadbuf.pending.slot       ; 0 = parked until proven pristine
         bl      @_edb.table.enter           ; Map the FCB table page
         ;-------------------------------------------------------
@@ -58,7 +56,7 @@ edk.act.loadbuf.probe.name:
         ; Boot-pristine confirmed: sentinel + plain return
         ;-------------------------------------------------------
         bl      @_edb.table.exit            ; Unmap before returning
-        seto    @loadbuf.pending.slot       ; >ffff = boot-pristine
+        seto    @loadbuf.pending.slot       ; >ffff = boot-pristine (real)
         .popregs 3                          ; Return; caller reads sentinel
         ;-------------------------------------------------------
         ; Non-pristine: hand off to the bank-9 machinery through

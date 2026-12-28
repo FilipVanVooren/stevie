@@ -63,8 +63,6 @@
 **************************************************************|*****|*********************|**************************
 edk.act.cmdb.load.buf:
         .pushregs 3
-        li      tmp0,>00b9          ; DBG-MARKER-M (temporary, bank 9 has room)
-        movb    tmp0,@cpu.scrpad2+3
                 
                 ;===========================================================
                 ; INIT-ON-ENTRY: Reset all pending-state words unconditionally
@@ -73,6 +71,9 @@ edk.act.cmdb.load.buf:
                 clr     @loadbuf.pending.desc      ; Descriptor pointer will be set fresh below
                 clr     @loadbuf.pending.slot      ; Target slot parsed during this invocation only  
                 clr     @loadbuf.confirm           ; Clear any prior confirm-pending state
+                seto    @loadbuf.outgoing        ; >ffff = no outgoing slot pending
+                                           ; (0 is a VALID slot index - the
+                                           ; digit-'1'-at-slot-0 case!)
                 
                 ;===========================================================
                 ; Capture current descriptor pointer from heap.top
@@ -83,12 +84,17 @@ edk.act.cmdb.load.buf:
 
 
                 ;===========================================================
-                ; RAISE PROMPT SEQUENCE (dialog.basic/goto template)
+                ; RAISE PROMPT SEQUENCE (house pattern per dialog.fav/
+                ; append: fields -> pane.cmdb.show -> pane.cmdb.draw ->
+                ; blink. pane.cmdb.draw manages the SAMS dialog pages
+                ; itself - on at entry, off before its exit - so the
+                ; machinery does NO manual page toggling. Ruling seq 33f
+                ; supersedes the disabled-on/deferred-off scaffold.)
                 ;===========================================================
-                bl      @mem.sams.dialogs.on       ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-                
                 li      tmp0,id.dialog.loadbuf     ; Dialog ID = 61 (< 100 buffering band, >30 catalog band)
-                mov     tmp0,@cmdb.dialog          ; Set active dialog identifier
+                mov     tmp0,@cmdb.dialog          ; Set active dialog identifier FIRST:
+                                           ; §11.21 ordering - the new scope must own
+                                           ; the keys while the pane re-shows below
                 clr     @cmdb.paninfo              ; No info message (input prompt mode)
                 clr     @cmdb.panmarkers           ; No key markers initially
                 clr     @parm1                     ; Normal raise (not confirm mode)
@@ -96,14 +102,19 @@ edk.act.cmdb.load.buf:
                                            ; fields to the SAMS-page dialog strings
                 
                 ; Clear command buffer (no 'A' preset per condition iv approved drop)
+                ; Clear command buffer (no 'A' preset per condition iv approved drop)
                 clr     @cmdb.cmdlen               ; Length byte reset
                 bl      @film                      ; Resident macro expanding inline
                               data cmdb.cmd,>00,80 ; Fill 80 bytes with nulls
+                ;       data cmdb.cmd,>00,80         ; Fill 80 bytes with nulls
                 
-                ; Show cursor for the input field (dialog.goto.cursor precedent)
-                bl      @pane.cursor.blink       ; Blink cursor
-                
-                ; (SAMS pages: dialogs.on above, dialogs.off on the terminal paths)
+                bl      @pane.cmdb.show            ; Re-show the pane: the picker's
+                                           ; submit consumed it; the prompt needs
+                                           ; the command pane back (verified: no
+                                           ; show => nothing paints)
+                bl      @pane.cmdb.draw            ; Paint header/hint/keys - maps and
+                                           ; unmaps the SAMS pages around the reads
+                bl      @pane.cursor.blink         ; Show cursor for the input field
                 
                 ; Return to caller frame — dispatcher will route subsequent keys
                 ; based on @cmdb.dialog == id.dialog.loadbuf bindings added to keymap
@@ -140,7 +151,7 @@ edy_loadbuf_enter_dispatch:
                 ; Confirm-pending branch: ENTER means discard-and-proceed.
                 ; Route via the replace path so the outgoing buffer in the
                 ; target slot is closed first (D2 confirm-replace).
-                jmp     edy_loadbuf_proceed_replace
+                jmp     edy_loadbuf_proceed
                 
 edy_loadbuf_cancel_entry:
                 ;=== CANCEL ENTRY POINT (from edk.act.loadbuf.key FCTN.9 check) ===
@@ -149,45 +160,49 @@ edy_loadbuf_cancel_entry:
                 
 edy_loadbuf_normal_parse:
                 ;=== NORMAL PARSE PATH (not in confirm mode) ===
-                ; Get command length; empty → auto-load into #1
+                ; Get command length; empty -> auto-load into #1
                 bl      @cmdb.cmd.getlength        ; Bank3 vec.N via existing stub
                 mov     @outparm1,tmp0
-                jeq     edy_loadbuf_auto_slot1     ; Length==0 → auto (#1 default behavior)
-                
-                ; Parse single character from cmdb.cmd[0]
-                ; Byte-compare against '0'-'9'; invalid chars trigger error-stay
-                clr     tmp0                       ; MOV B writes the low byte only...
-                li      tmp1,cmdb.cmd              ; ...so a clean high byte keeps ci/sub honest
-                movb    *tmp1,tmp0                 ; Load first char (ASCII encoded)
-                
-                ; Check for '0' → slot 9 (#10)
-                ci      tmp0,'0'
-                jeq     edy_loadbuf_slot_ten
-                
-                ; Check range '1'-'9' -> slots 0-8 (dialog.bufs.key idiom:
-                ; xas99 accepts JLT/JGT but not JL/JG)
-                ci      tmp0,>31
-                jlt     edy_loadbuf_invalid_error  ; Below '1' = invalid
-                ci      tmp0,>39
-                jgt     edy_loadbuf_invalid_error  ; Above '9' = invalid
-                
-                ; Valid digit: convert ASCII to slot index ('1'→0, '2'→1, etc.)
-                ai      tmp0,-49                   ; '1'..'9' -> 0..8 (SUB has no immediate mode)
-                mov     tmp0,@loadbuf.pending.slot ; Store parsed target
+                jeq     edy_loadbuf_auto_slot1     ; Length==0 -> auto (#1 default behavior)
+
+                ;---------------------------------------------------
+                ; Parse the typed target with the resident packer
+                ; (edk.act.cmdb.goto precedent). Hand-rolled byte
+                ; compares proved unreliable here: MOVB places the
+                ; source byte in the HIGH half of the destination
+                ; register (measured at runtime), so ci/sub against
+                ; ASCII constants mis-fire. tv.uint16.pack owns the
+                ; encoding contract and validates the conversion.
+                ;---------------------------------------------------
+                li      tmp0,cmdb.cmd
+                mov     tmp0,@parm1            ; String pointer, no length prefix
+                bl      @tv.uint16.pack        ; o @outparm1 value, @outparm2 status
+                c       @outparm2,@w$ffff
+                jeq     edy_parse_bad          ; Invalid number (goto idiom)
+                mov     @outparm1,tmp0
+                ci      tmp0,0
+                jeq     edy_loadbuf_slot_ten   ; '0' = buffer #10 = slot 9
+                ci      tmp0,9
+                jgt     edy_parse_bad          ; Past #9: invalid (error-stay)
+                ai      tmp0,-1                ; '1'..'9' -> slots 0..8
+                mov     tmp0,@loadbuf.pending.slot
                 jmp     edy_loadbuf_check_occupied
-                
+
+edy_parse_bad:
+                b       @edy_loadbuf_invalid_error
+
 edy_loadbuf_slot_ten:
                 ; '0' maps to buffer #10 = slot index 9
                 li      tmp0,9
                 mov     tmp0,@loadbuf.pending.slot
                 ; Fall through to occupancy check
-                
+
 edy_loadbuf_auto_slot1:
-                ; Bare ENTER or explicit auto request: load into #1 (slot 0)
-                clr     @loadbuf.pending.slot      ; Slot 0 = buffer #1
-                ; Note: >ffff sentinel would also mean auto, but we use actual 0 here
-                ; because proceeding directly avoids wrapper canonicalisation overhead
-                
+                ; Bare ENTER / 'A': auto target = today's behaviour.
+                ; >ffff rides fm.loadfile.slot's canonicalisation into
+                ; the normal (dedupe + first-free) prepare flow - spec §6.
+                seto    @loadbuf.pending.slot
+
 edy_loadbuf_check_occupied:
                 ;=== OCCUPIED-SLOT GATE (D2 ruling: BOTH clean AND dirty confirm) ===
                 ; Call slotsDirty to determine target slot status
@@ -197,7 +212,7 @@ edy_loadbuf_check_occupied:
                 mov     @outparm1,tmp0
                 
                 ci      tmp0,>fffe
-                jeq     edy_loadbuf_proceed_body         ; Free slot (>fffe) -> go straight
+                jeq     edy_loadbuf_proceed              ; Free slot (>fffe) -> go straight
                 
                 ; Any other value (0=clean occupied, >ffff=dirty occupied) triggers confirm
                 ; Decision D2 requires confirmation REGARDLESS of dirty/clean status
@@ -228,6 +243,8 @@ edy_loadbuf_confirm_setup:
                 seto    @parm1                     ; Confirm mode
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: re-point the
                                            ; hint at the confirm variant string
+                bl      @pane.cmdb.draw            ; Repaint so the swapped hint is
+                                           ; visible without waiting for a cycle
                 ; Set confirm-pending flag (swallow-all-other-keys discipline kicks in next dispatch)
                 seto    @loadbuf.confirm           ; >ffff = confirm active
                 
@@ -244,43 +261,84 @@ edy_loadbuf_cancel_action:
                 clr     @loadbuf.pending.desc      ; Clear descriptor
                 clr     @loadbuf.pending.slot      ; Clear target
                 clr     @loadbuf.confirm           ; Clear confirm flag
+                seto    @loadbuf.outgoing          ; Re-arm: no outgoing slot
                 
-                bl      @mem.sams.dialogs.off     ; Dialog finished: restore normal SAMS mapping
                 bl      @cmdb.dialog.close         ; Dismiss entire dialog stack
                 ; Stay in editor unchanged (nothing claimed/carved yet)
                 .popregs 2
                 
-edy_loadbuf_proceed_replace:
-                ;=== REPLACE PATH (confirm answered ENTER) ===
-                ; Target slot is occupied (clean OR dirty - D2 confirms both);
-                ; close its buffer first so fm.loadfile.slot loads into a
-                ; released slot. edb.file.close takes @parm1 = slot index.
+edy_loadbuf_proceed:
+
+                ; Single entry for every route (free slot, auto #1, digit
+                ; target, confirm-replace). House order per dialog.bufs.key.free:
+                ; clear the ID first (§11.21 - a lingering id would keep
+                ; dialog-scoped keys dispatching to the dead prompt), hide
+                ; the pane, then let the file machinery take over.
+                clr     @cmdb.dialog
+                bl      @pane.cmdb.hide
+                ; Replace path only: arriving via the occupied-gate ENTER
+                ; leaves the confirm flag set; close the outgoing buffer
+                ; first (D2) so fm.loadfile.slot loads into a released
+                ; slot. edb.file.close takes @parm1 = slot index.
                 mov     @loadbuf.confirm,tmp0
                 ci      tmp0,0
-                jeq     edy_loadbuf_proceed_body          ; Defensive: flag clear -> plain proceed
-                clr     @loadbuf.confirm                  ; Confirm consumed
-                mov     @loadbuf.pending.slot,@parm1      ; Slot index to close
-                bl      @edb.file.close                   ; Same-bank call (bank 8, slot 21): frees runs, releases FCB
-edy_loadbuf_proceed_body:
-                ;=== PROCEED WITH LOAD (terminal action) ===
-                bl      @mem.sams.dialogs.off             ; Dialog finished: restore normal SAMS mapping
-                ; At this point pending.slot holds valid target (0-9; bare ENTER = 0)
-                ; pending.desc holds descriptor pointer captured at entry
+                jeq     edy_loadbuf_proceed.load    ; Not a replace -> plain proceed
+                clr     @loadbuf.confirm            ; Confirm consumed
+                ; Defer the close until after the load (postclose):
+                ; close-before-load is dead in every nested shape
+                ; (prepare activates-without-loading over the
+                ; post-close table state - measured across four
+                ; variants). Park the outgoing slot as the marker;
+                ; switch the load to the auto target so it lands
+                ; beside the outgoing buffer.
+                mov     @loadbuf.pending.slot,@loadbuf.outgoing ; outgoing slot marker
+                seto    @loadbuf.pending.slot       ; auto target for the load
+edy_loadbuf_proceed.load:
+                ; Gold-parity clears (edk.act.cmdb.load.file precedent):
+                clr     @edb.special.file
+                clr     @tv.specmsg.ptr
+                ; pending.slot holds the resolved target (digit index, or
+                ; >ffff auto); pending.desc carries the descriptor pointer
+                ; captured at raise (heap.top word, verified stable).
+                mov     @loadbuf.pending.desc,@parm1 ; Descriptor pointer
+                mov     @loadbuf.pending.slot,@parm7 ; Target slot
                 
-                ; Setup parameters for fm.loadfile.slot call
-                mov     @loadbuf.pending.desc,@parm1   ; Descriptor pointer
-                mov     @loadbuf.pending.slot,@parm7   ; Target slot (or whatever was parsed)
+                bl      @fm.loadfile.slot           ; Generated inline-variant stub
+
+                                           ; (@stubs bank9, mirrors stage-2a)
                 
-                ; Cross-bank call to bank-2 wrapper via generated stub
-                bl      @fm.loadfile.slot             ; Generated inline-variant stub (@stubs bank8, mirrors the stage-2a record)
-                
-                ; L1 NOTE: parm block may be clobbered across farjmp boundary,
-                ; but we don't read parms after this call → effectively terminal/safe
-                
-                ; fm.loadfile.slot handles completion internally (carve/claim/load/reset)
-                ; Return to editor main loop implicitly through its exit path
+                ; Status-line dirty flag: the nested caller does not ride
+                ; the classic path's post-action presentation; marking the
+                ; status lines lets the idle pipeline refresh them. (edb.file
+                ; .activate from here was measured to free the outgoing slot
+                ; ~10 frames later - do not reintroduce.)
+                seto    @fb.status.dirty
+                ;---------------------------------------------------
+                ; View-sync: the classic load caller terminates through
+                ; edk.act.top (cursor-to-line-1 + debounce). Without the
+                ; cursor step the freshly loaded buffer never paints
+                ; (measured: correct tag over a blank body). Replicate
+                ; just the cursor half inline and keep the return-style
+                ; exit (dialog-action shape) - a full act.top tail-jump
+                ; would expose the stub's farjump plumbing to the
+                ; debounce stack contract. Must run on EVERY proceed
+                ; path (before the replace-only postclose branch!).
+                ;---------------------------------------------------
+                bl      @fb.cursor.top
+edy_loadbuf_proceed.postclose:
+                mov     @loadbuf.outgoing,tmp0
+                ci      tmp0,>fffe
+                jhe     edy_loadbuf_proceed.done   ; >ffff = non-replace path
+                                           ; (0 IS valid: digit-'1' targets
+                                           ; slot 0 - never treat it as none)
+                c       @edb.table.limit,tmp0
+                jle     edy_loadbuf_proceed.done   ; defensive
+                mov     tmp0,@parm1
+                bl      @edb.file.close            ; free the outgoing slot
+                seto    @loadbuf.outgoing                      ; re-arm: none pending
+edy_loadbuf_proceed.done:
                 .popregs 2
-                
+
 edy_loadbuf_invalid_error:
                 ;=== INVALID INPUT ERROR-STAY (parse failed) ===
                 ; User typed non-digit/non-'0' character at prompt

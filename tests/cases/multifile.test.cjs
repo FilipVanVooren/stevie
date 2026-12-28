@@ -1014,10 +1014,10 @@ test('digits above the FILES cap in the buffer dialog stay silent', () => {
     const g = n => machine.peek16(symbolAddress(n));
     const want = {row: g('fb.row'), column: g('fb.column'), wyx: g('wyx')};
 
-    machine.combo('ctrl+o').run(20).press('f3').run(5);
-    machine.type('DSK1.OTHER').run(5);
-    machine.press('enter');
-    machine.run(200);
+    // Stage-2b: beyond pristine this open raises the post-pick prompt;
+    // go through the helper so its auto-answer keeps the flow alive
+    // (the raw key sequence would leave the prompt parked).
+    machine.openFile('DSK1.OTHER');
     for (let i = 0; i < 2; i++) machine.press('up').run(4);   // move away
     machine.run(20);
 

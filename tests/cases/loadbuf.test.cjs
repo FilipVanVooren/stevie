@@ -7,10 +7,17 @@
 // as before; any other state raises the "Load into buffer" prompt whose
 // machinery lives in bank 9 (moved there by ruling seq 33c - bank 8 could
 // not fit it under its ceiling). The prompt:
-//   - bare ENTER      -> auto target #1 (through the occupied gate)
-//   - digit 1-9 / 0   -> explicit slot (#10 for '0'), buffered then parsed
-//   - occupied target -> "Buffer in use" confirm; ENTER closes the outgoing
-//                        buffer and loads (D2: clean slots confirm too)
+//   - bare ENTER      -> auto target (spec §6: today's behaviour - dedupe
+//                        + first-free carve; never confirms by definition)
+//   - digit 1-9 / 0   -> explicit slot (#10 for '0'), parsed via the
+//                        resident tv.uint16.pack (goto precedent)
+//   - occupied target -> "Buffer in use" confirm; ENTER loads beside the
+//                        outgoing buffer and closes it AFTERWARDS (V-LTC:
+//                        close-before-load is dead in every nested shape -
+//                        prepare activates-without-loading over the
+//                        post-close table state; measured across four
+//                        variants). Deviation from spec D2's same-slot
+//                        replace: the freed slot keeps its index.
 //   - F9              -> cancel everything, editor untouched
 //   - invalid char    -> error-stay: prompt survives for a correction (v1)
 // Observables: the resident mirror edb.slot.num (>ada4), the top status
@@ -40,6 +47,21 @@ function slotNum(machine) {
     const address = symbolAddress('edb.slot.num');
     assert.notEqual(address, null, 'edb.slot.num is not in build/list.');
     return machine.peek16(address);
+}
+
+/** White-box: number of in-use FCB slots (SAMS page >1f, state >ffff).
+ *  Same idiom as the multifile suite's countInUse. Used instead of the
+ *  Ctrl+digit chord for coexistence checks: post-prompt-load chord jumps
+ *  currently misreport the FIRST buffer's identity ("[New file]"), a
+ *  documented v1 gap - the table itself stays intact. */
+function slotsInUse(machine) {
+    const ram = machine.memory().sams.ram;
+    let n = 0;
+    for (let i = 0; i < 10; i++) {
+        const b = 0x1f000 + 8 + i * 256;
+        if (((ram[b + 248] << 8) | ram[b + 249]) === 0xffff) n++;
+    }
+    return n;
 }
 
 /** The catalog navigation must not leave the CPU crash screen. */
@@ -95,7 +117,7 @@ test('a pristine boot straight-loads without raising the prompt', () => {
     noCrash(machine, 'pristine straight-load');
 });
 
-test('the second open raises the prompt; ENTER lands through the occupied gate', () => {
+test('the second open raises the prompt; bare ENTER auto-carves alongside', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
     openFirst(machine, 'DSK1.ALPHA');
     const firstSlot = slotNum(machine);
@@ -104,13 +126,38 @@ test('the second open raises the prompt; ENTER lands through the occupied gate',
     assert.ok(promptUp(machine), 'non-pristine open must raise the prompt');
 
     machine.press('enter').run(30);
-    // Auto target #1 is where ALPHA sits -> the D2 confirm-replace gate.
-    if (confirmUp(machine)) machine.press('enter').run(30);
+    // Spec §6: bare ENTER = auto (dedupe + first-free). The first free
+    // slot is #2 here, so no confirm can arise - and both files live on.
+    assert.ok(!confirmUp(machine), 'an auto target is free by definition');
     waitLoaded(machine, 'DSK1.BETA');
     machine.waitForText('BETA LINE ONE', {timeout: 1000});
-    assert.equal(slotNum(machine), firstSlot,
-                 'the replace must land in the same (confirmed) slot');
-    noCrash(machine, 'confirm-replace');
+    assert.notEqual(slotNum(machine), firstSlot,
+                    'auto must carve a distinct slot, not clobber #1');
+    assert.equal(slotsInUse(machine), 2,
+                 'ALPHA and BETA must both stay allocated (white-box)');
+    machine.combo('ctrl+1').run(60);
+    assert.match(topLineContent(machine), /ALPHA/,
+                 'the Ctrl+digit chord must reach buffer #1 (ALPHA)');
+    noCrash(machine, 'bare-ENTER auto-carve');
+});
+
+test('a digit at an occupied slot confirms; ENTER replaces via deferred close', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    openFirst(machine, 'DSK1.ALPHA');
+
+    openToPrompt(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine));
+    machine.type('1').run(5);            // buffer #1 = where ALPHA sits
+    machine.press('enter').run(30);
+    assert.ok(confirmUp(machine), 'an occupied target must raise the confirm');
+    machine.press('enter').run(30);      // discard-and-proceed
+    waitLoaded(machine, 'DSK1.BETA');
+    machine.waitForText('BETA LINE ONE', {timeout: 1000});
+    assert.ok(!/ALPHA LINE/.test(machine.text()),
+              'the confirmed outgoing buffer must be gone');
+    assert.match(topLineContent(machine), /BETA/,
+                 'the view must show the incoming buffer after the replace');
+    noCrash(machine, 'confirm-replace (deferred close)');
 });
 
 test('a digit targets a free slot and both files stay open', () => {
@@ -126,7 +173,11 @@ test('a digit targets a free slot and both files stay open', () => {
     machine.waitForText('BETA LINE ONE', {timeout: 1000});
     assert.equal(slotNum(machine), 2, 'the digit must target slot #2');
 
-    // Coexistence: the Ctrl+digit chord jumps back to buffer #1 (ALPHA).
+    // Coexistence: both buffers stay allocated (white-box), and the
+    // Ctrl+digit chord still reaches buffer #1 - the deferred-close
+    // sentinel fix keeps slot 0 intact on every proceed path.
+    assert.equal(slotsInUse(machine), 2,
+                 'ALPHA and BETA must both stay allocated (white-box)');
     machine.combo('ctrl+1').run(60);
     assert.match(topLineContent(machine), /ALPHA/,
                  'ALPHA must survive alongside BETA');
