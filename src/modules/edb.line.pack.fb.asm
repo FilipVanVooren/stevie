@@ -75,6 +75,22 @@ edb.line.pack.fb.check_setpage:
         ; Check and increase highest SAMS page
         ;------------------------------------------------------
         mov   tmp0,@rambuf+4        ; Save full length of line
+        ;------------------------------------------------------
+        ; P1-a dispatch (WIP-hscroll-pack-data-loss.md): with the view
+        ; window scrolled (@fb.vwco != 0) the frame-buffer row holds only
+        ; the visible slice, so packing it verbatim destroys everything
+        ; left of the window. Divert to the bank-6 merge helper, which
+        ; rebuilds the record as hidden-prefix + window content and hands
+        ; back src/len for the classic finishers below. The vwco == 0
+        ; path stays byte-identical to the original flow.
+        mov   @fb.vwco,tmp0
+        c     tmp0,0
+        jeq   edb.line.pack.fb.alloc
+        bl    @edb.line.merge
+        mov   @outparm1,tmp0
+        jeq   edb.line.pack.fb.alloc        ; Helper deferred: classic path
+        jmp   edb.line.pack.fb.prepare      ; Merged record ready
+edb.line.pack.fb.alloc:
         bl    @edb.hipage.alloc     ; Check and increase highest SAMS page
                                     ; \ i  @edb.next_free.ptr = Pointer to next
                                     ; /                         free line
