@@ -200,6 +200,12 @@ txt.hint.unsaved   stri 'Press F6 or SPACE to proceed. Press ENTER to save file.
 txt.keys.unsaved   stri 'F9 Back  F6/SPACE Proceed  ENTER Save'
 col.keys.unsaved   byte 0,2,9,8,27,5,>ff
                    even
+; Key-explainer for the second hint line (user directive 2026-12-28): names
+; what each bound key actually does in this dialog - F6/SPACE discards the
+; changes and re-runs the interrupted action, ENTER routes through the save
+; dialog, F9 returns to the editor. Wording derived from verified behaviour.
+txt.hint2.unsav    stri 'F6/SPACE Continue without saving  ENTER Save  F9 Back'
+                   even
 
 ;--------------------------------------------------------------
 ; Dialog "Help"

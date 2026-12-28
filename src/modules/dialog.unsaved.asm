@@ -39,7 +39,8 @@ dialog.unsaved:
 
         li    tmp0,txt.hint.unsaved
         mov   tmp0,@cmdb.panhint    ; Hint in bottom line
-        clr   @cmdb.panhint2        ; No extra hint to display
+        li    tmp0,txt.hint2.unsav
+        mov   tmp0,@cmdb.panhint2   ; Key-explainer line (user directive)
 
         li    tmp0,txt.keys.unsaved
         mov   tmp0,@cmdb.pankeys    ; Keylist in status line
