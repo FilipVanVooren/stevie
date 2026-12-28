@@ -13,9 +13,9 @@ dialog.help.data.pages:
         ;------------------------------------------------------
         ; Page index table
         ;------------------------------------------------------
-        data  dialog.help.data.page1,28,37,>0f2a
-        data  dialog.help.data.page2,27,37,>0f2a
-        data  dialog.help.data.page3,17,37,>0000
+        data  dialog.help.data.page1,30,37,>0f2a
+        data  dialog.help.data.page2,30,37,>0f2a
+        data  dialog.help.data.page3,15,37,>0000
                              ; 1. Pointer to string list, 
                              ; 2. Number of strings to display
                              ; 3. String padding length
@@ -43,7 +43,8 @@ dialog.help.data.page1:
         stri 'fctn v        Screen top'
         stri 'ctrl v   ^v   File top'
         stri 'fctn b        Screen bottom'
-        stri ' '
+        stri 'ctrl ^0..^9   Switch to buffer #1-10'
+        stri '                                                                                '
         ;------------------------------------------------------
         ; Right column
         ;------------------------------------------------------        
@@ -51,6 +52,7 @@ dialog.help.data.page1:
         stri 'ctrl g   ^g   Goto line'        
         stri 'ctrl ,   ^,   Goto previous match'
         stri 'ctrl .   ^.   Goto next match'
+        stri ' '
         byte 36
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
         text ' File '
@@ -60,10 +62,10 @@ dialog.help.data.page1:
         stri 'ctrl c   ^c   Copy clipboard to line'
         stri 'ctrl o   ^o   Open file'
         stri 'ctrl p   ^p   Print file'
-        stri 'ctrl j   ^j   Run program image (EA5)'        
-        stri 'ctrl s   ^s   Save file (fctn m all)'
+        stri 'ctrl j   ^j   Run EA5 program image'
+        stri 'ctrl s   ^s   Save file'
+        stri 'fctn m        Save all modified files'
         stri 'ctrl y   ^y   File history'
-        stri 'fctn y        Favorites'
 
 dialog.help.data.page2:
         ;------------------------------------------------------
@@ -78,7 +80,7 @@ dialog.help.data.page2:
         stri 'fctn 3        Delete line'
         stri 'ctrl l   ^l   Delete end of line'
         stri 'fctn 8        Insert line'
-        stri 'fctn .        Insert/Overwrite'
+        stri 'fctn .        Toggle Insert/Overwrite'
         stri 'ctrl c   ^c   Copy clipboard'
         stri 'ctrl u   ^u   Unlock editor'
         stri ' '
@@ -88,7 +90,8 @@ dialog.help.data.page2:
         byte 1,1,1,1,1,1,1
         stri 'ctrl e   ^e   Previous page'
         stri 'ctrl x   ^x   Next page'
-        stri ' ' 
+        stri 'fctn y        Favorite files'
+        stri '                                                                                '
         ;------------------------------------------------------
         ; Right column
         ;------------------------------------------------------
@@ -109,19 +112,14 @@ dialog.help.data.page2:
         stri 'ctrl g   ^g   Goto line'
         stri 'ctrl m   ^m   Move block'
         stri 'ctrl s   ^s   Save block to file'
-        stri ' '
+        stri '                                                                                '
 
 
 dialog.help.data.page3:        
         ;------------------------------------------------------
         ; Left column
         ;------------------------------------------------------
-        byte 38
-        byte 1,1,1,1,1,1,1,1,1,1
-        text ' Block Mode (rest) '
-        byte 1,1,1,1,1,1,1,1,1
-        stri 'ctrl ^0..^9  Switch to buffer #1-#10'
-        stri ' '
+        stri '                                                                                '
         byte 38
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
         text ' Others '
@@ -134,7 +132,8 @@ dialog.help.data.page3:
         stri 'ctrl r   ^r   Replace dialog'
         stri 'ctrl z   ^z   Cycle color schemes'
         stri 'ctrl n   ^n   Line-number gutter'
-        stri ' '
-        stri '' 
+        stri '                                                                                '
         stri 'Licensed under GPLv3 or later. This program comes with ABSOLUTELY NO WARRANTY'
         stri 'This is free software, you are welcome to redistribute under certain conditions'
+        stri '                                                                                '
+        stri '                                                                                '

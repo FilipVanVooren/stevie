@@ -325,7 +325,27 @@ fb.ruler.sit      equ  fb.struct + 34  ; 80 char ruler  (no length-prefix!)
 fb.ruler.tat      equ  fb.struct + 114 ; 80 char colors (no length-prefix!)
 fb.scroll         equ  fb.struct + 194 ; Shift 1 row on the next refresh (>ffff)
 fb.cursor.state   equ  fb.struct + 196 ; Ruler/gutter state at the last cursor draw
-fb.free           equ  fb.struct + 197 ; **free** up to 256
+;-------------------------------------------------------------------------------
+; Dirty-row flags (WIP-dirtyrow-redraw): one byte per frame buffer row,
+; rows 0..57 filling >a3c6..>a3ff exactly (60x80 mode needs 58).
+; fb.markrow sets a row's byte; fb.dumpdirty copies the flagged rows to the
+; VDP SIT and clears the block; every full dump clears it too. The pane gate
+; scans the 29 covered words for "anything flagged" - no separate summary
+; byte is needed.
+;
+; HARD RULE - word operations only in this region (WIP-dirtyrow-redraw §7,
+; measured): all of >a000->afff is SAMS page #04, and byte-sized CPU stores
+; (MOVB) into page #04 silently drop in the current toolchain/emulator while
+; word stores (MOV) land. Every accessor below therefore read-modify-writes
+; whole words and touches only the targeted byte's half.
+;
+; Placement trap also measured: the block MUST start at fb.struct+198
+; (>a3c6), NOT at the old fb.free marker +197: fb.cursor.state (+196) is a
+; WORD whose high byte sits at >a3c5 - every cursor move rewrote it, which
+; would wipe row 0's flag.
+;-------------------------------------------------------------------------------
+fb.rowdirty       equ  fb.struct + 198 ; Per-row dirty flags, 1 byte per row
+fb.free           equ  fb.struct + 256 ; **none** - the fb tail is fully used
 ;-------------------------------------------------------------------------------
 ; File handle structure                @>a400-a4ff                   (256 bytes)
 ;-------------------------------------------------------------------------------
@@ -789,6 +809,12 @@ edb.rpl.free      equ  free.acec + 184 ; **free** up to >adff (92 bytes)
 ; >ada6..>adff (no symbols, no raw refs; the value stack is far below at
 ; >a800..>a8ff and cpu.scrpad2 above at >ae00). Keep this tail >= 79 bytes if
 ; the replace/search struct ever grows.
+; Boundary slack: the unmapped tail above is exactly >adfa..>adff and this
+; buffer must never grow past >adf9. (History: the dirty-row redraw lane
+; briefly planned an O(1) dump-summary byte at >adff but dropped it - see
+; WIP-dirtyrow-redraw.md section 2.1 "(rev)", where the raised-by-fb.markrow
+; @fb.dirty flag made it a liability - so no branch maps anything at >adff;
+; keep >adfa..>adff as pure boundary slack in both directions.)
 edb.diag.rowbuf    equ  edb.rpl.free + 2    ; Row buffer (79 of the 90 free bytes)
 edb.diag.namemax   equ  60                  ; Filename field width in a row
 edb.diag.footrow   equ  15                  ; Footer row (first + rows + 1: blank line above)

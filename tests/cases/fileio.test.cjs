@@ -182,6 +182,70 @@ test('a save keeps the cursor and the view where they were', () => {
                  assertions.describe(machine, 'Typing after a save must stay on the cursor\u2019s line.'));
 });
 
+// Block-to-clipboard carries the very same fb.keep.cursor exit as the save
+// (edk.fb.clip.asm), but shipped untested (WIP-save-bugs.md follow-up #3):
+// the copy unpacks every record into row 0 of the frame buffer, and without
+// the keep-cursor restore the view and the cursor would jump exactly like the
+// save bug did. Same contract as the save case above: view, cursor and text
+// input position must survive the copy unchanged. Note which "clipboard" this
+// exercises: ctrl+c copies into the IN-MEMORY clipboard (edb.block.copy,
+// restored via fb.yxsave/fb.restore); the file-backed clip actions
+// edk.act.fb.clip.save.1..3 carry the same keep-cursor exit but have no
+// keymap binding, so they are unreachable from the keyboard (WIP-save-bugs.md
+// follow-up 3 records this).
+test('a block-to-clipboard keeps the cursor and the view where they were', () => {
+    const machine = boot({BIGFILE: bigFile(200)});
+    machine.openFile('DSK1.BIGFILE');
+
+    const topline = symbolAddress('fb.topline');
+    const m1 = symbolAddress('edb.block.m1');
+    assert.ok(topline !== null, 'fb.topline is missing from the assembler listing.');
+    assert.ok(m1 !== null, 'edb.block.m1 is missing from the assembler listing.');
+    assert.equal(machine.peek16(m1), 0xffff, 'The block marker should start unset.');
+
+    // Walk into the file until the view has to scroll, then place the cursor
+    // off the left edge so a horizontal jump would also show up below.
+    for (let i = 0; i < 200 && machine.peek16(topline) === 0; i++) machine.press('down');
+    for (let i = 0; i < 5; i++) machine.press('right');
+    assert.ok(machine.peek16(topline) > 0, 'The view should have scrolled for this test.');
+
+    // Mark the block start here, extend a few lines down, then copy.
+    machine.combo('ctrl+space').run(40);
+    assert.notEqual(machine.peek16(m1), 0xffff,
+                    'CTRL+SPACE must engage the block marker before the copy.');
+    for (let i = 0; i < 4; i++) machine.press('down');
+
+    // Geometry contract lives in the words fb.keep.cursor restores, not in
+    // raw screen rows: ending block mode legitimately repaints the key-hint
+    // bar and the marker glyphs, so a row-by-row compare would flag the mode
+    // exit itself as movement. Cursor + fb.topline are exactly what the fix
+    // rebuilds, and both jumping would be caught here just the same.
+    const before = {
+        cursor: machine.cursor(),
+        top: machine.peek16(topline)
+    };
+
+    machine.combo('ctrl+c').run(80);      // copyblock_or_clipboard
+    clearMessage(machine);
+
+    assert.deepEqual(machine.cursor(), before.cursor,
+                     assertions.describe(machine, 'The cursor jumped after the clip.'));
+    assert.equal(machine.peek16(topline), before.top,
+                 assertions.describe(machine, 'The view jumped after the clip.'));
+    assert.doesNotMatch(machine.text(), /crashed/i, 'The copy must not crash the machine.');
+
+    // Copying must leave the SOURCE intact: same record count afterwards.
+    // This also pins the in-memory semantics - the reachable clipboard here
+    // never touches a drive, so BIGFILE must still hold exactly its lines.
+    assert.equal(disk.records(machine, 'BIGFILE', {drive: 'DSK1'}).length, 200,
+                 assertions.describe(machine, 'The copy altered the source file.'));
+
+    // And the editor still takes text where the cursor is.
+    machine.type('STILL EDITABLE');
+    assert.equal(machine.cursor().line, before.cursor.line,
+                 'Typing after a clip must stay on the cursor\u2019s line.');
+});
+
 // Full-width lines are the shape that broke naive record handling (the
 // 81-byte-record bug above); an exact 80-column round trip pins the writer
 // against it, empty lines included.

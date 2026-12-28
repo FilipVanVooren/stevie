@@ -35,7 +35,9 @@ fb.replace.char:
 
         movb  @parm1,*tmp0          ; Store character in editor buffer
         seto  @fb.row.dirty         ; Current row needs to be crunched/packed
-        seto  @fb.dirty             ; Trigger screen refresh
+        bl    @fb.markrow           ; In-place edit: flag this row + wake
+                                    ; the pipeline (no @parm1 re-read below,
+                                    ; so no shield needed - WIP §7)
         ;-------------------------------------------------------
         ; Last column on screen reached?
         ;-------------------------------------------------------

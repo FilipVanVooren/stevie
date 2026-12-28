@@ -30,6 +30,20 @@ tv.reset:
         bl    @edb.find.init        ; Intitialize search buffer
         bl    @idx.init             ; Initialize index
         bl    @fb.init              ; Initialize framebuffer
+        ;------------------------------------------------------
+        ; Clear the per-row dirty flags (WIP-dirtyrow-redraw).
+        ; Power-on RAM is garbage, and an unchecked flag byte
+        ; would trigger phantom partial dumps from the first
+        ; frame on (the pane gate scans the block every frame).
+        ; Word stores only - see fb.rowdirty.asm and §7.
+        ;------------------------------------------------------
+        li    tmp0,fb.rowdirty      ; Flag block base (>a3c6)
+        clr   tmp1                  ; Fill value >0000
+        li    tmp2,29               ; 58 row bytes = 29 words
+tv.reset.clearflags:
+        mov   tmp1,*tmp0+           ; Clear one word
+        dec   tmp2
+        jne   tv.reset.clearflags
         bl    @errpane.init         ; Initialize error pane
         clr   @edb.locked           ; Clear editor locked flag
         ;------------------------------------------------------

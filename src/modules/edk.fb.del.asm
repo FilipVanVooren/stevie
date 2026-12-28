@@ -62,7 +62,11 @@ edk.act.del_char.eol:
         mov   @fb.column,@fb.row.length
                                     ; Row length - 1 
         seto  @fb.row.dirty         ; Current row needs to be crunched/packed
-        seto  @fb.dirty             ; Trigger screen refresh
+        dect  stack                   ; @parm* does not survive the farjump
+        mov   @parm1,*stack           ; boundary (WIP §7): shield it across
+        bl    @fb.markrow             ; the call - following code re-reads
+        mov   *stack+,tmp0            ; @parm1; two-step via tmp0 (proven
+        mov   tmp0,@parm1             ; store form family)
         jmp  edk.act.del_char.exit
         ;-------------------------------------------------------
         ; Assert 3 - Abort if row length > 80
@@ -114,7 +118,11 @@ edk.act.del_char.loop:
         ;-------------------------------------------------------
 edk.act.del_char.save:        
         seto  @fb.row.dirty         ; Current row needs to be crunched/packed
-        seto  @fb.dirty             ; Trigger screen refresh
+        dect  stack                   ; @parm* does not survive the farjump
+        mov   @parm1,*stack           ; boundary (WIP §7): shield it across
+        bl    @fb.markrow             ; the call - following code re-reads
+        mov   *stack+,tmp0            ; @parm1; two-step via tmp0 (proven
+        mov   tmp0,@parm1             ; store form family)
         dec   @fb.row.length        ; @fb.row.length--
         ;-------------------------------------------------------
         ; Exit
@@ -170,7 +178,11 @@ edk.act.del_eol_loop:
         ; Save variables
         ;-------------------------------------------------------
         seto  @fb.row.dirty         ; Current row needs to be crunched/packed
-        seto  @fb.dirty             ; Trigger screen refresh
+        dect  stack                   ; @parm* does not survive the farjump
+        mov   @parm1,*stack           ; boundary (WIP §7): shield it across
+        bl    @fb.markrow             ; the call - following code re-reads
+        mov   *stack+,tmp0            ; @parm1; two-step via tmp0 (proven
+        mov   tmp0,@parm1             ; store form family)
 
         mov   @fb.column,@fb.row.length
                                     ; Set new row length

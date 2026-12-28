@@ -260,6 +260,26 @@ _edb.file.rebuild.scan.free:
 _edb.file.mark:
         c     tmp1,tmp0                     ; end - start
         jlt   _edb.file.mark.exit           ; end < start -> empty range
+        ;---- Range clamp (§36): a stale FCB field can hand us a
+        ; page outside the pool; the bitmap index would go negative
+        ; and scribble the resident struct below it. Clamp into the
+        ; pool instead of skipping, so live pages stay reserved. ----
+        li    tmp3,sams.pool.base
+        c     tmp3,tmp0                     ; base - start
+        jgt   _edb.file.mark.ca             ; start below pool -> clamp up
+        b     @_edb.file.mark.cb
+_edb.file.mark.ca:
+        mov   tmp3,tmp0
+_edb.file.mark.cb:
+        li    tmp3,sams.pool.last - 1
+        c     tmp3,tmp1                     ; last-1 - end
+        jlt   _edb.file.mark.cc             ; end above pool -> clamp down
+        b     @_edb.file.mark.cd
+_edb.file.mark.cc:
+        mov   tmp3,tmp1
+_edb.file.mark.cd:
+        c     tmp1,tmp0                     ; clamp can invert an
+        jlt   _edb.file.mark.exit           ; end-below-pool range
         mov   tmp1,tmp2
         s     tmp0,tmp2                     ; tmp2 = end - start
         inc   tmp2                          ; tmp2 = page count (>= 1)
@@ -306,6 +326,23 @@ _edb.file.mark.exit:
 _edb.file.markresv:
         c     tmp1,tmp0                     ; end - start
         jlt   _edb.file.markresv.exit       ; end < start -> empty range
+        ;---- Range clamp (§36), identical discipline to _edb.file.mark ----
+        li    tmp3,sams.pool.base
+        c     tmp3,tmp0
+        jgt   _edb.file.markresv.ca
+        b     @_edb.file.markresv.cb
+_edb.file.markresv.ca:
+        mov   tmp3,tmp0
+_edb.file.markresv.cb:
+        li    tmp3,sams.pool.last - 1
+        c     tmp3,tmp1
+        jlt   _edb.file.markresv.cc
+        b     @_edb.file.markresv.cd
+_edb.file.markresv.cc:
+        mov   tmp3,tmp1
+_edb.file.markresv.cd:
+        c     tmp1,tmp0
+        jlt   _edb.file.markresv.exit
         mov   tmp1,tmp2
         s     tmp0,tmp2                     ; tmp2 = end - start
         inc   tmp2                          ; tmp2 = page count (>= 1)

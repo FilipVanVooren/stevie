@@ -42,9 +42,9 @@ vec.32  data  sams.pool.allocg      ; Allocate N pages with a free page below th
 *           Referenced from other banks as bankx.exttab+offset
 *--------------------------------------------------------------
         aorg  bankx.exttab
-extvec.33 data  cpu.crash           ;
-extvec.34 data  cpu.crash           ;
-extvec.35 data  edb.line.merge      ; Prefix-merge pack of a scrolled frame-buffer row (WIP-hscroll P1-a; slots 33/34 reserved by dirtyrow-redraw)
+extvec.33 data  fb.dumpdirty        ; Partial VDP dump: copy the flagged frame buffer rows
+extvec.34 data  fb.markrow          ; Mark frame buffer row dirty for the partial VDP dump
+extvec.35 data  edb.line.merge      ; Prefix-merge pack of a scrolled frame-buffer row (WIP-hscroll P1-a; slots 33/34 belong to dirtyrow-redraw)
 extvec.36 data  cpu.crash           ;
 extvec.37 data  cpu.crash           ;
 extvec.38 data  cpu.crash           ;

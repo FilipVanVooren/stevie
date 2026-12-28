@@ -19,6 +19,35 @@
 ********|*****|*********************|**************************
 fb.vdpdump:
         .pushregs 2                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; Partial-dump attempt first (WIP-dirtyrow-redraw).
+        ; fb.dumpdirty (bank 6) copies the flagged rows to the
+        ; SIT when that covers the pending changes, reports via
+        ; @outparm1 (>ffff = done, >0000 = run the full dump
+        ; below). @parm1 is shielded across the call: the
+        ; farjump boundary measurably clobbers the parm block
+        ; (WIP §7) and the full path needs it as the row count.
+        ;------------------------------------------------------
+        dect  stack
+        mov   @parm1,*stack         ; Shield the row count
+        mov   @tv.linenum.visible,tmp0 ; Gutter visible -> the full dump
+        c     tmp0,0                ; composites per row (fb.linenum.dump);
+        jne   fb.vdpdump.nopt       ; a raw partial copy would desync the
+        bl    @fb.dumpdirty         ; numbers from the text - skip it
+        mov   *stack+,tmp1          ; Unshield (two-step via tmp1:
+        mov   tmp1,@parm1           ; proven store-form family)
+        mov   @outparm1,tmp0        ; Verdict
+        c     tmp0,0
+        jeq   fb.vdpdump.full       ; Full dump required
+        jmp   fb.vdpdump.exit       ; Screen up to date
+fb.vdpdump.nopt:
+        mov   *stack+,tmp1          ; Unshield (gutter path)
+        mov   tmp1,@parm1
+        jmp   fb.vdpdump.full       ; Full dump required
+        ;------------------------------------------------------
+        ; Full dump
+        ;------------------------------------------------------
+fb.vdpdump.full:
         mov   @tv.linenum.visible,tmp0
         jne   fb.vdpdump.linenum    ; Line numbers visible? Then the
                                     ; dump runs row by row with the
