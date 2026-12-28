@@ -292,3 +292,166 @@ see the commit message / coordinator report.
   `@sym+offset` either; `jge`/`jle` do not exist (use `jhe`/`jlt` with the
   operands arranged for the intended unsigned comparison — `c A,B / jlt`
   fires when A < B per the house precedents).
+
+---
+
+# Follow-up investigation: tail clip beyond 80 columns on UNSCROLLED rows
+
+Branch `clip-tail-investigation` (docs-only commit on top of `de2f07b5`).
+Scope per coordinator 23:25Z ruling: root-cause trace + designed repro +
+fix-shape/budget assessment. **No src/test changes tonight** — the hard
+boundary stands until #127 merges (fresh base) or an explicit early go.
+
+## Symptom (probe-verified, identical on ecf94207 pristine and de2f07b5)
+
+Load a 96-column line + neighbour, do nothing else, save:
+
+```js
+const line1 = 'C'.repeat(40) + 'D'.repeat(56);            // 96 columns
+const machine = bootWith({TAIL: [line1, 'SECOND LINE']}); // DSK1 fixture
+machine.openFile('DSK1.TAIL');
+machine.saveFile('DSK2.OUT');
+// saved rec0 === line1.slice(0, 80)   <-- 16 columns gone, silently
+```
+
+Editor-buffer forensics (region dump of the `>c000` window right after
+openFile, before any navigation):
+
+```
+c000: 00 50 43 43 ...   length word => 0050 = 80 (!), data = C*40 + D*40
+c052: 00 ...            (align padding to the 16-byte boundary)
+c060: 00 0b 53 45 ...   record 2, length 11, 'SECOND LINE'
+```
+
+The record is **born truncated**: the loader stores 80 bytes and writes the
+length word as 80. Subsequent crunches (down/up) repack the same 80 and are
+byte-neutral; save faithfully exports what the buffer holds. Unlike the P1-a
+scrolled-row loss (which happened at every crunch), this clip happens once,
+at load — and then nothing downstream can recover the missing bytes.
+
+## Root cause: the deliberate DIS/VAR-80 file contract, applied silently
+
+Three enforcement points, all intentional:
+
+1. `equ.asm`: `fh.rec.length equ 80` — "Record length of the DIS/VAR 80
+   files Stevie reads and writes. It is written in byte 4 of the PAB header,
+   so it is also the longest record a DSR is asked to transfer - **a longer
+   character count is an error on real hardware**." mirrored into the PAB
+   template at `data.pab.tpl.asm` byte 4 ("Record length (80 chars max)").
+2. Read clamp, `fh.file.common.asm` (~lines 209-217, `fh.file.read.rec`):
+   `ci tmp1,fh.rec.length / jle keep / li tmp1,fh.rec.length` — "More bytes
+   than the record we opened for? Yes, cut it short." (js99er's DSR returns
+   the true record length; Stevie clamps. A real-hardware DSR would instead
+   treat the over-declared request as an error — see the equ comment.)
+3. Write clamp, same file (~lines 287-293): symmetric on save.
+
+So the "bug" is really two things: (a) the 80-column contract itself, and
+(b) the **silence** — a user loading an IDE-card source file with long lines
+loses the tails with zero indication. Downstream routines are not defective
+here: `edb.line.pack.fb`'s scan cap (`ci tmp0,colrow`) and
+`edb.line.unpack.fb`'s slicing simply live inside the ≤80 world the loader
+guarantees. (The P1-a suffix question below only becomes live if the
+contract widens.)
+
+## The ≤80 assumption is systemic — audit hooks for any widening
+
+* `edb.line.copy` (bank 5) **asserts length ≤ 80 and calls cpu.crash
+  above it** — block-copying a long line would kill the system the moment
+  long records exist. Latent hazard, must gain a guard/refusal under any
+  fix that admits >80 records.
+* `edb.hipage.alloc` hardcodes `ai tmp0,82` ("Assume line of 80 chars
+  (+2 bytes prefix)") for its 4K-boundary check; the P1-a merge capacity
+  guard mirrors that 82. Any new `fh.rec.length` must move these together
+  or load-side and crunch-side capacity math diverge.
+* `fb.insert.char` guards at columns 79/80 — **internal typing can never
+  create a >80 line** even if the contract widens; >80 rows would remain
+  an external-file phenomenon displayed through the 80-column window.
+* `edk.act.scroll.right` allows `@fb.vwco` up to 175 — the lone outlier
+  hinting the design always imagined longer lines.
+* Audit surface: `grep -rln "colrow\|fb.colsline\|fh.rec.length"
+  src/modules/*.asm` → **48 modules** (find/replace, del, mov leftright,
+  fb.*, linenum, equ.vdp.* ...). A full sweep is a project, not a patch —
+  hence investigate-and-document tonight.
+
+## Fix shapes and budget
+
+### Option A — widen the contract (`fh.rec.length` 80 → N, N ≤ 255)
+
+Protocol-legal (TI DIS/VAR record-size byte tops out at 255), and the RAM
+cost is ~zero: `fh.line.size` feeds only the load-time page-overflow check
+(`fh.file.read.pagof`), which reserves space dynamically per line in the
+SAMS-backed editor buffer ("Memory full" already handled gracefully). No
+workspace buffers scale with it. Code-size deltas:
+
+| surface | change | bank (spare today) |
+| --- | --- | --- |
+| `equ.asm` constant + PAB template | **0 bytes** (immediates only) | n/a |
+| `edb.hipage.alloc` 82 → N+2 | ~0-4 B | bank ? (verify at impl; jumbo-class) |
+| P1-a merge: suffix-carry segment | ~80-120 B | bank 6 (996 B) |
+| pack.fb dispatch widening | ~8-16 B | bank 1 (134 B) |
+| `edb.line.copy` assert → guard/refusal | ~10 B | bank 5 (~256-306 B) |
+| audit sweep fallout | unknown — measure per finding | mixed |
+
+Symmetry bonus: the save clamp uses the same constant, so widening fixes
+both directions at once. Open design decision inside A: with suffix-carry,
+an insert/delete **exactly at the 79/80 boundary** shifts which stored byte
+belongs to the tail by ±1 (the slot keeps 0..79, the tail source offset
+depends on the edit delta). Recommendation: phase 1 accepts and documents
+the ±1 drift (strictly better than today's 16-byte loss; same blessing
+class as P1-a's insert-position limitation), with the principled endgame
+being edit-in-buffer semantics for >80 rows (long rows edited against their
+record directly, never through the 80-column slot).
+
+**Hardware verification required before shipping A**: the equ comment warns
+real-hardware DSRs error on over-declared record lengths; js99er is lenient.
+Confirm DSRT/DISK-MANAGER-era DSRs accept the widened declaration (user
+domain) or gate A behind emulator-only support.
+
+### Option B — keep the clip, announce it (visibility)
+
+Count records that arrive longer than `fh.rec.length` at the clamp site and
+report "N records clipped to 80 columns" on the load-done message. Problem:
+the clamp site lives in `fh.file.common.asm` → **bank 2, which has 2-4 B
+spare** (the tightest bank in the image). Direct insertion is impossible
+without first reclaiming bank 2 (`gen_vectors.py compact --reap` candidates)
+or routing detection through a helper island in another bank. Counter field
+= additive struct-tail word (dirtyrow precedent ✓). Report hangs off
+`edk.cmdb.file.load` (bank 1, 134 B). Estimate 60-100 B code + ~40 B text,
+placement constrained by bank 2. B converts silent loss into announced
+loss; it does not restore data.
+
+### Recommendation
+
+**C: A as the destination, B-lite as the optional interim.** If users need
+honesty before A ships (bank-2 reclaim permitting), B-lite is small;
+otherwise go straight to A with the audit sweep, the alloc/guard constants
+moved together, the copy assert defused, and the ±1-drift decision recorded
+here. Post-merge projections for every bank quoted above must be re-measured
+after the current PR queue (#122 → #125 → #127) lands — same discipline as
+the P1-a post-rebase re-check.
+
+## Designed repro cases (for the implementation lane; NOT committed tonight)
+
+Follow the dirtyrow/hscroll pattern (disk fixtures via `disk.diskFiles`,
+`savedRecords` readback, `assertions.describe` on every failure):
+
+1. **Clip-documenting case (fails on dev, flips under A)** — the snippet at
+   the top of this section, asserted as `rec0 === line1.slice(0, 80)` on
+   the dev base. Under A the assertion inverts to the full 96-column round
+   trip; keep both versions in history so the flip is the falsification
+   proof (named standard: a regression must fail for the documented reason
+   before it passes).
+2. **Trigger matrix** — (load+save), (load+navigate+save),
+   (load+edit-another-line+save): all clip identically today because the
+   loss is at load; under a suffix-carry implementation these pin that
+   untouched long rows survive every flow byte-exact.
+3. **Post-A hazards** — block-copy (the `edb.line.copy` path) over a >80
+   row must refuse/guard instead of crashing; scroll-right across a >80 row
+   must slice correctly (vwco interacts with the widened record); boundary
+   insert/delete at column 79/80 documents the accepted ±1 behaviour.
+
+## Status
+
+Investigation complete; decision pending with coordinator/user (choice of
+N, hardware verification, ±1-drift acceptance, B-lite interest). Nothing
+committed to src/tests on this branch by design.
