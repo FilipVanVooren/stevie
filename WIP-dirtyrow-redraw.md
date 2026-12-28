@@ -661,11 +661,15 @@ stays cleared at entry; raw mode never reads @parm3; the gut path is only
 reachable when parm2≠0, which bank4 stages ONLY in the same branch that
 stages parm3 — so a nonzero router word always implies a freshly staged
 ruler word from the current call; fb.dumpdirty is reachable only through
-that hook (the legacy bank1 stub record has no caller); all three other
-fb.vdpdump callers (edb.find.replace, fm.callbacks.edb, edb.find.search)
-stage @parm1 only; nothing runs between the hook's stores and the callee's
-load. Entry + header comments rewritten to state the real sanitisation
-model. *Detector proof:* re-injecting the bug (temporary `clr @parm3`)
+that hook (the legacy bank1 stub record has no caller); all four
+external fb.vdpdump callers (pane.vdpdump, edb.find.replace,
+fm.callbacks.edb, edb.find.search) stage @parm1 only - pane.vdpdump
+verified at tip 717f81f8 (`mov @fb.scrrows,@parm1` immediately before
+its call), and the safety conclusion does not even depend on the
+count: the hook restages @parm2 UNCONDITIONALLY on every call, so no
+caller residue can affect routing - and nothing runs between the hook's
+stores and the callee's load. Entry + header comments rewritten to state
+the real sanitisation model. *Detector proof:* re-injecting the bug (temporary `clr @parm3`)
 made exactly the two ruler cases fail (pass 4 / fail 2) on the rebuilt
 image — the strengthened suite catches the class, not just the instance.
 

@@ -106,10 +106,17 @@ fb.dumpdirty:
         ; restages BOTH words verbatim on EVERY call whenever
         ; the gutter is shown (and @parm3 only in that same
         ; branch - so a nonzero router word always implies a
-        ; freshly staged ruler word from the current call); the
-        ; three other fb.vdpdump callers stage @parm1 only and
-        ; nothing runs between the hook's stores and this load.
+        ; freshly staged ruler word from the current call); ALL
+        ; FOUR external fb.vdpdump callers (pane.vdpdump,
+        ; edb.find.replace, fm.callbacks.edb, edb.find.search)
+        ; stage @parm1 only and nothing runs between the hook's
+        ; stores and this load.
         ; @parm3 is consumed at its reader (fb.dumpdirty.gut.base).
+        ; Residue note (review-nit round): nobody clears @parm3 on
+        ; the raw-path exits - a stale ruler word may sit in the
+        ; parm block until the next gutter-shown hook call restages
+        ; it; benign BY DESIGN, the gut path is its sole consumer
+        ; and every such call stages fresh.
         ;------------------------------------------------------
         mov   @parm2,tmp3
         clr   @parm2                ; Router hygiene: a stale word
