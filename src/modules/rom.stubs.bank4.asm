@@ -199,6 +199,26 @@ edb.file.slottag.vector:
         data  vec.31
 
 ***************************************************************
+* Stub for "fb.dumpdirty"
+* bank6 vec.33
+********|*****|*********************|**************************
+fb.dumpdirty:
+        mov   @fb.dumpdirty.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; fb.vdpdump: try a partial dump of the flagged rows first (WIP-dirtyrow-redraw)
+fb.dumpdirty.vector:
+        data  bankx.exttab+0
+
+***************************************************************
+* Stub for "fb.markrow"
+* bank6 vec.34
+********|*****|*********************|**************************
+fb.markrow:
+        mov   @fb.markrow.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; fb.insert.char/fb.replace.char: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)
+fb.markrow.vector:
+        data  bankx.exttab+2
+
+***************************************************************
 * Trampoline bank E with return
 ********|*****|*********************|**************************
 _trampoline.banke.ret:

@@ -37,6 +37,31 @@ vec.29  data  sams.pool.extend      ; Grow a run by one page if the page above i
 vec.30  data  sams.pool.allocix     ; Allocate one SAMS page from the pool top (index runs), bank 6
 vec.31  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
 vec.32  data  sams.pool.allocg      ; Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
+*--------------------------------------------------------------
+* ROM 6: Vectors 33-52 (extension island, bankx.exttab)
+*           Referenced from other banks as bankx.exttab+offset
+*--------------------------------------------------------------
+        aorg  bankx.exttab
+extvec.33 data  fb.dumpdirty        ; Partial VDP dump: copy the flagged frame buffer rows
+extvec.34 data  fb.markrow          ; Mark frame buffer row dirty for the partial VDP dump
+extvec.35 data  cpu.crash           ;
+extvec.36 data  cpu.crash           ;
+extvec.37 data  cpu.crash           ;
+extvec.38 data  cpu.crash           ;
+extvec.39 data  cpu.crash           ;
+extvec.40 data  cpu.crash           ;
+extvec.41 data  cpu.crash           ;
+extvec.42 data  cpu.crash           ;
+extvec.43 data  cpu.crash           ;
+extvec.44 data  cpu.crash           ;
+extvec.45 data  cpu.crash           ;
+extvec.46 data  cpu.crash           ;
+extvec.47 data  cpu.crash           ;
+extvec.48 data  cpu.crash           ;
+extvec.49 data  cpu.crash           ;
+extvec.50 data  cpu.crash           ;
+extvec.51 data  cpu.crash           ;
+extvec.52 data  cpu.crash           ;
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

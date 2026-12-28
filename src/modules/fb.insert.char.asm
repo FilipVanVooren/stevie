@@ -120,7 +120,11 @@ fb.insert.char.loop:
         ; Save variables and exit
         ;-------------------------------------------------------
         seto  @fb.row.dirty         ; Current row needs to be crunched/packed
-        seto  @fb.dirty             ; Trigger screen refresh
+        dect  stack                   ; @parm* does not survive the farjump
+        mov   @parm1,*stack           ; boundary (WIP §7): shield it across
+        bl    @fb.markrow             ; the call - following code re-reads
+        mov   *stack+,tmp0            ; @parm1; two-step via tmp0 (proven
+        mov   tmp0,@parm1             ; store form family)
         inc   @fb.row.length        ; @fb.row.length
 
         mov   @parm1,tmp0           ; Get parameter

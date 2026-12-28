@@ -75,6 +75,8 @@ main:
         copy  "vdp.cursor.tat.fb.asm"        ; VDP cursor framebuffer
         copy  "vdp.cursor.tat.cmdb.asm"      ; VDP cursor CMDB
         copy  "vdp.cursor.tat.cmdb.hide.asm" ; VDP cursor CMDB
+        copy  "fb.rowdirty.asm"       ; Dirty-row flags, partial VDP dump
+        copy  "fb.dumpdirty.asm"      ; Partial VDP dump of flagged rows
         copy  "tv.set.font.asm"              ; Set current font
         ;-----------------------------------------------------------------------
         ; Catalog (filebrowser) navigation
@@ -124,9 +126,10 @@ main:
 font1   bcopy "FONTX.bin"            ; Default font as of Stevie 1.4A
 font2   bcopy "FONT7.bin"            ; Default font (Stevie 1.0 - 1.3Q)
         ;-----------------------------------------------------------------------
-        ; Bank full check
+        ; Bank full check - >7f60 because bank 6 carries the vector extension
+        ; island (slots 33-52) since the dirty-row redraw work (WIP-dirtyrow-redraw)
         ;-----------------------------------------------------------------------
-        .ifge $, >7f88
+        .ifge $, >7f60
               .error 'Aborted. Bank 6 cartridge program too large!'
         .endif
         ;-----------------------------------------------------------------------
