@@ -502,3 +502,44 @@ Still open: §7 calibration (bounce injection, A/B matrix, **real-hardware
 soak** — the emulator cannot see the physical walls the placement works
 around), §6.2 multi-key drain, §6.4 dirty-row redraw, and the harness
 adaptation to the new js99er layout (§12 note above).
+
+## 14. §7.1/§7.2 acceptance net landed — branch `kbd-acceptance-net` (2026-12-27)
+
+Step 1 of the §10 sequencing, harness-only (zero src/ROM/build changes),
+based on `origin/dev` @ ecf94207 so the net pins SHIPPED behaviour
+(rom0_kscan_on=1). Deliverables:
+
+* **`tests/cases/kbd-timing.test.cjs`** (8 cases, green on all four modes):
+  workspace idle-signature guard (>8375=>ff, >837C<0x20, >83C6=>02 preload,
+  edge words released); single-key white-box lifecycle (latch → flag → ISRWS
+  transition values → clean-release reset, exactly one event per hold);
+  healthy-cadence 1-event-per-char; the three documented failure scenarios
+  with **per-mode pinned landed text** (DROP_REFERENCES: 2480 tap 14/21 fast
+  17/21 · 3080 tap 18/21 fast 16/21 · 4880 tap 10/21 fast 12/21 · 6080 tap
+  11/21 fast 11/21 — heavier modes drop more; determinism verified by
+  repeated runs); rolling class invariant; latency ≤6 frames (measured 4 on
+  3080, matching §2). Under an engine build the drop pins are EXPECTED TO
+  FAIL — invert them to the full string; that inversion is the §7.3 zero-drop
+  acceptance signal, and this file keeps the falsification history.
+* **`tests/harness/bounce.cjs`** — frame-granular injection primitives
+  (cellsFor/glitch/bouncedPress/rollTraced) plus the §7.2 resolution-limit
+  findings: the shipped path samples once per frame, so sub-frame bounce is
+  unobservable by construction tonight; raw `console.cpu.run()` slicing
+  WITHOUT the frame machinery starves the machine completely (measured: zero
+  keyboard events, blank screen) — do not shortcut it that way. Two viable
+  sub-frame routes are documented in the file header for the engine era:
+  (1) replicate `TI994A.frame()`'s scanline loop harness-side using
+  `TMS9900.CYCLES_PER_FRAME/CYCLES_PER_SCANLINE` + `vdp.drawScanline*`
+  (~30 lines of js99er-internals coupling); (2) CPU_MEMORY_READ breakpoint
+  at RKSCAN's CRU-read instruction via `console.cpu.breakpoints`, toggling
+  cells exactly at the sampling instant. Measured constant: ≈50062 cycles
+  per frame ⇒ ~3000 cycles/ms at 3 MHz.
+* **`tests/probe-kbd-trace.cjs`** — the §7.1 trace dumper (scenarios
+  defaults/tap/fast/roll/life, TRACE_VERBOSE=1 for every-frame dumps): the
+  reference-behaviour tables any future engine comparison should reproduce.
+
+Sampling caveat discovered the hard way and encoded in the case comments:
+the new-key flag stands from its KSCAN frame until the next frame's pre-scan
+reset, so end-of-frame samples can attribute a pulse to the neighbouring
+character's window under tight timing — the cases therefore pin LANDED TEXT,
+not per-character pulse attribution.
