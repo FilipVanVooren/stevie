@@ -79,16 +79,6 @@ _trampoline.bank2.ret:
         b     *r11                  ; Return to caller
 
 ***************************************************************
-* Stub for "fm.browse.fname.set"
-* bank2 vec.9
-********|*****|*********************|**************************
-fm.browse.fname.set:
-        mov   @fm.browse.fname.set.vector,@trmpvector
-        jmp   _trampoline.bank2.ret ; Longjump
-fm.browse.fname.set.vector:
-        data  vec.9
-
-***************************************************************
 * Stub for "file.vmem"
 * bank2 vec.13
 ********|*****|*********************|**************************
@@ -167,6 +157,16 @@ cmdb.refresh_prompt:
         jmp   _trampoline.bank3.ret ; Longjump
 cmdb.refresh_prompt.vector:
         data  vec.21
+
+***************************************************************
+* Stub for "fm.browse.fname.set"
+* bank3 vec.42
+********|*****|*********************|**************************
+fm.browse.fname.set:
+        mov   @fm.browse.fname.set.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; Longjump
+fm.browse.fname.set.vector:
+        data  bankx.exttab+18
 
 ***************************************************************
 * Trampoline bank 4 with return

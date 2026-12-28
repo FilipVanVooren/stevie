@@ -6,6 +6,7 @@
 *---------------------------------------------------------------
 edk.act.cmdb.load:
         .pushregs 0                 ; Push return address and registers on stack
+        
         ;-------------------------------------------------------
         ; Read directory if last character is '.'
         ;-------------------------------------------------------
@@ -50,6 +51,14 @@ edk.act.cmdb.load.checklen:
               data cmdb.cmdlen,heap.top,80
                                     ; Copy filename from command line to buffer
 
+        ;-------------------------------------------------------
+        ; Capture the triggering dialog ID FIRST (seq 33e): tmp0
+        ; survives the whole farjump excursion - rom.farjump and
+        ; both callee frames (.pushregs 3) preserve tmp0-tmp3 by
+        ; contract - so no RAM scratch word is needed (the older
+        ; >a6ee stash proved corruptible at runtime).
+        ;-------------------------------------------------------
+        mov     @cmdb.dialog,tmp0
         clr   @cmdb.dialog          ; The load consumes the command line
                                     ; and pane.cmdb.hide hides the pane,
                                     ; but the dialog ID would linger -
@@ -57,9 +66,33 @@ edk.act.cmdb.load.checklen:
                                     ; E/X, and F6 since M2.4b) would
                                     ; keep dispatching to the hidden
                                     ; dialog. Clear it with the pane.
-        bl    @pane.cmdb.hide       ; Hide CMDB pane
+        bl    @pane.cmdb.hide       ; Hide CMDB pane BEFORE the probe:
+                                    ; the FCB-table window mapping and
+                                    ; the dialog-string window share
+                                    ; >b000, so the pane must be dead
+                                    ; while _edb.table.enter/exit run
+        ;===========================================================
+        ; STAGE-2B GATE (shape ii seq 33; pristine check in the
+        ; bank-8 probe per ruling 33a; machinery in bank 9 per 33c;
+        ; tmp0-held ID per 33e). Branch outcomes:
+        ;   id != open          -> classic path (already hidden)
+        ;   probe says pristine -> classic path (straight load)
+        ;   probe parked the    -> clean return; the bank-9
+        ;     prompt (sentinel 0)   machinery owns pane + ID
+        ;===========================================================
+        ci      tmp0,id.dialog.open        ; Is this the Open dialog? (ID=10)
+        jne     edk.act.cmdb.load.file     ; No -> classic path
+
+        bl      @rom.farjump               ; Hand control to the bank-8 pristine
+              data bank8.rom,vec.32,bankid ; probe; its return resumes us here
+        mov     @loadbuf.pending.slot,tmp0 ; Sentinel read-back (probe-written,
+                                           ; no calls in between: clobber-immune)
+        ci      tmp0,>ffff
+        jeq     edk.act.cmdb.load.file     ; Boot-pristine -> straight auto-load
+        .popregs 0                         ; Prompt parked: return to keyscan
+        
         ;-------------------------------------------------------
-        ; Load file
+        ; Load file (existing path for all dialogs + pristine Open)
         ;-------------------------------------------------------
 edk.act.cmdb.load.file:       
         clr   @edb.special.file     ; Reset special file flag
@@ -68,9 +101,16 @@ edk.act.cmdb.load.file:
         li    tmp0,heap.top         ; Pass filename as parm1
         mov   tmp0,@parm1           ; (1st line in heap)
 
-        bl    @fm.loadfile          ; Load DV80 file
+        seto  @parm7                ; Target slot: >ffff = auto-pick. Stage-2a plumbing
+                                    ; proof - behaviour-identical to plain fm.loadfile
+                                    ; per the S-wrapper canonicalisation (ci >ffff/jeq
+                                    ; keeps the exact auto branch; plain fm.loadfile never
+                                    ; consults parm7). See WIP-open-into-buffer §6/§9.
+        bl    @fm.loadfile.slot     ; Load DV80 file into chosen buffer slot
                                     ; \ i  parm1 = Pointer to length-prefixed
-                                    ; /            device/filename string
+                                    ; |         device/filename string
+                                    ; | i  parm7 = Target slot (>ffff = auto-pick;
+                                    ; /         canonicalised by wrapper, stale-safe)
         ;-------------------------------------------------------
         ; Exit
         ;-------------------------------------------------------

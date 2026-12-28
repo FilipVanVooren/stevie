@@ -11,10 +11,10 @@ vec.3   data  fm.run.ea5            ;
 vec.4   data  fm.savefile           ;
 vec.5   data  fm.newfile            ;
 vec.6   data  fm.directory          ;
-vec.7   data  fm.browse.fname.prev  ;
-vec.8   data  fm.browse.fname.next  ;
-vec.9   data  fm.browse.fname.set   ;
-vec.10  data  fm.browse.updir       ;
+vec.7   data  cpu.crash             ;
+vec.8   data  cpu.crash             ;
+vec.9   data  cpu.crash             ;
+vec.10  data  cpu.crash             ;
 vec.11  data  fm.clock.read         ;
 vec.12  data  fm.delfile            ;
 vec.13  data  file.vmem             ;
@@ -24,7 +24,7 @@ vec.16  data  fh.file.write.rec     ; Write one record from RAM
 vec.17  data  fh.file.close         ; Close the file and clear up
 vec.18  data  edk.act.cmdb.fav.toggle ; Flag or unflag the picker selection in the favorites
 vec.19  data  fm.resume             ; RESUME boot load of the most recent history file
-vec.20  data  cpu.crash             ;
+vec.20  data  fm.loadfile.slot      ; Load DV80 into a chosen buffer slot (@parm7; >ffff = auto)
 vec.21  data  cpu.crash             ;
 vec.22  data  cpu.crash             ;
 vec.23  data  cpu.crash             ;

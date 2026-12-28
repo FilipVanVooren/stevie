@@ -25,6 +25,8 @@
 * Remarks
 * Whether the loaded file is protected against edits is the AUTOLOCK
 * option of the settings file (@edb.autolock).
+* Targeted variant: fm.loadfile.slot (end of file) loads into a
+* SPECIFIC buffer - WIP-open-into-buffer.md §4/§7 stage 1.
 ********|*****|*********************|**************************
 fm.loadfile:
         .pushregs 2                 ; Push return address and registers on stack
@@ -44,6 +46,13 @@ fm.loadfile:
         ;-------------------------------------------------------
         li    tmp0,>ffff
         mov   tmp0,@parm2
+fm.loadfile.target
+        ;------------------------------------------------------
+        ; The shared body continues here: @parm2 carries the
+        ; target request (>ffff = the normal flow). The
+        ; fm.loadfile.slot entry branches in past the force
+        ; above (Shape A, WIP-open-into-buffer.md §4).
+        ;------------------------------------------------------
         bl    @edb.file.prepare
         mov   @outparm1,tmp1
         ci    tmp1,>fffe
@@ -180,3 +189,56 @@ fm.loadfile.noLoad:
 fm.loadfile.exit:
         .popparms 8                 ; Pop parameters p8-p1 from stack
         .popregs 2                  ; Pop registers and return to caller                
+
+***************************************************************
+* fm.loadfile.slot
+* Load a file into a SPECIFIC editor buffer (target-slot load)
+***************************************************************
+*  bl  @fm.loadfile.slot      (bank 2 local; stage-2 callers
+*                             outside bank 2 reach it via a stub)
+*--------------------------------------------------------------
+* INPUT
+* parm1 = Pointer to length-prefixed device+filename string
+*         (exactly as fm.loadfile)
+* parm7 = Target SLOT index (0..limit-1), or >ffff for none.
+*         Canonicalised here: anything outside that range drops
+*         to >ffff (the normal open flow). This entry is OPT-IN:
+*         a caller that does not mean a target calls fm.loadfile
+*         instead - parm7 is never consulted there, so no
+*         existing caller's stale parm7 can leak in (prepare's
+*         0z alone would accept any word < limit as a real slot).
+*--------------------------------------------------------------
+* OUTPUT
+* As fm.loadfile (outparm1: 0 loaded / >ffff switched / >fffe failed).
+*--------------------------------------------------------------
+* Register usage
+* The same frame as fm.loadfile; only tmp0 beyond it.
+*--------------------------------------------------------------
+* Remarks
+* WIP-open-into-buffer.md §4/§7 stage 1 - DORMANT: no caller yet
+* (the stage-2 prompt dialog is the first). Shape A discipline
+* (WIP-multi-file-buffer.md §15): the TWO frame instructions are
+* the only duplication - the body is shared by branch at
+* fm.loadfile.target, so the load algorithm exists once. The cap
+* compare copies the proven cfg.fav.drop idiom (§15.2 bug 2: the
+* S/CI sign flags do not drive JLE reliably here). On the target
+* path edb.file.prepare claims THIS slot instead of allocating
+* the first free one; the carve tail is slot-agnostic and the
+* shared body loads into it (the outgoing buffer is snapshotted
+* first - the multi-file promise, WIP §3.5).
+********|*****|*********************|**************************
+fm.loadfile.slot:
+        .pushregs 2                 ; Same frame as fm.loadfile -
+        .pushparms 8                ; the shared body pops it
+        mov   @parm7,tmp0           ; The target request
+        ci    tmp0,>ffff
+        jeq   fm.loadfile.slot.set  ; Explicit "none": keep >ffff
+        c     @edb.table.limit,tmp0 ; Is the slot past the cap? (the
+        jle   fm.loadfile.slot.none ; cfg.fav drop idiom: slot >= limit)
+        b     @fm.loadfile.slot.set
+fm.loadfile.slot.none:
+        li    tmp0,>ffff            ; Out of range -> normal flow
+fm.loadfile.slot.set:
+        mov   tmp0,@parm2           ; prepare's target channel
+        b     @fm.loadfile.target   ; Shared body (b @ - distance
+                                    ; is not known to fit)

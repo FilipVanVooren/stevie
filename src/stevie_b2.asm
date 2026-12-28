@@ -91,10 +91,6 @@ main:
         copy  "fm.callbacks.ea5.asm"     ; Callbacks for EA5 file IO
         copy  "fm.callbacks.clock.asm"   ; Callbacks for reading date/time
         copy  "fm.callbacks.delfile.asm" ; Callbacks for delete file operations
-        copy  "fm.browse.fname.set.asm"  ; Create string with device/filename
-        copy  "fm.browse.fname.prev.asm" ; Pick prev filename in filename list
-        copy  "fm.browse.fname.next.asm" ; Pick next filename in filename list
-        copy  "fm.browse.updir.asm"      ; Directory up
         copy  "fm.directory.asm"         ; File manager drive/directory listing
         copy  "edk.cmdb.fav.toggle.asm"  ; Flag file or directory as favorite
         ;-----------------------------------------------------------------------

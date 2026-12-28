@@ -91,6 +91,26 @@ col.keys.append    equ col.keys.default1
                    even
 
 ;--------------------------------------------------------------
+; Open-into-buffer prompt (WIP stage-2b): raised by the bank-8
+; machinery after a catalog pick. The strings live HERE because
+; pane.cmdb.draw dereferences the pan* pointers from its own
+; bank context - only the SAMS dialog pages (this dataset, copied
+; to pages #2/#3 at boot by rom.dialogs2ram) are reachable from
+; every bank. Bank 8 cannot include this file (residency rules:
+; no further copies); dialog.loadbuf.fields in bank 9 wires them.
+;--------------------------------------------------------------
+txt.head.loadbuf     byte 20,4,1
+                     text ' Load into buffer '
+txt.hint.loadbuf     stri 'ENTER=#1(auto) 1-9,0=slot F9=cancel'
+                     even
+txt.hint.loadbuf2    stri 'Buffer in use - ENTER replace F9 cancel'
+                     even
+txt.keys.loadbuf     stri 'ENTER Go  F9 Cancel'
+                     even
+col.keys.loadbuf     byte 0,2,>ff
+                     even
+
+;--------------------------------------------------------------
 ; Dialog "Insert file"
 ;--------------------------------------------------------------
 txt.head.insert    byte 23,4,1
