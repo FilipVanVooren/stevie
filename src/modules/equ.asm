@@ -275,20 +275,24 @@ rambuf            equ  core2.top       ; RAM workbuffer
 ;              freezes the dirty set so one compose per raise suffices.
 ;              Nothing else may write here; adding a tenant must respect
 ;              this range or deliberately re-cut it above with this map
-;              updated. SIZE ACCOUNTING (§38 ruling condition 3): the
-;              composer's 76-char threshold nets out the 21-byte suffix
-;              allowance IN THE MEASUREMENT, but the form-1 WRITE loop has a
-;              cap-enforcement gap (entries observed reaching 80 bytes), so
-;              worst case is entries<=80 (hard-bounded by edb.file.name's
-;              <=81-byte copy ending at +113, disjoint from +120) + 21 suffix
-;              + 1 length byte = 102 <= the 136-byte reservation, with 34
-;              spare. Extended death-proof: raw-hex sweep >a1c8..>a1ff clean
-;              at freeze time (same method as the +120 proof above).
+;              updated. SIZE ACCOUNTING (§38, rationale corrected after
+;              adversarial review W5 - an earlier draft cited a bound via
+;              edb.file.name that NEVER participates here: form-1 copies names
+;              straight from the FCB snapshot and never calls that routine.
+;              The REAL bounds are: (a) tier selection nets the 20/21-byte
+;              suffix BEFORE the <=76 check - edb.file.dirty.asm's measurement
+;              adds separators+suffix (ci tmp2,>004c at :226) before choosing
+;              the form - and (b) the acknowledged §38.5 measure/write
+;              divergence, bounded EMPIRICALLY on the six-buffer repro fixture
+;              at observed 101-102 chars <= the 136-byte reservation, 34
+;              spare. The conclusion (reservation sufficient) stands on
+;              evidence, not on the struck phantom mechanism.
 ; Death-proof at freeze time: grep shows no literal reference above +100
-; anywhere (raw-hex sweep >a170..>a1c7 clean; the only hit is EA5 sprite
-; pixel data, not an address), and the highest runtime reach is edb.file.name's
-; <=81-byte copy from +32 => +113, leaving +120 seven bytes clear inside
-; core2's +256 extent.
+; anywhere (raw-hex sweeps >a170..>a1c7 AND >a1c8..>a1ff clean; the only hits
+; in either range are EA5 sprite pixel data, not addresses), and the highest
+; runtime reach into the region is the compose area's own bounded writes
+; (<= ~+110 per the tenant rows above), leaving +120 clear inside core2's
+; +256 extent.
 ;-------------------------------------------------------------------------------
 tv.unsaved.msg    equ  rambuf + 120    ; Stable copy of the pending-changes list
 core2.free        equ  core2.top + 256 ; End of structure

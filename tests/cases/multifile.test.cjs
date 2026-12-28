@@ -1343,10 +1343,6 @@ const raiseUnsaved = (machine) => {
     machine.type('f').run(200);        // uc.f: File menu (plain char!)
     machine.type('n').run(250);        // uc.n: new-file -> dirty gate
 };
-const LIST_INVARIANTS = [
-    [/^#\d/, 'list must open with a slot number entry'],
-    [/unsaved changes$/, 'list must end with the verb suffix'],
-];
 
 test('dirty.list composes a complete pending-changes list (stable copy)', () => {
     const machine = boot({ALPHA, BETA});
