@@ -166,6 +166,25 @@ node tests/probe-ide-save.cjs                   # the device sweep (Myarc corrup
    Myarc device reproducing it.
 2. **The Myarc ~30 KB limit** is a js99er/Myarc-DSR matter, not Stevie's —
    worth reporting upstream (js99er runs the real DSR ROM, so the limit is
-   either in the ROM or in the WD177x/DiskImage integration).
-3. Print and block-to-clip carry the same fix but have no test coverage
-   (no printer in the harness; clip needs marker setup).
+   either in the ROM or in the WD177x/DiskImage integration).3. Block-to-clipboard coverage RESOLVED on branch save-cursor-coverage,
+   with a surprise worth keeping: the two "clipboard" paths are different
+   mechanisms. The reachable one - ctrl+c (edk.act.block.copy ->
+   edb.block.copy) - copies into an IN-MEMORY clipboard and restores view +
+   cursor via fb.yxsave/fb.restore; it now has fileio.test.cjs case 'a
+   block-to-clipboard keeps the cursor and the view where they were' (scrolled
+   view, marker-word precondition so a vacuous no-block copy cannot pass,
+   position words compared after the copy, source record count unchanged,
+   typing still lands on the cursor line). The FILE-backed clip actions
+   edk.act.fb.clip.save.1..3 - the ones whose exit carries the fb.keep.cursor
+   call from 9a0005e1 - have NO keymap binding anywhere in data.keymap.actions
+   (ctrl+1..^3 map to buffer jump), so nothing can reach them from the
+   keyboard; their keep-cursor exit stays unexercised until someone wires a
+   binding. PRINT remains uncoverable as a hardware-feasibility matter:
+   Stevie prints through fm.savefile with id.file.printfile and a
+   length-prefixed device/filename target (edk.cmdb.file.print.asm), yet
+   js99er implements NO printer device at all - its emulator classes cover
+   cartridge/cpu/Cru/disk drives/FDC variants/SAMS/SID/tape/... with zero
+   'printer' references anywhere - so there is no device the harness could
+   present or capture output from. Worth an upstream js99er issue next to the
+   Myarc one; until such a device exists the fb.keep.cursor call site at
+   edk.cmdb.file.print.asm stays unexercised by design, not by oversight.

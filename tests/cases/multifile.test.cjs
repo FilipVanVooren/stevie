@@ -22,7 +22,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {bootStevie, typeLines} = require('../harness/stevie.cjs');
+const {bootStevie, typeLines, saveFile} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const {symbolAddress} = require('../harness/symbols.cjs');
@@ -1215,4 +1215,41 @@ test('ENTER in the quit dialog with an unsavable New file keeps it up', () => {
     assert.equal(machine.peek16(symbolAddress('edb.dirty')), 0xffff,
                  'the unsavable New file must stay dirty');
 });
+// ---------------------------------------------------------------------------
+// §36 regression: save-then-activate must neither crash nor corrupt.
+// A stale/zero txend in the FCB record made _edb.file.rebuild soft-mark a
+// range starting below sams.pool.base; the negative bitmap index scribbled
+// the resident struct (idx.sams.* became >202) and the next window remap
+// died in xsams.page.set's range assert - "System crashed near >2612",
+// caller >6D14 (edb.file.activate), exactly as reported by the user.
+// ---------------------------------------------------------------------------
+test('saving then activating the same buffer neither crashes nor corrupts', () => {
+    const machine = boot([]);
+    typeLines(machine, ['LINE ONE', 'LINE TWO', 'LINE THREE']);
+    saveFile(machine, 'DSK1.ABC');
+    assert.equal(machine.peek16(0xffce), 0, 'the save itself must stay alive');
 
+    machine.combo('ctrl+k').run(40);                    // File Buffers dialog
+    machine.press('enter').run(120);                    // ENTER on #1 (self)
+    assert.equal(machine.peek16(0xffce), 0,
+                 'activating the saved buffer must not reach cpu.crash');
+    assert.ok(machine.peek16(symbolAddress('idx.sams.page')) <= 0xff,
+              'idx.sams.page must stay inside the SAMS page range');
+    assert.doesNotMatch(machine.text(), /crashed/i, 'no crash banner');
+    const freecnt = machine.peek16(symbolAddress('sams.pool.bitmap') - 2);
+    assert.ok(freecnt > 0 && freecnt < 256,
+              'stored free-page count must stay sane, got >' +
+              freecnt.toString(16));
+
+    machine.combo('ctrl+1').run(80);                    // chord to self
+    assert.equal(machine.peek16(0xffce), 0, 'chord-to-self stays alive too');
+
+    machine.combo('ctrl+2').run(60);                    // carve buffer #2
+    typeLines(machine, ['SECOND BUFFER']);
+    saveFile(machine, 'DSK1.SECOND');
+    machine.combo('ctrl+1').run(120);                   // back to buffer #1
+    assert.equal(machine.peek16(0xffce), 0, 'cross-slot round trip stays alive');
+    assert.equal(machine.peek16(symbolAddress('edb.slot.num')), 1,
+                 'buffer #1 is active again after the round trip');
+    assert.doesNotMatch(machine.text(), /crashed/i, 'no crash banner at the end');
+});

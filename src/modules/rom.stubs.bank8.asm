@@ -300,51 +300,11 @@ vdp.cursor.tat.vector:
         data  vec.5
 
 ***************************************************************
-* Trampoline bank E with return
+* Stub for "fb.markrow"
+* bank6 vec.34
 ********|*****|*********************|**************************
-_trampoline.banke.ret:
-        dect  stack
-        mov   r11,*stack            ; Save return address
-        ;------------------------------------------------------
-        ; Call routine in bank E
-        ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
-              data banke.rom        ; | i  p0 = bank address
-              data >ffff            ; | i  p1 = Vector with target address
-                                    ; |         (deref @trmpvector)
-              data bankid           ; / i  p2 = Source ROM bank for return
-        ;------------------------------------------------------
-        ; Exit
-        ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
-
-***************************************************************
-* Stub for "mem.sams.dialogs.on"
-* banke vec.2
-********|*****|*********************|**************************
-mem.sams.dialogs.on:
-        mov   @mem.sams.dialogs.on.vector,@trmpvector
-        jmp   _trampoline.banke.ret ; open-into-buffer prompt: activate SAMS dialog pages (stage-2b WIP §6)
-mem.sams.dialogs.on.vector:
-        data  vec.2
-
-***************************************************************
-* Stub for "mem.sams.dialogs.off"
-* banke vec.3
-********|*****|*********************|**************************
-mem.sams.dialogs.off:
-        mov   @mem.sams.dialogs.off.vector,@trmpvector
-        jmp   _trampoline.banke.ret ; open-into-buffer prompt: restore original SAMS mapping after setup
-mem.sams.dialogs.off.vector:
-        data  vec.3
-
-***************************************************************
-* Stub for "pane.cursor.blink"
-* bank6 vec.17
-********|*****|*********************|**************************
-pane.cursor.blink:
-        mov   @pane.cursor.blink.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; open-into-buffer prompt: show input cursor (stage-2b WIP §6)
-pane.cursor.blink.vector:
-        data  vec.17
+fb.markrow:
+        mov   @fb.markrow.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; edk.fb.del: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)
+fb.markrow.vector:
+        data  bankx.exttab+2

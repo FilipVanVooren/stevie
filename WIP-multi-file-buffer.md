@@ -2984,9 +2984,9 @@ Full suite at landing: 175 tests, 167 pass, 8 fail:
   glued to it (`DSK1.BBB#1`). The format migration only updated
   `multifile.test.cjs`; these suites were left behind.
 - 1x version-string mismatch: `data.dialogs.asm` still hard-codes
-  `Stevie 2.2.13` in five places while `rom.header.asm` says 2.3.1, so
+  `Stevie 2.2.13` in five places while `rom.header.asm` says 2.3.2, so
   "the main menu reports the version that is on disk" fails. Pre-existing:
-  the 2.3.0/2.3.1 bumps only updated the header.
+  the 2.3.0/2.3.2 bumps only updated the header.
 - 1x a broken leftover debug script (`debug-frame-stack.test.cjs`): it
   requires `../harness/stevie` without the `.cjs` suffix and calls APIs
   that do not exist (`machine.wait()`, `press('F10')`). Delete-or-rewrite
@@ -5461,3 +5461,197 @@ measure pass untouched).
 - Full sweep: full suite **193/193 @3080**; mode sweep **85/85 @2480,
   85/85 @4880, 83 pass + the 2 pre-existing tall-mode skips @6080** -
   identical to the pre-split baseline, zero failures.
+
+## 36. Save-then-activate crash - stale txend + negative bitmap index (LANDED)
+
+Status: **FIXED and regression-tested** (branch multifile-buffer-refactor).
+
+User report: after saving a new file as DSK1.ABC, opening File Buffers and
+pressing ENTER on `#1`, the machine halted with "System crashed near >2612",
+caller near >6D14 - bank 8, i.e. `xsams.page.set`'s range assert reached from
+`edb.file.activate`'s window-remap step. Reproduced deterministically in the
+harness with the same words (save first, then any activate; self-activate
+WITHOUT a prior save was clean, which pinned the save as the state-changer).
+
+Forensics chain (all measured, none assumed):
+
+- The assert fires when the SAMS page word exceeds 255; post-crash
+  `idx.sams.page/lopage/hipage` and the `>b000` shadow all read `>202`.
+- A byte-level before/after diff fingerprinted the writer: contiguous soft-tier
+  (`0x02`) marker bytes starting exactly at `>a600`, i.e. BELOW
+  `sams.pool.bitmap` (>a60a). `_edb.file.markresv` computes
+  `&bitmap[start - sams.pool.base]`; a start page below the base yields a
+  negative index, so the marks scribbled the resident struct instead of the
+  bitmap - every idx field became pairs of `0x02` bytes = `>202`.
+- The bad range came from `_edb.file.rebuild`: resv start = txend+1 with a
+  STALE `txend = 0` in the record gives `[1 .. alloc-top]` -> pages below the
+  pool. Nothing maintains txend on growth or on the boot Q4-reuse path (only
+  carve/close/table write it), so a record can legitimately carry 0.
+- Attribution variants: no-save dialog ENTER clean; save + chord-to-self
+  crashes; the cross-slot probe showed the same poison class one step later.
+
+Fix (bank 8, spare 506 -> 442): range CLAMPS in `_edb.file.mark` and
+`_edb.file.markresv`: start clamps up to `sams.pool.base`, end clamps down to
+`sams.pool.last - 1`, then a post-clamp inversion check drops degenerate
+ranges. Clamping rather than skipping keeps the property that matters under
+stale records - live pages stay RESERVED (the soft tier holds them against
+other allocators, §32), while skipping would silently un-reserve them. An
+earlier variant paired a skip-guard with a rebuild extent fallback; an A/B
+against the pool ledger cases showed the FALLBACK was what broke the
+"every page TX_BASE..hipage marked" invariant (it fired on legitimate
+transient states with txstart > txend), so it was removed: the guards alone
+fix both the scribble and the crash and leave marking semantics untouched.
+
+Regression: tests/cases/multifile.test.cjs gains "saving then activating the
+same buffer neither crashes nor corrupts" - save, dialog ENTER on #1,
+chord-to-self, then carve/save/round-trip through buffer #2; asserts ffce==0,
+page-word range, stored free count sanity (read at `sams.pool.bitmap - 2`;
+`sams.pool.count` is a derived EQU and mis-resolves as a symbol - trap logged
+in the code-refactor skill) and no crash banner.
+
+Gates at landing: full suite **194/194 @3080** (baseline 193 + the new
+regression); multi-mode subset green - its single red was favorites.test.cjs
+asserting the FCTN-Y line on help page 1, which 24x80 legitimately carries
+on page 2 after the slot-limited rebalance; the test now pages through like
+a reader instead of pinning page 1.
+
+Open remainder (deliberately not fixed here): who ought to refresh txend on
+growth/reuse. Until then rebuild tolerates the stale value by construction.
+
+## 37. edb.fcb.txend ownership: who ought to refresh it, and why nobody does (INVESTIGATED - DOC ONLY)
+
+Date: 2026-12-27. Branch txend-ownership, off origin/dev (ecf94207).
+Mandate: P2-a investigate-and-document, NO src changes tonight - PR #122
+(clamp fix + its §36 section) is under owner review and anything touching
+mark/rebuild semantics could collide with change requests. Section number
+assumes §36 (the save-then-activate crash doc, carried by PR #122 / commit
+10fbb2be) lands before this one; renumber at merge time otherwise. All line
+references verified against origin/dev; statements about clamps refer to
+10fbb2be on the PR #122 branch.
+
+### 37.1 The inventory (every site that touches edb.fcb.txend = fcb+242)
+
+Semantic WRITERS (three, all boot/carve/switch-class events):
+
+| # | Site | What it writes | When |
+|---|------|----------------|------|
+| W1 | edb.table.asm ~:118-130 (boot seed) | txstart := sams.tx.base (>40); txend := base, then overwritten := edb.sams.hipage ("text-block end for the resident bound check"); txlen = 1 + edb.text.resv corridor | boot / slot-0 seed; Q4 reuse path keeps these records as-is per the code comment |
+| W2 | edb.file.carve.asm ~:74-90 | txstart := run top; txlen := allocated extent N (corridor included); **txend := txstart** (placeholder: used extent unknown until committed) | run carve for new/reopened buffers |
+| W3 | edb.file.switch.asm ~:158-176 (reseed) | txend := txstart reset, then candidate-page walk (intact check) when a slot lacks a reservation | activate of an under-reserved slot |
+
+Transport, not semantics: _edb.table.enter/_edb.table.exit move the whole
+256-byte slot image (txend included) between RAM >a500-ish staging and the
+>b000 table window; they copy bytes without interpreting them.
+
+READERS (four consumers, all trust txend as "last committed text page"):
+
+| # | Site | Use |
+|---|------|-----|
+| R1 | _edb.file.rebuild mark/markresv (edb.file.bitmap.asm ~:84-110) | hard-marks [txstart, txend], soft-marks the corridor [txend+1, txstart+txlen-1]; PR #122 clamps both ends into the pool |
+| R2 | _edb.file.rebuild.block (~:145-180) | active slot's txend bounds the corridor scan start: max(txend+1, txstart+txlen) |
+| R3 | edb.file.close (~:154-200) | frees the UNION [txstart, max(txend, txstart+txlen-1)] |
+| R4 | edb.file.switch reseed logic | reads txstart/txlen to choose candidate pages |
+
+Verified NON-touchers: edb.file.dirty, edb.file.bufinfo, edb.file.ixreloc,
+fb.keep.cursor, dialog flows.
+
+Growth/mutation sites that move the allocation top WITHOUT touching txend:
+
+- G1 sams.pool.extend callers: edb.file.ixrun.asm:92 (index-run growth) and
+  fh.file.read.edb.asm:140 (file-load growth). Both raise the run's top;
+  neither refreshes the owner record.
+- G2 resident bump during editing: the bitmap module header states that
+  neither the resident bump nor _idx.samspage.get marks pages themselves
+  (§12.7 4B addendum: rebuild re-derives everything). edb.sams.hipage is
+  written by edb.clear.sams, carve, fh.file.read/write.edb and rebuild only -
+  none of them refresh a saved slot's txend mid-session. Which runtime
+  consumer keeps the bump safe between rebuilds is NOT established here
+  (open item O2 below).
+- G3 cold-boot zero records: on a machine without surviving SAMS content the
+  table loads zeroed (the §36 trigger class: txstart/txlen nonzero-looking
+  pairs beside txend=0). Q4 warm reuse instead keeps yesterday's records
+  verbatim - stale-but-plausible values.
+
+### 37.2 Finding F1: the documented contract names a routine that does not do the job
+
+edb.file.bitmap.asm Remarks promise: "The used extents (txend, idxhi) are
+only meaningful once a slot has been saved or seeded; slot 0's seed sets
+them, and every other in-use slot has been through edb.table.save at least
+once before activate rebuilds." But edb.table.save (edb.table.asm :297+)
+persists the edb.struct image, idx.sams.{lopage,hipage,...} to slot+226/228/
+230, the fb view state and the cursor row - it never writes txstart, txlen
+or txend. After the FIRST save of a carved buffer the record still carries
+carve's placeholder (txend == txstart), so rebuild hard-marks a single page
+of "used" text and soft-marks the remaining allocated extent as corridor.
+The §32 corridor design absorbs that shape (soft marks refuse foreign runs,
+extend walks the owner's own), which is why nothing screamed - but every
+consumer reading txend literally (R2's bump bound, R3's free union) inherits
+the placeholder, and any refactor that weakens the corridor invariant would
+expose it instantly.
+
+### 37.3 Open item O1: the §36 fingerprint matches no inventoried writer
+
+The §36 probe measured (txstart=1, txlen=71, txend=0) after the first save
+of DSK1.ABC. W2 and W3 both leave txend == txstart (which would read 1, not
+0), W1 writes >40-class values. Something else patched the record partial-
+wrote (txstart/txlen fresh, txend zeroed/never set) - candidates: the
+_edb.file.prepare.windows tail ordering, table transport from a zero-init-
+ialised live image, or a switch-reseed misfire on a freshly created slot.
+Not chased further tonight under the doc-only mandate; if root cause ever
+matters beyond the shipped clamp, instrument the save flow with temporary
+store-watchpoint probes around the three writers and diff the record after
+each step.
+
+### 37.4 Open item O2: who holds the bump safe between rebuilds?
+
+The bitmap header disclaims self-marking by the resident bump, yet the only
+markers are rebuild-derived (plus carve/close writes). Either some periodic
+path rebuilds often enough that bump pages are never free-and-unmarked long
+enough to matter, or a window exists where a bumped page looks free to a
+foreign alloc. Worth one measurement session (poke hipage, force a foreign
+alloc attempt, observe) before any option below is implemented - it decides
+whether Option B-style precision is actually needed.
+
+### 37.5 Options, trade-offs, recommendation
+
+A. REFRESH IN edb.table.save (post-merge window). Write txend :=
+   edb.sams.hipage next to the existing idx.* persistence in the routine the
+   Remarks already blame. Single choke point that already owns "persist live
+   truth"; makes post-save records exact; aligns code with the documented
+   contract; no new call sites. Cost: touches the save path - schedule after
+   PR #122 clears review. Does NOT help grow-never-save sessions (acceptable:
+   corridor covers them today).
+B. MAINTAIN AT THE GROWTH CHOKE POINTS (sams.pool.extend / bump). Record
+   always exact, even mid-session and unsaved. Cost: extend is pool-generic
+   (index runs, loader, possibly bump) - needs owner discrimination, i.e. new
+   pool->edb coupling; three-plus call sites that must stay in sync; highest
+   regression surface for the smallest user-visible gain.
+C. STATUS QUO + CLAMPS (shipped in PR #122). Tolerate staleness structurally.
+   Zero risk today; cost is that R2/R3 keep working off placeholders and
+   correctness rests entirely on the corridor invariant holding forever.
+D. VALIDATE AT LOAD/Q4 REUSE. Clamp or invalidate suspect records after
+   edb.table.load. Kills the G3 zero-record class at the source; cost is
+   guesswork about what counts as suspect - a false invalidation loses a real
+   buffer, which is worse than the disease.
+
+RECOMMENDATION: A as soon as the review window closes, with C staying as the
+permanent backstop (the clamps cost nothing and guard every future staleness
+class, including ones we have not imagined); revisit B only if O2 measurement
+shows a real unsafe bump window or §33 graceful-refusal work needs exact used
+extents; skip D unless Q4 reuse ever ships with surviving records AND draws a
+field report. Pair whichever option lands with an honest edit to the bitmap
+Remarks (name edb.table.save once A implements it, or amend the promise).
+
+### 37.6 Cheap non-behavioral hardening suggestions for PR #122 (NOT implemented)
+
+H1 TEST-ONLY REGRESSION PIN: a multifile.test.cjs case that pokes a crafted
+stale record (valid txstart/txlen beside txend=0) into an in-use slot, forces
+a rebuild, activates and grows past the stale top, then asserts (a) no
+scribble below sams.pool.base, (b) no crash, (c) the round trip still works.
+It would have caught the §36 class before the fix existed and pins the clamp
+contract for future refactors. Tests only - no src byte touched.
+H2 COMMENT-LEVEL CONTRACT NOTE in equ.asm's FCB field comments: state the
+placeholder semantics explicitly ("txend = last COMMITTED text page; between
+carve and save it equals txstart") so a future reader never mistakes carve's
+value for corruption again. Comment-only; ride with H1 in a follow-up, not in
+#122.

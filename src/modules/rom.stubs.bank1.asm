@@ -1628,6 +1628,16 @@ _trampoline.bank6.ret:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* Stub for "edb.line.merge"
+* bank6 vec.35
+********|*****|*********************|**************************
+edb.line.merge:
+        mov   @edb.line.merge.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; edb.line.pack.fb: scrolled rows need the prefix merge (WIP-hscroll-pack-data-loss P1-a)
+edb.line.merge.vector:
+        data  bankx.exttab+4
+
+***************************************************************
 * Stub for "tibasic"
 * bank7 vec.4
 ********|*****|*********************|**************************
@@ -1754,3 +1764,13 @@ rom.dialogs2ram:
 rom.dialogs2ram.exit:
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fb.dumpdirty"
+* bank6 vec.33
+********|*****|*********************|**************************
+fb.dumpdirty:
+        mov   @fb.dumpdirty.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; pane.vdpdump: try a partial dump of the flagged rows before falling back to the full dump (WIP-dirtyrow-redraw)
+fb.dumpdirty.vector:
+        data  bankx.exttab+0

@@ -232,7 +232,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank6   # 32/52 slots used
+@vectors bank6   # 34/52 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -265,6 +265,9 @@ slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank
 slot 30 sams.pool.allocix  Allocate one SAMS page from the pool top (index runs), bank 6
 slot 31 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
 slot 32 sams.pool.allocg  Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
+slot 33 fb.dumpdirty  Partial VDP dump: copy the flagged frame buffer rows
+slot 34 fb.markrow  Mark frame buffer row dirty for the partial VDP dump
+slot 35 edb.line.merge  Prefix-merge pack of a scrolled frame-buffer row (WIP-hscroll P1-a; slots 33/34 belong to dirtyrow-redraw)
 
 @vectors bank7   # 8/52 slots used
 slot  1 mem.sams.set.legacy
@@ -722,11 +725,13 @@ stub pane.cursor.hide bank6 vec.18 inline variant=plain
 stub cmdb.dialog.close bank6 vec.19 lean form=jmp
 stub edk.act.filebrowser.preview bank6 vec.21 lean form=jmp
 helper bank6
+stub edb.line.merge bank6 vec.35 lean form=bindirect comment="edb.line.pack.fb: scrolled rows need the prefix merge (WIP-hscroll-pack-data-loss P1-a)"
 raw  bank1-06-tibasic1.blk bank7 vec.4
 raw  bank1-07-tibasic.uncrunch.blk bank7 vec.5
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub cart.fg99.mgr bank7 vec.8 inline variant=exitlabel
 stub rom.dialogs2ram banke vec.1 inline variant=exitlabel
+stub fb.dumpdirty bank6 vec.33 lean form=bindirect comment="pane.vdpdump: try a partial dump of the flagged rows before falling back to the full dump (WIP-dirtyrow-redraw)"
 
 @stubs bank2
 helper bank1
@@ -839,7 +844,9 @@ stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp
 stub pane.filebrowser.preview bank6 vec.22 lean form=jmp
-stub edb.file.slottag bank6 vec.31 trmp helper=_trampoline.bank6.ret form=jmp comment="pane.topline: slot tag #N in the column-0 field (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom"
+stub edb.file.slottag bank6 vec.31 lean form=jmp comment="pane.topline: slot tag #N in the column-0 field (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom"
+stub fb.dumpdirty bank6 vec.33 lean form=bindirect comment="fb.vdpdump: try a partial dump of the flagged rows first (WIP-dirtyrow-redraw)"
+stub fb.markrow bank6 vec.34 lean form=bindirect comment="fb.insert.char/fb.replace.char: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)"
 helper banke
 stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp
@@ -938,12 +945,13 @@ helper bank2
 stub fm.delfile bank2 vec.12 trmp helper=_trampoline.bank2.ret form=bindirect comment="fm.delfile.guard: proceed path - the file is not open, delete it"
 stub fm.savefile bank2 vec.4 trmp helper=_trampoline.bank2.ret form=bindirect comment="edb.file.saveall: save one buffer under its own descriptor"
 helper bank5
-stub edk.act.home bank1 vec.13 trmp helper=_trampoline.bank1.ret form=bindirect comment="edk.fb.del: cursor home after a line delete"
-stub edk.act.up bank1 vec.14 trmp helper=_trampoline.bank1.ret form=bindirect comment="edk.fb.del: cursor up after a line delete"
-stub fb.refresh bank4 vec.7 trmp helper=_trampoline.bank4.ret form=bindirect comment="edk.fb.del: refresh after deleting at end of buffer (bindirect: the jmp form fell out of trampoline range once the §24 stubs shifted the section)"
-stub edb.line.del bank5 vec.9 trmp helper=_trampoline.bank5.ret form=bindirect comment="edk.fb.del: delete the line in the editor buffer"
-stub edb.clear.sams bank5 vec.1 trmp helper=_trampoline.bank5.ret form=bindirect comment="edb.file.close: the last buffer closed becomes a New file"
-stub vdp.cursor.tat bank6 vec.5 trmp helper=_trampoline.bank6.ret form=bindirect comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"
+stub edk.act.home bank1 vec.13 lean form=bindirect comment="edk.fb.del: cursor home after a line delete"
+stub edk.act.up bank1 vec.14 lean form=bindirect comment="edk.fb.del: cursor up after a line delete"
+stub fb.refresh bank4 vec.7 lean form=bindirect comment="edk.fb.del: refresh after deleting at end of buffer (bindirect: the jmp form fell out of trampoline range once the §24 stubs shifted the section)"
+stub edb.line.del bank5 vec.9 lean form=bindirect comment="edk.fb.del: delete the line in the editor buffer"
+stub edb.clear.sams bank5 vec.1 lean form=bindirect comment="edb.file.close: the last buffer closed becomes a New file"
+stub vdp.cursor.tat bank6 vec.5 lean form=bindirect comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"
+stub fb.markrow bank6 vec.34 lean form=bindirect comment="edk.fb.del: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)"
 helper banke
 stub mem.sams.dialogs.on banke vec.2 trmp helper=_trampoline.banke.ret form=jmp comment="open-into-buffer prompt: activate SAMS dialog pages (stage-2b WIP §6)"
 stub mem.sams.dialogs.off banke vec.3 trmp helper=_trampoline.banke.ret form=jmp comment="open-into-buffer prompt: restore original SAMS mapping after setup"

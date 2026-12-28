@@ -9,7 +9,7 @@ files — on the order of 65 000 indexable lines — without you having to think
 about memory management. Stevie is free software, licensed under the GPLv3 or
 later.
 
-This manual describes version **2.3.1**.
+This manual describes version **2.3.2**.
 
 ## Contents
 
@@ -103,7 +103,7 @@ load:
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
 console. After the console title screen, the cartridge menu appears; choose the
 **STEVIE** entry — its name carries the version and the screen format, for
-example `STEVIE 2.3.1-30` (usually by typing its number, or by pressing SPACE
+example `STEVIE 2.3.2-30` (usually by typing its number, or by pressing SPACE
 on it). Stevie clears the screen, initialises, and drops you into the editor
 with an empty buffer:
 
@@ -875,4 +875,4 @@ reference is §13 and the built-in help (F9 → Help).
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.3.1.*
+describes version 2.3.2.*
