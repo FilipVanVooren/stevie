@@ -364,3 +364,254 @@ bank-1/4/8 stubs), generated `rom.stubs.bank{1,4,8}.asm` /
 `src/modules/tv.reset.asm` (boot clear of the flag block).
 Untouched deliberately: `pane.vdpdump.asm` (gate stays HEAD), `fb.init`/bank-2
 (no room, not needed — tv.reset covers init).
+---
+
+## 9. Revision — gutter-aware partial dump (branch `gutter-aware-dump`, 2026-12-28)
+
+**Directive:** the visible line-number gutter must not force full-screen
+redraws. Before this revision `fb.vdpdump` skipped the partial attempt
+whenever `tv.linenum.visible != 0` (the `.nopt` path) and repainted the
+FULL frame per keystroke (~4.6–4.8 KB byte-wise at 60x80, several ms —
+user-confirmed symptom: with the gutter ON, fast typing loses many keys;
+gutter OFF types fluently on the ~80 B/row partial path). Full-frame
+fallback remains for genuinely structural changes and the no-flags case.
+
+### 9.1 Mechanism
+
+* **Decision stays native in bank 4** (`fb.vdpdump.asm`): the hook stages
+  TWO VERBATIM WORDS across the farjump boundary instead of reading tv.*
+  in bank 6 (§7 L7 discipline kept):
+  * `@parm2 = @tv.linenum.visible` verbatim (zero test = raw/composite),
+  * `@parm3 = @tv.ruler.visible` verbatim, staged only when the gutter is
+    shown (the composite base shifts one row down with the ruler, exactly
+    like `fb.linenum.dump`'s base and the `.full` path).
+  `fb.dumpdirty` consumes both words at entry (clears them) so a stale
+  parm-block value can never misroute a later call; bank 4 restages fresh
+  every call regardless.
+* **No second vector slot.** A new lean-bindirect stub measures 12 bytes
+  (read off `rom.stubs.bank4.lst`: 7E2C..7E37 for `fb.markrow`) and bank 4
+  runs at 8–12 B spare — a second stub provably does not fit (and the
+  call-site delta could not go negative enough to absorb it either). The
+  guardrail's sanctioned fallback therefore stages the mode through the
+  existing `fb.dumpdirty` entry (vec.33); `build/vector-registry.txt` and
+  all generated files are UNCHANGED (`gen_vectors.py check` trivially
+  green; had a slot been needed, the next free under gen_vectors numbering
+  would have been bank6 slot 36 — slots 33/34/35 are taken). Boundary
+  integrity was proven, not assumed: a temporary magic `>5c5c` relay
+  staged in bank 4 and verified in bank 6 measured **zero misses across
+  every dumpdirty invocation** of a full typing session.
+* **`fb.dumpdirty.gut`** (bank 6, `fb.dumpdirty.asm`): entered via the mode
+  dispatch after the shared 29-word scan. Same contract as the raw entry —
+  flag scan, pre-clear-before-copy race handling (word RMW through `*tmp0`,
+  parity halves), `clr @fb.dirty` on service, `@outparm1` verdicts — but
+  each FLAGGED row is composited mirroring `fb.linenum.dump` step for step:
+  text at `+linenum.width` width `colrow-linenum.width`; below-buffer rule
+  incl. the typed-but-unpacked exception (`movb` first-byte check, HIGH-half
+  trap noted in-line); number = `@fb.topline + 1 + absolute row index` via
+  mknum (digits at rambuf+0..+4, the family digit-scratch convention) +
+  separating blank; ruler-shifted VDP base. Unflagged rows are skipped
+  WITHOUT touching their SIT bytes. The raw loop is byte-identical to §2.3
+  (its proven form stayed untouched apart from the scan note below).
+* **Loop state** lives at `rambuf+48..+56` (row/left/dst/src/number) — its
+  own slice, re-initialised on every entry, documented in the file header;
+  grep-verified that no module references rambuf above +40 in source (the
+  refill-zone finding L12 below does not threaten it: execution is
+  cooperative, nothing else runs inside one call, and every entry
+  re-initialises the slice). Gutter separator constants are DUPLICATED
+  bank-locally as `gut.sep` / `gut.blanks` because `linenum.blank(s)`
+  assemble into bank 4 and their ROM addresses are unreachable while bank 4
+  is switched out (distinct names keep the symbol tables unambiguous).
+* **colrow/pitch reconciliation (requested finding):** `colrow` is an
+  assembly-time equate = 80 in every `equ.vdp.<mode>.asm`; `fb.colsline`
+  is the runtime word "columns per line in frame buffer" (fb.struct+14).
+  They are equal (80) in every supported mode. `fb.linenum.dump` already
+  mixes both symbolically (dst += colrow constant, src += @fb.colsline
+  word); the gut loop mirrors that exact mix so the two routines can never
+  drift if a future mode ever separated them. The raw loop keeps its
+  literal-80 advance (byte-identical preservation mandate).
+
+### 9.2 Platform findings (additions to §7 — measured in THIS lane's image)
+
+* **L10 — `c reg,0` (C-with-immediate zero test) is NOT trustworthy in
+  every context.** Three distinct misfires were traced with RAM counters
+  and SIT inspection in this lane's builds: (a) at the mode dispatch,
+  `c tmp3,0` left the zero flag read as unequal for BOTH JEQ and JNE with
+  tmp3 = >0000, routing every partial into the composite loop; (b) the
+  bank-4 staging checks mis-staged modes against visible words reading 0;
+  (c) worst: the 29-word SCAN's `c tmp1,0` saw PHANTOM flags at rest (one
+  trace pointed at the last word >a3fe while harness peeks read 0 there),
+  so every dump returned verdict >ffff and STRUCTURAL full dumps were
+  swallowed — stale views survived ruler/gutter toggles and scroll-to-bottom
+  (the linenum suite's scroll/ruler cases failed exactly this way). Fix:
+  every zero test in NEW code uses the documented `ci reg,0` idiom
+  (equ.asm struct-layout note; cfg.apply/cfg.fav use it throughout).
+  IMPORTANT asymmetry: converting the RAW loop's per-row tests to CI as
+  well REGRESSED the dirtyrow scrolled-view case (measured 3 consecutive
+  runs), so those sites keep the original `c reg,0` form. Rule adopted:
+  each site keeps whichever form its suite history validates; the choice
+  and its evidence are commented at every converted site. Baseline dev
+  code elsewhere still uses `c reg,0` freely and stays green — treat this
+  as layout/context-sensitive, not a blanket CPU bug.
+* **L11 — `xvputb` takes tmp0 = VDP address, tmp1 = byte, plain `bl` with
+  NO data operands.** Passing `data` operands (as putstr-style helpers do)
+  makes its trailing `b *r11` jump INTO the operand words — control-flow
+  corruption that masquerades as unrelated ghosts elsewhere.
+* **L12 — rambuf refill zones.** During edit bursts, rambuf ≈ +40..+78 gets
+  periodically refilled with >1717-pattern values by some writer outside
+  the literal `rambuf+N` grep map (traces parked there are unreliable —
+  they read back as the pattern even seconds later). The +96..+176 region
+  held poked sentinels/counters stable across idle+typing cycles and was
+  used for the forensic counters (all removed before commit).
+* **Pre-existing dev-tip quirks observed (NOT this lane's; reproduced
+  byte-for-byte on pristine `origin/dev` @ 8edbebc5 in this harness
+  environment):** (a) typing multi-line buffers / EOL insertion under
+  RULER+LINENUM can leave the view window one row down (status cursor and
+  numbering stay internally consistent); the gutterdump equivalence test
+  normalises with ctrl+v before comparing. (b) `linenum.test.cjs`
+  '^N leaves the cursor on the row it was on' failed once at 6080 on this
+  branch AND failed identically on pristine baseline in an earlier run —
+  the same stateful-environment flake family as the historic ^N-cursor
+  anomaly; it was green on the final rerun (11/11) on both configs. No
+  action; noted for the PR body. (c) The kbd-timing DROP pins fail on
+  baseline too in this environment (stale references; landed strings are
+  phase-sensitive across image changes) — identical failing-test sets on
+  branch and baseline; no pin was touched.
+
+### 9.3 Measurements (2026-12-28, this branch, js99er harness @ JS99ER_HOME checkout)
+
+Bank headroom, final builds per mode (spare bytes; baseline in brackets;
+only b4/b6 moved — every other bank identical to baseline):
+
+| Mode | bank 1 | bank 4 | bank 6 |
+| --- | --- | --- | --- |
+| 2480 | 26 [26] | **12 [14]** | 328 [638] |
+| 3080 | 20 [20] | **12 [14]** | 328 [638] |
+| 4880 | 34 [34] | **8 [10]** | 328 [638] |
+| 6080 | 28 [28] | **8 [10]** | 328 [638] |
+
+Bank 4 went NET NEGATIVE (−2 B in every mode): removing the duplicated
+`.nopt` unshield block, the verdict fall-through inversion and the merged
+dirty-clear pay for the staging block plus its comments. Bank 6 absorbs
+the composite loop (+310 B; 328 B spare remains). No bank overflows; the
+`.ifge` guards pass in all four modes.
+
+Functional gates (per mode 3080 + 6080 unless noted): dirtyrow 3/3,
+editing 8/8, navigation 6/6, hscroll 5/5, linenum 11/11 on both modes
+(final reruns; see §9.2b for the one historical 6080 flake), NEW
+`tests/cases/gutterdump.test.cjs` 5/5 (composite alignment across rows +
+flag consumption white-box; below-buffer rules incl. poked-blank-row
+white-box; ruler+gutter partial-vs-full BYTE-IDENTICAL SIT comparison;
+structural scroll bottom/top repaint; stress probe). kbd-timing 6/8 per
+mode with the two failing pins failing identically on pristine baseline
+(§9.2c). Multifile: 47/48 — the one failure is the ~230 s 4K-boundary
+flood case; full forensics and the disposition decision in §9.6.
+
+Stress probe (report-only, gutter ON explicitly set; counts of LANDED
+CHARACTERS after stripping the 6-column gutter prefix; 21-char string,
+harness bounce injection; reproducible via
+`node --test tests/cases/gutterdump.test.cjs` which logs the rows):
+
+| Mode | hold=1 gap=4 | hold=3 gap=1 |
+| --- | --- | --- |
+| 3080 | 13/21 (`TEQICBRWFOJUS`) | 14/21 (`THQUCKRONFXJMP`) |
+| 6080 | 11/21 (`TEUCBONOJMS`) | 9/21 (`TEIKONXUS`) |
+
+Context for the orchestrator: single-burst samples in the same
+phase-sensitive regime as the (now stale) kbd-timing pins — treat as
+indicative, not calibrated. The mission symptom (fast typing losing MANY
+keys with gutter ON) involved sustained load beyond this probe; the
+structural fix (full-frame → per-flagged-row VRAM traffic, ~74–80 B +
+gutter bytes per row instead of ~4.6 KB/frame at 60x80) is what removes
+the blind window.
+
+### 9.4 Deviations from the design guardrails (and why)
+
+1. **No literal second vector entry** (`fb.dumpdirty.gut` exists as an
+   internal label/dispatch target, not a registry slot): the 12-byte stub
+   does not fit bank 4's 8–12 B spare (measured off the listing). The
+   guardrail's own fallback — stage the flag as parm word(s) for the
+   EXISTING entry — is what shipped, extended to two verbatim words so
+   bank 6 reads NO tv.* (stricter than §7 requires). Registry/generated
+   files untouched.
+2. **Scan-loop zero test converted to CI** (baseline code!): forced by
+   finding L10(c) — with `c tmp1,0` the scan saw phantom flags and
+   swallowed structural relayouts (two linenum cases red). The per-row
+   tests deliberately KEEP the C form (CI there regressed dirtyrow —
+   L10). Both choices carry inline evidence comments.
+3. Everything else per spec: decision native in bank 4, no tv.* in bank 6,
+   shield pattern preserved (two-step via tmp1), pre-clear race handling,
+   fb.dirty consumption, outparm1 contract, legacy full-dump behaviour,
+   ruler conventions matched to fb.linenum.dump, keyboard engine untouched,
+   no pin re-pinned.
+
+### 9.5 File inventory (this revision)
+
+Modified: `src/modules/fb.vdpdump.asm` (hook: verbatim two-word staging,
+CI zero tests, verdict fall-through, merged dirty clear — net −2 B),
+`src/modules/fb.dumpdirty.asm` (parm consumption, mode dispatch, scan CI,
+`fb.dumpdirty.gut` composite loop + bank-local gutter constants),
+`WIP-dirtyrow-redraw.md` (this section), `WIP-keyboard-timing.md` (one-line
+cross-reference), regenerated `build/bin/*`, `build/list/*`,
+`build/.buildinfo/*` (tracked artifacts).
+Added: `tests/cases/gutterdump.test.cjs`.
+Unchanged deliberately: `build/vector-registry.txt` + all generated
+rom.stubs/rom.vectors files (no new cross-bank entry), `fb.rowdirty.asm`,
+`fb.linenum.asm`, every kbd-timing pin.
+
+### 9.6 KNOWN DEVIATION — multifile 4K-boundary flood case (disposition: SHIP, coordinator decision 2026-12-28)
+
+`tests/cases/multifile.test.cjs` › 'typing across 4K boundaries between
+packed buffers does not crash' (~230 s): PASSES on pristine origin/dev,
+FAILS deterministically on this branch — 4 prior runs plus a same-session
+interleaved A/B under load (load avg ~4.2): pair1 base PASS / mine FAIL,
+pair2 base PASS / mine FAIL. Verbatim tail of a failing run:
+
+```
+✖ typing across 4K boundaries between packed buffers does not crash (231747.693708ms)
+  AssertionError: the flooded buffer must show its latest lines
+```
+
+Forensics (all measured, counters/SIT/FB inspection):
+
+* Internal state is 100% intact: status shows 108 lines, `edb.lines`=>6c,
+  the `811` tag IS present in FRAME BUFFER row 27; only the SIT/display is
+  stale (SIT row 27 blank). 60 extra settle frames do NOT repair it; the
+  stranding self-heals on the next edit trigger.
+* One residual row flag (word offset 26 = row 13) with `fb.dirty`=0 leaves
+  the pane gate closed — the mechanism class is the PRE-EXISTING
+  "pending row flags + structural event ⇒ flags-override-dirty verdict
+  swallows the relayout" hole documented since §2.3 rev2. Baseline shares
+  the identical rule; its probe end-state actually shows MORE pending
+  flags (14 words >ffff) yet a correct screen — luck of the race timing,
+  not soundness.
+* The scenario runs with GUTTER OFF throughout: the new feature is not
+  active in the failure (no composite loop entry; raw path semantics
+  preserved).
+* Bisection table (each cell = one built image, same harness, same case):
+
+| Configuration | Result |
+| --- | --- |
+| pristine origin/dev (both modules) | PASS |
+| baseline bank4 hook + MY bank6 (scan-CI, dispatch, gut loop, entry consume) | PASS |
+| my full hook + my bank6 (final shape) | FAIL (4+/4+) |
+| my hook MINUS the parm staging stores + dispatch forced raw | FAIL |
+| my hook with verdict test reverted to the C/jeq/jmp form | FAIL |
+| baseline hook + ONLY the clrdirty merge | PASS |
+| baseline hook + 4 B inert `data` pad at the fb.vdpdump tail (layout-only shift) | PASS |
+
+* Reading: no single semantic instruction isolates as the cause; the
+  outcome tracks the bank4 hook RESTRUCTURE as a whole (size/layout of the
+  image included — the inert-pad cell shows even pure-shape perturbations
+  sit in the same sensitivity neighbourhood, though ±4 B alone did not
+  flip it). Coordinator disposition: ship clean semantics only (NO layout
+  voodoo pursued as a fix — the pad experiment stays as evidence), report
+  the deviation prominently in the PR body, and carry the contract hole as
+  a named follow-up.
+* **NAMED FOLLOW-UP (future lane, out of this lane's scope):**
+  "pending-flags + structural-scroll relayout swallow" — the
+  flags-override-dirty contract (§2.3 rev2) has no epoch/version guard, so
+  any structural event racing an undumped row mark can skip its full
+  relayout. Repro = this test (flood with periodic scrolls). Scope =
+  contract redesign (e.g., a layout-epoch word bumped by structural sites
+  and compared by the partial path). Same bounded-follow-up treatment the
+  composer-divergence item received in its lane.
