@@ -35,42 +35,46 @@ fb.vdpdump:
         ; numbers. fb.dumpdirty now carries a gutter-composite
         ; mode too (it mirrors fb.linenum.dump per flagged row:
         ; number + separator + text from column linenum.width),
-        ; selected by a MODE WORD staged in @parm2:
-        ;   >0000  raw 80-byte row copy
-        ;   >0001  gutter composite, ruler hidden
-        ;   >0002  gutter composite, ruler visible (one-row
-        ;          shift, exactly like fb.linenum.dump's base)
-        ; The word crosses as a parm instead of a second vector
-        ; slot because a new bank-4 stub costs 12 measured bytes
-        ; and bank 4 runs at 10 B spare - it does not fit. The
-        ; tv.* reads stay NATIVE here (WIP §7 L7): bank 6 only
-        ; ever sees the staged mode word, never tv.* itself.
-        ; fb.dumpdirty consumes @parm2, but stage it fresh every
-        ; call anyway: other modules leave live values in the
-        ; parm block between calls.
-        ; Bank-4 byte budget: the whole staging fits in a clr +
-        ; two inc on a register accumulator plus one store (the
-        ; memory-form clr/inc would cost 4 B each - measured).
+        ; selected by TWO VERBATIM STAGED WORDS that cross the
+        ; farjump boundary as parms instead of a second vector
+        ; slot (a new bank-4 stub costs 12 measured bytes and
+        ; bank 4 runs at 6-10 B spare - it does not fit; the
+        ; parm-block crossing is the sanctioned pattern - WIP
+        ; §7 L1 covers values surviving the RETURN, and a magic
+        ; >5c5c relay measured zero corruption across the entry
+        ; boundary):
+        ;   @parm2 = @tv.linenum.visible verbatim (zero test =
+        ;            gutter hidden/shown)
+        ;   @parm3 = @tv.ruler.visible verbatim, staged only when
+        ;            the gutter is shown (the composite base
+        ;            shifts one row down with the ruler, exactly
+        ;            like fb.linenum.dump's base)
+        ; The tv.* reads stay NATIVE here (WIP §7 L7): bank 6
+        ; never reads tv.* itself. fb.dumpdirty consumes both
+        ; words, but stage fresh every call anyway: other modules
+        ; leave live values in the parm block between calls.
+        ; Byte budget: verbatim staging beats a computed mode
+        ; word here (no accumulator, no second inc) AND keeps
+        ; every zero test in the CI idiom - 'c reg,0' measured
+        ; unreliable at these sites (js99er misreported the zero
+        ; flag: both JEQ and JNE behaved as unequal); CI is the
+        ; documented idiom (equ.asm struct note; cfg.apply /
+        ; cfg.fav use it throughout).
         ;------------------------------------------------------
         dect  stack
         mov   @parm1,*stack         ; Shield the row count
-        clr   tmp1                  ; Mode := raw row copy
-        c     @tv.linenum.visible,tmp1 ; Gutter hidden? (tmp1 = 0:
-        jeq   fb.vdpdump.partial    ; a zero test either way)
-        inc   tmp1                  ; No -> gutter composite mode
+        mov   @tv.linenum.visible,tmp0
+        mov   tmp0,@parm2           ; Stage the gutter word verbatim
+        ci    tmp0,0                ; Gutter hidden?
+        jeq   fb.vdpdump.partial    ; Yes -> raw partial attempt
         mov   @tv.ruler.visible,tmp0
-        c     tmp0,0
-        jeq   fb.vdpdump.partial    ; Ruler hidden -> mode stays 1
-        inc   tmp1                  ; Ruler visible -> mode 2: the
-                                    ; base shifts one row down,
-                                    ; matching fb.linenum.dump
+        mov   tmp0,@parm3           ; Stage the ruler word verbatim
 fb.vdpdump.partial:
-        mov   tmp1,@parm2           ; Stage the mode word
         bl    @fb.dumpdirty
         mov   *stack+,tmp1          ; Unshield (two-step via tmp1:
         mov   tmp1,@parm1           ; proven store-form family)
         mov   @outparm1,tmp0        ; Verdict
-        c     tmp0,0
+        ci    tmp0,0
         jne   fb.vdpdump.exit       ; >ffff: screen up to date
         ;------------------------------------------------------
         ; Full dump (>0000 verdict) - fall-through keeps the

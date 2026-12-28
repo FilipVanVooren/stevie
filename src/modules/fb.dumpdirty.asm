@@ -12,32 +12,32 @@
 * bl @fb.dumpdirty            (cross-bank: via stub from bank 4)
 *--------------------------------------------------------------
 * INPUT
-* @parm2  = Partial-dump mode word, staged by the native caller
-*           (WIP-dirtyrow-redraw extension, gutter-aware dump):
-*             >0000  raw mode - copy each flagged row as one
-*                    80-byte SIT block (the original path)
-*             >0001  gutter mode, ruler hidden - composite each
-*                    flagged row like fb.linenum.dump does
-*                    (line number in the gutter + text from
-*                    column linenum.width)
-*             >0002  gutter mode, ruler visible - same, with the
-*                    VDP base shifted one row down (matches
-*                    fb.linenum.dump's base and fb.vdpdump.full)
-*           fb.vdpdump (bank 4) is the only stager and produces
-*           exactly these three values. The word crosses the
-*           farjump boundary as a parm instead of a second vector
-*           slot because a new bank-4 stub costs 12 measured
-*           bytes and bank 4 runs at 10 B spare - it does not
-*           fit. The parm-block crossing is the sanctioned
-*           pattern: WIP §7 L1 covers values surviving the
-*           RETURN, not words consumed by the callee itself.
-*           This entry consumes @parm2 (clears it after reading)
-*           so a stale word can never leak into the next call.
+* Staged by the native caller (fb.vdpdump, bank 4) as TWO
+* VERBATIM words that cross the farjump boundary as parms
+* instead of a second vector slot (a new bank-4 stub costs 12
+* measured bytes and bank 4 runs at 6-10 B spare - it does not
+* fit; a magic >5c5c relay measured zero corruption across the
+* entry boundary; WIP §7 L1 covers values surviving the RETURN,
+* not words consumed by the callee itself):
+*   @parm2 = @tv.linenum.visible verbatim. Zero test selects
+*            the copier: >0000 raw (each flagged row copied as
+*            one 80-byte SIT block - the original path);
+*            nonzero -> gutter-composite mode (each flagged row
+*            composited like fb.linenum.dump: line number in
+*            the gutter + text from column linenum.width).
+*   @parm3 = @tv.ruler.visible verbatim, staged only when the
+*            gutter is shown. Nonzero shifts the composite VDP
+*            base one row down (matches fb.linenum.dump's base
+*            and fb.vdpdump.full); ignored in raw mode (the raw
+*            path deliberately keeps its no-ruler-adjustment
+*            start - see its comment).
+* This entry consumes both words (clears them) so a stale value
+* can never leak into the next call.
 *   reads @fb.rowdirty, @fb.scrrows, @fb.top.ptr, @fb.topline,
 *         @vdp.fb.toprow.sit, @edb.lines - and NOTHING from
 *         tv.*: the gutter/ruler decision is made natively in
 *         the caller and reaches this routine only as the staged
-*         mode word (WIP §7 L7 discipline).
+*         words (WIP §7 L7 discipline).
 *--------------------------------------------------------------
 * OUTPUT
 * @outparm1 = >ffff  Partial dump ran, screen is up to date,
@@ -71,16 +71,18 @@
 fb.dumpdirty:
         .pushregs 3                 ; Push return address and registers on stack
         ;------------------------------------------------------
-        ; Mode word (gutter-aware extension): the native caller
-        ; stages @parm2 = 0 (raw row copy), 1 (gutter composite,
-        ; ruler hidden) or 2 (gutter composite, ruler visible).
-        ; Read it into tmp3 - free again once the dispatch below
-        ; picks the loop - and consume it here so a stale word
-        ; (other modules leave live values in the parm block)
-        ; can never misroute the next call.
+        ; Mode words (gutter-aware extension): the native caller
+        ; stages @parm2 = @tv.linenum.visible and, when the
+        ; gutter is shown, @parm3 = @tv.ruler.visible - both
+        ; verbatim. tmp3 carries the gutter word - free again
+        ; once the dispatch below picks the loop - and both are
+        ; consumed here so stale words (other modules leave live
+        ; values in the parm block) can never misroute the next
+        ; call.
         ;------------------------------------------------------
         mov   @parm2,tmp3
         clr   @parm2
+        clr   @parm3
         ;------------------------------------------------------
         ; Decide: partial dump possible?
         ;   - @fb.dirty set    -> structural change, full dump
@@ -121,7 +123,13 @@ fb.dumpdirty.any:
         ; carry its own state slice (rambuf+48..) undisturbed.
         ;------------------------------------------------------
 fb.dumpdirty.mode:
-        c     tmp3,0
+        ; CI zero test, not C: 'c tmp3,0' measurably misreported
+        ; the zero flag at this site (js99er harness: with
+        ; tmp3 = >0000 both JEQ and JNE behaved as unequal,
+        ; routing every partial dump into the composite loop);
+        ; CI is the documented idiom (equ.asm struct-layout
+        ; note; cfg.apply/cfg.fav use it throughout).
+        ci    tmp3,0
         jne   fb.dumpdirty.gut      ; Gutter visible -> composite copy
         ; Fall through: the raw partial dump below
         ;------------------------------------------------------
@@ -258,15 +266,19 @@ fb.dumpdirty.gut:
         mov   @fb.scrrows,@rambuf+50 ; Rows left
         ;------------------------------------------------------
         ; VDP target of the first row, ruler included - mirrors
-        ; fb.linenum.dump's base computation (mode word bit: the
-        ; caller staged >0002 when the ruler was visible; NO tv.*
-        ; read happens in here - WIP §7 discipline).
+        ; fb.linenum.dump's base computation (the caller staged
+        ; @tv.ruler.visible verbatim into @parm3; NO tv.* read
+        ; happens in here - WIP §7 discipline). CI zero test:
+        ; 'c reg,0' measured unreliable in this lane's context
+        ; (see fb.vdpdump's staging comment).
         ;------------------------------------------------------
         li    tmp0,vdp.fb.toprow.sit
-        c     tmp3,2                ; Ruler visible?
+        mov   @parm3,tmp1           ; Ruler word, verbatim
+        ci    tmp1,0                ; Ruler hidden?
         jeq   fb.dumpdirty.gut.base
-        a     @fb.colsline,tmp0     ; The ruler occupies the row above
+        a     @fb.colsline,tmp0     ; Yes: the ruler occupies the row above
 fb.dumpdirty.gut.base:
+        clr   @parm3                ; Consume (caller restages every call)
         mov   tmp0,@rambuf+52       ; VDP target of the current row
         mov   @fb.top.ptr,tmp0
         mov   tmp0,@rambuf+54       ; Frame buffer source of the row
