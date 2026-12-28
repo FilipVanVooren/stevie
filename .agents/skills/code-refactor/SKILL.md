@@ -264,7 +264,57 @@ Pre-handoff visual checklist (every UI-affecting change, EVERY variant):
   [ ] page indicators agree with the real page count; paging cadence sane
   [ ] dumps raw and unfiltered for every mode, not only the changed one
 
-## 9. Growth log (append dated entries; never rewrite above)
+## 9. Overnight incident collection (2026-12-27/28) - house rules
+
+Gate language; every rule traces to a verified incident from one merge night.
+These join the §3 gates and override any older assumption they touch.
+
+1. **@parm* registers do NOT survive farjump/trampoline boundaries.** Shield
+   or reload them at the boundary, or design the tail jump-independent.
+   Extended past @parm1 to every parm word including @parm2 paths: parm
+   conventions are NOT uniform across same-family routines - verify each
+   callee's input registers against its source, never assume.
+   (Provenance: Lane B dirtyrow §7 L1; Lane C stage-2b slotsDirty recon,
+   which produced the convention-table discipline.)
+2. **Exit codes lie; grep the build log.** build.sh skips failed modes and
+   still exits 0, and stale ROMs then invalidate probes silently. Detector:
+   grep 'Skipping'/'Error' lines in the log, never trust status alone -
+   including the arbitrarily-named-worktree variant, where assemble.sh's
+   mount contract (BUILD_DIR/../.. mapped to /workspace, hardcoded
+   stevie + spectra2 names) breaks on unexpected parent names, every
+   container lookup fails, and ALL modes skip with EXIT=0.
+   (Lane B documented the mask; orchestrator hit the newest variant twice.)
+3. **Build worktrees MUST sit at <parent>/stevie with sibling
+   <parent>/spectra2.** Docker maps BUILD_DIR/../.. and hardcodes both
+   names; any other layout assembles against missing sources.
+   (Proven by failed repair attempts on the night.)
+4. **Stub geometry: relocated/new lean-jmp stub blocks go IMMEDIATELY AFTER
+   their matching helper record**, never interleaved into a group tail - the
+   bare-jmp ±0x8a/±0x80 range trap. Generated-stub placement follows registry
+   block order, so 'helper bankN' adjacency matters IN THE REGISTRY too.
+   (Cost two build rounds on Lane C's rebalance.)
+5. **Cross-worktree output leakage is real.** After ANY docker/toolchain
+   build anywhere, `git -C <main-checkout> status --short -- build/` MUST
+   come back empty, and it joins every gate report. Pin explicit mount
+   roots; never trust cwd defaults near multi-worktree repos. (One defaulted
+   mount/cwd wrote 32 stray artifacts into main; forensics closed via the
+   preserved build log.)
+6. **Docker dangles relative symlinks and refuses /tmp bind sources.**
+   Sibling repos (spectra2 et al.) need REAL rsync copies inside worktrees,
+   never links; prefer ~/github-anchored paths for anything docker-built.
+   (Two failed builds proved it before the copy convention landed.)
+7. **Resolver-first ordering for merge repairs.** Hand-resolve the
+   source-of-truth files (registries, hosts) BEFORE any blanket
+   --theirs/--ours sweep or regeneration, and ASSERT resolver outputs exist
+   (grep for the new records) before building. (The #127 repair clobbered
+   its own resolved registry with a premature sweep; the Unknown-symbol
+   canary caught it before anything shipped.)
+8. **Falsification-verified regression standard:** prove a test FAILS for
+   the documented reason (force the defect path) before proving it passes;
+   extends to merge-repair smoke expectations where applicable.
+   (Named standard from Lane B's P1-a repro set.)
+
+## 10. Growth log (append dated entries; never rewrite above)
 
 - 2026-12-27 (session: §34/§35): created after phase-1 split (11 files)
   and phase-2 (16 family files) + dirty.list compaction. Case studies:
@@ -353,3 +403,8 @@ Pre-handoff visual checklist (every UI-affecting change, EVERY variant):
   fully-qualified unique names; (3) the classic bare `b label` register
   branch again. Fix sequence ended green: guards clamp into the pool +
   post-clamp inversion check, fallback removed after A/B isolation.
+- 2026-12-28 (session: overnight trap consolidation): §9 added from the
+  2026-12-27/28 merge-night incident collection - eight house rules with
+  per-rule provenance. Growth log renumbered §9 -> §10 so it stays the
+  bottom-most section, per this file's structure rule. Branch
+  docs-skill-traps, docs-only.
