@@ -12,30 +12,75 @@
 * bl @fb.dumpdirty            (cross-bank: via stub from bank 4)
 *--------------------------------------------------------------
 * INPUT
-* none - reads @fb.rowdirty, @fb.scrrows, @fb.top.ptr,
-*         @vdp.fb.toprow.sit (the gutter check lives in the native
-*         caller - see WIP §7 L7)
+* @parm2  = Partial-dump mode word, staged by the native caller
+*           (WIP-dirtyrow-redraw extension, gutter-aware dump):
+*             >0000  raw mode - copy each flagged row as one
+*                    80-byte SIT block (the original path)
+*             >0001  gutter mode, ruler hidden - composite each
+*                    flagged row like fb.linenum.dump does
+*                    (line number in the gutter + text from
+*                    column linenum.width)
+*             >0002  gutter mode, ruler visible - same, with the
+*                    VDP base shifted one row down (matches
+*                    fb.linenum.dump's base and fb.vdpdump.full)
+*           fb.vdpdump (bank 4) is the only stager and produces
+*           exactly these three values. The word crosses the
+*           farjump boundary as a parm instead of a second vector
+*           slot because a new bank-4 stub costs 12 measured
+*           bytes and bank 4 runs at 10 B spare - it does not
+*           fit. The parm-block crossing is the sanctioned
+*           pattern: WIP §7 L1 covers values surviving the
+*           RETURN, not words consumed by the callee itself.
+*           This entry consumes @parm2 (clears it after reading)
+*           so a stale word can never leak into the next call.
+*   reads @fb.rowdirty, @fb.scrrows, @fb.top.ptr, @fb.topline,
+*         @vdp.fb.toprow.sit, @edb.lines - and NOTHING from
+*         tv.*: the gutter/ruler decision is made natively in
+*         the caller and reaches this routine only as the staged
+*         mode word (WIP §7 L7 discipline).
 *--------------------------------------------------------------
 * OUTPUT
 * @outparm1 = >ffff  Partial dump ran, screen is up to date,
 *                   the caller may skip its own dump
 *           = >0000  Caller must run its full dump (a structural
-*                   change is pending, the gutter is visible, or
-*                   no row is flagged). Pending flags are cleared
-*                   on this path too: the full dump supersedes
-*                   them.
+*                   change is pending, or no row is flagged).
+*                   Pending flags are cleared on this path too:
+*                   the full dump supersedes them.
 *--------------------------------------------------------------
 * Register usage
-* tmp0,tmp1,tmp2,tmp3
+* tmp0,tmp1,tmp2,tmp3 (tmp3 carries the mode word from entry to
+*                      the dispatch - the scan and loops use
+*                      tmp0-tmp2 plus their own state words)
 * Memory usage
 * rambuf+16 = Row being scanned          (survives the copies;
 * rambuf+18 = Rows left                    fb.linenum.dump owns
 * rambuf+20 = VDP target of current row    rambuf+8..+14, never
 * rambuf+22 = FB source of current row     both run at once;
 *                                          +8 rule per memory-map.md)
+* Gutter mode (fb.dumpdirty.gut) keeps its OWN loop state here -
+* the raw loop above never touches these offsets, and no other
+* module reaches past rambuf+40 (map verified by grep):
+* rambuf+48 = Row being scanned
+* rambuf+50 = Rows left
+* rambuf+52 = VDP target of current row (ruler-adjusted base)
+* rambuf+54 = FB source of current row
+* rambuf+56 = Line number of current row (base 1)
+* Digits go to rambuf+0..+4 via mknum's buffer operand - the same
+* digit-scratch convention fb.linenum.dump documents for +0..+7.
 ********|*****|*********************|**************************
 fb.dumpdirty:
         .pushregs 3                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; Mode word (gutter-aware extension): the native caller
+        ; stages @parm2 = 0 (raw row copy), 1 (gutter composite,
+        ; ruler hidden) or 2 (gutter composite, ruler visible).
+        ; Read it into tmp3 - free again once the dispatch below
+        ; picks the loop - and consume it here so a stale word
+        ; (other modules leave live values in the parm block)
+        ; can never misroute the next call.
+        ;------------------------------------------------------
+        mov   @parm2,tmp3
+        clr   @parm2
         ;------------------------------------------------------
         ; Decide: partial dump possible?
         ;   - @fb.dirty set    -> structural change, full dump
@@ -46,13 +91,14 @@ fb.dumpdirty:
         ; Decision order (WIP-dirtyrow-redraw §2.3 rev2):
         ; flags OVERRIDE @fb.dirty - the edit sites raise both,
         ; and the flagged rows fully describe the pixel change.
-        ; A visible gutter still forces the full dump (it
-        ; composites per row); with no flags at all the caller's
-        ; full dump runs as before.
-        ; NOTE: the gutter check lives in the NATIVE caller now -
-        ; reads of workspace words from farjump context measurably
-        ; disagree with native reads (WIP §7), so dumpdirty only
-        ; touches its own flag block here.
+        ; With no flags at all the caller's full dump runs as
+        ; before. Gutter visibility NO LONGER forces the full
+        ; dump (gutter-aware extension): the caller stages the
+        ; mode word above and the dispatch below picks between
+        ; the raw row copy and the fb.linenum.dump-style
+        ; composite copy. tv.* stays unread in here - the
+        ; farjump-boundary readings are unreliable (WIP §7), so
+        ; everything the mode needs arrives pre-decided.
         ;------------------------------------------------------
         ; Any flag set? Scan the 29 words covering rows 0..57.
         ; Word compares only - MOVB accesses into SAMS page #04
@@ -63,11 +109,21 @@ fb.dumpdirty:
 fb.dumpdirty.any:
         mov   *tmp0,tmp1            ; Load one flag word
         c     tmp1,0
-        jne   fb.dumpdirty.partial  ; Flagged row found
+        jne   fb.dumpdirty.mode     ; Flagged row found - pick the copier
         ai    tmp0,2
         dec   tmp2
         jne   fb.dumpdirty.any
         jmp   fb.dumpdirty.full     ; Nothing flagged
+        ;------------------------------------------------------
+        ; Mode dispatch: raw vs gutter-composite. Kept separate
+        ; routines instead of a per-row branch so the proven raw
+        ; loop stays byte-identical and the composite loop can
+        ; carry its own state slice (rambuf+48..) undisturbed.
+        ;------------------------------------------------------
+fb.dumpdirty.mode:
+        c     tmp3,0
+        jne   fb.dumpdirty.gut      ; Gutter visible -> composite copy
+        ; Fall through: the raw partial dump below
         ;------------------------------------------------------
         ; Partial: scan the visible rows, copy the flagged ones.
         ; Walking dst/src pointers advanced with AI (house
@@ -172,3 +228,184 @@ fb.dumpdirty.full:
         ;------------------------------------------------------
 fb.dumpdirty.exit:
         .popregs 3                  ; Pop registers and return to caller
+
+***************************************************************
+* fb.dumpdirty.gut
+* Gutter-composite partial dump: the same flag scan, pre-clear
+* race handling, @fb.dirty consumption and @outparm1 contract as
+* fb.dumpdirty above, but each flagged row is composited the way
+* fb.linenum.dump composites a dumped row - five-digit line
+* number + separating blank in the gutter, text from column
+* linenum.width - instead of being copied as one raw 80-byte SIT
+* block. Unflagged rows are skipped WITHOUT touching their SIT
+* bytes (their flags are not set; nothing changed).
+*
+* Entered by jmp from fb.dumpdirty.mode (the @parm2 mode word)
+* - NOT by its own vector slot: bank 4 cannot spare the 12 bytes
+* a stub costs (WIP-dirtyrow-redraw extension). tmp3 arrives as
+* the mode word and is free again here (the loop never re-reads
+* the mode); the exit shares fb.dumpdirty.done/.exit above, so
+* no further pushregs/popregs.
+*
+* Per-row rendering mirrors fb.linenum.dump step for step (same
+* pitches, same below-buffer rule incl. the typed-but-unpacked
+* exception, same mknum digit scratch at rambuf+0..+4) so the
+* partial output is identical to the full-dump reference whenever
+* the ruler is visible too.
+********|*****|*********************|**************************
+fb.dumpdirty.gut:
+        clr   @rambuf+48            ; Row = 0
+        mov   @fb.scrrows,@rambuf+50 ; Rows left
+        ;------------------------------------------------------
+        ; VDP target of the first row, ruler included - mirrors
+        ; fb.linenum.dump's base computation (mode word bit: the
+        ; caller staged >0002 when the ruler was visible; NO tv.*
+        ; read happens in here - WIP §7 discipline).
+        ;------------------------------------------------------
+        li    tmp0,vdp.fb.toprow.sit
+        c     tmp3,2                ; Ruler visible?
+        jeq   fb.dumpdirty.gut.base
+        a     @fb.colsline,tmp0     ; The ruler occupies the row above
+fb.dumpdirty.gut.base:
+        mov   tmp0,@rambuf+52       ; VDP target of the current row
+        mov   @fb.top.ptr,tmp0
+        mov   tmp0,@rambuf+54       ; Frame buffer source of the row
+        mov   @fb.topline,tmp0
+        inc   tmp0                  ; First line number (base 1)
+        mov   tmp0,@rambuf+56       ; Line number of the first row
+        ;------------------------------------------------------
+        ; Loop over the visible rows
+        ;------------------------------------------------------
+fb.dumpdirty.gut.loop:
+        mov   @rambuf+50,tmp0       ; Rows left
+        dec   tmp0                  ; Sets the flags
+        jeq   fb.dumpdirty.done     ; None left (scrrows >= 1 always)
+        mov   tmp0,@rambuf+50       ; Store back
+        ;--- Row flagged? (word load + half compare - identical
+        ; discipline to the raw loop: *tmp0 indirect only, even
+        ; rows in the HIGH half of their word, odd in the LOW
+        ; half; block base >a3c6 even, big-endian memory) ---
+        mov   @rambuf+48,tmp3       ; Row index (kept for parity)
+        mov   tmp3,tmp0
+        andi  tmp0,>fffe            ; Word-aligned offset
+        li    tmp1,fb.rowdirty      ; Flag block base
+        a     tmp0,tmp1             ; tmp1 = word address of the row
+        mov   tmp1,tmp0             ; Address -> tmp0
+        mov   *tmp0,tmp2            ; Load the word
+        mov   tmp3,tmp1
+        andi  tmp1,1                ; Parity
+        jeq   fb.dumpdirty.gteven
+        andi  tmp2,>00ff            ; Odd row: LOW half is the flag
+        jmp   fb.dumpdirty.gtested
+fb.dumpdirty.gteven:
+        andi  tmp2,>ff00            ; Even row: HIGH half is the flag
+fb.dumpdirty.gtested:
+        c     tmp2,0
+        jeq   fb.dumpdirty.gtadvance ; Not flagged: skip the row WITHOUT
+                                    ; touching its SIT bytes
+        ;--- Clear THIS row's flag before copying (lost-update race:
+        ; a markrow landing mid-copy must survive into the next pass;
+        ; clearing afterwards would swallow it). Word RMW, *tmp0 form.
+        mov   *tmp0,tmp1            ; Fresh word (races included)
+        mov   tmp3,tmp2             ; Row index -> parity source
+        andi  tmp2,1
+        jeq   fb.dumpdirty.gtceven
+        andi  tmp1,>ff00            ; Odd row:  flag = LOW half  -> zero it
+        jmp   fb.dumpdirty.gtcstore
+fb.dumpdirty.gtceven:
+        andi  tmp1,>00ff            ; Even row: flag = HIGH half -> zero it
+fb.dumpdirty.gtcstore:
+        mov   tmp1,*tmp0            ; Store back (plain *tmpR: house form)
+        ;--- Copy the row text to column linenum.width (mirrors
+        ; fb.linenum.dump: the text window is colrow-linenum.width
+        ; wide; the rest of a longer line stays reachable with the
+        ; horizontal scroll keys, exactly like the full path) ---
+        mov   @rambuf+52,tmp0       ; \ VDP target
+        ai    tmp0,linenum.width    ; | Text starts at column linenum.width
+        mov   @rambuf+54,tmp1       ; | Frame buffer source
+        li    tmp2,colrow-linenum.width ; / Bytes of text per row
+        bl    @xpym2v
+        ;--- Draw the gutter: the line number when the row is
+        ; inside the editor buffer, blanks below it ---
+        mov   @rambuf+56,tmp0       ; Line number of this row (base 1)
+        dec   tmp0                  ; Index in the editor buffer (base 0)
+        c     tmp0,@edb.lines       ; Row inside the buffer?
+        jlt   fb.dumpdirty.gtnumber
+        ;------------------------------------------------------
+        ; Below the buffer: number only when text was typed into
+        ; the row - the frame buffer holds it until it is packed,
+        ; and the status line already counts it as a line.
+        ;------------------------------------------------------
+        mov   @rambuf+54,tmp1       ; Frame buffer source
+        clr   tmp0
+        movb  *tmp1,tmp0            ; First character of the row
+                                    ; (MOVB lands the byte in the HIGH
+                                    ; half - the >0000 compare catches
+                                    ; either half, same as fb.linenum.dump)
+        ci    tmp0,>0000            ; Empty row?
+        jeq   fb.dumpdirty.gtblank
+fb.dumpdirty.gtnumber:
+        mov   @rambuf+56,tmp0       ; Line number (base 1)
+        mov   tmp0,@parm1
+        bl    @mknum                ; \ i p0  = Pointer to 16-bit number
+              data parm1            ;   (right aligned, leading 0's
+              data rambuf           ;    replaced by blanks)
+              byte 48               ;   ASCII offset for digit 0
+              byte 32               ;   Fill character
+        li    tmp1,rambuf           ; Digits, column 0
+        mov   @rambuf+52,tmp0       ; VDP target
+        li    tmp2,5                ; Five digit columns
+        bl    @xpym2v
+        ;------------------------------------------------------
+        ; Separating blank at column linenum.width-1
+        ;------------------------------------------------------
+        mov   @rambuf+52,tmp0
+        ai    tmp0,linenum.width-1
+        li    tmp1,gut.sep          ; Bank-local copy of the separating
+                                    ; blank (the original linenum.blank
+                                    ; lives in bank 4's fb.linenum.asm -
+                                    ; a bank 4 ROM address would be
+                                    ; unreadable from here)
+        clr   tmp2
+        inc   tmp2                  ; One byte
+        bl    @xpym2v
+        jmp   fb.dumpdirty.gtadvance
+        ;------------------------------------------------------
+        ; Row below the editor buffer: blank the whole gutter
+        ;------------------------------------------------------
+fb.dumpdirty.gtblank:
+        mov   @rambuf+52,tmp0       ; VDP target, column 0
+        li    tmp1,gut.blanks       ; Bank-local copy (see gut.sep above)
+        li    tmp2,linenum.width
+        bl    @xpym2v
+        ;------------------------------------------------------
+        ; Step the pointers to the next row. Pitches mirror
+        ; fb.linenum.dump.advance symbolically: VDP rows are
+        ; colrow apart, frame buffer rows @fb.colsline apart
+        ; (both 80 in every supported mode - kept symbolic so
+        ; the two routines can never drift apart).
+        ;------------------------------------------------------
+fb.dumpdirty.gtadvance:
+        inc   @rambuf+48            ; Next row index
+        mov   @rambuf+52,tmp0
+        ai    tmp0,colrow           ; Next VDP row
+        mov   tmp0,@rambuf+52
+        mov   @rambuf+54,tmp0
+        a     @fb.colsline,tmp0     ; Next frame buffer row
+        mov   tmp0,@rambuf+54
+        inc   @rambuf+56            ; Next line number
+        jmp   fb.dumpdirty.gut.loop
+
+***************************************************************
+* Gutter constants - byte-identical copies of fb.linenum.asm's
+* linenum.blank / linenum.blanks. Duplicated here because the
+* originals assemble into BANK 4 and their ROM addresses are
+* unreachable while bank 4 is switched out (distinct names keep
+* the symbol tables unambiguous).
+***************************************************************
+gut.sep         byte  >20,>00    ; Separating blank (space)
+               even
+gut.blanks      byte  >20,>20    ; Blank gutter for rows below
+               byte  >20,>20    ; the last line of the buffer
+               byte  >20,>20
+               even
