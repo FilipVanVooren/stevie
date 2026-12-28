@@ -1357,15 +1357,14 @@ test('dirty.list composes a complete pending-changes list (stable copy)', () => 
 
     raiseUnsaved(machine);
     const {len, s} = readStableList(machine);
-    assert.ok(len > 0 && len <= 76, `composed length ${len} must fit the info line`);
-    for (const [re, why] of LIST_INVARIANTS) {
-        assert.match(s, re, why + ` (got ${JSON.stringify(s)})`);
-    }
-    assert.ok(s.includes('#1') && s.includes('#2'),
-              `both dirty slots must be numbered (got ${JSON.stringify(s)})`);
-    // Observed tier under this fixture self-documents: short names keep the
-    // names-fit form when the measurement is sane (see §38 honesty note for
-    // the unresolved tier-selection quirk tracked separately).
+    // EXACT-BYTE PIN (strengthened per adversarial review W4): with the
+    // marker-film hazard structurally closed and a two-buffer fixture whose
+    // names/dirty-set are deterministic, the full composed sequence is
+    // assertable verbatim, length byte included. 13 + 2 + 12 entry chars +
+    // 21 plural suffix = 48.
+    assert.equal(len, 48, `stored length byte must be 48 (got ${len})`);
+    assert.equal(s, '#1 DSK1.ALPHA, #2 DSK1.BETA have unsaved changes',
+                 `composed message drifted (got ${JSON.stringify(s)})`);
 });
 
 test('dirty.list lists every dirty slot under a six-buffer overflow fixture', () => {

@@ -5685,10 +5685,15 @@ any of it later.
   edb.file.dirty.asm (mirrors edb.file.name.inuse discipline). Mechanism was
   never proven; it stays because it costs nothing and guards the accumulator
   against garbage length-byte reads whatever their true source.
-- Five new multifile cases: exact-byte singular pin (full message + stored
-  length byte), six-buffer overflow fixture under the honest contract (below),
-  quit-gate bare-compose observable pin, plus the three hint2/semantics cases.
-  The composer's OUTPUT now has its first-ever assertions in history.
+- Six new multifile cases: exact-byte singular pin (verbatim full message +
+  stored length byte = 48, strengthened post-review once the marker-film
+  hazard was structurally closed), six-buffer overflow fixture under the
+  honest contract (below - the known measure/write divergence makes an exact
+  pin illegitimate THERE, only there), quit-gate bare-compose observable pin,
+  and three semantics/hint2 cases. The composer's OUTPUT now has its
+  first-ever assertions in history. (An earlier draft of this section said
+  "five"; adversarial review caught the miscount and oversold strictness -
+  fixed in the same round.)
 
 ### 38.2 P1 mechanism: drawer self-collision (the original blank row)
 
