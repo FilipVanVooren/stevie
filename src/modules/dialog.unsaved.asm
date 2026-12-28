@@ -80,16 +80,70 @@ dialog.unsaved:
               data EOL              ; Remove markers
 
         bl    @pane.cursor.hide     ; Hide cursor
-        ;-------------------------------------------------------
+        ;------------------------------------------------------
         ; Overwrite the static warning with the composed pending
         ; list when the table reports dirty slots. @outparm1
         ; still carries the composer's count - nothing between
         ; the call at the top and here touches it.
-        ;-------------------------------------------------------
+        ;------------------------------------------------------
         mov   @outparm1,tmp0
         jeq   dialog.unsav.nolist
-        li    tmp0,tv.unsaved.msg      ; stable copy survives the render pass
-        mov   tmp0,@cmdb.paninfo       ; Info line shows the list
+        ;-------------------------------------------------------
+        ; Append the verb suffix IN PLACE (WIP §38 Variant B): the
+        ; sentence is part of the dialog's prompt, not of the
+        ; composer's enumeration, so it lands here where the dirty
+        ; count is already in hand and the template (data.dialogs,
+        ; SAMS pages #2/#3 mapped from mem.sams.dialogs.on above) is
+        ; directly readable. Pair-copy loop: two chars per word load
+        ; through the MOVB high-half convention, one byte per store
+        ; with ai stepping. No xpym2m size semantics, no cross-call
+        ; stack stash, no inferred transfer directions: five registers
+        ; tmp0-tmp4 cover every phase, and the stored length is derived
+        ; from the write pointer against the buffer base at exit, so no
+        ; carry-prone length arithmetic sits mid-stream.
+        ;-------------------------------------------------------
+        ci    tmp0,1
+        jne   dialog.unsav.plur
+        li    tmp2,txt.unsaved.has + 1   ; source chars (past len byte)
+        li    tmp3,20                   ; suffix width
+        b     @dialog.unsav.append
+dialog.unsav.plur:
+        li    tmp2,txt.unsaved.have + 1
+        li    tmp3,21
+dialog.unsav.append:
+        li    tmp0,tv.unsaved.msg       ; dst cursor starts at the len byte
+        movb  @tv.unsaved.msg,tmp1      ; entries length (MOVB high half)
+        sra   tmp1,8                    ; plain length
+        ai    tmp0,1                    ; past the length byte
+        a     tmp1,tmp0                 ; tmp0 = base + 1 + len_e = dst
+dialog.unsav.loop:
+        ci    tmp3,2
+        jl    dialog.unsav.tail
+        mov   *tmp2,tmp4                ; two source chars per word
+        movb  tmp4,*tmp0                ; char A (high half)
+        ai    tmp0,1
+        sla   tmp4,8                    ; char B into the high half
+        movb  tmp4,*tmp0
+        ai    tmp0,1
+        ai    tmp2,2                    ; next source word
+        ai    tmp3,-2                   ; two chars consumed
+        b     @dialog.unsav.loop
+dialog.unsav.tail:
+        ci    tmp3,0
+        jeq   dialog.unsav.done
+        mov   *tmp2,tmp4                ; odd remainder: single char
+        movb  tmp4,*tmp0
+        ai    tmp0,1
+dialog.unsav.done:
+        ;---- stored length = dst_end - (base+1), MSB-aligned ----
+        li    tmp1,tv.unsaved.msg
+        ai    tmp1,1
+        s     tmp1,tmp0                 ; tmp0 <- tmp0 - tmp1  (extend idiom)
+        sla   tmp0,8
+        li    tmp1,tv.unsaved.msg
+        movb  tmp0,*tmp1                ; length byte covers suffix now
+        li    tmp0,tv.unsaved.msg       ; stable copy survives the render
+        mov   tmp0,@cmdb.paninfo        ; info line shows the list
 dialog.unsav.nolist:
         ;------------------------------------------------------
         ; Restore current SAMS pages

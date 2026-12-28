@@ -823,6 +823,7 @@ stub edb.file.bufrow bank8 vec.19 lean form=jmp
 stub edb.file.name bank8 vec.20 lean form=jmp
 stub edb.file.close bank8 vec.21 lean form=jmp
 stub edb.file.slotsDirty bank8 vec.22 lean form=jmp
+stub edb.file.dirty.list bank8 vec.24 lean form=jmp comment="Unsaved-changes dialog: dynamic pending list reuses the M2.5 composer (user prompt enrichment)"
 stub edb.file.prepare bank8 vec.7 trmp helper=_trampoline.bank8.ret form=jmp comment="Dialog digit on a free slot: carve it as a New file (target path, WIP §15)"
 stub edb.file.activate bank8 vec.6 trmp helper=_trampoline.bank8.ret form=jmp comment="ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)"
 stub edb.file.showfooter bank8 vec.27 trmp helper=_trampoline.bank8.ret form=jmp comment="Buffer-list footer: free SAMS page count (moved from bank 3 - rebalancing playbook)"

@@ -188,6 +188,16 @@ p1loop.sum:
         ai      tmp0,edb.fcb.edb + edb.filename - edb.struct
         movb    *tmp0,tmp0
         srl     tmp0,8                    ; name length
+        ; [SPECULATIVE HARDENING - mechanism unproven, WIP §38]: mirror
+        ; edb.file.name.inuse's clamp so a garbage length-byte read from
+        ; a stale snapshot can never inflate the measurement past the
+        ; 76-char tier threshold on its own. Restored correct FORM choice
+        ; (the old 'tier anomaly' was the broken epilogue masquerading as
+        ; one - see WIP §38); stays as belt-and-braces either way.
+        ci      tmp0,>0050                ; longer than any legal name?
+        jle     p1loop.clamped
+        li      tmp0,>0050                ; clamp to 80 max
+p1loop.clamped:
         a       tmp0,tmp2                  ; tmp2 += namelen (sum -> op2)
 p1loop.next:
         inc     tmp1

@@ -509,6 +509,16 @@ edb.file.slotsDirty.vector:
         data  vec.22
 
 ***************************************************************
+* Stub for "edb.file.dirty.list"
+* bank8 vec.24
+********|*****|*********************|**************************
+edb.file.dirty.list:
+        mov   @edb.file.dirty.list.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Unsaved-changes dialog: dynamic pending list reuses the M2.5 composer (user prompt enrichment)
+edb.file.dirty.list.vector:
+        data  vec.24
+
+***************************************************************
 * Stub for "edb.file.prepare"
 * bank8 vec.7
 ********|*****|*********************|**************************
