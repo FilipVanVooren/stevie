@@ -421,7 +421,15 @@ test('the help lists FCTN-Y next to File history', () => {
 
     const text = machine.screen().join('\n');
     assert.match(text, /ctrl y\s+\^y\s+File history/, 'The help should list the history shortcut.');
-    assert.match(text, /fctn y\s+Favorites/, 'The help should list the FCTN-Y favorites shortcut.');
+    // The favorites line lives on the first help page everywhere except
+    // 24x80, whose columns are slot-limited and carry it on page 2 - so
+    // page through exactly like a reader would instead of pinning page 1.
+    let found = /fctn y\s+Favorite files/.test(text);
+    for (let page = 0; !found && page < 2; page++) {
+        machine.press('space').run(60);
+        found = /fctn y\s+Favorite files/.test(machine.screen().join('\n'));
+    }
+    assert.ok(found, 'The help should list the FCTN-Y favorites shortcut on some page.');
 });
 
 test('ENTER on a directory favorite browses it in the Open dialog', () => {

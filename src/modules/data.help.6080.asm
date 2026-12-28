@@ -13,7 +13,7 @@ dialog.help.data.pages:
         ;------------------------------------------------------
         ; Page index table
         ;------------------------------------------------------
-        data  dialog.help.data.page1,74,37,>2e2a
+        data  dialog.help.data.page1,73,37,>2e2a
                              ; 1. Pointer to string list, 
                              ; 2. Number of strings to display
                              ; 3. String padding length
@@ -55,10 +55,11 @@ dialog.help.data.page1:
         stri 'ctrl c   ^c   Copy clipboard to line'
         stri 'ctrl o   ^o   Open file'
         stri 'ctrl p   ^p   Print file'
-        stri 'ctrl j   ^j   Run program image (EA5)'        
-        stri 'ctrl s   ^s   Save file (fctn m all)'
+        stri 'ctrl j   ^j   Run EA5 program image'
+        stri 'ctrl s   ^s   Save file'
+        stri 'fctn m        Save all modified files'
         stri 'ctrl y   ^y   File history'
-        stri 'fctn y        Favorites'
+        stri 'fctn y        Favorite files'
         stri ' '
         byte 38
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1
@@ -69,13 +70,10 @@ dialog.help.data.page1:
         stri 'fctn 3        Delete line'
         stri 'ctrl l   ^l   Delete end of line'
         stri 'fctn 8        Insert line'
-        stri 'fctn .        Insert/Overwrite'
+        stri 'fctn .        Toggle Insert/Overwrite'
         stri 'ctrl c   ^c   Copy clipboard'
         stri 'ctrl u   ^u   Unlock editor'
         stri ' '
-        stri ' '
-        stri ' '        
-        stri ' '        
         stri 'Licensed under GPLv3 or later. This program comes with ABSOLUTELY NO WARRANTY'
         stri 'This is free software, you are welcome to redistribute under certain conditions'
         stri ' '
@@ -104,7 +102,7 @@ dialog.help.data.page1:
         stri 'ctrl g   ^g   Goto line'
         stri 'ctrl m   ^m   Move block'
         stri 'ctrl s   ^s   Save block to file'
-        stri 'ctrl ^0..^9  Switch to buffer #1-#10'
+        stri 'ctrl ^0..^9   Switch to buffer #1-10'
         stri ' '
         byte 36
         byte 1,1,1,1,1,1,1,1,1,1,1,1,1,1
