@@ -494,6 +494,55 @@ Meanwhile (don't idle): integrating convention table here, finishing skeleton va
 
 cmd='A' preset DROP approved conditionally (condition iv): length==0 ≡ 'A' in parse rule removes preset machinery for zero behavior change; HINT TEXT must explicitly document ENTER=#1(auto); dedicated 2b test case pins bare-ENTER-on-empty-command → auto-load-into-#1 behavior. Without both, deviation invalid.
 
+#### Stage-2b completion amendments (orchestrator, 2026-12-28; branch oib-completion @ d245ec83)
+
+Recorded at completion time; supersedes/annotates the sketch above where noted.
+
+1. **Parse via `tv.uint16.pack`** (goto precedent), not hand-rolled byte
+   compares. Measurement: `movb *src,tmp0` places the source byte in the
+   HIGH half of tmp0 (read back `0x3200` for typed '2'), so ci/sub against
+   ASCII constants mis-fires silently. The packer owns the encoding
+   contract and validates the conversion (`@outparm2 >ffff` -> error-stay).
+2. **No digit keymap rows.** Firmware echoes typed characters into the
+   dialog field under the active dialog id; the parse reads the echoed
+   buffer. (Earlier concern about unbound-digit fall-through turned out to
+   be a symptom of amendment 3's sentinel bug, not a routing gap.) Bank 1
+   stays untouched by stage-2b keymap-wise (28B spare stands).
+3. **Sentinel rule for slot-index markers**: never use 0 as "none" - 0 is
+   the slot index of buffer #1. `loadbuf.outgoing` uses `>ffff` as none.
+   The violation here silently closed buffer #1 on every non-replace
+   proceed (root cause of the coexistence/chord/[New-file] cluster).
+4. **V-LTC replace ordering (deviation from D2's same-slot wording)**:
+   close-before-loadfile is dead in every nested shape (four variants
+   measured: direct, scan-bypassed, minimal, reseed-aware - prepare
+   activates-without-loading over the post-close table state). Shipped:
+   confirm ENTER loads beside the outgoing buffer (auto target) and closes
+   the old slot afterwards (case B). Consequence: the freed slot keeps its
+   index (hole may remain); identity-level replace preserved. Strict
+   same-slot replace would require replay-through-gate; rejected for v1 on
+   stack-shape risk (classic terminates via edk.act.top tail-jump into
+   debounce - calling it nested exposes the stub's farjump plumbing).
+5. **Nested-call presentation contract**: fm.loadfile.slot invoked from
+   dialog-key context does NOT ride the classic post-action redraw.
+   Required inline after the call: `bl @fb.cursor.top` + `seto
+   @fb.status.dirty` (bank4 vec.15 stub added to @stubs bank9). Measured
+   hazard: `edb.file.activate` from nested context frees the outgoing slot
+   ~10 frames later - banned at this call site (comment in tree).
+6. **View of the descriptor**: heap.top (>f700) carries [len][ASCII name]
+   written by edk.act.cmdb.load's cpym2m at module top BEFORE the gate;
+   verified stable across the entire prompt lifetime; consumed by the
+   loader via parm1 indirection. Film-clearing cmdb.cmd at raise is both
+   safe (goto precedent) and required (length==0 ≡ auto, condition iv).
+7. **Test migration rule**: raw ctrl+o sequences for any second-and-later
+   open must go through `machine.openFile` (stage-2b auto-answer), else
+   the prompt stays parked by design. Applied in multifile ('cursor
+   position survives a buffer switch'). New pinned suite:
+   tests/cases/loadbuf.test.cjs (6 cases).
+8. Header-string format reminder (cost a long hunt): manual pane headers
+   are `[len][attr][?]` + text with **len = payload length + 2**
+   (' File '->8, ' Favorites '->13). A wrong len truncates the rendered
+   header and starves text-matching harness waits.
+
 ### Rejected options (analysis kept for the record)
 
 - **A — typed token** (`#3 DSK1.F` prefix / `DSK1.F/3` suffix) in the
