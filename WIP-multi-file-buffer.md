@@ -2984,9 +2984,9 @@ Full suite at landing: 175 tests, 167 pass, 8 fail:
   glued to it (`DSK1.BBB#1`). The format migration only updated
   `multifile.test.cjs`; these suites were left behind.
 - 1x version-string mismatch: `data.dialogs.asm` still hard-codes
-  `Stevie 2.2.13` in five places while `rom.header.asm` says 2.3.1, so
+  `Stevie 2.2.13` in five places while `rom.header.asm` says 2.3.2, so
   "the main menu reports the version that is on disk" fails. Pre-existing:
-  the 2.3.0/2.3.1 bumps only updated the header.
+  the 2.3.0/2.3.2 bumps only updated the header.
 - 1x a broken leftover debug script (`debug-frame-stack.test.cjs`): it
   requires `../harness/stevie` without the `.cjs` suffix and calls APIs
   that do not exist (`machine.wait()`, `press('F10')`). Delete-or-rewrite
@@ -5461,3 +5461,59 @@ measure pass untouched).
 - Full sweep: full suite **193/193 @3080**; mode sweep **85/85 @2480,
   85/85 @4880, 83 pass + the 2 pre-existing tall-mode skips @6080** -
   identical to the pre-split baseline, zero failures.
+
+## 36. Save-then-activate crash - stale txend + negative bitmap index (LANDED)
+
+Status: **FIXED and regression-tested** (branch multifile-buffer-refactor).
+
+User report: after saving a new file as DSK1.ABC, opening File Buffers and
+pressing ENTER on `#1`, the machine halted with "System crashed near >2612",
+caller near >6D14 - bank 8, i.e. `xsams.page.set`'s range assert reached from
+`edb.file.activate`'s window-remap step. Reproduced deterministically in the
+harness with the same words (save first, then any activate; self-activate
+WITHOUT a prior save was clean, which pinned the save as the state-changer).
+
+Forensics chain (all measured, none assumed):
+
+- The assert fires when the SAMS page word exceeds 255; post-crash
+  `idx.sams.page/lopage/hipage` and the `>b000` shadow all read `>202`.
+- A byte-level before/after diff fingerprinted the writer: contiguous soft-tier
+  (`0x02`) marker bytes starting exactly at `>a600`, i.e. BELOW
+  `sams.pool.bitmap` (>a60a). `_edb.file.markresv` computes
+  `&bitmap[start - sams.pool.base]`; a start page below the base yields a
+  negative index, so the marks scribbled the resident struct instead of the
+  bitmap - every idx field became pairs of `0x02` bytes = `>202`.
+- The bad range came from `_edb.file.rebuild`: resv start = txend+1 with a
+  STALE `txend = 0` in the record gives `[1 .. alloc-top]` -> pages below the
+  pool. Nothing maintains txend on growth or on the boot Q4-reuse path (only
+  carve/close/table write it), so a record can legitimately carry 0.
+- Attribution variants: no-save dialog ENTER clean; save + chord-to-self
+  crashes; the cross-slot probe showed the same poison class one step later.
+
+Fix (bank 8, spare 506 -> 442): range CLAMPS in `_edb.file.mark` and
+`_edb.file.markresv`: start clamps up to `sams.pool.base`, end clamps down to
+`sams.pool.last - 1`, then a post-clamp inversion check drops degenerate
+ranges. Clamping rather than skipping keeps the property that matters under
+stale records - live pages stay RESERVED (the soft tier holds them against
+other allocators, §32), while skipping would silently un-reserve them. An
+earlier variant paired a skip-guard with a rebuild extent fallback; an A/B
+against the pool ledger cases showed the FALLBACK was what broke the
+"every page TX_BASE..hipage marked" invariant (it fired on legitimate
+transient states with txstart > txend), so it was removed: the guards alone
+fix both the scribble and the crash and leave marking semantics untouched.
+
+Regression: tests/cases/multifile.test.cjs gains "saving then activating the
+same buffer neither crashes nor corrupts" - save, dialog ENTER on #1,
+chord-to-self, then carve/save/round-trip through buffer #2; asserts ffce==0,
+page-word range, stored free count sanity (read at `sams.pool.bitmap - 2`;
+`sams.pool.count` is a derived EQU and mis-resolves as a symbol - trap logged
+in the code-refactor skill) and no crash banner.
+
+Gates at landing: full suite **194/194 @3080** (baseline 193 + the new
+regression); multi-mode subset green - its single red was favorites.test.cjs
+asserting the FCTN-Y line on help page 1, which 24x80 legitimately carries
+on page 2 after the slot-limited rebalance; the test now pages through like
+a reader instead of pinning page 1.
+
+Open remainder (deliberately not fixed here): who ought to refresh txend on
+growth/reuse. Until then rebuild tolerates the stale value by construction.
