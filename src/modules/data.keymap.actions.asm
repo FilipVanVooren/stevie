@@ -369,9 +369,6 @@ keymap_actions.cmdb:
         byte  key.uc.d, id.dialog.file
         data  dialog.delete
 
-        byte  key.uc.c, id.dialog.file
-        data  dialog.cat
-
         byte  key.uc.p, id.dialog.file
         data  dialog.print
 
@@ -468,23 +465,6 @@ keymap_actions.cmdb:
 
         byte  key.num.3, id.dialog.clipboard
         data  edk.act.cmdb.clip.3
-        ;-------------------------------------------------------
-        ; Dialog: Catalog drive/directory
-        ;-------------------------------------------------------
-        byte  key.enter, id.dialog.cat
-        data  edk.act.cmdb.load
-
-        byte  key.fctn.e, id.dialog.cat
-        data  edk.act.cmdb.pick.prev
-
-        byte  key.fctn.x, id.dialog.cat
-        data  edk.act.cmdb.pick.next
-
-        byte  key.space, id.dialog.cat
-        data  edk.act.cmdb.updir
-
-        byte  key.enter, id.dialog.cat        
-        data  edk.act.cmdb.file.directory.device 
         ;-------------------------------------------------------
         ; Dialog: File history
         ;-------------------------------------------------------

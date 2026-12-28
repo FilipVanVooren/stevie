@@ -107,7 +107,7 @@ id.dialog.save            equ  13      ; "Save file"
 id.dialog.saveblock       equ  14      ; "Save block to file"
 id.dialog.delete          equ  15      ; "Delete file"
 id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-id.dialog.cat             equ  25      ; "Catalog"
+id.dialog.cat             equ  25      ; "Catalog" - standalone dialog removed; ID retired, do not reuse
 id.dialog.run             equ  30      ; "Run program file"
 id.dialog.hist            equ  35      ; "File history"
 id.dialog.fav             equ  36      ; "Favorites"
