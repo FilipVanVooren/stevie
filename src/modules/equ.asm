@@ -682,7 +682,7 @@ dialog.quitmode     equ  >a6ea              ; Quit-confirm mode switch (resident
 ; Fallback zones if owner prefers zero theoretical exposure: cpu.scrpad1@>8300 tail,
 ; cpu.scrpad2@>ae00 (both documented alternatives per dirtyrow L3/L4 discipline).
 loadbuf.pending.desc    equ  >a6ec          ; Descriptor pointer preserved across prompt raise
-loadbuf.pending.slot    equ  >a6ee          ; Parsed target slot index (0-8, 9=#10, >ffff=auto)
+loadbuf.pending.slot    equ  >a6ee          ; Parsed target slot index (0-8, 9=#10; bare ENTER = 0)
 loadbuf.confirm         equ  >a6f0          ; Occupied-slot confirm flag (0=normal, >ffff=pending)
 
 ;-------------------------------------------------------------------------------

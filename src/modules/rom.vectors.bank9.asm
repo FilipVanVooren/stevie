@@ -11,9 +11,9 @@ vec.3   data  dialog.hist.next      ; Select the less recent file
 vec.4   data  dialog.hist.delete    ; Drop the selected file from the history
 vec.5   data  dialog.fav            ; Dialog "Favorites"
 vec.6   data  dialog.fav.to.open    ; Hand a directory catalog over to the file dialog
-vec.7   data  cpu.crash             ;
-vec.8   data  cpu.crash             ;
-vec.9   data  cpu.crash             ;
+vec.7   data  dialog.loadbuf.fields ; Wire the open-into-buffer prompt's pane fields to the SAMS-page strings (WIP stage-2b; reuses a TRAP-padding slot per the cfg.hist.save precedent)
+vec.8   data  edk.act.cmdb.load.buf ; Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot - moved from bank 8 (ruling seq 33c)
+vec.9   data  edk.act.loadbuf.key   ; Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
 vec.10  data  cpu.crash             ;
 vec.11  data  cpu.crash             ;
 vec.12  data  cpu.crash             ;

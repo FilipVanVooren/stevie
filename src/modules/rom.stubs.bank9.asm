@@ -49,6 +49,16 @@ cmdb.cmd.cursor_eol.vector:
         data  vec.26
 
 ***************************************************************
+* Stub for "cmdb.cmd.getlength"
+* bank3 vec.23
+********|*****|*********************|**************************
+cmdb.cmd.getlength:
+        mov   @cmdb.cmd.getlength.vector,@trmpvector
+        jmp   _trampoline.bank3.ret ; open-into-buffer parse: how many characters were typed (WIP stage-2b)
+cmdb.cmd.getlength.vector:
+        data  vec.23
+
+***************************************************************
 * Trampoline bank 4 with return
 ********|*****|*********************|**************************
 _trampoline.bank4.ret:
@@ -139,6 +149,16 @@ cfg.fav.drop.vector:
         data  vec.13
 
 ***************************************************************
+* Stub for "cmdb.dialog.close"
+* bank6 vec.19
+********|*****|*********************|**************************
+cmdb.dialog.close:
+        mov   @cmdb.dialog.close.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; open-into-buffer cancel action: dismiss the dialog stack of the prompt (WIP stage-2b)
+cmdb.dialog.close.vector:
+        data  vec.19
+
+***************************************************************
 * Stub for "pane.cursor.blink"
 * bank6 vec.17
 ********|*****|*********************|**************************
@@ -187,3 +207,92 @@ mem.sams.dialogs.off:
         jmp   _trampoline.banke.ret ; Longjump
 mem.sams.dialogs.off.vector:
         data  vec.3
+
+***************************************************************
+* Trampoline bank 2 with return
+********|*****|*********************|**************************
+_trampoline.bank2.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 2
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank2.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "fm.loadfile.slot"
+* bank2 vec.20
+********|*****|*********************|**************************
+fm.loadfile.slot:
+        .pushregs 0                 ; Push return address and registers on stack
+        ;------------------------------------------------------
+        ; Call function in bank 2
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank2.rom        ; | i  p0 = bank address
+              data vec.20           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+fm.loadfile.slot.exit:
+        .popregs 0                  ; Pop registers and return to caller
+
+***************************************************************
+* Trampoline bank 8 with return
+********|*****|*********************|**************************
+_trampoline.bank8.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 8
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank8.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edb.file.name"
+* bank8 vec.20
+********|*****|*********************|**************************
+edb.file.name:
+        mov   @edb.file.name.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; open-into-buffer confirm: fetch the outgoing slot's filename
+edb.file.name.vector:
+        data  vec.20
+
+***************************************************************
+* Stub for "edb.file.close"
+* bank8 vec.21
+********|*****|*********************|**************************
+edb.file.close:
+        mov   @edb.file.close.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; open-into-buffer replace path: close the outgoing buffer first (D2 confirm-replace)
+edb.file.close.vector:
+        data  vec.21
+
+***************************************************************
+* Stub for "edb.file.slotsDirty"
+* bank8 vec.22
+********|*****|*********************|**************************
+edb.file.slotsDirty:
+        mov   @edb.file.slotsDirty.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; open-into-buffer occupied gate: slot state/dirty report
+edb.file.slotsDirty.vector:
+        data  vec.22

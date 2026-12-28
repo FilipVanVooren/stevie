@@ -210,6 +210,22 @@ function openFile(machine, name, options = {}) {
     machine.combo('ctrl+o').run(20).press('f3').run(5);
     machine.type(name).run(5);
     machine.press('enter');
+    // Stage-2b (WIP open-into-buffer): once the editor is beyond its
+    // boot-pristine state, an open raises the "Load into buffer" post-pick
+    // prompt; a bare ENTER answers it (auto #1), and an occupied target
+    // then shows "Buffer in use" needing a second ENTER (D2 confirm).
+    // Answering here keeps every existing test on its pre-feature
+    // semantics (default auto-load); the prompt behaviour itself is
+    // covered case-by-case in loadbuf.test.cjs.
+    machine.run(30);
+    for (let round = 0; round < 5; round++) {
+        const text = machine.text();
+        if (/Load into buffer/.test(text) || /Buffer in use/.test(text)) {
+            machine.press('enter').run(15);
+            continue;
+        }
+        break;
+    }
     const wanted = String(name).toUpperCase();
     waitFileOperation(machine, (m) => topLineContent(m).toUpperCase().startsWith(wanted),
                       {timeout, label: `Loading ${name}`});

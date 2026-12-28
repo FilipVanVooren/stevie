@@ -246,14 +246,24 @@ edb.file.tablefresh.vector:
         data  vec.31
 
 ***************************************************************
-* Stub for "edk.act.cmdb.load.buf"
-* bank8 vec.32
+* Stub for "edk.act.loadbuf.key"
+* bank9 vec.9
 ********|*****|*********************|**************************
-edk.act.cmdb.load.buf:
-        mov   @edk.act.cmdb.load.buf.vector,@trmpvector
-        jmp   _trampoline.bank8.ret ; open-into-buffer prompt machinery (stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot
-edk.act.cmdb.load.buf.vector:
-        data  vec.32
+edk.act.loadbuf.key:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 9
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data vec.9            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
 
 ***************************************************************
 * Trampoline bank 2 with return

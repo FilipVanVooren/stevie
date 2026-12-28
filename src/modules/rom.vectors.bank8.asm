@@ -36,7 +36,7 @@ vec.28  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord
 vec.29  data  edk.act.quit.key      ; Quit dialog keys: ENTER save-all+quit, F6/SPACE discard+quit, F9 back (WIP §17.5), bank 8
 vec.30  data  edb.file.syncactive   ; Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
 vec.31  data  edb.file.tablefresh   ; Force the FCB table back to lazy-init state at boot (WIP §24), bank 8
-vec.32  data  edk.act.cmdb.load.buf ; Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot
+vec.32  data  edk.act.loadbuf.probe ; Boot-pristine skip-rule probe for the open-into-buffer gate (WIP stage-2b); stays in bank 8 for the _edb.table window labels
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

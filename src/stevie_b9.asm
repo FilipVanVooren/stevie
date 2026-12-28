@@ -82,6 +82,9 @@ main:
         ;-----------------------------------------------------------------------
         copy  "dialog.hist.asm"         ; Dialog "File history"
         copy  "dialog.fav.asm"          ; Dialog "Favorites"
+        copy  "dialog.loadbuf.fields.asm" ; Open-into-buffer prompt fields (WIP stage-2b)
+        copy  "edk.act.cmdb.load.buf.asm" ; open-into-buffer prompt machinery (stage-2b WIP §6;
+                                           ; moved from bank 8, ruling seq 33c)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

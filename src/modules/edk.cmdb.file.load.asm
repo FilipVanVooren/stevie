@@ -72,59 +72,32 @@ edk.act.cmdb.load.checklen:
         bl    @pane.cmdb.hide       ; Hide CMDB pane
         
         ;===========================================================
-        ; STAGE-2B GATE INSERTION POINT (shape ii, approved seq 33)
-        ; Only id.dialog.open triggers new gating behavior; catalog/
-        ; history/favorites fall through to existing auto-load path.
-        ; Skip-gate detects boot-pristine state per Q4 precondition:
-        ;   cur==0 && count==1 && !edb.dirty && filename.ptr==txt.newfile
-        ; Pristine -> straight load (current behavior); else -> prompt.
+        ; STAGE-2B GATE (shape ii, approved seq 33 - the pristine
+        ; check itself lives in the bank-8 probe: _edb.table.* are
+        ; bank-8-internal labels, orchestrator ruling seq 33a; the
+        ; machinery moved to bank 9, ruling seq 33c).
+        ; Only id.dialog.open triggers gating; catalog/history/
+        ; favorites fall through to the existing auto-load path.
+        ; The probe answers via the pending.slot sentinel:
+        ;   >ffff = boot-pristine -> straight load below (current
+        ;          behaviour, unchanged);
+        ;   0     = prompt parked in the bank-9 machinery -> clean
+        ;          return; later keys dispatch through the
+        ;          id.dialog.loadbuf keymap bindings.
         ;===========================================================
-        movb    @loadbuf.pending.slot,tmp0  ; Retrieve saved dialog ID
+        mov     @loadbuf.pending.slot,tmp0  ; Word read: the entry clr made
+                                            ; the high byte clean (MOV B alone
+                                            ; would leave it dirty - house
+                                            ; idiom compares whole words)
         ci      tmp0,id.dialog.open         ; Is this the Open dialog? (ID=10)
         jne     edk.act.cmdb.load.file      ; No -> skip gate, use existing path
-        
-        ; Yes: Open dialog detected — run skip-gate check
-        ; Read table state via FCB window (_edb.table.enter/exit pattern)
-        bl      @_edb.table.enter           ; Map FCB table into viewable window
-        
-        ; Check condition 1: cur==0 (no active slot selected)
-        li      tmp0,edb.table.win + edb.tbl.hdr.cur
-        mov     *tmp0,tmp1
-        ci      tmp1,0
-        jne     edk.act.cmdb.load.gate_not_pristine
-        
-        ; Check condition 2: count==1 (exactly one slot allocated)
-        li      tmp0,edb.table.win + edb.tbl.hdr.count
-        mov     *tmp0,tmp1
-        ci      tmp1,1
-        jne     edk.act.cmdb.load.gate_not_pristine
-        
-        ; Check condition 3: edb.dirty==0 (resident flag for current slot)
-        clr     tmp1                        ; Will compare against resident word
-        c       @edb.dirty,tmp1             ; Z=1 when dirty==0
-        jeq     edk.act.cmdb.load.gate_check_filename
-        jmp     edk.act.cmdb.load.gate_not_pristine
-        
-edk.act.cmdb.load.gate_check_filename:
-        ; Check condition 4: filename.ptr points to txt.newfile string
-        ; (indicates clean [New file] buffer, not user-modified content)
-        li      tmp0,edb.filename.ptr       ; Resident word address
-        mov     *tmp0,tmp1
-        li      tmp2,txt.newfile            ; Expected pointer value
-        c       tmp1,tmp2
-        jne     edk.act.cmdb.load.gate_not_pristine
-        
-        ; All four conditions met: BOOT-PRISTINE state confirmed
-        bl      @_edb.table.exit            ; Unmap FCB table window
-        jmp     edk.act.cmdb.load.file      ; Proceed with straight auto-load
-        
-edk.act.cmdb.load.gate_not_pristine:
-        ; Non-pristine state detected -> raise prompt instead of auto-loading
-        bl      @_edb.table.exit            ; Unmap FCB table window BEFORE branching
-        b       @edk.act.cmdb.load.buf      ; Tail-branch to bank-8 prompt machinery
-        ; L1 NOTE: parm block scratch across farjump boundary is acceptable here
-        ; because callee performs init-on-entry resetting all pending-state words
-        ; unconditionally. No reliance on caller's parm values post-call.
+
+        bl      @rom.farjump               ; Hand control to the bank-8 pristine
+              data bank8.rom,vec.32,bankid  ; probe; its return resumes us here
+        mov     @loadbuf.pending.slot,tmp0 ; Sentinel read-back (word!)
+        ci      tmp0,>ffff
+        jeq     edk.act.cmdb.load.file     ; Boot-pristine -> straight auto-load
+        .popregs 0                         ; Prompt parked: return to keyscan
         
         ;-------------------------------------------------------
         ; Load file (existing path for all dialogs + pristine Open)
