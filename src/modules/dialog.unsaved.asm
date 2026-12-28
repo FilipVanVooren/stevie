@@ -62,7 +62,13 @@ dialog.unsaved:
 
         li    tmp0,txt.info.unsaved
         mov   tmp0,@cmdb.paninfo    ; Info message instead of input prompt
-        clr   @cmdb.panmarkers      ; No key markers
+        clr   @cmdb.panmarkers      ; No key markers. Structurally required
+                                    ; (WIP §38 review W3): the drawer enables
+                                    ; its marker film path for ANY dialog id
+                                    ; > 99 whenever panmarkers != 0, and that
+                                    ; film overlaps tv.unsaved.msg[0..39].
+                                    ; Every raiser enters here, so the clear
+                                    ; covers all of them; never drop it.
 
         li    tmp0,txt.hint.unsaved
         mov   tmp0,@cmdb.panhint    ; Hint in bottom line
@@ -113,7 +119,9 @@ dialog.unsav.plur:
 dialog.unsav.append:
         li    tmp0,tv.unsaved.msg       ; dst cursor starts at the len byte
         movb  @tv.unsaved.msg,tmp1      ; entries length (MOVB high half)
-        sra   tmp1,8                    ; plain length
+        srl   tmp1,8                    ; plain length (UNSIGNED: a signed
+                                        ; shift would propagate bit7 and put
+                                        ; the dst cursor below the buffer)
         ai    tmp0,1                    ; past the length byte
         a     tmp1,tmp0                 ; tmp0 = base + 1 + len_e = dst
 dialog.unsav.loop:

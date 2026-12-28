@@ -206,6 +206,17 @@ col.keys.unsaved   byte 0,2,9,8,27,5,>ff
 ; dialog, F9 returns to the editor. Wording derived from verified behaviour.
 txt.hint2.unsav    stri 'F6/SPACE Continue without saving  ENTER Save  F9 Back'
                    even
+; Verb suffixes for the dynamic pending-changes prompt (WIP §38 Variant B):
+; the composer enumerates dirty slots; these sentences belong to the dialog
+; that renders the prompt, chosen by dirty count. Singular/plural pair kept
+; beside each other so agreement stays visible at a glance.
+; Residency ruling (adversarial review, 2026-12-28): these two stria are an
+; INTENTIONAL duplication of txt.dirty.has/.have in edb.file.dirty.asm - the
+; dialog reads them from the bank-3 SAMS window while the composer's own
+; workspace holds its copies for bank-8 callers; do not dedupe across banks.
+txt.unsaved.has    stri ' has unsaved changes'
+txt.unsaved.have   stri ' have unsaved changes'
+                   even
 
 ;--------------------------------------------------------------
 ; Dialog "Help"
