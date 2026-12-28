@@ -254,6 +254,43 @@ core1.free        equ  core1.top + 256 ; End of structure
 ;-------------------------------------------------------------------------------
 core2.top         equ  >a100           ; Structure begin
 rambuf            equ  core2.top       ; RAM workbuffer
+;-------------------------------------------------------------------------------
+; RAMBUF TENANT MAP (anti-collision artifact - read before adding a tenant)
+;   +0..+23    mknum/number-format scratch (callers reserve it by contract)
+;   +0..+75    pane.cmdb.draw info-line staging: tv.pad.string pads @parm1
+;              (the paninfo string!) into rambuf BASE as its output buffer -
+;              TRANSIENT during one render pass only. This overlap is why a
+;              paninfo pointer may never target rambuf+32.. itself (WIP §38).
+;   +32..+113  edb.file.name [len][filename] copy out (len+1 <= 81 bytes);
+;              edb.file.lookup shares the area; transient per call.
+;   +32..~+110 edb.file.dirty.list composed pending-changes message
+;              ([len][chars], max 76+1): compose target since M2.5; callers
+;              MUST copy out before rendering (see tv.unsaved.msg below).
+;   +120..+255 RESERVED: tv.unsaved.msg - stable storage for the unsaved-
+;              changes dialog's composed list PLUS its verb suffix, appended
+;              in place by dialog.unsaved after the fixed-width copy-out
+;              (WIP §38 Variant B: the sentence is the dialog's prompt, the
+;              composer only enumerates slots). Dialog-owned for one keyscan
+;              pass: compose -> append -> drawer render; the modal dialog
+;              freezes the dirty set so one compose per raise suffices.
+;              Nothing else may write here; adding a tenant must respect
+;              this range or deliberately re-cut it above with this map
+;              updated. SIZE ACCOUNTING (§38 ruling condition 3): the
+;              composer's 76-char threshold nets out the 21-byte suffix
+;              allowance IN THE MEASUREMENT, but the form-1 WRITE loop has a
+;              cap-enforcement gap (entries observed reaching 80 bytes), so
+;              worst case is entries<=80 (hard-bounded by edb.file.name's
+;              <=81-byte copy ending at +113, disjoint from +120) + 21 suffix
+;              + 1 length byte = 102 <= the 136-byte reservation, with 34
+;              spare. Extended death-proof: raw-hex sweep >a1c8..>a1ff clean
+;              at freeze time (same method as the +120 proof above).
+; Death-proof at freeze time: grep shows no literal reference above +100
+; anywhere (raw-hex sweep >a170..>a1c7 clean; the only hit is EA5 sprite
+; pixel data, not an address), and the highest runtime reach is edb.file.name's
+; <=81-byte copy from +32 => +113, leaving +120 seven bytes clear inside
+; core2's +256 extent.
+;-------------------------------------------------------------------------------
+tv.unsaved.msg    equ  rambuf + 120    ; Stable copy of the pending-changes list
 core2.free        equ  core2.top + 256 ; End of structure
 ;-------------------------------------------------------------------------------
 ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)
