@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261227-1113360
+0002               * BUILD: 261227-2213480
 0003               ***************************************************************
                    < stevie_be.asm
 0025                       ;-----------------------------------------------------------------------
@@ -992,158 +992,161 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0789               ; >ada6..>adff (no symbols, no raw refs; the value stack is far below at
 0790               ; >a800..>a8ff and cpu.scrpad2 above at >ae00). Keep this tail >= 79 bytes if
 0791               ; the replace/search struct ever grows.
-0792      ADA6     edb.diag.rowbuf    equ  edb.rpl.free + 2    ; Row buffer (79 of the 90 free bytes)
-0793      003C     edb.diag.namemax   equ  60                  ; Filename field width in a row
-0794      000F     edb.diag.footrow   equ  15                  ; Footer row (first + rows + 1: blank line above)
-0795               ;-------------------------------------------------------------------------------
-0796               ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
-0797               ;-------------------------------------------------------------------------------
-0798      8300     cpu.scrpad1       equ  >8300           ; Stevie primary scratchpad
-0799               
-0800      AE00     cpu.scrpad2       equ  >ae00           ; Stevie secondary scratchpad, used when
-0801                                                      ; calling TI Basic/External programs
+0792               ; Boundary with the dirty-row redraw lane: growing this buffer past >adf9
+0793               ; would land on fb.rowdirty.sum (>adff), their O(1) dump-summary byte - the
+0794               ; unmapped tail above is exactly >adfa..>adff and stops both ways.
+0795      ADA6     edb.diag.rowbuf    equ  edb.rpl.free + 2    ; Row buffer (79 of the 90 free bytes)
+0796      003C     edb.diag.namemax   equ  60                  ; Filename field width in a row
+0797      000F     edb.diag.footrow   equ  15                  ; Footer row (first + rows + 1: blank line above)
+0798               ;-------------------------------------------------------------------------------
+0799               ; Scratchpad memory work copy          @>ae00-aeff                   (256 bytes)
+0800               ;-------------------------------------------------------------------------------
+0801      8300     cpu.scrpad1       equ  >8300           ; Stevie primary scratchpad
 0802               
-0803      7E00     cpu.scrpad.src    equ  >7e00           ; \ Dump of OS monitor scratchpad
-0804                                                      ; / stored in cartridge ROM bank7.asm
+0803      AE00     cpu.scrpad2       equ  >ae00           ; Stevie secondary scratchpad, used when
+0804                                                      ; calling TI Basic/External programs
 0805               
-0806      F000     cpu.scrpad.tgt    equ  >f000           ; \ Fixed memory location used for
-0807                                                      ; | scratchpad backup/restore routines.
-0808                                                      ; /
-0809               ;-------------------------------------------------------------------------------
-0810               ; Farjump return stack                 @>af00-afff                   (256 bytes)
-0811               ;-------------------------------------------------------------------------------
-0812      B000     fj.bottom         equ  >b000           ; Return stack for trampoline function
-0813                                                      ; Grows downwards from high to low.
+0806      7E00     cpu.scrpad.src    equ  >7e00           ; \ Dump of OS monitor scratchpad
+0807                                                      ; / stored in cartridge ROM bank7.asm
+0808               
+0809      F000     cpu.scrpad.tgt    equ  >f000           ; \ Fixed memory location used for
+0810                                                      ; | scratchpad backup/restore routines.
+0811                                                      ; /
+0812               ;-------------------------------------------------------------------------------
+0813               ; Farjump return stack                 @>af00-afff                   (256 bytes)
 0814               ;-------------------------------------------------------------------------------
-0815               ; Index                                @>b000-bfff                  (4096 bytes)
-0816               ;-------------------------------------------------------------------------------
-0817      B000     idx.top           equ  >b000           ; Top of index
-0818      1000     idx.size          equ  4096            ; Index size
-0819      0020     idx.pages         equ  32              ; Index SAMS pages >20->3f = 65536 lines
-0820               ;-------------------------------------------------------------------------------
-0821               ; Editor buffer                        @>c000-cfff                  (4096 bytes)
-0822               ;-------------------------------------------------------------------------------
-0823      C000     edb.top           equ  >c000           ; Editor buffer high memory
-0824      1000     edb.size          equ  4096            ; Editor buffer size
+0815      B000     fj.bottom         equ  >b000           ; Return stack for trampoline function
+0816                                                      ; Grows downwards from high to low.
+0817               ;-------------------------------------------------------------------------------
+0818               ; Index                                @>b000-bfff                  (4096 bytes)
+0819               ;-------------------------------------------------------------------------------
+0820      B000     idx.top           equ  >b000           ; Top of index
+0821      1000     idx.size          equ  4096            ; Index size
+0822      0020     idx.pages         equ  32              ; Index SAMS pages >20->3f = 65536 lines
+0823               ;-------------------------------------------------------------------------------
+0824               ; Editor buffer                        @>c000-cfff                  (4096 bytes)
 0825               ;-------------------------------------------------------------------------------
-0826               ; Frame buffer & uncrunch area         @>d000-e21f                  (4640 bytes)
-0827               ;-------------------------------------------------------------------------------
-0828      D000     fb.top            equ  >d000           ; Frame buffer (4640)
-0829      1220     fb.size           equ  80*58           ; Frame buffer size
-0830      D960     fb.uncrunch.area  equ  >d960           ; \ Uncrunched TI Basic statement
-0831                                                      ; / >d960->dcff
-0832               ;-------------------------------------------------------------------------------
-0833               ; Directory/File catalog               @>e220-f094                  (3700 bytes)
-0834               ;-------------------------------------------------------------------------------
-0835      E220     cat.top           equ  >e220           ; Top of file catalog
-0836      E220     cat.filecount     equ  cat.top         ; Total files in catalog
-0837      E222     cat.fpicker.idx   equ  cat.top + 2     ; Index in catalog (1st entry on page)
-0838      E224     cat.hilit.colrow  equ  cat.top + 4     ; File picker column, row offset
-0839      E226     cat.hilit.colrow2 equ  cat.top + 6     ; File picker previous column, row offset
-0840      E228     cat.nofilespage   equ  cat.top + 8     ; Number of files per page
-0841      E22A     cat.nofilescol    equ  cat.top + 10    ; Number of files per column
-0842      E22C     cat.currentpage   equ  cat.top + 12    ; Current page
-0843      E22E     cat.totalpages    equ  cat.top + 14    ; Total number of pages
-0844      E230     cat.previouspage  equ  cat.top + 16    ; Previous page
-0845      E232     cat.shortcut.idx  equ  cat.top + 18    ; Index in catalog(current entry on page)
-0846      E234     cat.norowscol     equ  cat.top + 20    ; Number of rows per column
-0847      E236     cat.fullfname     equ  cat.top + 22    ; Device & filename string (80)
-0848               ;-------------------------------------------------------------------------------
-0849               ; Directory/File catalog pointers and numbers
-0850               ;-------------------------------------------------------------------------------
-0851      E286     cat.var1          equ  cat.top + 102   ; Temp variable 1
-0852      E288     cat.var2          equ  cat.top + 104   ; Temp variable 2
-0853      E28A     cat.var3          equ  cat.top + 106   ; Temp variable 3
-0854      E28C     cat.var4          equ  cat.top + 108   ; Temp variable 4
-0855      E28E     cat.var5          equ  cat.top + 110   ; Temp variable 5
-0856      E290     cat.var6          equ  cat.top + 112   ; Temp variable 6
-0857      E292     cat.var7          equ  cat.top + 114   ; Temp variable 7
-0858      E294     cat.var8          equ  cat.top + 116   ; Temp variable 8
-0859      E296     cat.ptrlist       equ  cat.top + 118   ; Pointer list to filenames (254=127*2)
-0860      E394     cat.ftlist        equ  cat.top + 372   ; Filetype list (128)
-0861      E414     cat.fslist        equ  cat.top + 500   ; Filesize size (256)
-0862      E514     cat.rslist        equ  cat.top + 756   ; Record size list (128)
-0863      E594     cat.barpos        equ  cat.top + 884   ; Color bar YX position (backup)
-0864      E596     cat.barcol        equ  cat.top + 886   ; Color bar column 0-2
-0865      E598     cat.volsize       equ  cat.top + 888   ; Volume size
-0866      E59A     cat.volused       equ  cat.top + 890   ; Volume used
-0867      E59C     cat.volfree       equ  cat.top + 892   ; Volume free
-0868               ;-------------------------------------------------------------------------------
-0869               ; Directory/File catalog strings (always length byte included)
-0870               ;-------------------------------------------------------------------------------
-0871      E59E     cat.volname       equ  cat.top + 894   ; Volume name (12)
-0872      E5AA     cat.typelist      equ  cat.top + 906   ; Filetype string list (762=127*6)
-0873      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (508=127*4)
-0874      EAA0     cat.fnlist        equ  cat.top + 2176  ; Filename string list (1524=127*12)
-0875      0E74     cat.size          equ  3700            ; Catalog total size
-0876               ;-------------------------------------------------------------------------------
-0877               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
-0878               ;-------------------------------------------------------------------------------
-0879      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
-0880      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
+0826      C000     edb.top           equ  >c000           ; Editor buffer high memory
+0827      1000     edb.size          equ  4096            ; Editor buffer size
+0828               ;-------------------------------------------------------------------------------
+0829               ; Frame buffer & uncrunch area         @>d000-e21f                  (4640 bytes)
+0830               ;-------------------------------------------------------------------------------
+0831      D000     fb.top            equ  >d000           ; Frame buffer (4640)
+0832      1220     fb.size           equ  80*58           ; Frame buffer size
+0833      D960     fb.uncrunch.area  equ  >d960           ; \ Uncrunched TI Basic statement
+0834                                                      ; / >d960->dcff
+0835               ;-------------------------------------------------------------------------------
+0836               ; Directory/File catalog               @>e220-f094                  (3700 bytes)
+0837               ;-------------------------------------------------------------------------------
+0838      E220     cat.top           equ  >e220           ; Top of file catalog
+0839      E220     cat.filecount     equ  cat.top         ; Total files in catalog
+0840      E222     cat.fpicker.idx   equ  cat.top + 2     ; Index in catalog (1st entry on page)
+0841      E224     cat.hilit.colrow  equ  cat.top + 4     ; File picker column, row offset
+0842      E226     cat.hilit.colrow2 equ  cat.top + 6     ; File picker previous column, row offset
+0843      E228     cat.nofilespage   equ  cat.top + 8     ; Number of files per page
+0844      E22A     cat.nofilescol    equ  cat.top + 10    ; Number of files per column
+0845      E22C     cat.currentpage   equ  cat.top + 12    ; Current page
+0846      E22E     cat.totalpages    equ  cat.top + 14    ; Total number of pages
+0847      E230     cat.previouspage  equ  cat.top + 16    ; Previous page
+0848      E232     cat.shortcut.idx  equ  cat.top + 18    ; Index in catalog(current entry on page)
+0849      E234     cat.norowscol     equ  cat.top + 20    ; Number of rows per column
+0850      E236     cat.fullfname     equ  cat.top + 22    ; Device & filename string (80)
+0851               ;-------------------------------------------------------------------------------
+0852               ; Directory/File catalog pointers and numbers
+0853               ;-------------------------------------------------------------------------------
+0854      E286     cat.var1          equ  cat.top + 102   ; Temp variable 1
+0855      E288     cat.var2          equ  cat.top + 104   ; Temp variable 2
+0856      E28A     cat.var3          equ  cat.top + 106   ; Temp variable 3
+0857      E28C     cat.var4          equ  cat.top + 108   ; Temp variable 4
+0858      E28E     cat.var5          equ  cat.top + 110   ; Temp variable 5
+0859      E290     cat.var6          equ  cat.top + 112   ; Temp variable 6
+0860      E292     cat.var7          equ  cat.top + 114   ; Temp variable 7
+0861      E294     cat.var8          equ  cat.top + 116   ; Temp variable 8
+0862      E296     cat.ptrlist       equ  cat.top + 118   ; Pointer list to filenames (254=127*2)
+0863      E394     cat.ftlist        equ  cat.top + 372   ; Filetype list (128)
+0864      E414     cat.fslist        equ  cat.top + 500   ; Filesize size (256)
+0865      E514     cat.rslist        equ  cat.top + 756   ; Record size list (128)
+0866      E594     cat.barpos        equ  cat.top + 884   ; Color bar YX position (backup)
+0867      E596     cat.barcol        equ  cat.top + 886   ; Color bar column 0-2
+0868      E598     cat.volsize       equ  cat.top + 888   ; Volume size
+0869      E59A     cat.volused       equ  cat.top + 890   ; Volume used
+0870      E59C     cat.volfree       equ  cat.top + 892   ; Volume free
+0871               ;-------------------------------------------------------------------------------
+0872               ; Directory/File catalog strings (always length byte included)
+0873               ;-------------------------------------------------------------------------------
+0874      E59E     cat.volname       equ  cat.top + 894   ; Volume name (12)
+0875      E5AA     cat.typelist      equ  cat.top + 906   ; Filetype string list (762=127*6)
+0876      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (508=127*4)
+0877      EAA0     cat.fnlist        equ  cat.top + 2176  ; Filename string list (1524=127*12)
+0878      0E74     cat.size          equ  3700            ; Catalog total size
+0879               ;-------------------------------------------------------------------------------
+0880               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
 0881               ;-------------------------------------------------------------------------------
-0882               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
-0883               ;-------------------------------------------------------------------------------
-0884      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
-0885      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
+0882      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
+0883      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
+0884               ;-------------------------------------------------------------------------------
+0885               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
 0886               ;-------------------------------------------------------------------------------
-0887               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
-0888               ;-------------------------------------------------------------------------------
-0889      F700     heap.top          equ  >f700           ; Current filename        (80)
-0890      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
-0891      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
-0892      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
-0893      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
-0894      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
-0895      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
-0896               ;-------------------------------------------------------------------------------
-0897               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
-0898               ;-------------------------------------------------------------------------------
-0899      F900     cmdb.top          equ  >f900           ; Top of command history buffer
-0900      0100     cmdb.size         equ  256             ; Command buffer size
+0887      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
+0888      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
+0889               ;-------------------------------------------------------------------------------
+0890               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
+0891               ;-------------------------------------------------------------------------------
+0892      F700     heap.top          equ  >f700           ; Current filename        (80)
+0893      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
+0894      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
+0895      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
+0896      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
+0897      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
+0898      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
+0899               ;-------------------------------------------------------------------------------
+0900               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
 0901               ;-------------------------------------------------------------------------------
-0902               ; Favorites structures                @>fa00-ff1f                 (1312 bytes)
-0903               ;-------------------------------------------------------------------------------
-0904               * Owned by the cfg modules: only cfg.fav.* writes this structure, which is
-0905               * what makes its fields safe targets for an entry in the settings table.
-0906               * Fields are word-aligned; the length-prefixed strings hold bytes.
-0907      FA00     cfg.fav.struct      equ  >fa00         ; Structure begin
-0908      FA00     cfg.fav.count       equ  cfg.fav.struct
-0909                                                      ; Entries in the list (0-20)
-0910      FA02     cfg.fav.fname       equ  cfg.fav.struct + 2
-0911                                                      ; Device and filename of the favorites (62)
-0912      FA40     cfg.fav.list        equ  cfg.fav.struct + 64
-0913                                                      ; Entries in the order flagged (20 x 62)
-0914      FF18     cfg.fav.index       equ  cfg.fav.struct +1304
-0915                                                      ; Entry being read from/written to the list
-0916      FF1A     cfg.fav.walk        equ  cfg.fav.struct +1306
-0917                                                      ; Pointer walking through the favorites list
-0918      FF1C     cfg.fav.steps       equ  cfg.fav.struct +1308
-0919                                                      ; Entries left to shift in the list
-0920      FF1E     cfg.fav.src         equ  cfg.fav.struct +1310
-0921                                                      ; First character of a path read from file
-0922      FF20     cfg.fav.pending     equ  cfg.fav.struct +1312
-0923                                                      ; List changed; task.fav.save writes the file
-0924      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
-0925                                                      ; End of structure
-0926               ;-------------------------------------------------------------------------------
-0927               ; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
-0928               ;-------------------------------------------------------------------------------
-0929               * Owned by the preview routines: fm.browse.fname.set arms a request on every
-0930               * selection change, the TMGR slot 6 task (task.file.preview) hands it to
-0931               * fm.browse.preview (bank 6), which renders the selected file into the preview
-0932               * pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
-0933               * write it too - nothing else does.
-0934      FF22     pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
-0935      FF24     pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
-0936      FF26     pv.idx            equ  >ff26         ; Catalog index the request was armed for
-0937      FF28     pv.row            equ  >ff28         ; Preview pane row being rendered
-0938      FF2A     pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
-0939      FF7C     pv.free           equ  >ff7c         ; End of structure
-0940               ;-------------------------------------------------------------------------------
-0941               ; FREE                                 ; @>ff7c-ffff                 (132 bytes)
-0942               ;-------------------------------------------------------------------------------
-0943      0084     free.size         equ  132             ; Free space size
+0902      F900     cmdb.top          equ  >f900           ; Top of command history buffer
+0903      0100     cmdb.size         equ  256             ; Command buffer size
+0904               ;-------------------------------------------------------------------------------
+0905               ; Favorites structures                @>fa00-ff1f                 (1312 bytes)
+0906               ;-------------------------------------------------------------------------------
+0907               * Owned by the cfg modules: only cfg.fav.* writes this structure, which is
+0908               * what makes its fields safe targets for an entry in the settings table.
+0909               * Fields are word-aligned; the length-prefixed strings hold bytes.
+0910      FA00     cfg.fav.struct      equ  >fa00         ; Structure begin
+0911      FA00     cfg.fav.count       equ  cfg.fav.struct
+0912                                                      ; Entries in the list (0-20)
+0913      FA02     cfg.fav.fname       equ  cfg.fav.struct + 2
+0914                                                      ; Device and filename of the favorites (62)
+0915      FA40     cfg.fav.list        equ  cfg.fav.struct + 64
+0916                                                      ; Entries in the order flagged (20 x 62)
+0917      FF18     cfg.fav.index       equ  cfg.fav.struct +1304
+0918                                                      ; Entry being read from/written to the list
+0919      FF1A     cfg.fav.walk        equ  cfg.fav.struct +1306
+0920                                                      ; Pointer walking through the favorites list
+0921      FF1C     cfg.fav.steps       equ  cfg.fav.struct +1308
+0922                                                      ; Entries left to shift in the list
+0923      FF1E     cfg.fav.src         equ  cfg.fav.struct +1310
+0924                                                      ; First character of a path read from file
+0925      FF20     cfg.fav.pending     equ  cfg.fav.struct +1312
+0926                                                      ; List changed; task.fav.save writes the file
+0927      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
+0928                                                      ; End of structure
+0929               ;-------------------------------------------------------------------------------
+0930               ; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
+0931               ;-------------------------------------------------------------------------------
+0932               * Owned by the preview routines: fm.browse.fname.set arms a request on every
+0933               * selection change, the TMGR slot 6 task (task.file.preview) hands it to
+0934               * fm.browse.preview (bank 6), which renders the selected file into the preview
+0935               * pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
+0936               * write it too - nothing else does.
+0937      FF22     pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
+0938      FF24     pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
+0939      FF26     pv.idx            equ  >ff26         ; Catalog index the request was armed for
+0940      FF28     pv.row            equ  >ff28         ; Preview pane row being rendered
+0941      FF2A     pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
+0942      FF7C     pv.free           equ  >ff7c         ; End of structure
+0943               ;-------------------------------------------------------------------------------
+0944               ; FREE                                 ; @>ff7c-ffff                 (132 bytes)
+0945               ;-------------------------------------------------------------------------------
+0946      0084     free.size         equ  132             ; Free space size
                    < stevie_be.asm
 0032                       copy  "equ.c99.asm"         ; Classic99 emulator configuration
      **** ****     > equ.c99.asm
@@ -11691,13 +11694,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6640 3A20     
 0197                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 6642 3236                        text '261227-1113360'
+0001 6642 3236                        text '261227-2213480'
      6644 3132     
      6646 3237     
-     6648 2D31     
-     664A 3131     
-     664C 3333     
-     664E 3630     
+     6648 2D32     
+     664A 3231     
+     664C 3334     
+     664E 3830     
                    < data.dialogs.asm
 0198 6650 202D                        text ' - Stevie 2.3.1 - (c)2018-2026 Filip Van Vooren '
      6652 2053     

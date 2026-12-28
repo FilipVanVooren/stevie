@@ -1,6 +1,6 @@
 ---
 name: code-refactor
-description: Split oversized Stevie source modules into cohesive files and compact op-heavy TMS9900 assembly, with behavior-neutral verification. Use when a module under src/modules passes ~350 lines and hurts reviewability, when a component should be replaceable without touching a big file, when hand-written char-triple/digit-emitter loops smell like op bloat, or whenever refactoring Stevie assembly generally. Covers the byte-exact extraction method, house file/banner/blank-line conventions, the xas99 trap checklist (bare `b label`, MOVB high half, branch ranges, CI literal-only, clobber contracts), the build/test verification gates, and emulator-harness forensics traps. Companion to bank-refactor (that one moves clusters BETWEEN ROM banks; this one restructures WITHIN them) - read docs/devs/function-bank-overview.md and the WIP-multi-file-buffer.md sections named below for context. This skill is meant to grow: append dated lessons at the bottom, do not rewrite earlier ones.
+description: Split oversized Stevie source modules into cohesive files and compact op-heavy TMS9900 assembly, with behavior-neutral verification. Also owns the collaboration norms for visual and behavioural craft on Stevie UI surfaces (help dialogs, menus, buffer lists): audit-first, pixel-verified, mechanism-over-trade-off (see Process Conventions). Use when a module under src/modules passes ~350 lines and hurts reviewability, when a component should be replaceable without touching a big file, when hand-written char-triple/digit-emitter loops smell like op bloat, or whenever refactoring Stevie assembly generally. Covers the byte-exact extraction method, house file/banner/blank-line conventions, the xas99 trap checklist (bare `b label`, MOVB high half, branch ranges, CI literal-only, clobber contracts), the build/test verification gates, and emulator-harness forensics traps. Companion to bank-refactor (that one moves clusters BETWEEN ROM banks; this one restructures WITHIN them) - read docs/devs/function-bank-overview.md and the WIP-multi-file-buffer.md sections named below for context. This skill is meant to grow: append dated lessons at the bottom, do not rewrite earlier ones.
 ---
 
 # Code refactor: module splits and assembly compaction (Stevie)
@@ -210,9 +210,146 @@ changed behavior and lost.
 - No version bump for pure moves/refactors/bugfixes; bumps are for
   feature cuts.
 
+### Collaboration norms - visual & behavioural craft
+
+Read this before touching ANY UI surface, before the split procedure and
+before the traps. The owner of this repo reviews rendered screens mode by
+mode and sees what compilers cannot: a lost leading character, a header one
+row low, a blank-line count off by one, a stray fragment hovering above a
+panel border. Technical correctness is table stakes; the art lives in
+spacing rhythm, column balance, grouping cues and how an app feels in the
+hand. Norms distilled from the help-dialog review rounds (2026-12-27):
+
+- **Pixels are the deliverable.** Verify every claim with UNFILTERED raw
+  screen dumps for every affected mode. Filtered views have hid whole halves
+  of a screen before (dump row numbers are right-aligned: rows >= 10 carry
+  no leading space, so anchor greps with `^\s*\d+`). Never conclude "looks
+  good" from source-level reasoning alone.
+- **Audit before edit.** For any multi-variant surface (four help modes,
+  menus, dialogs) build the inventory/diff tool FIRST - normalized entry
+  sets compared across variants - and treat its output as the acceptance
+  gate: presence parity everywhere plus layout quality, not one mode pretty.
+- **Whitespace is design language.** Blank lines carry grouping and rhythm;
+  a section header must sit adjacent to its group; separators are exactly
+  the specified number of blanks. When capacity or geometry blocks the spec,
+  propose a mechanism that preserves it (mode-scoped conditionals, row
+  budget arithmetic) instead of silently dropping content or accepting a
+  trade-off the owner never sanctioned.
+- **Micro-details are defects.** One char lost (`ctrl y` rendering as
+  ` trl y`), a banner a row off its sibling, stale pixels beside a panel:
+  these fail review even when "everything else renders", because the eye is
+  trained on exact rows. Run the checklist below on every UI-affecting change.
+- **Behaviour has craft too.** Lists refresh after mutation, hint and key
+  lines stay truthful, confirmations match state (dirty-close is two-step
+  by design), a dialog redraw clears completely - feel is part of the spec.
+- **One variable per build cycle; measure, don't theorise.** Assembler and
+  renderer internals were mis-modelled repeatedly while the truth sat in a
+  listing hexdump or in one more dump. After structural surgery, diff against
+  git HEAD; suspect your own tooling (count helpers, grep anchors, index
+  math) before blaming the environment or the emulator.
+- **Disclose self-inflicted damage early and plainly.** Candour kept this
+  iteration fast; concealment would have burned three more rounds.
+- **Close each turn with evidence** tied to the artifact the owner will
+  eyeball next, and accept terse closures gracefully ("X looks perfect.
+  Now on to Y") - the next instruction is already queued.
+
+Pre-handoff visual checklist (every UI-affecting change, EVERY variant):
+
+  [ ] first character of every line intact (no `ctrl` -> `trl` losses)
+  [ ] group headers adjacent to their groups; separator blanks exactly N
+  [ ] every active column draws through the last content row; no stale
+      fragment anywhere (masks must cover full width where needed)
+  [ ] panels/frames never touched: content stops one row above the border
+  [ ] no wrap artifacts (long string leaking into another column or row)
+  [ ] page indicators agree with the real page count; paging cadence sane
+  [ ] dumps raw and unfiltered for every mode, not only the changed one
+
 ## 9. Growth log (append dated entries; never rewrite above)
 
 - 2026-12-27 (session: §34/§35): created after phase-1 split (11 files)
   and phase-2 (16 family files) + dirty.list compaction. Case studies:
   WIP §32 (corridor fix incl. reseed bounded-scan rescue), §34 (split
   method v1), §35 (splits v2 + compaction + xpym2m/tmp3 catch).
+- 2026-12-27 (session: help-dialog propagation): `data.help.<mode>.asm`
+  format cracked and two renderer landmines mapped. Page index row =
+  (pointer, display-count, padding, cutover word); `putlst` walks a
+  length-prefixed stream where each `stri` is one entry AND each box-header
+  block (`byte NN` length introducer + pad rows + `text`) is one entry, so
+  the count field must equal stri-count + text-count: overcount spills the
+  next page's bytes onto screen (the `rites` garbage), undercount truncates.
+  Landmine 2: adding/moving entries inside a 24-row or 48-row page can make
+  the draw path emit one mangled or doubled string (deterministic per ROM
+  bytes, survives reopen, independent of counts) - streams verified
+  byte-perfect via listing hex-walk while the screen still lied. Policy that
+  shipped: full mirror only in modes verifying clean (3080, 6080); elsewhere
+  in-place rewords only, baseline entry order kept. Verify every mode/page
+  with an emulator dump probe (ctrl-h, SPACE xN, machine.dump()), never by
+  eyeballing source alone. Cutover-row bottom fragment ('rite files') on
+  2480 predates all of this and is accepted as-is.
+- 2026-12-27 (follow-up, 24x80 layout): `dialog.help.content.clear` does not
+  reach the bottom content row in 24-row mode, so a page whose list stops one
+  row short keeps stale pixels from the previous page there (the `rite files`
+  ghost). Data-side rule: every page's display-count must end its list exactly
+  on the last content row so fresh text overwrites the stale band; also never
+  ship a zero-length `stri ''` tail - putlst treats it as early-exit, which
+  silently drops everything after it (that was hiding the license banner on
+  24x80 page 3). Verified by dumping all pages of all four modes.
+- 2026-12-27 (follow-up 2, 24x80 rebalance): final landing rules for help
+  data on 24-row screens - every column must draw through the last content
+  row (row 15) or the uncleared bottom band shows stale pixels from the
+  previous page; spacer `stri ' '` entries double as masks so any column can
+  be padded to exact row coverage; display-count = stri + text-block entries,
+  set exactly. A literal two-column split of page 3 kept corrupting its
+  second drawn entry (truncated or displaced strings) across five layouts -
+  still unexplained, renderer-level, single column stayed stable over ~6
+  builds; if ever revisited, root-cause putlst/xutst0 first. Verification
+  trap that cost an hour: machine.dump() right-aligns row numbers, so rows
+  >= 10 have NO leading space - anchor screen greps with ^\s*\d+ or you
+  silently lose the bottom half and misread "truncation" that never happened.
+- 2026-12-27 (follow-up 3, row-shift trick): when a 24x80 help page needs one
+  more row than its columns offer, shift the whole content block up one row
+  instead of dropping entries: dialog.help.content's cursor origin becomes
+  `.ifeq vdpmode, 2480` byte 1,0 else byte 2,0 (size-neutral, tall modes keep
+  their verified layout). Columns then hold 15 entries (rows 1-15); every
+  group tail gets an 80-space `stri` mask so the last row clears full-width
+  (narrow spacers only clear cols 0-36 and leave stale pixels right of them).
+  Page display-counts must be recomputed per page after such reshuffles
+  (entries = stri + text blocks; cutover word stays at the switch row).
+- 2026-12-27 (follow-up 4, the phantom desync): hours were lost believing a
+  renderer flaw when the real fault was self-inflicted: an index-based line
+  surgery had overwritten the File-picker header block (`byte` pads + `text`)
+  with two blanks, orphaning its length introducer and misparsing every later
+  entry into chained garbage on screen. Rules born from it: after any
+  structural edit, diff the file against git HEAD and confirm every
+  text-block introducer/pad pairing survived; never reuse indices computed
+  before a deletion; and pick corruption-detector tokens that cannot match
+  intact strings ('trl e' matched healthy 'ctrl e' for an hour).
+- 2026-12-27 (follow-up 5, suspect your own tooling first): the 48x80 "phantom
+  renderer desync" of this session was a bug in the helper script that syncs
+  display-counts: it counted entries from the page-1 label through END OF FILE
+  on multi-page files and wrote the inflated total into the index table, which
+  putlst then spilled as garbage. Per-page gates MUST reset at every
+  `dialog.help.data.pageN:` label. Before blaming putlst/xutst0/emulator for
+  one-character losses or chained strings after a data edit, re-verify the
+  assembled index words (pointer/count/pad/cutover) in build/list hexdump.
+- 2026-12-27 (session: save-then-activate crash, WIP §36): two traps worth
+  carrying. (1) A stale FCB field can turn a bitmap marker loop into a
+  negative-index scribble over the resident struct - range-guard every
+  index-from-field helper (mark/markresv now skip out-of-pool ranges), and in
+  rebuild prefer fallback-to-known-good extents over trusting one word.
+  (2) `sams.pool.count` is a derived EQU expression: symbolAddress() resolves
+  it to garbage, so "corrupted pool count" readings were phantom; read stored
+  words directly (`sams.pool.bitmap - 2` for free.cnt). Byte-level
+  before/after memory diffs fingerprint writers far better than word peeks:
+  the contiguous 0x02 run starting at >a600 named markresv instantly.
+- 2026-12-27 (session: §36 fix, assembler take-3): three self-inflicted build
+  errors worth memorising because each has a house rule behind it: (1) clamp
+  conditions after `c a,b` must be re-derived per condition - the end-clamp
+  wanted `jlt` against `c last-1,end` and shipped as `jgt` twice, which
+  clamped EVERY normal range and starved the pool (53/53 passed only because
+  the failed build left a stale image - ALWAYS recount build errors before
+  trusting test results); (2) bare local labels (`_ma:`) uppercase into one
+  shared symbol across helpers (Duplicate symbol) - bank-private labels get
+  fully-qualified unique names; (3) the classic bare `b label` register
+  branch again. Fix sequence ended green: guards clamp into the pool +
+  post-clamp inversion check, fallback removed after A/B isolation.
