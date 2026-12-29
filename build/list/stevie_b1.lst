@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261229-2115290
+0002               * BUILD: 261229-2351090
 0003               ***************************************************************
                    < stevie_b1.asm
 0025                       copy  "equ.rom.build.asm"   ; Cartridge build options
@@ -7756,7 +7756,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      3340 A45C     
 0055               
 0056 3342 0204  20         li    tmp0,txt.filetype.none
-     3344 3CBE     
+     3344 3CE0     
 0057 3346 C804  38         mov   tmp0,@edb.filetype.ptr
      3348 A516     
 0058                       ;------------------------------------------------------
@@ -7984,19 +7984,19 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038                       ;------------------------------------------------------
 0039 340A 06A0  32         bl    @cpym2m
      340C 253A     
-0040 340E 3E2C                   data def.printer.fname,tv.printer.fname,7
+0040 340E 3E4E                   data def.printer.fname,tv.printer.fname,7
      3410 F7F0     
      3412 0007     
 0041               
 0042 3414 06A0  32         bl    @cpym2m
      3416 253A     
-0043 3418 3E33                   data def.clip.fname.a,tv.clip.fname,10
+0043 3418 3E55                   data def.clip.fname.a,tv.clip.fname,10
      341A F840     
      341C 000A     
 0044               
 0045 341E 06A0  32         bl    @cpym2m
      3420 253A     
-0046 3422 3E78                   data def.device,tv.devpath,6
+0046 3422 3E9A                   data def.device,tv.devpath,6
      3424 A294     
      3426 0006     
 0047               
@@ -10085,7 +10085,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0073 3B40 034D     txt.m2             stri 'M2='
      3B42 323D     
 0074                                  even
-0075 3B44 1046     txt.keys.default   stri 'F9-Menu  ^H-Help'
+0075               ; The editor shortcut bars inherit the normal bar color in every scheme.
+0076               ; A non-null, empty marker list still lets the shared painter fill the bar.
+0077               ; '^K File Buffers' rides the two common variants (plain editor and TI
+0078               ; Basic session); the search-match variants (defaultc/defaultd) already
+0079               ; run out of room before the column-56 divider - the ^K binding stays
+0080               ; live there, only the hint is absent (measured: defaultd ends at col 54,
+0081               ; even a bare '^K' would touch the divider). In defaultb the hint trails
+0082               ; 'F0-Basic#' so the session digit keeps its old column 27 slot right
+0083               ; after the '#' (pane.botline draws it there after the junk clear).
+0084 3B44 2146     txt.keys.default   stri 'F9-Menu  ^H-Help  ^K File Buffers'
      3B46 392D     
      3B48 4D65     
      3B4A 6E75     
@@ -10093,444 +10102,458 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      3B4E 5E48     
      3B50 2D48     
      3B52 656C     
-     3B54 70       
-0076               ; Editor shortcut bars inherit the normal bar color in every scheme.
-0077               ; A non-null, empty marker list still lets the shared painter fill the bar.
-0078 3B55   FF     col.keys.default   byte >ff
-0079                                  even
-0080 3B56 1C46     txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic# '
-     3B58 392D     
-     3B5A 4D65     
-     3B5C 6E75     
-     3B5E 2020     
-     3B60 5E48     
-     3B62 2D48     
-     3B64 656C     
-     3B66 7020     
-     3B68 2046     
-     3B6A 302D     
-     3B6C 4261     
-     3B6E 7369     
-     3B70 6323     
-     3B72 20       
-0081      3B55     col.keys.defaultb  equ col.keys.default
-0082                                  even
-0083 3B74 2B46     txt.keys.defaultc  stri 'F9-Menu  ^H-Help  ^,-Prev  ^.-Next  ^4-Done'
-     3B76 392D     
-     3B78 4D65     
-     3B7A 6E75     
-     3B7C 2020     
-     3B7E 5E48     
-     3B80 2D48     
-     3B82 656C     
-     3B84 7020     
+     3B54 7020     
+     3B56 205E     
+     3B58 4B20     
+     3B5A 4669     
+     3B5C 6C65     
+     3B5E 2042     
+     3B60 7566     
+     3B62 6665     
+     3B64 7273     
+0085 3B66 FF       col.keys.default   byte >ff
+0086                                  even
+0087 3B68 2D46     txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic#   ^K File Buffers'
+     3B6A 392D     
+     3B6C 4D65     
+     3B6E 6E75     
+     3B70 2020     
+     3B72 5E48     
+     3B74 2D48     
+     3B76 656C     
+     3B78 7020     
+     3B7A 2046     
+     3B7C 302D     
+     3B7E 4261     
+     3B80 7369     
+     3B82 6323     
+     3B84 2020     
      3B86 205E     
-     3B88 2C2D     
-     3B8A 5072     
-     3B8C 6576     
-     3B8E 2020     
-     3B90 5E2E     
-     3B92 2D4E     
-     3B94 6578     
-     3B96 7420     
-     3B98 205E     
-     3B9A 342D     
-     3B9C 446F     
-     3B9E 6E65     
-0084      3B55     col.keys.defaultc  equ col.keys.default
-0085                                  even
-0086 3BA0 3746     txt.keys.defaultd  stri 'F9-Menu  ^H-Help  F0-Basic#   ^,-Prev  ^.-Next  ^4-Done'
-     3BA2 392D     
-     3BA4 4D65     
-     3BA6 6E75     
-     3BA8 2020     
-     3BAA 5E48     
-     3BAC 2D48     
-     3BAE 656C     
-     3BB0 7020     
-     3BB2 2046     
-     3BB4 302D     
-     3BB6 4261     
-     3BB8 7369     
-     3BBA 6323     
-     3BBC 2020     
-     3BBE 205E     
-     3BC0 2C2D     
-     3BC2 5072     
-     3BC4 6576     
-     3BC6 2020     
-     3BC8 5E2E     
-     3BCA 2D4E     
-     3BCC 6578     
-     3BCE 7420     
-     3BD0 205E     
-     3BD2 342D     
-     3BD4 446F     
-     3BD6 6E65     
-0087      3B55     col.keys.defaultd  equ col.keys.default
-0088                                  even
-0089               ; Walking the matches to replace them has no panel of its own, so its
-0090               ; keys borrow the bottom shortcut bar (see edk.act.cmdb.replace.enter).
-0091 3BD8 2446     txt.keys.replace.prompt stri 'F9 Done  ^R Replace  ^N Skip  ^A All'
-     3BDA 3920     
-     3BDC 446F     
-     3BDE 6E65     
-     3BE0 2020     
-     3BE2 5E52     
-     3BE4 2052     
-     3BE6 6570     
-     3BE8 6C61     
-     3BEA 6365     
-     3BEC 2020     
-     3BEE 5E4E     
-     3BF0 2053     
-     3BF2 6B69     
-     3BF4 7020     
-     3BF6 205E     
-     3BF8 4120     
-     3BFA 416C     
-     3BFC 6C       
-0092 3BFD   00     col.keys.replace.prompt byte 0,2,9,2,21,2,30,2,>ff
-     3BFE 0209     
-     3C00 0215     
-     3C02 021E     
-     3C04 02FF     
-0093                                  even
-0094               
-0095 3C06 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
-     3C08 3920     
-     3C0A 4578     
-     3C0C 6974     
+     3B88 4B20     
+     3B8A 4669     
+     3B8C 6C65     
+     3B8E 2042     
+     3B90 7566     
+     3B92 6665     
+     3B94 7273     
+0088      3B66     col.keys.defaultb  equ col.keys.default
+0089                                  even
+0090 3B96 2B46     txt.keys.defaultc  stri 'F9-Menu  ^H-Help  ^,-Prev  ^.-Next  ^4-Done'
+     3B98 392D     
+     3B9A 4D65     
+     3B9C 6E75     
+     3B9E 2020     
+     3BA0 5E48     
+     3BA2 2D48     
+     3BA4 656C     
+     3BA6 7020     
+     3BA8 205E     
+     3BAA 2C2D     
+     3BAC 5072     
+     3BAE 6576     
+     3BB0 2020     
+     3BB2 5E2E     
+     3BB4 2D4E     
+     3BB6 6578     
+     3BB8 7420     
+     3BBA 205E     
+     3BBC 342D     
+     3BBE 446F     
+     3BC0 6E65     
+0091      3B66     col.keys.defaultc  equ col.keys.default
+0092                                  even
+0093 3BC2 3746     txt.keys.defaultd  stri 'F9-Menu  ^H-Help  F0-Basic#   ^,-Prev  ^.-Next  ^4-Done'
+     3BC4 392D     
+     3BC6 4D65     
+     3BC8 6E75     
+     3BCA 2020     
+     3BCC 5E48     
+     3BCE 2D48     
+     3BD0 656C     
+     3BD2 7020     
+     3BD4 2046     
+     3BD6 302D     
+     3BD8 4261     
+     3BDA 7369     
+     3BDC 6323     
+     3BDE 2020     
+     3BE0 205E     
+     3BE2 2C2D     
+     3BE4 5072     
+     3BE6 6576     
+     3BE8 2020     
+     3BEA 5E2E     
+     3BEC 2D4E     
+     3BEE 6578     
+     3BF0 7420     
+     3BF2 205E     
+     3BF4 342D     
+     3BF6 446F     
+     3BF8 6E65     
+0094      3B66     col.keys.defaultd  equ col.keys.default
+0095                                  even
+0096               ; Walking the matches to replace them has no panel of its own, so its
+0097               ; keys borrow the bottom shortcut bar (see edk.act.cmdb.replace.enter).
+0098 3BFA 2446     txt.keys.replace.prompt stri 'F9 Done  ^R Replace  ^N Skip  ^A All'
+     3BFC 3920     
+     3BFE 446F     
+     3C00 6E65     
+     3C02 2020     
+     3C04 5E52     
+     3C06 2052     
+     3C08 6570     
+     3C0A 6C61     
+     3C0C 6365     
      3C0E 2020     
-     3C10 5E43     
-     3C12 6F70     
-     3C14 7920     
-     3C16 205E     
-     3C18 4D6F     
-     3C1A 7665     
-     3C1C 2020     
-     3C1E 5E44     
-     3C20 656C     
-     3C22 2020     
-     3C24 5E53     
-     3C26 6176     
-     3C28 6520     
-     3C2A 205E     
-     3C2C 5072     
-     3C2E 696E     
-     3C30 7420     
-     3C32 205E     
-     3C34 312D     
-     3C36 3320     
-     3C38 436C     
-     3C3A 6970     
-     3C3C 62       
-0096 3C3D   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
-     3C3E 0209     
-     3C40 0210     
-     3C42 0217     
-     3C44 021D     
-     3C46 0224     
-     3C48 022C     
-     3C4A 04FF     
-0097                                  even
-0098 3C4C 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
-     3C4E 3920     
-     3C50 4578     
-     3C52 6974     
-     3C54 2020     
-     3C56 5E53     
-     3C58 6176     
-     3C5A 6520     
-     3C5C 205E     
-     3C5E 5072     
-     3C60 696E     
-     3C62 7420     
-     3C64 205E     
-     3C66 312D     
-     3C68 3320     
-     3C6A 436C     
-     3C6C 6970     
-     3C6E 626F     
-     3C70 6172     
-     3C72 64       
-0099 3C73   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
-     3C74 0209     
-     3C76 0210     
-     3C78 0218     
-     3C7A 04FF     
+     3C10 5E4E     
+     3C12 2053     
+     3C14 6B69     
+     3C16 7020     
+     3C18 205E     
+     3C1A 4120     
+     3C1C 416C     
+     3C1E 6C       
+0099 3C1F   00     col.keys.replace.prompt byte 0,2,9,2,21,2,30,2,>ff
+     3C20 0209     
+     3C22 0215     
+     3C24 021E     
+     3C26 02FF     
 0100                                  even
 0101               
-0102 3C7C 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
-     3C7E 3920     
-     3C80 4261     
-     3C82 636B     
-     3C84 2020     
-     3C86 4635     
-     3C88 2041     
-     3C8A 7574     
-     3C8C 6F55     
-     3C8E 6E70     
-     3C90 6163     
-     3C92 6B20     
-     3C94 2053     
-     3C96 5041     
-     3C98 4345     
-     3C9A 2055     
-     3C9C 6E70     
-     3C9E 6163     
-     3CA0 6B20     
-     3CA2 7072     
-     3CA4 6F67     
-     3CA6 7261     
-     3CA8 6D       
-0103 3CA9   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
-     3CAA 0209     
-     3CAC 0218     
-     3CAE 05FF     
+0102 3C28 3646     txt.keys.block     stri 'F9 Exit  ^Copy  ^Move  ^Del  ^Save  ^Print  ^1-3 Clipb'
+     3C2A 3920     
+     3C2C 4578     
+     3C2E 6974     
+     3C30 2020     
+     3C32 5E43     
+     3C34 6F70     
+     3C36 7920     
+     3C38 205E     
+     3C3A 4D6F     
+     3C3C 7665     
+     3C3E 2020     
+     3C40 5E44     
+     3C42 656C     
+     3C44 2020     
+     3C46 5E53     
+     3C48 6176     
+     3C4A 6520     
+     3C4C 205E     
+     3C4E 5072     
+     3C50 696E     
+     3C52 7420     
+     3C54 205E     
+     3C56 312D     
+     3C58 3320     
+     3C5A 436C     
+     3C5C 6970     
+     3C5E 62       
+0103 3C5F   00     col.keys.block     byte 0,2,9,2,16,2,23,2,29,2,36,2,44,4,>ff
+     3C60 0209     
+     3C62 0210     
+     3C64 0217     
+     3C66 021D     
+     3C68 0224     
+     3C6A 022C     
+     3C6C 04FF     
 0104                                  even
-0105 3CB0 020E     txt.alpha.down     data >020e,>0f00
-     3CB2 0F00     
-0106 3CB4 0110     txt.vertline       data >0110
-0107 3CB6 011C     txt.keymarker      byte 1,28
-0108                                  even
-0109 3CB8 0120     txt.ws1            stri ' '
-0110                                  even
-0111 3CBA 0220     txt.ws2            stri '  '
-     3CBC 20       
-0112                                  even
-0113 3CBE 0420     txt.ws4            stri '    '
-     3CC0 2020     
-     3CC2 20       
-0114                                  even
-0115      3CBE     txt.filetype.none  equ txt.ws4
-0116               
-0117 3CC4 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
-     3CC6 4920     
-     3CC8 4261     
-     3CCA 7369     
-     3CCC 6320     
-     3CCE 6D6F     
-     3CD0 6465     
-     3CD2 2061     
-     3CD4 6374     
-     3CD6 6976     
-     3CD8 652E     
-0118                                  even
-0119               ;--------------------------------------------------------------
-0120               ; Strings for error line pane
-0121               ;--------------------------------------------------------------
-0122 3CDA 1546     txt.ioerr.load     stri 'Failed loading file: '
-     3CDC 6169     
-     3CDE 6C65     
-     3CE0 6420     
-     3CE2 6C6F     
-     3CE4 6164     
-     3CE6 696E     
-     3CE8 6720     
-     3CEA 6669     
-     3CEC 6C65     
-     3CEE 3A20     
-0123                                  even
-0124 3CF0 1446     txt.ioerr.save     stri 'Failed saving file: '
-     3CF2 6169     
-     3CF4 6C65     
-     3CF6 6420     
-     3CF8 7361     
-     3CFA 7669     
-     3CFC 6E67     
-     3CFE 2066     
-     3D00 696C     
-     3D02 653A     
-     3D04 20       
+0105 3C6E 2646     txt.keys.blocklock stri 'F9 Exit  ^Save  ^Print  ^1-3 Clipboard'
+     3C70 3920     
+     3C72 4578     
+     3C74 6974     
+     3C76 2020     
+     3C78 5E53     
+     3C7A 6176     
+     3C7C 6520     
+     3C7E 205E     
+     3C80 5072     
+     3C82 696E     
+     3C84 7420     
+     3C86 205E     
+     3C88 312D     
+     3C8A 3320     
+     3C8C 436C     
+     3C8E 6970     
+     3C90 626F     
+     3C92 6172     
+     3C94 64       
+0106 3C95   00     col.keys.blocklock byte 0,2,9,2,16,2,24,4,>ff
+     3C96 0209     
+     3C98 0210     
+     3C9A 0218     
+     3C9C 04FF     
+0107                                  even
+0108               
+0109 3C9E 2C46     txt.keys.basic1    stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+     3CA0 3920     
+     3CA2 4261     
+     3CA4 636B     
+     3CA6 2020     
+     3CA8 4635     
+     3CAA 2041     
+     3CAC 7574     
+     3CAE 6F55     
+     3CB0 6E70     
+     3CB2 6163     
+     3CB4 6B20     
+     3CB6 2053     
+     3CB8 5041     
+     3CBA 4345     
+     3CBC 2055     
+     3CBE 6E70     
+     3CC0 6163     
+     3CC2 6B20     
+     3CC4 7072     
+     3CC6 6F67     
+     3CC8 7261     
+     3CCA 6D       
+0110 3CCB   00     col.keys.basic1    byte 0,2,9,2,24,5,>ff
+     3CCC 0209     
+     3CCE 0218     
+     3CD0 05FF     
+0111                                  even
+0112 3CD2 020E     txt.alpha.down     data >020e,>0f00
+     3CD4 0F00     
+0113 3CD6 0110     txt.vertline       data >0110
+0114 3CD8 011C     txt.keymarker      byte 1,28
+0115                                  even
+0116 3CDA 0120     txt.ws1            stri ' '
+0117                                  even
+0118 3CDC 0220     txt.ws2            stri '  '
+     3CDE 20       
+0119                                  even
+0120 3CE0 0420     txt.ws4            stri '    '
+     3CE2 2020     
+     3CE4 20       
+0121                                  even
+0122      3CE0     txt.filetype.none  equ txt.ws4
+0123               
+0124 3CE6 1554     txt.msg.tibasic    stri 'TI Basic mode active.'
+     3CE8 4920     
+     3CEA 4261     
+     3CEC 7369     
+     3CEE 6320     
+     3CF0 6D6F     
+     3CF2 6465     
+     3CF4 2061     
+     3CF6 6374     
+     3CF8 6976     
+     3CFA 652E     
 0125                                  even
-0126 3D06 1B46     txt.ioerr.print    stri 'Failed printing to device: '
-     3D08 6169     
-     3D0A 6C65     
-     3D0C 6420     
-     3D0E 7072     
-     3D10 696E     
-     3D12 7469     
-     3D14 6E67     
-     3D16 2074     
-     3D18 6F20     
-     3D1A 6465     
+0126               ;--------------------------------------------------------------
+0127               ; Strings for error line pane
+0128               ;--------------------------------------------------------------
+0129 3CFC 1546     txt.ioerr.load     stri 'Failed loading file: '
+     3CFE 6169     
+     3D00 6C65     
+     3D02 6420     
+     3D04 6C6F     
+     3D06 6164     
+     3D08 696E     
+     3D0A 6720     
+     3D0C 6669     
+     3D0E 6C65     
+     3D10 3A20     
+0130                                  even
+0131 3D12 1446     txt.ioerr.save     stri 'Failed saving file: '
+     3D14 6169     
+     3D16 6C65     
+     3D18 6420     
+     3D1A 7361     
      3D1C 7669     
-     3D1E 6365     
-     3D20 3A20     
-0127                                  even
-0128 3D22 1646     txt.ioerr.delete   stri 'Failed deleting file: '
-     3D24 6169     
-     3D26 6C65     
-     3D28 6420     
-     3D2A 6465     
-     3D2C 6C65     
-     3D2E 7469     
-     3D30 6E67     
-     3D32 2066     
-     3D34 696C     
-     3D36 653A     
-     3D38 20       
-0129                                  even
-0130 3D3A 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
-     3D3C 6169     
-     3D3E 6C65     
-     3D40 6420     
-     3D42 636F     
-     3D44 7079     
-     3D46 696E     
-     3D48 6720     
-     3D4A 746F     
-     3D4C 2063     
-     3D4E 6C69     
-     3D50 7062     
-     3D52 6F61     
-     3D54 7264     
-     3D56 3A20     
-0131 3D58 164E     txt.io.nofile      stri 'No filename specified.'
-     3D5A 6F20     
-     3D5C 6669     
-     3D5E 6C65     
-     3D60 6E61     
-     3D62 6D65     
-     3D64 2073     
-     3D66 7065     
-     3D68 6369     
-     3D6A 6669     
-     3D6C 6564     
-     3D6E 2E       
+     3D1E 6E67     
+     3D20 2066     
+     3D22 696C     
+     3D24 653A     
+     3D26 20       
 0132                                  even
-0133 3D70 0B49     txt.memfull.load   stri 'Index full.'
-     3D72 6E64     
-     3D74 6578     
-     3D76 2066     
-     3D78 756C     
-     3D7A 6C2E     
+0133 3D28 1B46     txt.ioerr.print    stri 'Failed printing to device: '
+     3D2A 6169     
+     3D2C 6C65     
+     3D2E 6420     
+     3D30 7072     
+     3D32 696E     
+     3D34 7469     
+     3D36 6E67     
+     3D38 2074     
+     3D3A 6F20     
+     3D3C 6465     
+     3D3E 7669     
+     3D40 6365     
+     3D42 3A20     
 0134                                  even
-0135               ; Shown when the open-file table (edb.table.limit / STEVCFG FILES) is
-0136               ; full - i.e. too many files are already open, NOT a SAMS/pool
-0137               ; exhaustion (that keeps txt.memfull.load). Same 16-byte footprint as
-0138               ; the txt.block.inside trim below, so the resident segment net size is
-0139               ; unchanged (it butts against main at >3ea6 with no slack).
-0140 3D7C 0F54     txt.err.toomany    stri 'Too many files.'
-     3D7E 6F6F     
-     3D80 206D     
-     3D82 616E     
-     3D84 7920     
-     3D86 6669     
-     3D88 6C65     
-     3D8A 732E     
+0135 3D44 1646     txt.ioerr.delete   stri 'Failed deleting file: '
+     3D46 6169     
+     3D48 6C65     
+     3D4A 6420     
+     3D4C 6465     
+     3D4E 6C65     
+     3D50 7469     
+     3D52 6E67     
+     3D54 2066     
+     3D56 696C     
+     3D58 653A     
+     3D5A 20       
+0136                                  even
+0137 3D5C 1D46     txt.ioerr.clipboard stri 'Failed copying to clipboard: '
+     3D5E 6169     
+     3D60 6C65     
+     3D62 6420     
+     3D64 636F     
+     3D66 7079     
+     3D68 696E     
+     3D6A 6720     
+     3D6C 746F     
+     3D6E 2063     
+     3D70 6C69     
+     3D72 7062     
+     3D74 6F61     
+     3D76 7264     
+     3D78 3A20     
+0138 3D7A 164E     txt.io.nofile      stri 'No filename specified.'
+     3D7C 6F20     
+     3D7E 6669     
+     3D80 6C65     
+     3D82 6E61     
+     3D84 6D65     
+     3D86 2073     
+     3D88 7065     
+     3D8A 6369     
+     3D8C 6669     
+     3D8E 6564     
+     3D90 2E       
+0139                                  even
+0140 3D92 0B49     txt.memfull.load   stri 'Index full.'
+     3D94 6E64     
+     3D96 6578     
+     3D98 2066     
+     3D9A 756C     
+     3D9C 6C2E     
 0141                                  even
-0142 3D8C 1846     txt.err.openbuf    stri 'File is open in buffer #'
-     3D8E 696C     
-     3D90 6520     
-     3D92 6973     
-     3D94 206F     
-     3D96 7065     
-     3D98 6E20     
-     3D9A 696E     
-     3D9C 2062     
-     3D9E 7566     
-     3DA0 6665     
-     3DA2 7220     
-     3DA4 23       
-0143                                  even
-0144 3DA6 0628     txt.bufs.free      stri '(free)'
-     3DA8 6672     
-     3DAA 6565     
-     3DAC 29       
-0145                                  even
-0146               ; Buffer-list footer parts (M2.2) - RAM strings on purpose: the
-0147               ; footer is built after the dialog pages are off (the rows' table
-0148               ; window would clobber them), so 'SAMS free:' / 'pages' must live
-0149               ; in RAM, not on the dialog pages. Fixed 21-char layout in rambuf:
-0150               ; [21]['SAMS free: '[11]][count 4 right-aligned][' pages'] - see
-0151               ; dialog.bufs.showfooter.
-0152 3DAE 0B53     txt.bufs.fpre      stri 'SAMS free: '
-     3DB0 414D     
-     3DB2 5320     
-     3DB4 6672     
-     3DB6 6565     
-     3DB8 3A20     
-0153                                  even
-0154 3DBA 0620     txt.bufs.fpost     stri ' pages'
-     3DBC 7061     
-     3DBE 6765     
-     3DC0 73       
-0155                                  even
-0156               ; Trimmed from 'Copy/Move target must be outside M1-M2 range' to free
-0157               ; 16 bytes for txt.err.toomany above (resident string RAM is full). The
-0158               ; block context makes "target" unambiguous; edb.block.copy copies it
-0159               ; with a fixed 53-byte count into the 80-byte tv.error.msg and the error
-0160               ; line is length-prefixed, so the shorter string just over-reads harmlessly.
-0161 3DC2 1C54     txt.block.inside   stri 'Target must be outside M1-M2'
-     3DC4 6172     
-     3DC6 6765     
-     3DC8 7420     
-     3DCA 6D75     
-     3DCC 7374     
-     3DCE 2062     
-     3DD0 6520     
-     3DD2 6F75     
-     3DD4 7473     
-     3DD6 6964     
-     3DD8 6520     
-     3DDA 4D31     
-     3DDC 2D4D     
-     3DDE 32       
+0142               ; Shown when the open-file table (edb.table.limit / STEVCFG FILES) is
+0143               ; full - i.e. too many files are already open, NOT a SAMS/pool
+0144               ; exhaustion (that keeps txt.memfull.load). Same 16-byte footprint as
+0145               ; the txt.block.inside trim below, so the resident segment net size is
+0146               ; unchanged (it butts against main at >3ea6 with no slack).
+0147 3D9E 0F54     txt.err.toomany    stri 'Too many files.'
+     3DA0 6F6F     
+     3DA2 206D     
+     3DA4 616E     
+     3DA6 7920     
+     3DA8 6669     
+     3DAA 6C65     
+     3DAC 732E     
+0148                                  even
+0149 3DAE 1846     txt.err.openbuf    stri 'File is open in buffer #'
+     3DB0 696C     
+     3DB2 6520     
+     3DB4 6973     
+     3DB6 206F     
+     3DB8 7065     
+     3DBA 6E20     
+     3DBC 696E     
+     3DBE 2062     
+     3DC0 7566     
+     3DC2 6665     
+     3DC4 7220     
+     3DC6 23       
+0150                                  even
+0151 3DC8 0628     txt.bufs.free      stri '(free)'
+     3DCA 6672     
+     3DCC 6565     
+     3DCE 29       
+0152                                  even
+0153               ; Buffer-list footer parts (M2.2) - RAM strings on purpose: the
+0154               ; footer is built after the dialog pages are off (the rows' table
+0155               ; window would clobber them), so 'SAMS free:' / 'pages' must live
+0156               ; in RAM, not on the dialog pages. Fixed 21-char layout in rambuf:
+0157               ; [21]['SAMS free: '[11]][count 4 right-aligned][' pages'] - see
+0158               ; dialog.bufs.showfooter.
+0159 3DD0 0B53     txt.bufs.fpre      stri 'SAMS free: '
+     3DD2 414D     
+     3DD4 5320     
+     3DD6 6672     
+     3DD8 6565     
+     3DDA 3A20     
+0160                                  even
+0161 3DDC 0620     txt.bufs.fpost     stri ' pages'
+     3DDE 7061     
+     3DE0 6765     
+     3DE2 73       
 0162                                  even
-0163 3DE0 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
-     3DE2 696C     
-     3DE4 6520     
-     3DE6 6F70     
-     3DE8 6572     
-     3DEA 6174     
-     3DEC 696F     
-     3DEE 6E20     
-     3DF0 6162     
-     3DF2 6F72     
-     3DF4 7465     
-     3DF6 6420     
-     3DF8 6279     
-     3DFA 2075     
-     3DFC 7365     
-     3DFE 7220     
-     3E00 2862     
-     3E02 7265     
-     3E04 616B     
-     3E06 292E     
-0164                                  even
-0165 3E08 0F49     txt.ioerr.code     stri 'I/O error code:'
-     3E0A 2F4F     
-     3E0C 2065     
-     3E0E 7272     
-     3E10 6F72     
-     3E12 2063     
-     3E14 6F64     
-     3E16 653A     
-0166                                  even
-0167               ;--------------------------------------------------------------
-0168               ; Strings for command buffer
-0169               ;--------------------------------------------------------------
-0170 3E18 013E     txt.cmdb.prompt    stri '>'
+0163               ; Trimmed from 'Copy/Move target must be outside M1-M2 range' to free
+0164               ; 16 bytes for txt.err.toomany above (resident string RAM is full). The
+0165               ; block context makes "target" unambiguous; edb.block.copy copies it
+0166               ; with a fixed 53-byte count into the 80-byte tv.error.msg and the error
+0167               ; line is length-prefixed, so the shorter string just over-reads harmlessly.
+0168 3DE4 1C54     txt.block.inside   stri 'Target must be outside M1-M2'
+     3DE6 6172     
+     3DE8 6765     
+     3DEA 7420     
+     3DEC 6D75     
+     3DEE 7374     
+     3DF0 2062     
+     3DF2 6520     
+     3DF4 6F75     
+     3DF6 7473     
+     3DF8 6964     
+     3DFA 6520     
+     3DFC 4D31     
+     3DFE 2D4D     
+     3E00 32       
+0169                                  even
+0170 3E02 2746     txt.ioerr.break    stri 'File operation aborted by user (break).'
+     3E04 696C     
+     3E06 6520     
+     3E08 6F70     
+     3E0A 6572     
+     3E0C 6174     
+     3E0E 696F     
+     3E10 6E20     
+     3E12 6162     
+     3E14 6F72     
+     3E16 7465     
+     3E18 6420     
+     3E1A 6279     
+     3E1C 2075     
+     3E1E 7365     
+     3E20 7220     
+     3E22 2862     
+     3E24 7265     
+     3E26 616B     
+     3E28 292E     
 0171                                  even
-0172 3E1A 0D43     txt.colorscheme    stri 'Color scheme:'
-     3E1C 6F6C     
-     3E1E 6F72     
-     3E20 2073     
-     3E22 6368     
-     3E24 656D     
-     3E26 653A     
+0172 3E2A 0F49     txt.ioerr.code     stri 'I/O error code:'
+     3E2C 2F4F     
+     3E2E 2065     
+     3E30 7272     
+     3E32 6F72     
+     3E34 2063     
+     3E36 6F64     
+     3E38 653A     
 0173                                  even
 0174               ;--------------------------------------------------------------
 0175               ; Strings for command buffer
 0176               ;--------------------------------------------------------------
-0177 3E28 0102     txt.picker.icon1   byte 1,2
+0177 3E3A 013E     txt.cmdb.prompt    stri '>'
 0178                                  even
-0179 3E2A 0103     txt.picker.icon2   byte 1,3
+0179 3E3C 0D43     txt.colorscheme    stri 'Color scheme:'
+     3E3E 6F6C     
+     3E40 6F72     
+     3E42 2073     
+     3E44 6368     
+     3E46 656D     
+     3E48 653A     
 0180                                  even
-0181               
-0182               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
+0181               ;--------------------------------------------------------------
+0182               ; Strings for command buffer
+0183               ;--------------------------------------------------------------
+0184 3E4A 0102     txt.picker.icon1   byte 1,2
+0185                                  even
+0186 3E4C 0103     txt.picker.icon2   byte 1,3
+0187                                  even
+0188               
+0189               ; BE CAREFUL HERE. RAM MIGHT BE FULL AND STRINGS CHOPPED OFF. KEEP THEM SHORT.
                    < ram.resident.asm
 0058                       copy  "data.defaults.asm"           ; Default values (devices, ...)
      **** ****     > data.defaults.asm
@@ -10540,67 +10563,67 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************************************************
 0005               *                     Default values
 0006               ********|*****|*********************|**************************
-0007 3E2C 0650     def.printer.fname   stri 'PI.PIO'
-     3E2E 492E     
-     3E30 5049     
-     3E32 4F       
-0008 3E33   09     def.clip.fname.a    stri 'DSK1.CLIP'
-     3E34 4453     
-     3E36 4B31     
-     3E38 2E43     
-     3E3A 4C49     
-     3E3C 50       
+0007 3E4E 0650     def.printer.fname   stri 'PI.PIO'
+     3E50 492E     
+     3E52 5049     
+     3E54 4F       
+0008 3E55   09     def.clip.fname.a    stri 'DSK1.CLIP'
+     3E56 4453     
+     3E58 4B31     
+     3E5A 2E43     
+     3E5C 4C49     
+     3E5E 50       
 0009                                   even
-0010 3E3E 0954     def.clip.fname.b    stri 'TIPI.CLIP'
-     3E40 4950     
-     3E42 492E     
-     3E44 434C     
-     3E46 4950     
+0010 3E60 0954     def.clip.fname.b    stri 'TIPI.CLIP'
+     3E62 4950     
+     3E64 492E     
+     3E66 434C     
+     3E68 4950     
 0011                                   even
-0012 3E48 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
-     3E4A 4453     
-     3E4C 4B2C     
-     3E4E 4844     
-     3E50 582C     
-     3E52 4944     
-     3E54 452C     
-     3E56 5049     
-     3E58 2E2C     
-     3E5A 5049     
-     3E5C 4F2C     
-     3E5E 5449     
-     3E60 5049     
-     3E62 2E2C     
-     3E64 5244     
-     3E66 2C53     
-     3E68 4353     
-     3E6A 2C53     
-     3E6C 4444     
-     3E6E 2C57     
-     3E70 4453     
-     3E72 2C52     
-     3E74 5332     
-     3E76 3332     
+0012 3E6A 2F2C     def.devices         stri ',DSK,HDX,IDE,PI.,PIO,TIPI.,RD,SCS,SDD,WDS,RS232'
+     3E6C 4453     
+     3E6E 4B2C     
+     3E70 4844     
+     3E72 582C     
+     3E74 4944     
+     3E76 452C     
+     3E78 5049     
+     3E7A 2E2C     
+     3E7C 5049     
+     3E7E 4F2C     
+     3E80 5449     
+     3E82 5049     
+     3E84 2E2C     
+     3E86 5244     
+     3E88 2C53     
+     3E8A 4353     
+     3E8C 2C53     
+     3E8E 4444     
+     3E90 2C57     
+     3E92 4453     
+     3E94 2C52     
+     3E96 5332     
+     3E98 3332     
 0013                                   even
-0014 3E78 0554     def.device          stri 'TIPI.'
-     3E7A 4950     
-     3E7C 492E     
+0014 3E9A 0554     def.device          stri 'TIPI.'
+     3E9C 4950     
+     3E9E 492E     
 0015                                   even
-0016 3E7E 0546     def.fg99.fname      stri 'FCMDC'
-     3E80 434D     
-     3E82 4443     
+0016 3EA0 0546     def.fg99.fname      stri 'FCMDC'
+     3EA2 434D     
+     3EA4 4443     
 0017                                   even
                    < ram.resident.asm
                    < stevie_b1.asm
 0053                       ;------------------------------------------------------
 0054                       ; Activate bank 1 and branch to  >6036
 0055                       ;------------------------------------------------------
-0056 3E84 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
-     3E86 6002     
+0056 3EA6 04E0  34         clr   @bank1.rom            ; Activate bank 1 "James" ROM
+     3EA8 6002     
 0057               
 0061               
-0062 3E88 0460  28         b     @kickstart.code2      ; Jump to entry routine
-     3E8A 6000     
+0062 3EAA 0460  28         b     @kickstart.code2      ; Jump to entry routine
+     3EAC 6000     
 0063               ***************************************************************
 0064               * Step 2: Include main editor modules
 0065               ********|*****|*********************|**************************
@@ -10770,7 +10793,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6084 A012     
 0133               
 0134 6086 0204  20         li    tmp0,col.keys.default
-     6088 3B55     
+     6088 3B66     
 0135 608A C804  38         mov   tmp0,@cmdb.keycolors  ; Color position for key markers
      608C A72E     
 0136               
@@ -12561,7 +12584,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0031                       ; Show error "No filename specified"
 0032                       ;-------------------------------------------------------
 0033 66C6 0204  20         li    tmp0,txt.io.nofile    ; \
-     66C8 3D58     
+     66C8 3D7A     
 0034 66CA C804  38         mov   tmp0,@parm1           ; / Error message
      66CC A016     
 0035               
@@ -14186,7 +14209,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0021                       ; No filename specified
 0022                       ;-------------------------------------------------------
 0023 6C7C 0204  20         li    tmp0,txt.io.nofile    ; \
-     6C7E 3D58     
+     6C7E 3D7A     
 0024 6C80 C804  38         mov   tmp0,@parm1           ; / Error message
      6C82 A016     
 0025               
@@ -14314,7 +14337,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0021                       ; No filename specified
 0022                       ;-------------------------------------------------------
 0023 6CFC 0204  20         li    tmp0,txt.io.nofile    ; \
-     6CFE 3D58     
+     6CFE 3D7A     
 0024 6D00 C804  38         mov   tmp0,@parm1           ; / Error message
      6D02 A016     
 0025               
@@ -16132,7 +16155,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0036 731C 06A0  32         bl    @putat
      731E 2442     
 0037 7320 3B4E                   byte pane.botrow,78
-0038 7322 3CBA                   data txt.ws2
+0038 7322 3CDC                   data txt.ws2
 0039 7324 1004  14         jmp   pane.vdpdump.cmdb.check
 0040                       ;------------------------------------------------------
 0041                       ; AlPHA-Lock is down
@@ -16141,7 +16164,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0044 7326 06A0  32         bl    @putat
      7328 2442     
 0045 732A 3B4E                   byte pane.botrow,78
-0046 732C 3CB0                   data txt.alpha.down
+0046 732C 3CD2                   data txt.alpha.down
 0047                       ;------------------------------------------------------
 0048                       ; Command buffer visible ?
 0049                       ;------------------------------------------------------
@@ -18889,542 +18912,541 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0342 7CB6 0F64             byte  key.fctn.9, id.dialog.main
 0343 7CB8 6FE8             data  edk.act.cmdb.close.dialog
 0344               
-0345                       ; K opens the File Buffers list - the menu key moved from
-0346                       ; SPACE; with no entry matching SPACE the dispatcher falls
-0347                       ; through to its default menu handling. Same action the File
-0348                       ; menu's B and the ^K chord use.
-0349 7CBA 4B64             byte  key.uc.k, id.dialog.main
-0350 7CBC 7636             data  dialog.bufs
-0351                       ;-------------------------------------------------------
-0352                       ; Dialog: File
-0353                       ;-------------------------------------------------------
-0354 7CBE 4E69             byte  key.uc.n, id.dialog.file
-0355 7CC0 6A2E             data  edk.act.cmdb.file.new
-0356               
-0357 7CC2 4F69             byte  key.uc.o, id.dialog.file
-0358 7CC4 7508             data  dialog.open
-0359               
-0360 7CC6 5369             byte  key.uc.s, id.dialog.file
-0361 7CC8 7512             data  dialog.save
-0362               
-0363 7CCA 4969             byte  key.uc.i, id.dialog.file
-0364 7CCC 751C             data  dialog.insert
-0365               
-0366 7CCE 4169             byte  key.uc.a, id.dialog.file
-0367 7CD0 7566             data  dialog.append
-0368               
-0369 7CD2 4469             byte  key.uc.d, id.dialog.file
-0370 7CD4 75CC             data  dialog.delete
-0371               
-0372 7CD6 5069             byte  key.uc.p, id.dialog.file
-0373 7CD8 7526             data  dialog.print
-0374               
-0375 7CDA 5269             byte  key.uc.r, id.dialog.file
-0376 7CDC 75A2             data  dialog.run
-0377               
-0378 7CDE 4869             byte  key.uc.h, id.dialog.file
-0379 7CE0 7604             data  dialog.hist
-0380               
-0381 7CE2 4669             byte  key.uc.f, id.dialog.file
-0382 7CE4 762C             data  dialog.fav
-0383               
-0384 7CE6 4269             byte  key.uc.b, id.dialog.file
-0385 7CE8 7636             data  dialog.bufs
-0386                       ;-------------------------------------------------------
-0387                       ; Dialog: Open file
-0388                       ;-------------------------------------------------------
-0389 7CEA 0D0A             byte  key.enter, id.dialog.open
-0390 7CEC 6A58             data  edk.act.cmdb.load
-0391               
-0392 7CEE 0B0A             byte  key.fctn.e, id.dialog.open
-0393 7CF0 6F10             data  edk.act.cmdb.pick.prev
-0394               
-0395 7CF2 0A0A             byte  key.fctn.x, id.dialog.open
-0396 7CF4 6F38             data  edk.act.cmdb.pick.next
-0397               
-0398 7CF6 200A             byte  key.space, id.dialog.open
-0399 7CF8 6F60             data  edk.act.cmdb.updir
-0400               
-0401                       ; ^K flags or unflags the selection. Not F1: FCTN/1 is the
-0402                       ; delete-character key of the filename field (pane.focus.cmdb
-0403                       ; below), and the dialog scope would shadow it here.
-0404 7CFA 8B0A             byte  key.ctrl.k, id.dialog.open
-0405 7CFC 764C             data  edk.act.cmdb.fav.toggle
-0406               
-0407 7CFE 920A             byte  key.ctrl.r, id.dialog.open
-0408 7D00 75A2             data  dialog.run
-0409                       ;-------------------------------------------------------
-0410                       ; Dialog: Insert file at line ...
-0411                       ;-------------------------------------------------------
-0412 7D02 0D0B             byte  key.enter, id.dialog.insert
-0413 7D04 6AF0             data  edk.act.cmdb.insert
-0414               
-0415 7D06 0B0B             byte  key.fctn.e, id.dialog.insert
-0416 7D08 6F10             data  edk.act.cmdb.pick.prev
-0417               
-0418 7D0A 0A0B             byte  key.fctn.x, id.dialog.insert
-0419 7D0C 6F38             data  edk.act.cmdb.pick.next
-0420               
-0421 7D0E 200B             byte  key.space, id.dialog.insert
-0422 7D10 6F60             data  edk.act.cmdb.updir
-0423                       ;-------------------------------------------------------
-0424                       ; Dialog: Append file
-0425                       ;-------------------------------------------------------
-0426 7D12 0D0C             byte  key.enter, id.dialog.append
-0427 7D14 6B94             data  edk.act.cmdb.append
-0428               
-0429 7D16 0B0C             byte  key.fctn.e, id.dialog.append
-0430 7D18 6F10             data  edk.act.cmdb.pick.prev
-0431               
-0432 7D1A 0A0C             byte  key.fctn.x, id.dialog.append
-0433 7D1C 6F38             data  edk.act.cmdb.pick.next
-0434               
-0435 7D1E 200C             byte  key.space, id.dialog.append
-0436 7D20 6F60             data  edk.act.cmdb.updir
-0437                       ;-------------------------------------------------------
-0438                       ; Dialog: Run program image (EA5)
-0439                       ;-------------------------------------------------------
-0440 7D22 0D1E             byte  key.enter, id.dialog.run
-0441 7D24 6EAC             data  edk.act.cmdb.file.run
-0442               
-0443 7D26 0B1E             byte  key.fctn.e, id.dialog.run
-0444 7D28 6F10             data  edk.act.cmdb.pick.prev
-0445               
-0446 7D2A 0A1E             byte  key.fctn.x, id.dialog.run
-0447 7D2C 6F38             data  edk.act.cmdb.pick.next
-0448               
-0449 7D2E 201E             byte  key.space, id.dialog.run
-0450 7D30 6F60             data  edk.act.cmdb.updir
-0451               
-0452 7D32 8F1E             byte  key.ctrl.o, id.dialog.run
-0453 7D34 7508             data  dialog.open
-0454                       ;-------------------------------------------------------
-0455                       ; Dialog: Copy clipboard to line ...
-0456                       ;-------------------------------------------------------
-0457 7D36 0167             byte  key.fctn.7, id.dialog.clipboard
-0458 7D38 7552             data  dialog.clipdev
-0459               
-0460 7D3A 3167             byte  key.num.1, id.dialog.clipboard
-0461 7D3C 6C24             data  edk.act.cmdb.clip.1
-0462               
-0463 7D3E 3267             byte  key.num.2, id.dialog.clipboard
-0464 7D40 6C2A             data  edk.act.cmdb.clip.2
-0465               
-0466 7D42 3367             byte  key.num.3, id.dialog.clipboard
-0467 7D44 6C30             data  edk.act.cmdb.clip.3
-0468                       ;-------------------------------------------------------
-0469                       ; Dialog: File history
-0470                       ;-------------------------------------------------------
-0471 7D46 0D23             byte  key.enter, id.dialog.hist
-0472 7D48 6A58             data  edk.act.cmdb.load
-0473               
-0474 7D4A 0B23             byte  key.fctn.e, id.dialog.hist
-0475 7D4C 760E             data  dialog.hist.prev
-0476               
-0477 7D4E 0A23             byte  key.fctn.x, id.dialog.hist
-0478 7D50 7618             data  dialog.hist.next
-0479               
-0480 7D52 0323             byte  key.fctn.1, id.dialog.hist
-0481 7D54 7622             data  dialog.hist.delete
-0482                       ;-------------------------------------------------------
-0483                       ; Dialog: Favorites - the list picker is shared with the
-0484                       ; file history: the actions below dispatch on the dialog
-0485                       ; ID and work on the favorites list when it is active
-0486                       ;-------------------------------------------------------
-0487 7D56 0D24             byte  key.enter, id.dialog.fav
-0488 7D58 6A58             data  edk.act.cmdb.load
-0489               
-0490 7D5A 0B24             byte  key.fctn.e, id.dialog.fav
-0491 7D5C 760E             data  dialog.hist.prev
-0492               
-0493 7D5E 0A24             byte  key.fctn.x, id.dialog.fav
-0494 7D60 7618             data  dialog.hist.next
-0495               
-0496 7D62 0324             byte  key.fctn.1, id.dialog.fav
-0497 7D64 7622             data  dialog.hist.delete
-0498                       ;-------------------------------------------------------
-0499                       ; Dialog: File Buffers - the buffer-list switcher. One
-0500                       ; dispatch action serves ENTER, FCTN E/X, the digit keys
-0501                       ; and F6/F9: it reads @keycode1 itself (the keymap
-0502                       ; entries carry no payload). ENTER acts on the selected
-0503                       ; row directly - the dialog ID is >= 100, so there is no
-0504                       ; command line to ride (switch, or New file on a free
-0505                       ; slot); F6 closes the selected buffer (M2.4b, with the
-0506                       ; dirty confirm), F9 the dialog.
-0507                       ;-------------------------------------------------------
-0508 7D66 0D6D             byte  key.enter, id.dialog.bufs
-0509 7D68 7640             data  dialog.bufs.key
-0510               
-0511 7D6A 0B6D             byte  key.fctn.e, id.dialog.bufs
-0512 7D6C 7640             data  dialog.bufs.key
-0513               
-0514 7D6E 0A6D             byte  key.fctn.x, id.dialog.bufs
-0515 7D70 7640             data  dialog.bufs.key
-0516               
-0517 7D72 306D             byte  key.num.0, id.dialog.bufs
-0518 7D74 7640             data  dialog.bufs.key
-0519               
-0520 7D76 316D             byte  key.num.1, id.dialog.bufs
-0521 7D78 7640             data  dialog.bufs.key
-0522               
-0523 7D7A 326D             byte  key.num.2, id.dialog.bufs
-0524 7D7C 7640             data  dialog.bufs.key
-0525               
-0526 7D7E 336D             byte  key.num.3, id.dialog.bufs
-0527 7D80 7640             data  dialog.bufs.key
-0528               
-0529 7D82 346D             byte  key.num.4, id.dialog.bufs
-0530 7D84 7640             data  dialog.bufs.key
-0531               
-0532 7D86 356D             byte  key.num.5, id.dialog.bufs
-0533 7D88 7640             data  dialog.bufs.key
-0534               
-0535 7D8A 366D             byte  key.num.6, id.dialog.bufs
-0536 7D8C 7640             data  dialog.bufs.key
-0537               
-0538 7D8E 376D             byte  key.num.7, id.dialog.bufs
-0539 7D90 7640             data  dialog.bufs.key
-0540               
-0541 7D92 386D             byte  key.num.8, id.dialog.bufs
-0542 7D94 7640             data  dialog.bufs.key
-0543               
-0544 7D96 396D             byte  key.num.9, id.dialog.bufs
-0545 7D98 7640             data  dialog.bufs.key
-0546               
-0547 7D9A 0C6D             byte  key.fctn.6, id.dialog.bufs
-0548 7D9C 7640             data  dialog.bufs.key
-0549               
-0550 7D9E 0F6D             byte  key.fctn.9, id.dialog.bufs
-0551 7DA0 7640             data  dialog.bufs.key
-0552                       ;-------------------------------------------------------
-0553                       ; Dialog: Unsaved changes - the quit confirm (WIP §17.5).
-0554                       ; One dispatch action serves ENTER / F6 / SPACE / F9: it
-0555                       ; reads @keycode1 itself. ENTER saves all dirty buffers
-0556                       ; and quits when none remain (else the dialog re-raises
-0557                       ; with the updated list); F6/SPACE discard and quit; F9
-0558                       ; back. The ID is >= 100: no prompt, and the bound keys
-0559                       ; dispatch before the range's SPACE-closes fallback.
-0560                       ;-------------------------------------------------------
-0561 7DA2 0D71             byte  key.enter, id.dialog.quit
-0562 7DA4 74C0             data  edk.act.quit.key
-0563               
-0564 7DA6 0C71             byte  key.fctn.6, id.dialog.quit
-0565 7DA8 74C0             data  edk.act.quit.key
-0566               
-0567 7DAA 2071             byte  key.space, id.dialog.quit
-0568 7DAC 74C0             data  edk.act.quit.key
-0569               
-0570 7DAE 0F71             byte  key.fctn.9, id.dialog.quit
-0571 7DB0 74C0             data  edk.act.quit.key
-0572                       ;-------------------------------------------------------
-0573                       ; Dialog: Options
-0574                       ;-------------------------------------------------------
-0575 7DB2 416C             byte  key.uc.a, id.dialog.opt
-0576 7DB4 6FF0             data  edk.act.cmdb.autoinsert
-0577               
-0578 7DB6 436C             byte  key.uc.c, id.dialog.opt
-0579 7DB8 7552             data  dialog.clipdev
-0580               
-0581 7DBA 4F6C             byte  key.uc.o, id.dialog.opt
-0582 7DBC 7090             data  edk.act.cmdb.clock
-0583               
-0584 7DBE 466C             byte  key.uc.f, id.dialog.opt
-0585 7DC0 7598             data  dialog.font
-0586               
-0587 7DC2 4C6C             byte  key.uc.l, id.dialog.opt
-0588 7DC4 7012             data  edk.act.cmdb.linelen
-0589               
-0590 7DC6 536C             byte  key.uc.s, id.dialog.opt
-0591 7DC8 7988             data  edk.act.cmdb.cfg.save
-0592                       ;-------------------------------------------------------
-0593                       ; Dialog: Configure clipboard
-0594                       ;-------------------------------------------------------
-0595 7DCA 0D14             byte  key.enter, id.dialog.opt.clip
-0596 7DCC 6A06             data  edk.act.cmdb.cfg.clip
-0597                       ;-------------------------------------------------------
-0598                       ; Dialog: Configure font
-0599                       ;-------------------------------------------------------
-0600 7DCE 316E             byte  key.num.1, id.dialog.font
-0601 7DD0 707A             data  edk.act.cmdb.font1
-0602               
-0603 7DD2 326E             byte  key.num.2, id.dialog.font
-0604 7DD4 707E             data  edk.act.cmdb.font2
-0605                       ;-------------------------------------------------------
-0606                       ; Dialog: Save file
-0607                       ;-------------------------------------------------------
-0608 7DD6 0B0D             byte  key.fctn.e, id.dialog.save
-0609 7DD8 6F10             data  edk.act.cmdb.pick.prev
-0610               
-0611 7DDA 0A0D             byte  key.fctn.x, id.dialog.save
-0612 7DDC 6F38             data  edk.act.cmdb.pick.next
-0613               
-0614 7DDE 200D             byte  key.space, id.dialog.save
-0615 7DE0 6F60             data  edk.act.cmdb.updir
-0616               
-0617 7DE2 0D0D             byte  key.enter, id.dialog.save
-0618 7DE4 6C64             data  edk.act.cmdb.save
-0619               
-0620 7DE6 0C0D             byte  key.fctn.6, id.dialog.save
-0621 7DE8 6FB2             data  edk.act.cmdb.lineterm.toggle
-0622               
-0623 7DEA C30D             byte  key.fctn.m, id.dialog.save
-0624 7DEC 74B6             data  edk.act.save.all
-0625                       ;-------------------------------------------------------
-0626                       ; Dialog: Save block to file
-0627                       ;-------------------------------------------------------
-0628 7DEE 0B0E             byte  key.fctn.e, id.dialog.saveblock
-0629 7DF0 6F10             data  edk.act.cmdb.pick.prev
-0630               
-0631 7DF2 0A0E             byte  key.fctn.x, id.dialog.saveblock
-0632 7DF4 6F38             data  edk.act.cmdb.pick.next
-0633               
-0634 7DF6 200E             byte  key.space, id.dialog.saveblock
-0635 7DF8 6F60             data  edk.act.cmdb.updir
-0636               
-0637 7DFA 0D0E             byte  key.enter, id.dialog.saveblock
-0638 7DFC 6C64             data  edk.act.cmdb.save
-0639               
-0640 7DFE 0C0E             byte  key.fctn.6, id.dialog.saveblock
-0641 7E00 6FB2             data  edk.act.cmdb.lineterm.toggle
-0642                       ;-------------------------------------------------------
-0643                       ; Dialog: Print file
-0644                       ;-------------------------------------------------------
-0645 7E02 0D28             byte  key.enter, id.dialog.print
-0646 7E04 6CE4             data  edk.act.cmdb.print
-0647               
-0648 7E06 0D32             byte  key.enter, id.dialog.printblock
-0649 7E08 6CE4             data  edk.act.cmdb.print
-0650               
-0651 7E0A 0C28             byte  key.fctn.6, id.dialog.print
-0652 7E0C 6FB2             data  edk.act.cmdb.lineterm.toggle
-0653               
-0654 7E0E 0C32             byte  key.fctn.6, id.dialog.printblock
-0655 7E10 6FB2             data  edk.act.cmdb.lineterm.toggle
-0656                       ;-------------------------------------------------------
-0657                       ; Dialog: Delete file
-0658                       ;-------------------------------------------------------
-0659 7E12 0D0F             byte  key.enter, id.dialog.delete
-0660 7E14 6D64             data  edk.act.cmdb.file.delete
-0661               
-0662 7E16 0B0F             byte  key.fctn.e, id.dialog.delete
-0663 7E18 6F10             data  edk.act.cmdb.pick.prev
-0664               
-0665 7E1A 0A0F             byte  key.fctn.x, id.dialog.delete
-0666 7E1C 6F38             data  edk.act.cmdb.pick.next
-0667               
-0668 7E1E 200F             byte  key.space, id.dialog.delete
-0669 7E20 6F60             data  edk.act.cmdb.updir
-0670                       ;-------------------------------------------------------
-0671                       ; Dialog: Unsaved changes
-0672                       ;-------------------------------------------------------
-0673 7E22 0C65             byte  key.fctn.6, id.dialog.unsaved
-0674 7E24 6F88             data  edk.act.cmdb.proceed
-0675               
-0676 7E26 2065             byte  key.space, id.dialog.unsaved
-0677 7E28 6F88             data  edk.act.cmdb.proceed
-0678               
-0679 7E2A 0D65             byte  key.enter, id.dialog.unsaved
-0680 7E2C 7512             data  dialog.save
-0681                       ;-------------------------------------------------------
-0682                       ; Dialog: Cartridge Type
-0683                       ;-------------------------------------------------------
-0684 7E2E 466A             byte  key.uc.f, id.dialog.cart.type
-0685 7E30 75D6             data  dialog.cart.fg99
-0686                       ;-------------------------------------------------------
-0687                       ; Dialog: FinalGROM 99
-0688                       ;-------------------------------------------------------
-0689 7E32 0D50             byte  key.enter, id.dialog.cart.fg99
-0690 7E34 7ABA             data  cart.fg99.mgr
-0691                       ;-------------------------------------------------------
-0692                       ; Dialog: Basic
-0693                       ;-------------------------------------------------------
-0694 7E36 316B             byte  key.num.1, id.dialog.basic
-0695 7E38 7A4C             data  tibasic1
-0696               
-0697 7E3A 326B             byte  key.num.2, id.dialog.basic
-0698 7E3C 7A54             data  tibasic2
-0699               
-0700 7E3E 336B             byte  key.num.3, id.dialog.basic
-0701 7E40 7A5C             data  tibasic3
-0702               
-0703 7E42 0E6B             byte  key.fctn.5, id.dialog.basic
-0704 7E44 6FBE             data  edk.act.cmdb.am.toggle
-0705               
-0706 7E46 206B             byte  key.space, id.dialog.basic
-0707 7E48 7A8E             data  tibasic.uncrunch
-0708                       ;-------------------------------------------------------
-0709                       ; Dialog: Run program image (EA5)
-0710                       ;-------------------------------------------------------
-0711 7E4A 0D1E             byte  key.enter, id.dialog.run
-0712 7E4C 6EAC             data  edk.act.cmdb.file.run
-0713                       ;-------------------------------------------------------
-0714                       ; Dialog: Shortcuts
-0715                       ;-------------------------------------------------------
-0716 7E4E 436F             byte  key.uc.c, id.dialog.shortcuts
-0717 7E50 78A4             data  pane.colorscheme.cycle
-0718               
-0719 7E52 526F             byte  key.uc.r, id.dialog.shortcuts
-0720 7E54 771A             data  edk.act.cmdb.replace.enter
-0721               
-0722 7E56 556F             byte  key.uc.u, id.dialog.shortcuts
-0723 7E58 65EC             data  edk.act.toggle.ruler
-0724               
-0725 7E5A 546F             byte  key.uc.t, id.dialog.shortcuts
-0726 7E5C 662C             data  edk.act.toggle.linenum
-0727               
-0728 7E5E 316F             byte  key.num.1, id.dialog.shortcuts
-0729 7E60 6714             data  edk.act.block.m1
-0730               
-0731 7E62 326F             byte  key.num.2, id.dialog.shortcuts
-0732 7E64 671C             data  edk.act.block.m2
-0733               
-0734 7E66 466F             byte  key.uc.f, id.dialog.shortcuts
-0735 7E68 75C2             data  dialog.find
-0736               
-0737 7E6A 476F             byte  key.uc.g, id.dialog.shortcuts
-0738 7E6C 758E             data  dialog.goto
-0739                       ;-------------------------------------------------------
-0740                       ; Dialog: Goto
-0741                       ;-------------------------------------------------------
-0742 7E6E 0D3C             byte  key.enter, id.dialog.goto
-0743 7E70 702A             data  edk.act.cmdb.goto
-0744                       ;-------------------------------------------------------
-0745                       ; Dialog: Load into buffer (stage-2b WIP §6 shape ii)
-0746                       ; Post-pick prompt for targeting specific buffer slot.
-0747                       ; ENTER parses digit/proceeds; F9 cancels entirely.
-0748                       ; Both keys route through single dispatcher reading @keycode1.
-0749                       ;-------------------------------------------------------
-0750 7E72 0D3D             byte  key.enter, id.dialog.loadbuf
-0751 7E74 74D4             data  edk.act.loadbuf.key
-0752               
-0753 7E76 0F3D             byte  key.fctn.9, id.dialog.loadbuf
-0754 7E78 74D4             data  edk.act.loadbuf.key
-0755                       ;-------------------------------------------------------
-0756                       ; Dialog: find
-0757                       ;-------------------------------------------------------
-0758 7E7A 0D46             byte  key.enter, id.dialog.find
-0759 7E7C 70AC             data  edk.act.cmdb.find.search
-0760                       ;-------------------------------------------------------
-0761                       ; Dialog: replace (step 1 = text to replace, step 2 =
-0762                       ; replacement text; the prompt that follows has no panel and
-0763                       ; is mapped in keymap_actions.editor)
-0764                       ;-------------------------------------------------------
-0765 7E7E 0D47             byte  key.enter, id.dialog.replace
-0766 7E80 771A             data  edk.act.cmdb.replace.enter
-0767               
-0768 7E82 0D48             byte  key.enter, id.dialog.replace.with
-0769 7E84 771A             data  edk.act.cmdb.replace.enter
-0770                       ;-------------------------------------------------------
-0771                       ; Dialog: Help
-0772                       ;-------------------------------------------------------
-0773 7E86 2068             byte  key.space, id.dialog.help
-0774 7E88 74F8             data  dialog.help.next
-0775               
-0776 7E8A 0F68             byte  key.fctn.9, id.dialog.help
-0777 7E8C 6FD2             data  edk.act.cmdb.close.about
-0778               
-0779 7E8E 0D68             byte  key.enter, id.dialog.help
-0780 7E90 6FD2             data  edk.act.cmdb.close.about
-0781                       ;-------------------------------------------------------
-0782                       ; Movement keys
-0783                       ;-------------------------------------------------------
-0784 7E92 0801             byte  key.fctn.s, pane.focus.cmdb
-0785 7E94 68FE             data  edk.act.cmdb.left
-0786               
-0787 7E96 0901             byte  key.fctn.d, pane.focus.cmdb
-0788 7E98 691A             data  edk.act.cmdb.right
-0789               
-0790 7E9A BF01             byte  key.fctn.h, pane.focus.cmdb
-0791 7E9C 693E             data  edk.act.cmdb.home
-0792               
-0793 7E9E C201             byte  key.fctn.l, pane.focus.cmdb
-0794 7EA0 695C             data  edk.act.cmdb.end
-0795                       ;-------------------------------------------------------
-0796                       ; Modifier keys
-0797                       ;-------------------------------------------------------
-0798 7EA2 0301             byte  key.fctn.1, pane.focus.cmdb
-0799 7EA4 6974             data  edk.act.cmdb.del_char
-0800               
-0801 7EA6 0701             byte  key.fctn.3, pane.focus.cmdb
-0802 7EA8 6968             data  edk.act.cmdb.clear
-0803                       ;-------------------------------------------------------
-0804                       ; Other action keys
-0805                       ;-------------------------------------------------------
-0806 7EAA 0F01             byte  key.fctn.9, pane.focus.cmdb
-0807 7EAC 75AC             data  dialog.main
-0808               
-0809 7EAE 0501             byte  key.fctn.plus, pane.focus.cmdb
-0810 7EB0 6658             data  edk.act.quit
-0811               
-0812 7EB2 B001             byte  key.ctrl.0, pane.focus.cmdb
-0813 7EB4 6E32             data  edk.act.cmdb.file.directory.tipi
-0814               
-0815 7EB6 B101             byte  key.ctrl.1, pane.focus.cmdb
-0816 7EB8 6DC8             data  edk.act.cmdb.file.directory.1
-0817               
-0818 7EBA B201             byte  key.ctrl.2, pane.focus.cmdb
-0819 7EBC 6DD2             data  edk.act.cmdb.file.directory.2
-0820               
-0821 7EBE B301             byte  key.ctrl.3, pane.focus.cmdb
-0822 7EC0 6DDE             data  edk.act.cmdb.file.directory.3
-0823               
-0824 7EC2 B401             byte  key.ctrl.4, pane.focus.cmdb
-0825 7EC4 6DEA             data  edk.act.cmdb.file.directory.4
-0826               
-0827 7EC6 B501             byte  key.ctrl.5, pane.focus.cmdb
-0828 7EC8 6DF6             data  edk.act.cmdb.file.directory.5
-0829               
-0830 7ECA B601             byte  key.ctrl.6, pane.focus.cmdb
-0831 7ECC 6E02             data  edk.act.cmdb.file.directory.6
-0832               
-0833 7ECE B701             byte  key.ctrl.7, pane.focus.cmdb
-0834 7ED0 6E0E             data  edk.act.cmdb.file.directory.7
-0835               
-0836 7ED2 9E01             byte  key.ctrl.8, pane.focus.cmdb
-0837 7ED4 6E1A             data  edk.act.cmdb.file.directory.8
-0838               
-0839 7ED6 9F01             byte  key.ctrl.9, pane.focus.cmdb
-0840 7ED8 6E26             data  edk.act.cmdb.file.directory.9
-0841               
-0842 7EDA 8101             byte  key.ctrl.a, pane.focus.cmdb
-0843 7EDC 6E3E             data  edk.act.cmdb.file.directory.scs1
-0844               
-0845 7EDE 8201             byte  key.ctrl.b, pane.focus.cmdb
-0846 7EE0 6E4A             data  edk.act.cmdb.file.directory.scs2
-0847               
-0848 7EE2 8301             byte  key.ctrl.c, pane.focus.cmdb
-0849 7EE4 6E56             data  edk.act.cmdb.file.directory.scs3
-0850               
-0851 7EE6 8901             byte  key.ctrl.i, pane.focus.cmdb
-0852 7EE8 6E62             data  edk.act.cmdb.file.directory.ide1
-0853               
-0854 7EEA 8601             byte  key.ctrl.f, pane.focus.cmdb
-0855 7EEC 6E6E             data  edk.act.cmdb.file.directory.ide2
-0856               
-0857 7EEE 8701             byte  key.ctrl.g, pane.focus.cmdb
-0858 7EF0 6E7A             data  edk.act.cmdb.file.directory.ide3
-0859               
-0860 7EF2 9301             byte  key.ctrl.s, pane.focus.cmdb
-0861 7EF4 79D6             data  edk.act.filebrowser.prevcol
-0862               
-0863 7EF6 8401             byte  key.ctrl.d, pane.focus.cmdb
-0864 7EF8 79E0             data  edk.act.filebrowser.nextcol
-0865               
-0866 7EFA 8501             byte  key.ctrl.e, pane.focus.cmdb
-0867 7EFC 79EA             data  edk.act.filebrowser.prevpage
-0868               
-0869 7EFE 9801             byte  key.ctrl.x, pane.focus.cmdb
-0870 7F00 79F4             data  edk.act.filebrowser.nextpage
-0871               
-0872 7F02 9A01             byte  key.ctrl.z, pane.focus.cmdb
-0873 7F04 78A4             data  pane.colorscheme.cycle
-0874               
-0875 7F06 9601             byte  key.ctrl.v, pane.focus.cmdb
-0876 7F08 7A24             data  edk.act.filebrowser.preview
-0877                       ;------------------------------------------------------
-0878                       ; End of list
-0879                       ;-------------------------------------------------------
-0880 7F0A FFFF             data  EOL                           ; EOL
+0345                       ; ^K opens the File Buffers list from the main menu - changed
+0346                       ; from bare K on user spec ("changed from K to ^K"), so plain k
+0347                       ; is deliberately inert here (no silent alias). Same action the
+0348                       ; editor's ^K chord uses; chord-under-dialog-id pattern per the
+0349                       ; id.dialog.open binding further down.
+0350 7CBA 8B64             byte  key.ctrl.k, id.dialog.main
+0351 7CBC 7636             data  dialog.bufs
+0352                       ;-------------------------------------------------------
+0353                       ; Dialog: File
+0354                       ;-------------------------------------------------------
+0355 7CBE 4E69             byte  key.uc.n, id.dialog.file
+0356 7CC0 6A2E             data  edk.act.cmdb.file.new
+0357               
+0358 7CC2 4F69             byte  key.uc.o, id.dialog.file
+0359 7CC4 7508             data  dialog.open
+0360               
+0361 7CC6 5369             byte  key.uc.s, id.dialog.file
+0362 7CC8 7512             data  dialog.save
+0363               
+0364 7CCA 4969             byte  key.uc.i, id.dialog.file
+0365 7CCC 751C             data  dialog.insert
+0366               
+0367 7CCE 4169             byte  key.uc.a, id.dialog.file
+0368 7CD0 7566             data  dialog.append
+0369               
+0370 7CD2 4469             byte  key.uc.d, id.dialog.file
+0371 7CD4 75CC             data  dialog.delete
+0372               
+0373 7CD6 5069             byte  key.uc.p, id.dialog.file
+0374 7CD8 7526             data  dialog.print
+0375               
+0376 7CDA 5269             byte  key.uc.r, id.dialog.file
+0377 7CDC 75A2             data  dialog.run
+0378               
+0379 7CDE 4869             byte  key.uc.h, id.dialog.file
+0380 7CE0 7604             data  dialog.hist
+0381               
+0382 7CE2 4669             byte  key.uc.f, id.dialog.file
+0383 7CE4 762C             data  dialog.fav
+0384               
+0385                       ;-------------------------------------------------------
+0386                       ; Dialog: Open file
+0387                       ;-------------------------------------------------------
+0388 7CE6 0D0A             byte  key.enter, id.dialog.open
+0389 7CE8 6A58             data  edk.act.cmdb.load
+0390               
+0391 7CEA 0B0A             byte  key.fctn.e, id.dialog.open
+0392 7CEC 6F10             data  edk.act.cmdb.pick.prev
+0393               
+0394 7CEE 0A0A             byte  key.fctn.x, id.dialog.open
+0395 7CF0 6F38             data  edk.act.cmdb.pick.next
+0396               
+0397 7CF2 200A             byte  key.space, id.dialog.open
+0398 7CF4 6F60             data  edk.act.cmdb.updir
+0399               
+0400                       ; ^K flags or unflags the selection. Not F1: FCTN/1 is the
+0401                       ; delete-character key of the filename field (pane.focus.cmdb
+0402                       ; below), and the dialog scope would shadow it here.
+0403 7CF6 8B0A             byte  key.ctrl.k, id.dialog.open
+0404 7CF8 764C             data  edk.act.cmdb.fav.toggle
+0405               
+0406 7CFA 920A             byte  key.ctrl.r, id.dialog.open
+0407 7CFC 75A2             data  dialog.run
+0408                       ;-------------------------------------------------------
+0409                       ; Dialog: Insert file at line ...
+0410                       ;-------------------------------------------------------
+0411 7CFE 0D0B             byte  key.enter, id.dialog.insert
+0412 7D00 6AF0             data  edk.act.cmdb.insert
+0413               
+0414 7D02 0B0B             byte  key.fctn.e, id.dialog.insert
+0415 7D04 6F10             data  edk.act.cmdb.pick.prev
+0416               
+0417 7D06 0A0B             byte  key.fctn.x, id.dialog.insert
+0418 7D08 6F38             data  edk.act.cmdb.pick.next
+0419               
+0420 7D0A 200B             byte  key.space, id.dialog.insert
+0421 7D0C 6F60             data  edk.act.cmdb.updir
+0422                       ;-------------------------------------------------------
+0423                       ; Dialog: Append file
+0424                       ;-------------------------------------------------------
+0425 7D0E 0D0C             byte  key.enter, id.dialog.append
+0426 7D10 6B94             data  edk.act.cmdb.append
+0427               
+0428 7D12 0B0C             byte  key.fctn.e, id.dialog.append
+0429 7D14 6F10             data  edk.act.cmdb.pick.prev
+0430               
+0431 7D16 0A0C             byte  key.fctn.x, id.dialog.append
+0432 7D18 6F38             data  edk.act.cmdb.pick.next
+0433               
+0434 7D1A 200C             byte  key.space, id.dialog.append
+0435 7D1C 6F60             data  edk.act.cmdb.updir
+0436                       ;-------------------------------------------------------
+0437                       ; Dialog: Run program image (EA5)
+0438                       ;-------------------------------------------------------
+0439 7D1E 0D1E             byte  key.enter, id.dialog.run
+0440 7D20 6EAC             data  edk.act.cmdb.file.run
+0441               
+0442 7D22 0B1E             byte  key.fctn.e, id.dialog.run
+0443 7D24 6F10             data  edk.act.cmdb.pick.prev
+0444               
+0445 7D26 0A1E             byte  key.fctn.x, id.dialog.run
+0446 7D28 6F38             data  edk.act.cmdb.pick.next
+0447               
+0448 7D2A 201E             byte  key.space, id.dialog.run
+0449 7D2C 6F60             data  edk.act.cmdb.updir
+0450               
+0451 7D2E 8F1E             byte  key.ctrl.o, id.dialog.run
+0452 7D30 7508             data  dialog.open
+0453                       ;-------------------------------------------------------
+0454                       ; Dialog: Copy clipboard to line ...
+0455                       ;-------------------------------------------------------
+0456 7D32 0167             byte  key.fctn.7, id.dialog.clipboard
+0457 7D34 7552             data  dialog.clipdev
+0458               
+0459 7D36 3167             byte  key.num.1, id.dialog.clipboard
+0460 7D38 6C24             data  edk.act.cmdb.clip.1
+0461               
+0462 7D3A 3267             byte  key.num.2, id.dialog.clipboard
+0463 7D3C 6C2A             data  edk.act.cmdb.clip.2
+0464               
+0465 7D3E 3367             byte  key.num.3, id.dialog.clipboard
+0466 7D40 6C30             data  edk.act.cmdb.clip.3
+0467                       ;-------------------------------------------------------
+0468                       ; Dialog: File history
+0469                       ;-------------------------------------------------------
+0470 7D42 0D23             byte  key.enter, id.dialog.hist
+0471 7D44 6A58             data  edk.act.cmdb.load
+0472               
+0473 7D46 0B23             byte  key.fctn.e, id.dialog.hist
+0474 7D48 760E             data  dialog.hist.prev
+0475               
+0476 7D4A 0A23             byte  key.fctn.x, id.dialog.hist
+0477 7D4C 7618             data  dialog.hist.next
+0478               
+0479 7D4E 0323             byte  key.fctn.1, id.dialog.hist
+0480 7D50 7622             data  dialog.hist.delete
+0481                       ;-------------------------------------------------------
+0482                       ; Dialog: Favorites - the list picker is shared with the
+0483                       ; file history: the actions below dispatch on the dialog
+0484                       ; ID and work on the favorites list when it is active
+0485                       ;-------------------------------------------------------
+0486 7D52 0D24             byte  key.enter, id.dialog.fav
+0487 7D54 6A58             data  edk.act.cmdb.load
+0488               
+0489 7D56 0B24             byte  key.fctn.e, id.dialog.fav
+0490 7D58 760E             data  dialog.hist.prev
+0491               
+0492 7D5A 0A24             byte  key.fctn.x, id.dialog.fav
+0493 7D5C 7618             data  dialog.hist.next
+0494               
+0495 7D5E 0324             byte  key.fctn.1, id.dialog.fav
+0496 7D60 7622             data  dialog.hist.delete
+0497                       ;-------------------------------------------------------
+0498                       ; Dialog: File Buffers - the buffer-list switcher. One
+0499                       ; dispatch action serves ENTER, FCTN E/X, the digit keys
+0500                       ; and F6/F9: it reads @keycode1 itself (the keymap
+0501                       ; entries carry no payload). ENTER acts on the selected
+0502                       ; row directly - the dialog ID is >= 100, so there is no
+0503                       ; command line to ride (switch, or New file on a free
+0504                       ; slot); F6 closes the selected buffer (M2.4b, with the
+0505                       ; dirty confirm), F9 the dialog.
+0506                       ;-------------------------------------------------------
+0507 7D62 0D6D             byte  key.enter, id.dialog.bufs
+0508 7D64 7640             data  dialog.bufs.key
+0509               
+0510 7D66 0B6D             byte  key.fctn.e, id.dialog.bufs
+0511 7D68 7640             data  dialog.bufs.key
+0512               
+0513 7D6A 0A6D             byte  key.fctn.x, id.dialog.bufs
+0514 7D6C 7640             data  dialog.bufs.key
+0515               
+0516 7D6E 306D             byte  key.num.0, id.dialog.bufs
+0517 7D70 7640             data  dialog.bufs.key
+0518               
+0519 7D72 316D             byte  key.num.1, id.dialog.bufs
+0520 7D74 7640             data  dialog.bufs.key
+0521               
+0522 7D76 326D             byte  key.num.2, id.dialog.bufs
+0523 7D78 7640             data  dialog.bufs.key
+0524               
+0525 7D7A 336D             byte  key.num.3, id.dialog.bufs
+0526 7D7C 7640             data  dialog.bufs.key
+0527               
+0528 7D7E 346D             byte  key.num.4, id.dialog.bufs
+0529 7D80 7640             data  dialog.bufs.key
+0530               
+0531 7D82 356D             byte  key.num.5, id.dialog.bufs
+0532 7D84 7640             data  dialog.bufs.key
+0533               
+0534 7D86 366D             byte  key.num.6, id.dialog.bufs
+0535 7D88 7640             data  dialog.bufs.key
+0536               
+0537 7D8A 376D             byte  key.num.7, id.dialog.bufs
+0538 7D8C 7640             data  dialog.bufs.key
+0539               
+0540 7D8E 386D             byte  key.num.8, id.dialog.bufs
+0541 7D90 7640             data  dialog.bufs.key
+0542               
+0543 7D92 396D             byte  key.num.9, id.dialog.bufs
+0544 7D94 7640             data  dialog.bufs.key
+0545               
+0546 7D96 0C6D             byte  key.fctn.6, id.dialog.bufs
+0547 7D98 7640             data  dialog.bufs.key
+0548               
+0549 7D9A 0F6D             byte  key.fctn.9, id.dialog.bufs
+0550 7D9C 7640             data  dialog.bufs.key
+0551                       ;-------------------------------------------------------
+0552                       ; Dialog: Unsaved changes - the quit confirm (WIP §17.5).
+0553                       ; One dispatch action serves ENTER / F6 / SPACE / F9: it
+0554                       ; reads @keycode1 itself. ENTER saves all dirty buffers
+0555                       ; and quits when none remain (else the dialog re-raises
+0556                       ; with the updated list); F6/SPACE discard and quit; F9
+0557                       ; back. The ID is >= 100: no prompt, and the bound keys
+0558                       ; dispatch before the range's SPACE-closes fallback.
+0559                       ;-------------------------------------------------------
+0560 7D9E 0D71             byte  key.enter, id.dialog.quit
+0561 7DA0 74C0             data  edk.act.quit.key
+0562               
+0563 7DA2 0C71             byte  key.fctn.6, id.dialog.quit
+0564 7DA4 74C0             data  edk.act.quit.key
+0565               
+0566 7DA6 2071             byte  key.space, id.dialog.quit
+0567 7DA8 74C0             data  edk.act.quit.key
+0568               
+0569 7DAA 0F71             byte  key.fctn.9, id.dialog.quit
+0570 7DAC 74C0             data  edk.act.quit.key
+0571                       ;-------------------------------------------------------
+0572                       ; Dialog: Options
+0573                       ;-------------------------------------------------------
+0574 7DAE 416C             byte  key.uc.a, id.dialog.opt
+0575 7DB0 6FF0             data  edk.act.cmdb.autoinsert
+0576               
+0577 7DB2 436C             byte  key.uc.c, id.dialog.opt
+0578 7DB4 7552             data  dialog.clipdev
+0579               
+0580 7DB6 4F6C             byte  key.uc.o, id.dialog.opt
+0581 7DB8 7090             data  edk.act.cmdb.clock
+0582               
+0583 7DBA 466C             byte  key.uc.f, id.dialog.opt
+0584 7DBC 7598             data  dialog.font
+0585               
+0586 7DBE 4C6C             byte  key.uc.l, id.dialog.opt
+0587 7DC0 7012             data  edk.act.cmdb.linelen
+0588               
+0589 7DC2 536C             byte  key.uc.s, id.dialog.opt
+0590 7DC4 7988             data  edk.act.cmdb.cfg.save
+0591                       ;-------------------------------------------------------
+0592                       ; Dialog: Configure clipboard
+0593                       ;-------------------------------------------------------
+0594 7DC6 0D14             byte  key.enter, id.dialog.opt.clip
+0595 7DC8 6A06             data  edk.act.cmdb.cfg.clip
+0596                       ;-------------------------------------------------------
+0597                       ; Dialog: Configure font
+0598                       ;-------------------------------------------------------
+0599 7DCA 316E             byte  key.num.1, id.dialog.font
+0600 7DCC 707A             data  edk.act.cmdb.font1
+0601               
+0602 7DCE 326E             byte  key.num.2, id.dialog.font
+0603 7DD0 707E             data  edk.act.cmdb.font2
+0604                       ;-------------------------------------------------------
+0605                       ; Dialog: Save file
+0606                       ;-------------------------------------------------------
+0607 7DD2 0B0D             byte  key.fctn.e, id.dialog.save
+0608 7DD4 6F10             data  edk.act.cmdb.pick.prev
+0609               
+0610 7DD6 0A0D             byte  key.fctn.x, id.dialog.save
+0611 7DD8 6F38             data  edk.act.cmdb.pick.next
+0612               
+0613 7DDA 200D             byte  key.space, id.dialog.save
+0614 7DDC 6F60             data  edk.act.cmdb.updir
+0615               
+0616 7DDE 0D0D             byte  key.enter, id.dialog.save
+0617 7DE0 6C64             data  edk.act.cmdb.save
+0618               
+0619 7DE2 0C0D             byte  key.fctn.6, id.dialog.save
+0620 7DE4 6FB2             data  edk.act.cmdb.lineterm.toggle
+0621               
+0622 7DE6 C30D             byte  key.fctn.m, id.dialog.save
+0623 7DE8 74B6             data  edk.act.save.all
+0624                       ;-------------------------------------------------------
+0625                       ; Dialog: Save block to file
+0626                       ;-------------------------------------------------------
+0627 7DEA 0B0E             byte  key.fctn.e, id.dialog.saveblock
+0628 7DEC 6F10             data  edk.act.cmdb.pick.prev
+0629               
+0630 7DEE 0A0E             byte  key.fctn.x, id.dialog.saveblock
+0631 7DF0 6F38             data  edk.act.cmdb.pick.next
+0632               
+0633 7DF2 200E             byte  key.space, id.dialog.saveblock
+0634 7DF4 6F60             data  edk.act.cmdb.updir
+0635               
+0636 7DF6 0D0E             byte  key.enter, id.dialog.saveblock
+0637 7DF8 6C64             data  edk.act.cmdb.save
+0638               
+0639 7DFA 0C0E             byte  key.fctn.6, id.dialog.saveblock
+0640 7DFC 6FB2             data  edk.act.cmdb.lineterm.toggle
+0641                       ;-------------------------------------------------------
+0642                       ; Dialog: Print file
+0643                       ;-------------------------------------------------------
+0644 7DFE 0D28             byte  key.enter, id.dialog.print
+0645 7E00 6CE4             data  edk.act.cmdb.print
+0646               
+0647 7E02 0D32             byte  key.enter, id.dialog.printblock
+0648 7E04 6CE4             data  edk.act.cmdb.print
+0649               
+0650 7E06 0C28             byte  key.fctn.6, id.dialog.print
+0651 7E08 6FB2             data  edk.act.cmdb.lineterm.toggle
+0652               
+0653 7E0A 0C32             byte  key.fctn.6, id.dialog.printblock
+0654 7E0C 6FB2             data  edk.act.cmdb.lineterm.toggle
+0655                       ;-------------------------------------------------------
+0656                       ; Dialog: Delete file
+0657                       ;-------------------------------------------------------
+0658 7E0E 0D0F             byte  key.enter, id.dialog.delete
+0659 7E10 6D64             data  edk.act.cmdb.file.delete
+0660               
+0661 7E12 0B0F             byte  key.fctn.e, id.dialog.delete
+0662 7E14 6F10             data  edk.act.cmdb.pick.prev
+0663               
+0664 7E16 0A0F             byte  key.fctn.x, id.dialog.delete
+0665 7E18 6F38             data  edk.act.cmdb.pick.next
+0666               
+0667 7E1A 200F             byte  key.space, id.dialog.delete
+0668 7E1C 6F60             data  edk.act.cmdb.updir
+0669                       ;-------------------------------------------------------
+0670                       ; Dialog: Unsaved changes
+0671                       ;-------------------------------------------------------
+0672 7E1E 0C65             byte  key.fctn.6, id.dialog.unsaved
+0673 7E20 6F88             data  edk.act.cmdb.proceed
+0674               
+0675 7E22 2065             byte  key.space, id.dialog.unsaved
+0676 7E24 6F88             data  edk.act.cmdb.proceed
+0677               
+0678 7E26 0D65             byte  key.enter, id.dialog.unsaved
+0679 7E28 7512             data  dialog.save
+0680                       ;-------------------------------------------------------
+0681                       ; Dialog: Cartridge Type
+0682                       ;-------------------------------------------------------
+0683 7E2A 466A             byte  key.uc.f, id.dialog.cart.type
+0684 7E2C 75D6             data  dialog.cart.fg99
+0685                       ;-------------------------------------------------------
+0686                       ; Dialog: FinalGROM 99
+0687                       ;-------------------------------------------------------
+0688 7E2E 0D50             byte  key.enter, id.dialog.cart.fg99
+0689 7E30 7ABA             data  cart.fg99.mgr
+0690                       ;-------------------------------------------------------
+0691                       ; Dialog: Basic
+0692                       ;-------------------------------------------------------
+0693 7E32 316B             byte  key.num.1, id.dialog.basic
+0694 7E34 7A4C             data  tibasic1
+0695               
+0696 7E36 326B             byte  key.num.2, id.dialog.basic
+0697 7E38 7A54             data  tibasic2
+0698               
+0699 7E3A 336B             byte  key.num.3, id.dialog.basic
+0700 7E3C 7A5C             data  tibasic3
+0701               
+0702 7E3E 0E6B             byte  key.fctn.5, id.dialog.basic
+0703 7E40 6FBE             data  edk.act.cmdb.am.toggle
+0704               
+0705 7E42 206B             byte  key.space, id.dialog.basic
+0706 7E44 7A8E             data  tibasic.uncrunch
+0707                       ;-------------------------------------------------------
+0708                       ; Dialog: Run program image (EA5)
+0709                       ;-------------------------------------------------------
+0710 7E46 0D1E             byte  key.enter, id.dialog.run
+0711 7E48 6EAC             data  edk.act.cmdb.file.run
+0712                       ;-------------------------------------------------------
+0713                       ; Dialog: Shortcuts
+0714                       ;-------------------------------------------------------
+0715 7E4A 436F             byte  key.uc.c, id.dialog.shortcuts
+0716 7E4C 78A4             data  pane.colorscheme.cycle
+0717               
+0718 7E4E 526F             byte  key.uc.r, id.dialog.shortcuts
+0719 7E50 771A             data  edk.act.cmdb.replace.enter
+0720               
+0721 7E52 556F             byte  key.uc.u, id.dialog.shortcuts
+0722 7E54 65EC             data  edk.act.toggle.ruler
+0723               
+0724 7E56 546F             byte  key.uc.t, id.dialog.shortcuts
+0725 7E58 662C             data  edk.act.toggle.linenum
+0726               
+0727 7E5A 316F             byte  key.num.1, id.dialog.shortcuts
+0728 7E5C 6714             data  edk.act.block.m1
+0729               
+0730 7E5E 326F             byte  key.num.2, id.dialog.shortcuts
+0731 7E60 671C             data  edk.act.block.m2
+0732               
+0733 7E62 466F             byte  key.uc.f, id.dialog.shortcuts
+0734 7E64 75C2             data  dialog.find
+0735               
+0736 7E66 476F             byte  key.uc.g, id.dialog.shortcuts
+0737 7E68 758E             data  dialog.goto
+0738                       ;-------------------------------------------------------
+0739                       ; Dialog: Goto
+0740                       ;-------------------------------------------------------
+0741 7E6A 0D3C             byte  key.enter, id.dialog.goto
+0742 7E6C 702A             data  edk.act.cmdb.goto
+0743                       ;-------------------------------------------------------
+0744                       ; Dialog: Load into buffer (stage-2b WIP §6 shape ii)
+0745                       ; Post-pick prompt for targeting specific buffer slot.
+0746                       ; ENTER parses digit/proceeds; F9 cancels entirely.
+0747                       ; Both keys route through single dispatcher reading @keycode1.
+0748                       ;-------------------------------------------------------
+0749 7E6E 0D3D             byte  key.enter, id.dialog.loadbuf
+0750 7E70 74D4             data  edk.act.loadbuf.key
+0751               
+0752 7E72 0F3D             byte  key.fctn.9, id.dialog.loadbuf
+0753 7E74 74D4             data  edk.act.loadbuf.key
+0754                       ;-------------------------------------------------------
+0755                       ; Dialog: find
+0756                       ;-------------------------------------------------------
+0757 7E76 0D46             byte  key.enter, id.dialog.find
+0758 7E78 70AC             data  edk.act.cmdb.find.search
+0759                       ;-------------------------------------------------------
+0760                       ; Dialog: replace (step 1 = text to replace, step 2 =
+0761                       ; replacement text; the prompt that follows has no panel and
+0762                       ; is mapped in keymap_actions.editor)
+0763                       ;-------------------------------------------------------
+0764 7E7A 0D47             byte  key.enter, id.dialog.replace
+0765 7E7C 771A             data  edk.act.cmdb.replace.enter
+0766               
+0767 7E7E 0D48             byte  key.enter, id.dialog.replace.with
+0768 7E80 771A             data  edk.act.cmdb.replace.enter
+0769                       ;-------------------------------------------------------
+0770                       ; Dialog: Help
+0771                       ;-------------------------------------------------------
+0772 7E82 2068             byte  key.space, id.dialog.help
+0773 7E84 74F8             data  dialog.help.next
+0774               
+0775 7E86 0F68             byte  key.fctn.9, id.dialog.help
+0776 7E88 6FD2             data  edk.act.cmdb.close.about
+0777               
+0778 7E8A 0D68             byte  key.enter, id.dialog.help
+0779 7E8C 6FD2             data  edk.act.cmdb.close.about
+0780                       ;-------------------------------------------------------
+0781                       ; Movement keys
+0782                       ;-------------------------------------------------------
+0783 7E8E 0801             byte  key.fctn.s, pane.focus.cmdb
+0784 7E90 68FE             data  edk.act.cmdb.left
+0785               
+0786 7E92 0901             byte  key.fctn.d, pane.focus.cmdb
+0787 7E94 691A             data  edk.act.cmdb.right
+0788               
+0789 7E96 BF01             byte  key.fctn.h, pane.focus.cmdb
+0790 7E98 693E             data  edk.act.cmdb.home
+0791               
+0792 7E9A C201             byte  key.fctn.l, pane.focus.cmdb
+0793 7E9C 695C             data  edk.act.cmdb.end
+0794                       ;-------------------------------------------------------
+0795                       ; Modifier keys
+0796                       ;-------------------------------------------------------
+0797 7E9E 0301             byte  key.fctn.1, pane.focus.cmdb
+0798 7EA0 6974             data  edk.act.cmdb.del_char
+0799               
+0800 7EA2 0701             byte  key.fctn.3, pane.focus.cmdb
+0801 7EA4 6968             data  edk.act.cmdb.clear
+0802                       ;-------------------------------------------------------
+0803                       ; Other action keys
+0804                       ;-------------------------------------------------------
+0805 7EA6 0F01             byte  key.fctn.9, pane.focus.cmdb
+0806 7EA8 75AC             data  dialog.main
+0807               
+0808 7EAA 0501             byte  key.fctn.plus, pane.focus.cmdb
+0809 7EAC 6658             data  edk.act.quit
+0810               
+0811 7EAE B001             byte  key.ctrl.0, pane.focus.cmdb
+0812 7EB0 6E32             data  edk.act.cmdb.file.directory.tipi
+0813               
+0814 7EB2 B101             byte  key.ctrl.1, pane.focus.cmdb
+0815 7EB4 6DC8             data  edk.act.cmdb.file.directory.1
+0816               
+0817 7EB6 B201             byte  key.ctrl.2, pane.focus.cmdb
+0818 7EB8 6DD2             data  edk.act.cmdb.file.directory.2
+0819               
+0820 7EBA B301             byte  key.ctrl.3, pane.focus.cmdb
+0821 7EBC 6DDE             data  edk.act.cmdb.file.directory.3
+0822               
+0823 7EBE B401             byte  key.ctrl.4, pane.focus.cmdb
+0824 7EC0 6DEA             data  edk.act.cmdb.file.directory.4
+0825               
+0826 7EC2 B501             byte  key.ctrl.5, pane.focus.cmdb
+0827 7EC4 6DF6             data  edk.act.cmdb.file.directory.5
+0828               
+0829 7EC6 B601             byte  key.ctrl.6, pane.focus.cmdb
+0830 7EC8 6E02             data  edk.act.cmdb.file.directory.6
+0831               
+0832 7ECA B701             byte  key.ctrl.7, pane.focus.cmdb
+0833 7ECC 6E0E             data  edk.act.cmdb.file.directory.7
+0834               
+0835 7ECE 9E01             byte  key.ctrl.8, pane.focus.cmdb
+0836 7ED0 6E1A             data  edk.act.cmdb.file.directory.8
+0837               
+0838 7ED2 9F01             byte  key.ctrl.9, pane.focus.cmdb
+0839 7ED4 6E26             data  edk.act.cmdb.file.directory.9
+0840               
+0841 7ED6 8101             byte  key.ctrl.a, pane.focus.cmdb
+0842 7ED8 6E3E             data  edk.act.cmdb.file.directory.scs1
+0843               
+0844 7EDA 8201             byte  key.ctrl.b, pane.focus.cmdb
+0845 7EDC 6E4A             data  edk.act.cmdb.file.directory.scs2
+0846               
+0847 7EDE 8301             byte  key.ctrl.c, pane.focus.cmdb
+0848 7EE0 6E56             data  edk.act.cmdb.file.directory.scs3
+0849               
+0850 7EE2 8901             byte  key.ctrl.i, pane.focus.cmdb
+0851 7EE4 6E62             data  edk.act.cmdb.file.directory.ide1
+0852               
+0853 7EE6 8601             byte  key.ctrl.f, pane.focus.cmdb
+0854 7EE8 6E6E             data  edk.act.cmdb.file.directory.ide2
+0855               
+0856 7EEA 8701             byte  key.ctrl.g, pane.focus.cmdb
+0857 7EEC 6E7A             data  edk.act.cmdb.file.directory.ide3
+0858               
+0859 7EEE 9301             byte  key.ctrl.s, pane.focus.cmdb
+0860 7EF0 79D6             data  edk.act.filebrowser.prevcol
+0861               
+0862 7EF2 8401             byte  key.ctrl.d, pane.focus.cmdb
+0863 7EF4 79E0             data  edk.act.filebrowser.nextcol
+0864               
+0865 7EF6 8501             byte  key.ctrl.e, pane.focus.cmdb
+0866 7EF8 79EA             data  edk.act.filebrowser.prevpage
+0867               
+0868 7EFA 9801             byte  key.ctrl.x, pane.focus.cmdb
+0869 7EFC 79F4             data  edk.act.filebrowser.nextpage
+0870               
+0871 7EFE 9A01             byte  key.ctrl.z, pane.focus.cmdb
+0872 7F00 78A4             data  pane.colorscheme.cycle
+0873               
+0874 7F02 9601             byte  key.ctrl.v, pane.focus.cmdb
+0875 7F04 7A24             data  edk.act.filebrowser.preview
+0876                       ;------------------------------------------------------
+0877                       ; End of list
+0878                       ;-------------------------------------------------------
+0879 7F06 FFFF             data  EOL                           ; EOL
                    < stevie_b1.asm
 0156                       ; Colorscheme table lives in bank 4 (owner of pane.colorscheme.index);
 0157                       ; all other banks reach it through the vector stub. Do not re-include.
@@ -19873,14 +19895,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.yxprompt....... >a714 :     
     cmdb.yxsave......... >a70c :     
     cmdb.yxtop.......... >a712 :     
-    col.keys.basic1..... >3ca9 :     
-    col.keys.block...... >3c3d :     
-    col.keys.blocklock.. >3c73 :     
-    col.keys.default.... >3b55 :     
-    col.keys.defaultb... >3b55 :     
-    col.keys.defaultc... >3b55 :     
-    col.keys.defaultd... >3b55 :     
-    col.keys.replace.prompt >3bfd :     
+    col.keys.basic1..... >3ccb :     
+    col.keys.block...... >3c5f :     
+    col.keys.blocklock.. >3c95 :     
+    col.keys.default.... >3b66 :     
+    col.keys.defaultb... >3b66 :     
+    col.keys.defaultc... >3b66 :     
+    col.keys.defaultd... >3b66 :     
+    col.keys.replace.prompt >3c1f :     
     colrow.............. >0050 :     
     config.............. >0002 :     
     const.0............. >2000 :     
@@ -19950,12 +19972,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cpyodd.............. >2594 :     
     cpyv2m.............. >2518 :     
     debug............... >0000 :     
-    def.clip.fname.a.... >3e33 :     
-    def.clip.fname.b.... >3e3e :     
-    def.device.......... >3e78 :     
-    def.devices......... >3e48 :     
-    def.fg99.fname...... >3e7e :     
-    def.printer.fname... >3e2c :     
+    def.clip.fname.a.... >3e55 :     
+    def.clip.fname.b.... >3e60 :     
+    def.device.......... >3e9a :     
+    def.devices......... >3e6a :     
+    def.fg99.fname...... >3ea0 :     
+    def.printer.fname... >3e4e :     
     device.f18a......... >0001 :     
     device.fg99.mode.adv >0000 :     
     dialog.............. >7710 :     
@@ -21513,20 +21535,20 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tv.unsaved.msg...... >a178 :     
     tx4024.............. >21fc :     
     tx8024.............. >2206 :     
-    txt.alpha.down...... >3cb0 :     
+    txt.alpha.down...... >3cd2 :     
     txt.block.clip...... >3a02 :     
     txt.block.copy...... >39cc :     
     txt.block.del....... >39b8 :     
-    txt.block.inside.... >3dc2 :     
+    txt.block.inside.... >3de4 :     
     txt.block.move...... >39de :     
     txt.block.print..... >3a1c :     
     txt.block.save...... >39f0 :     
-    txt.bufs.fpost...... >3dba :     
-    txt.bufs.fpre....... >3dae :     
-    txt.bufs.free....... >3da6 :     
+    txt.bufs.fpost...... >3ddc :     
+    txt.bufs.fpre....... >3dd0 :     
+    txt.bufs.free....... >3dc8 :     
     txt.clearmem........ >3a2e :     
-    txt.cmdb.prompt..... >3e18 :     
-    txt.colorscheme..... >3e1a :     
+    txt.cmdb.prompt..... >3e3a :     
+    txt.colorscheme..... >3e3c :     
     txt.deleting........ >39a6 :     
     txt.done.append..... >3a6c :     
     txt.done.clipboard.. >3aa6 :     
@@ -21537,39 +21559,39 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.done.load....... >3a56 :     
     txt.done.print...... >3a8c :     
     txt.done.save....... >3a78 :     
-    txt.err.openbuf..... >3d8c :     
-    txt.err.toomany..... >3d7c :     
+    txt.err.openbuf..... >3dae :     
+    txt.err.toomany..... >3d9e :     
     txt.filetype.dv80... >3b36 :     
-    txt.filetype.none... >3cbe :     
-    txt.io.nofile....... >3d58 :     
-    txt.ioerr.break..... >3de0 :     
-    txt.ioerr.clipboard. >3d3a :     
-    txt.ioerr.code...... >3e08 :     
-    txt.ioerr.delete.... >3d22 :     
-    txt.ioerr.load...... >3cda :     
-    txt.ioerr.print..... >3d06 :     
-    txt.ioerr.save...... >3cf0 :     
+    txt.filetype.none... >3ce0 :     
+    txt.io.nofile....... >3d7a :     
+    txt.ioerr.break..... >3e02 :     
+    txt.ioerr.clipboard. >3d5c :     
+    txt.ioerr.code...... >3e2a :     
+    txt.ioerr.delete.... >3d44 :     
+    txt.ioerr.load...... >3cfc :     
+    txt.ioerr.print..... >3d28 :     
+    txt.ioerr.save...... >3d12 :     
     txt.kb.............. >3af6 :     
-    txt.keymarker....... >3cb6 :     
-    txt.keys.basic1..... >3c7c :     
-    txt.keys.block...... >3c06 :     
-    txt.keys.blocklock.. >3c4c :     
+    txt.keymarker....... >3cd8 :     
+    txt.keys.basic1..... >3c9e :     
+    txt.keys.block...... >3c28 :     
+    txt.keys.blocklock.. >3c6e :     
     txt.keys.default.... >3b44 :     
-    txt.keys.defaultb... >3b56 :     
-    txt.keys.defaultc... >3b74 :     
-    txt.keys.defaultd... >3ba0 :     
-    txt.keys.replace.prompt >3bd8 :     
+    txt.keys.defaultb... >3b68 :     
+    txt.keys.defaultc... >3b96 :     
+    txt.keys.defaultd... >3bc2 :     
+    txt.keys.replace.prompt >3bfa :     
     txt.lines........... >3afa :     
     txt.loading......... >3972 :     
     txt.m1.............. >3b3c :     
     txt.m2.............. >3b40 :     
-    txt.memfull.load.... >3d70 :     
-    txt.msg.tibasic..... >3cc4 :     
+    txt.memfull.load.... >3d92 :     
+    txt.msg.tibasic..... >3ce6 :     
     txt.newfile......... >3b00 :     
     txt.nodisk.......... >3ac4 :     
     txt.nof18a.......... >60ee :     
-    txt.picker.icon1.... >3e28 :     
-    txt.picker.icon2.... >3e2a :     
+    txt.picker.icon1.... >3e4a :     
+    txt.picker.icon2.... >3e4c :     
     txt.printing........ >398a :     
     txt.readdir......... >3a42 :     
     txt.saving.......... >397e :     
@@ -21579,10 +21601,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.tib2............ >3b1a :     
     txt.tib3............ >3b28 :     
     txt.uncrunching..... >3ad8 :     
-    txt.vertline........ >3cb4 :     
-    txt.ws1............. >3cb8 :     
-    txt.ws2............. >3cba :     
-    txt.ws4............. >3cbe :     
+    txt.vertline........ >3cd6 :     
+    txt.ws1............. >3cda :     
+    txt.ws2............. >3cdc :     
+    txt.ws4............. >3ce0 :     
     uint16.packed....... >a032 :     
     uint16.unpacked..... >a02c :     
     up.................. >2734 :     
