@@ -1,25 +1,35 @@
 'use strict';
-// Open-into-buffer post-pick prompt (WIP stage-2b, shape ii seq 33).
+// Open-into-buffer prompt machinery + skip-by-default open flow
+// (open-flow-autoslot lane; supersedes the stage-2b two-step default,
+// WIP §6 shape ii - the user-approved spec promotes the skip from
+// "ENTER inside step 2" to "no step 2 by default").
 //
-// After a catalog pick submits, the bank-1 load gate hands control to the
-// bank-8 pristine probe (rom.farjump triple). Boot-pristine state (Q4:
-// cur==0 && count==1 && !dirty && name==[New file]) straight-loads exactly
-// as before; any other state raises the "Load into buffer" prompt whose
-// machinery lives in bank 9 (moved there by ruling seq 33c - bank 8 could
-// not fit it under its ceiling). The prompt:
-//   - bare ENTER      -> auto target (spec §6: today's behaviour - dedupe
-//                        + first-free carve; never confirms by definition)
-//   - digit 1-9 / 0   -> explicit slot (#10 for '0'), parsed via the
-//                        resident tv.uint16.pack (goto precedent)
-//   - occupied target -> "Buffer in use" confirm; ENTER loads beside the
-//                        outgoing buffer and closes it AFTERWARDS (V-LTC:
-//                        close-before-load is dead in every nested shape -
-//                        prepare activates-without-loading over the
-//                        post-close table state; measured across four
-//                        variants). Deviation from spec D2's same-slot
-//                        replace: the freed slot keeps its index.
-//   - F9              -> cancel everything, editor untouched
-//   - invalid char    -> error-stay: prompt survives for a correction (v1)
+// Contract under test:
+//   - ENTER at step 1 (id.dialog.open) ALWAYS chains straight into the
+//     >ffff auto load (dedupe + first-free carve) - the "Load into
+//     buffer" picker never raises on this path, pristine or not. The
+//     D2 confirm-replace machinery is unreachable here BY CONSTRUCTION:
+//     parm7 >ffff is canonicalised by fm.loadfile.slot before prepare's
+//     0z, and _edb.file.claim (the only writer of a specific slot state)
+//     sits behind prepare's explicit-target branch, which the normal
+//     flow never takes; edb.table.alloc scans for state==0 only.
+//   - FCTN/B inside the Open dialog raises the picker EXPLICITLY
+//     (edk.act.cmdb.load.pick -> bank-9 raise). Everything past the
+//     raise is unchanged stage-2b machinery:
+//       bare ENTER      -> auto target (spec §6: dedupe + first-free;
+//                          never confirms by definition)
+//       digit 1-9 / 0   -> explicit slot (#10 for '0'), parsed via the
+//                          resident tv.uint16.pack (goto precedent)
+//       occupied target -> "Buffer in use" confirm; ENTER loads beside
+//                          the outgoing buffer and closes it AFTERWARDS
+//                          (V-LTC: close-before-load is dead in every
+//                          nested shape; the freed slot keeps its index)
+//       F9              -> cancel everything, editor untouched
+//       invalid char    -> error-stay: prompt survives for a correction
+//   - Conditional failure-surface (T1 table-full -> picker instead of
+//     'Too many files.') is DEFERRED to a follow-up lane paired with
+//     same-slot replace semantics (orchestrator ruling option (a));
+//     full-table opens keep their honest error.
 // Observables: the resident mirror edb.slot.num (>ada4), the top status
 // line, Ctrl+digit buffer jumps, and the absence of the CPU crash screen.
 
@@ -78,15 +88,23 @@ function confirmUp(machine) {
     return /Buffer in use/.test(machine.text());
 }
 
-/**
- * Drive the picker to submission and stop at the stage-2b prompt.
- * Returns once the raise (or the pristine straight-load) has settled.
- */
-function openToPrompt(machine, name) {
+/** Type a filename into the Open dialog and submit with ENTER. Under
+ *  skip-by-default this straight-loads: the picker must NOT raise. */
+function submitStraight(machine, name) {
     machine.combo('ctrl+o').run(20).press('f3').run(5);
     machine.type(name).run(5);
     machine.press('enter');
     machine.run(60);
+    return machine;
+}
+
+/** Type a filename, then raise the picker EXPLICITLY with the FCTN/B
+ *  chord (the opt-in inverse of the straight-load). Returns once the
+ *  raise has settled. */
+function raisePicker(machine, name) {
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.type(name).run(5);
+    machine.combo('fctn+b').run(60);
     return machine;
 }
 
@@ -102,32 +120,56 @@ function waitLoaded(machine, name, {timeout = 6000} = {}) {
     }
 }
 
-/** Load a file through the pristine straight path (first open of a boot). */
-function openFirst(machine, name) {
-    openToPrompt(machine, name);
+/** Open a file through the default (ENTER) path and REQUIRE that no
+ *  prompt raised - the skip-by-default core assertion. */
+function openAuto(machine, name) {
+    submitStraight(machine, name);
     assert.ok(!promptUp(machine),
-              `the first open of a fresh boot must straight-load, prompt raised:\n${machine.text().split('\n').slice(0, 8).join('\n')}`);
+              `skip-by-default violated: opening ${name} raised the prompt:\n${machine.text().split('\n').slice(0, 8).join('\n')}`);
     return waitLoaded(machine, name);
 }
 
 test('a pristine boot straight-loads without raising the prompt', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
-    openFirst(machine, 'DSK1.ALPHA');
+    openAuto(machine, 'DSK1.ALPHA');
     machine.waitForText('ALPHA LINE ONE', {timeout: 1000});
     noCrash(machine, 'pristine straight-load');
 });
 
-test('the second open raises the prompt; bare ENTER auto-carves alongside', () => {
+test('skip-by-default: a non-pristine open ALSO straight-loads; ENTER never raises the picker', () => {
+    // Deliberate flip of the old stage-2b expectation ("the second open
+    // raises the prompt"): the user-approved spec makes the second step
+    // optional, so a plain ENTER from any state chains into the >ffff
+    // auto load - dedupe + first-free carve, no prompt, no confirm.
     const machine = boot({ALPHA, BETA, GAMMA});
-    openFirst(machine, 'DSK1.ALPHA');
+    openAuto(machine, 'DSK1.ALPHA');
     const firstSlot = slotNum(machine);
 
-    openToPrompt(machine, 'DSK1.BETA');
-    assert.ok(promptUp(machine), 'non-pristine open must raise the prompt');
+    openAuto(machine, 'DSK1.BETA');
+    assert.ok(!confirmUp(machine), 'the auto target is free by definition - no confirm can arise');
+    machine.waitForText('BETA LINE ONE', {timeout: 1000});
+    assert.notEqual(slotNum(machine), firstSlot,
+                    'auto must carve a distinct slot, not clobber #1');
+    assert.equal(slotsInUse(machine), 2,
+                 'ALPHA and BETA must both stay allocated (white-box)');
+    machine.combo('ctrl+1').run(60);
+    assert.match(topLineContent(machine), /ALPHA/,
+                 'the Ctrl+digit chord must reach buffer #1 (ALPHA)');
+    noCrash(machine, 'skip-by-default straight-load');
+});
+
+test('FCTN/B raises the picker; bare ENTER inside it auto-carves alongside', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    openAuto(machine, 'DSK1.ALPHA');
+    const firstSlot = slotNum(machine);
+
+    raisePicker(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine), 'the explicit chord must raise the prompt');
 
     machine.press('enter').run(30);
-    // Spec §6: bare ENTER = auto (dedupe + first-free). The first free
-    // slot is #2 here, so no confirm can arise - and both files live on.
+    // Spec §6 (unchanged inside the prompt): bare ENTER = auto (dedupe
+    // + first-free). The first free slot is #2 here, so no confirm can
+    // arise - and both files live on.
     assert.ok(!confirmUp(machine), 'an auto target is free by definition');
     waitLoaded(machine, 'DSK1.BETA');
     machine.waitForText('BETA LINE ONE', {timeout: 1000});
@@ -138,14 +180,14 @@ test('the second open raises the prompt; bare ENTER auto-carves alongside', () =
     machine.combo('ctrl+1').run(60);
     assert.match(topLineContent(machine), /ALPHA/,
                  'the Ctrl+digit chord must reach buffer #1 (ALPHA)');
-    noCrash(machine, 'bare-ENTER auto-carve');
+    noCrash(machine, 'chord raise + bare-ENTER auto-carve');
 });
 
 test('a digit at an occupied slot confirms; ENTER replaces via deferred close', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
-    openFirst(machine, 'DSK1.ALPHA');
+    openAuto(machine, 'DSK1.ALPHA');
 
-    openToPrompt(machine, 'DSK1.BETA');
+    raisePicker(machine, 'DSK1.BETA');
     assert.ok(promptUp(machine));
     machine.type('1').run(5);            // buffer #1 = where ALPHA sits
     machine.press('enter').run(30);
@@ -162,9 +204,9 @@ test('a digit at an occupied slot confirms; ENTER replaces via deferred close', 
 
 test('a digit targets a free slot and both files stay open', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
-    openFirst(machine, 'DSK1.ALPHA');
+    openAuto(machine, 'DSK1.ALPHA');
 
-    openToPrompt(machine, 'DSK1.BETA');
+    raisePicker(machine, 'DSK1.BETA');
     assert.ok(promptUp(machine));
     machine.type('2').run(5);
     machine.press('enter').run(30);
@@ -186,10 +228,10 @@ test('a digit targets a free slot and both files stay open', () => {
 
 test('F9 cancels: prompt gone, editor keeps its file, pending RAM stays clean', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
-    openFirst(machine, 'DSK1.ALPHA');
+    openAuto(machine, 'DSK1.ALPHA');
     const heldSlot = slotNum(machine);
 
-    openToPrompt(machine, 'DSK1.BETA');
+    raisePicker(machine, 'DSK1.BETA');
     assert.ok(promptUp(machine));
     machine.press('f9').run(30);
     assert.ok(!promptUp(machine), 'F9 must dismiss the prompt');
@@ -198,9 +240,11 @@ test('F9 cancels: prompt gone, editor keeps its file, pending RAM stays clean', 
     assert.equal(slotNum(machine), heldSlot);
     noCrash(machine, 'F9 cancel');
 
-    // State hygiene: init-on-entry means a LATER prompt still parses cleanly.
-    openToPrompt(machine, 'DSK1.GAMMA');
-    assert.ok(promptUp(machine), 'a later open must still raise the prompt');
+    // State hygiene: init-on-entry means a LATER prompt still parses
+    // cleanly. (The later raise comes through the chord - the plain
+    // ENTER path now straight-loads by design.)
+    raisePicker(machine, 'DSK1.GAMMA');
+    assert.ok(promptUp(machine), 'a later chord must still raise the prompt');
     machine.type('3').run(5);
     machine.press('enter').run(30);
     waitLoaded(machine, 'DSK1.GAMMA');
@@ -211,9 +255,9 @@ test('F9 cancels: prompt gone, editor keeps its file, pending RAM stays clean', 
 
 test('invalid input keeps the prompt alive (error-stay v1)', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
-    openFirst(machine, 'DSK1.ALPHA');
+    openAuto(machine, 'DSK1.ALPHA');
 
-    openToPrompt(machine, 'DSK1.BETA');
+    raisePicker(machine, 'DSK1.BETA');
     assert.ok(promptUp(machine));
     machine.type('x').run(5);
     machine.press('enter').run(30);
@@ -225,10 +269,27 @@ test('invalid input keeps the prompt alive (error-stay v1)', () => {
     // Recovery: cancel and reopen works (pending state never corrupted).
     machine.press('f9').run(30);
     assert.ok(!promptUp(machine));
-    openToPrompt(machine, 'DSK1.BETA');
+    raisePicker(machine, 'DSK1.BETA');
     assert.ok(promptUp(machine));
     machine.type('2').run(5);
     machine.press('enter').run(30);
     waitLoaded(machine, 'DSK1.BETA');
     noCrash(machine, 'recovery after invalid input');
+});
+
+test('the chord with an empty command line raises nothing and keeps the dialog alive', () => {
+    // Guard for edk.act.cmdb.load.pick's zero-length branch: FCTN/B on
+    // a cleared line must exit cleanly (parity with the load path's
+    // length check), leaving the Open dialog usable.
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.combo('fctn+b').run(30);
+    assert.ok(!promptUp(machine), 'an empty command line must not raise the picker');
+    assert.ok(!confirmUp(machine));
+    noCrash(machine, 'empty-line chord guard');
+
+    // The dialog still works afterwards: type + ENTER straight-loads.
+    openAuto(machine, 'DSK1.ALPHA');
+    machine.waitForText('ALPHA LINE ONE', {timeout: 1000});
+    noCrash(machine, 'empty-line chord guard recovery');
 });

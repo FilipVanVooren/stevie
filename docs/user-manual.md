@@ -353,6 +353,15 @@ character of the device name must be a period.
 
 ![The Open file dialog](images/manual/09-open.png)
 
+ENTER loads the file straight away: Stevie chooses a free buffer slot for
+it, or switches to the one already holding that file (§8.2). To choose the
+slot yourself, press **FCTN B** instead of ENTER. The *Load into buffer*
+prompt appears; type the buffer number (`1` – `9`, `0` for 10) and press
+ENTER — or press ENTER alone to keep the automatic choice — and **F9**
+cancels. When the slot you picked still holds a buffer, Stevie asks first
+(*Buffer in use*); confirming moves the new file in beside it and closes
+the old one afterwards, so nothing is lost mid-switch.
+
 Press **`^K`** to flag or unflag the selected file or directory as a favorite
 (§8.7). Opening from a dirty buffer switches without a prompt: Stevie
 snapshots the outgoing buffer into its slot, so the edits survive the switch

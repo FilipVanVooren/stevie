@@ -817,3 +817,62 @@ if the user objects later). The confirm-lift probe (§5/D2) and the gate-word
 probe (§7 stage 0) are RESOLVED. Remaining soft spot (non-blocking):
 prompt default display (proposed: `A`, polish candidate: last-used or
 active-buffer number later).
+## 11. Completion revision (open-flow-autoslot lane, branch open-flow-autoslot)
+
+The arc this document planned closes here. The user directive: make the
+second step optional - "normally auto is the default behavior so no need
+to show the 2nd step. Just for the user to press ENTER." Approved spec:
+(1) skip-by-default, (2) conditional surface only when really needed,
+(3) an explicit chord inside step 1 for always-choose users.
+
+What shipped:
+
+- **Skip-by-default (D3 superseded).** ENTER at step 1 (id.dialog.open)
+  chains straight into the >ffff auto load from ANY state - the
+  boot-pristine probe gate in edk.act.cmdb.load is gone; every dialog
+  now behaves the way pristine Open used to. D3's "skip in the
+  boot-pristine state" special case is retired: the skip IS the rule.
+  The stage-2b prompt machinery (bank 9) is unchanged and still owns
+  parse/confirm/proceed; the bank-8 pristine probe (vec.32) stays
+  compiled but DORMANT - nothing calls it, and dropping its registration
+  would move the vector registry.
+- **D2-unreachability on the skip path, by construction.** parm7 =>ffff
+  is canonicalised by fm.loadfile.slot (out-of-range drops to =>ffff
+  too) before prepare's 0z; _edb.file.claim - the only writer of a
+  SPECIFIC slot state - sits behind prepare's explicit-target branch,
+  which the normal flow never takes; the auto flow allocates exclusively
+  through edb.table.alloc's state==0 scan, and Q4 reuse demands an
+  untouched, sole-occupant [New file]. The same chain makes fail.busy
+  unreachable there as well (one analysis, double duty).
+- **Explicit chord: FCTN B under id.dialog.open** (edk.act.cmdb.load.pick,
+  bank 1) raises the picker explicitly (normal-hint parm1=0). Chord
+  evidence: key.fctn.b equate live (>be), exactly ONE global use
+  (pane.focus.fb -> edk.act.botscr 'Screen bottom', help x4 documented);
+  dialog scope shadows focus bindings per the ^K fav-toggle precedent in
+  the same keymap block; not in keymap_repeat.actions (single-press).
+  Inside the prompt: digit target end-to-end, bare ENTER = auto, F9
+  cancel, invalid-char error-stay - all guarded by loadbuf.test.cjs.
+- **Conditional surface (item 2) DEFERRED by orchestrator ruling
+  option (a).** Source-mapped taxonomy: the only rescuable failure
+  branch is table-full (fail.noslot corridor, edb.file.open.asm,
+  'Too many files.'); surfacing the picker there REQUIRES same-slot
+  replace semantics under pressure first, because today's replace-proceed
+  loads with an AUTO target and closes outgoing AFTERWARDS without
+  checking fm.loadfile.slot's return - under a genuinely full table that
+  re-hits table-full and then frees the outgoing slot anyway (buffer
+  lost, nothing loaded). Pool-exhaustion corridors (fail.tx/fail.ix,
+  edb.file.carve.asm) release-then-error honestly and no slot choice
+  helps; duplicate activation is designed behavior; Q4-reuse is a
+  success path. Follow-up lane seeds carried in the lane report.
+- Docs: user-manual §8.1 documents the straight-load default + the FCTN B
+  picker route; the dialog key legend (txt.keys.open) and help x4 were
+  deliberately NOT touched (line-width pressure + concurrent-sibling
+  needle exposure - multifile.test.cjs pins 'F9 Back'); discoverability
+  rides the manual + this note until a rebalance pass revisits legends.
+
+Tests: loadbuf.test.cjs rewritten around the new contract (8 cases:
+straight-load pristine + non-pristine, chord raise, bare-ENTER auto,
+digit confirm-replace, digit free-slot, F9 cancel + hygiene, invalid
+error-stay, empty-line chord guard). The multifile 4K-boundary flood
+case fails IDENTICALLY pre/post (elimination-run against base e2fd8633):
+pre-existing, disputed, annotate-not-chase per lane protocol.
