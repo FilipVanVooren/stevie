@@ -56,16 +56,16 @@ test('word keys step over words', () => {
               assertions.describe(machine, `Expected a word step, landed on column ${after.col}.`));
 });
 
-// K in the main menu opens the File Buffers list - the menu key moved
-// from SPACE; the ^K chord in the editor and B in the File menu still
-// reach the same dialog.
-test('F9 opens the main menu, K opens the File Buffers list', () => {
+// ^K in the main menu opens the File Buffers list - changed from bare K
+// per user spec ("changed from K to ^K"); plain k is deliberately inert
+// there now, and the editor's ^K chord reaches the same dialog.
+test('F9 opens the main menu, ^K opens the File Buffers list', () => {
     machine.press('f9');
     machine.waitForText('Main Menu', {timeout: 200});
     assertions.screenContains(machine, /Close menu/);
 
-    machine.type('k');
-    machine.waitForText('File Buffers', {timeout: 200});
+    machine.combo('ctrl+k');
+    machine.waitForText(/·\s*File Buffers/, {timeout: 200});
 
     // Settle before the closing F9: the keyboard engine's held-gate
     // (WIP §14.2 - the deferred engine task) can swallow a key pressed
@@ -73,8 +73,27 @@ test('F9 opens the main menu, K opens the File Buffers list', () => {
     // settle keeps this cleanup step off the race.
     machine.run(20);
     machine.press('f9');   // F9 closes the switcher, back to the editor
-    machine.waitFor((m) => !/File Buffers/.test(m.text()), {timeout: 200, message: 'the dialog to close'});
+    machine.waitFor((m) => !/·\s*File Buffers/.test(m.text()), {timeout: 200, message: 'the dialog to close'});
     assertions.lineEquals(machine, 3, 'CHARLIE');
+});
+
+// The bare-K binding was rebinding to ^K with no silent alias left
+// behind: plain k must fall on the floor in the main menu, exactly the
+// way 'C'/'B' fell on the floor in the retired File-menu entries.
+test('plain k is inert in the main menu', () => {
+    machine.press('f9');
+    machine.waitForText('Main Menu', {timeout: 200});
+
+    machine.type('k').run(30);
+    assert.ok(!/crash/i.test(machine.text()),
+              `pressing k crashed the CPU:\n${machine.text().split('\n').slice(0, 4).join('\n')}`);
+    assert.ok(!/·\s*File Buffers/.test(machine.text()),
+              assertions.describe(machine, 'Plain k must not raise the buffer dialog.'));
+    assertions.screenContains(machine, /Close menu/);
+
+    machine.run(20);
+    machine.press('f9');   // settle off the held-gate race (§14.2), then close
+    machine.waitFor((m) => !/Main Menu/.test(m.text()), {timeout: 200, message: 'the menu to close'});
 });
 
 test('the main menu reports the version that is on disk', () => {
@@ -84,9 +103,9 @@ test('the main menu reports the version that is on disk', () => {
 
     machine.press('f9');
     machine.waitForText(new RegExp(`Stevie ${fromImage[1].replace(/\./g, '\\.')}`), {timeout: 200});
-    machine.type('k');        // K opens the File Buffers list (menu key moved from SPACE)
-    machine.waitForText('File Buffers', {timeout: 200});
+    machine.combo('ctrl+k'); // ^K opens the File Buffers list (rebound from bare K)
+    machine.waitForText(/·\s*File Buffers/, {timeout: 200});
     machine.run(20);          // settle off the engine's held-gate race (§14.2)
     machine.press('f9');
-    machine.waitFor((m) => !/File Buffers/.test(m.text()), {timeout: 200, message: 'the dialog to close'});
+    machine.waitFor((m) => !/·\s*File Buffers/.test(m.text()), {timeout: 200, message: 'the dialog to close'});
 });

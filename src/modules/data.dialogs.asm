@@ -247,8 +247,8 @@ txt.info.menulock  stri 'File   Basic   Cart   Shortcuts   Options   Help   Unlo
 pos.info.menulock  byte 0,7,15,22,34,44,51,60,>ff
                    even
 txt.hint.menu      stri ''
-txt.keys.menu      stri 'F9 Close menu  K File Buffers'
-col.keys.menu      byte 0,2,15,1,>ff
+txt.keys.menu      stri 'F9 Close menu  ^K File Buffers'
+col.keys.menu      byte 0,2,15,2,>ff
                    even
 txt.keys.menu2     equ  txt.keys.menu
 col.keys.menu2     equ  col.keys.menu
@@ -265,9 +265,11 @@ txt.head.file      byte 8,4,1
 ; line carries every choice and still fits the 76 characters
 ; pane.cmdb.draw pads the menu row to; a longer string crashes
 ; tv.pad.string. The standalone "Cat" entry is gone with the Catalog
-; dialog: every file dialog embeds the catalog browser itself.
-txt.info.file      stri 'New  Open  Save  Buffers  Ins/App  Delete  Print  Run  History/Favorites'
-pos.info.file      byte 0,5,11,17,26,30,35,43,50,55,63,>ff
+; dialog: every file dialog embeds the catalog browser itself. The
+; "Buffers" entry moved to the ^K chord (editor bottom row and main
+; menu), and "Ins/App" spells out as "Insert/Append".
+txt.info.file      stri 'New  Open  Save  Insert/Append  Delete  Print  Run  History/Favorites'
+pos.info.file      byte 0,5,11,17,24,32,40,47,52,60,>ff
                    even
 txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   History/Favorites'
 pos.info.filelock  byte 0,6,13,20,29,37,43,51,>ff

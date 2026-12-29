@@ -342,11 +342,12 @@ keymap_actions.cmdb:
         byte  key.fctn.9, id.dialog.main
         data  edk.act.cmdb.close.dialog
 
-        ; K opens the File Buffers list - the menu key moved from
-        ; SPACE; with no entry matching SPACE the dispatcher falls
-        ; through to its default menu handling. Same action the File
-        ; menu's B and the ^K chord use.
-        byte  key.uc.k, id.dialog.main
+        ; ^K opens the File Buffers list from the main menu - changed
+        ; from bare K on user spec ("changed from K to ^K"), so plain k
+        ; is deliberately inert here (no silent alias). Same action the
+        ; editor's ^K chord uses; chord-under-dialog-id pattern per the
+        ; id.dialog.open binding further down.
+        byte  key.ctrl.k, id.dialog.main
         data  dialog.bufs
         ;-------------------------------------------------------
         ; Dialog: File
@@ -381,8 +382,6 @@ keymap_actions.cmdb:
         byte  key.uc.f, id.dialog.file
         data  dialog.fav
 
-        byte  key.uc.b, id.dialog.file
-        data  dialog.bufs
         ;-------------------------------------------------------
         ; Dialog: Open file
         ;-------------------------------------------------------

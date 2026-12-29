@@ -72,12 +72,19 @@ txt.m1             stri 'M1='
                    even
 txt.m2             stri 'M2='
                    even
-txt.keys.default   stri 'F9-Menu  ^H-Help'
-; Editor shortcut bars inherit the normal bar color in every scheme.
+; The editor shortcut bars inherit the normal bar color in every scheme.
 ; A non-null, empty marker list still lets the shared painter fill the bar.
+; '^K File Buffers' rides the two common variants (plain editor and TI
+; Basic session); the search-match variants (defaultc/defaultd) already
+; run out of room before the column-56 divider - the ^K binding stays
+; live there, only the hint is absent (measured: defaultd ends at col 54,
+; even a bare '^K' would touch the divider). In defaultb the hint trails
+; 'F0-Basic#' so the session digit keeps its old column 27 slot right
+; after the '#' (pane.botline draws it there after the junk clear).
+txt.keys.default   stri 'F9-Menu  ^H-Help  ^K File Buffers'
 col.keys.default   byte >ff
                    even
-txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic# '
+txt.keys.defaultb  stri 'F9-Menu  ^H-Help  F0-Basic#   ^K File Buffers'
 col.keys.defaultb  equ col.keys.default
                    even
 txt.keys.defaultc  stri 'F9-Menu  ^H-Help  ^,-Prev  ^.-Next  ^4-Done'
