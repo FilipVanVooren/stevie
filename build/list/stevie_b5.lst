@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261228-1840340
+0002               * BUILD: 261228-1702380
 0003               ***************************************************************
                    < stevie_b5.asm
 0025                       ;-----------------------------------------------------------------------
@@ -310,7 +310,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0107      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
 0108      000F     id.dialog.delete          equ  15      ; "Delete file"
 0109      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-0110      0019     id.dialog.cat             equ  25      ; "Catalog" - standalone dialog removed; ID retired, do not reuse
+0110      0019     id.dialog.cat             equ  25      ; "Catalog"
 0111      001E     id.dialog.run             equ  30      ; "Run program file"
 0112      0023     id.dialog.hist            equ  35      ; "File history"
 0113      0024     id.dialog.fav             equ  36      ; "Favorites"
@@ -1116,77 +1116,99 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0913               ;-------------------------------------------------------------------------------
 0914      E59E     cat.volname       equ  cat.top + 894   ; Volume name (12)
 0915      E5AA     cat.typelist      equ  cat.top + 906   ; Filetype string list (762=127*6)
-0916      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (508=127*4)
-0917      EAA0     cat.fnlist        equ  cat.top + 2176  ; Filename string list (1524=127*12)
-0918      0E74     cat.size          equ  3700            ; Catalog total size
-0919               ;-------------------------------------------------------------------------------
-0920               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
-0921               ;-------------------------------------------------------------------------------
-0922      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
-0923      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
-0924               ;-------------------------------------------------------------------------------
-0925               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
-0926               ;-------------------------------------------------------------------------------
-0927      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
-0928      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
-0929               ;-------------------------------------------------------------------------------
-0930               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
-0931               ;-------------------------------------------------------------------------------
-0932      F700     heap.top          equ  >f700           ; Current filename        (80)
-0933      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
-0934      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
-0935      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
-0936      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
-0937      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
-0938      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
-0939               ;-------------------------------------------------------------------------------
-0940               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
+0916               ;-------------------------------------------------------------------------------
+0917               ; Filesize / filename string lists - capacity swap (fm-size-column).
+0918               ;
+0919               ; sizelist used to hold 3 size digits per file (4 bytes = length + 3 chars,
+0920               ; 508=127*4), which truncated every size >=1000 to its last 3 digits. It is
+0921               ; widened here to 4 digits (5 bytes = length + 4 chars, 635=127*5) so sizes up
+0922               ; to 9999 render in full. The catalog block is packed edge-to-edge and has no
+0923               ; free slack, and there is no room to grow cat.size upward (cpu.scrpad.tgt
+0924               ; >f000 and edb.srch.idx.rtop >f100 flank it), so the extra 127 bytes are
+0925               ; funded by narrowing fnlist from 12 to 11 bytes per file (1397=127*11).
+0926               ;
+0927               ; Span neutrality: sizelist+fnlist together still occupy 635+1397 = 2032 bytes
+0928               ; over [cat.top+1668 .. cat.top+3700), exactly the old 508+1524. cat.size stays
+0929               ; 3700 and no member moves toward the neighbours above/below the block.
+0930               ;
+0931               ; fnlist name-length invariant: 11 bytes = 1 length byte + at most 10 name
+0932               ; characters. The catalog directory format caps the name string length at >0A
+0933               ; (=10) - see the "L=>xx String length (max. >0A)" note in fm.callbacks.dir.asm
+0934               ; - and js99er's disk image enforces the same 10-character cap, so the producer
+0935               ; side cannot emit longer names. fnlist is filled only from catalog records
+0936               ; (fm.dir.callback2), never from user input, so 127*11 = 1397 is an exact fit.
+0937               ;-------------------------------------------------------------------------------
+0938      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (635=127*5: length + 4 digits)
+0939      EB1F     cat.fnlist        equ  cat.top + 2303  ; Filename string list (1397=127*11: length + <=10 chars)
+0940      0E74     cat.size          equ  3700            ; Catalog total size
 0941               ;-------------------------------------------------------------------------------
-0942      F900     cmdb.top          equ  >f900           ; Top of command history buffer
-0943      0100     cmdb.size         equ  256             ; Command buffer size
-0944               ;-------------------------------------------------------------------------------
-0945               ; Favorites structures                @>fa00-ff1f                 (1312 bytes)
+0942               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
+0943               ;-------------------------------------------------------------------------------
+0944      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
+0945      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
 0946               ;-------------------------------------------------------------------------------
-0947               * Owned by the cfg modules: only cfg.fav.* writes this structure, which is
-0948               * what makes its fields safe targets for an entry in the settings table.
-0949               * Fields are word-aligned; the length-prefixed strings hold bytes.
-0950      FA00     cfg.fav.struct      equ  >fa00         ; Structure begin
-0951      FA00     cfg.fav.count       equ  cfg.fav.struct
-0952                                                      ; Entries in the list (0-20)
-0953      FA02     cfg.fav.fname       equ  cfg.fav.struct + 2
-0954                                                      ; Device and filename of the favorites (62)
-0955      FA40     cfg.fav.list        equ  cfg.fav.struct + 64
-0956                                                      ; Entries in the order flagged (20 x 62)
-0957      FF18     cfg.fav.index       equ  cfg.fav.struct +1304
-0958                                                      ; Entry being read from/written to the list
-0959      FF1A     cfg.fav.walk        equ  cfg.fav.struct +1306
-0960                                                      ; Pointer walking through the favorites list
-0961      FF1C     cfg.fav.steps       equ  cfg.fav.struct +1308
-0962                                                      ; Entries left to shift in the list
-0963      FF1E     cfg.fav.src         equ  cfg.fav.struct +1310
-0964                                                      ; First character of a path read from file
-0965      FF20     cfg.fav.pending     equ  cfg.fav.struct +1312
-0966                                                      ; List changed; task.fav.save writes the file
-0967      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
-0968                                                      ; End of structure
-0969               ;-------------------------------------------------------------------------------
-0970               ; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
-0971               ;-------------------------------------------------------------------------------
-0972               * Owned by the preview routines: fm.browse.fname.set arms a request on every
-0973               * selection change, the TMGR slot 6 task (task.file.preview) hands it to
-0974               * fm.browse.preview (bank 6), which renders the selected file into the preview
-0975               * pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
-0976               * write it too - nothing else does.
-0977      FF22     pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
-0978      FF24     pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
-0979      FF26     pv.idx            equ  >ff26         ; Catalog index the request was armed for
-0980      FF28     pv.row            equ  >ff28         ; Preview pane row being rendered
-0981      FF2A     pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
-0982      FF7C     pv.free           equ  >ff7c         ; End of structure
-0983               ;-------------------------------------------------------------------------------
-0984               ; FREE                                 ; @>ff7c-ffff                 (132 bytes)
-0985               ;-------------------------------------------------------------------------------
-0986      0084     free.size         equ  132             ; Free space size
+0947               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
+0948               ;-------------------------------------------------------------------------------
+0949      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
+0950      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
+0951               ;-------------------------------------------------------------------------------
+0952               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
+0953               ;-------------------------------------------------------------------------------
+0954      F700     heap.top          equ  >f700           ; Current filename        (80)
+0955      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
+0956      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
+0957      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
+0958      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
+0959      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
+0960      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
+0961               ;-------------------------------------------------------------------------------
+0962               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
+0963               ;-------------------------------------------------------------------------------
+0964      F900     cmdb.top          equ  >f900           ; Top of command history buffer
+0965      0100     cmdb.size         equ  256             ; Command buffer size
+0966               ;-------------------------------------------------------------------------------
+0967               ; Favorites structures                @>fa00-ff1f                 (1312 bytes)
+0968               ;-------------------------------------------------------------------------------
+0969               * Owned by the cfg modules: only cfg.fav.* writes this structure, which is
+0970               * what makes its fields safe targets for an entry in the settings table.
+0971               * Fields are word-aligned; the length-prefixed strings hold bytes.
+0972      FA00     cfg.fav.struct      equ  >fa00         ; Structure begin
+0973      FA00     cfg.fav.count       equ  cfg.fav.struct
+0974                                                      ; Entries in the list (0-20)
+0975      FA02     cfg.fav.fname       equ  cfg.fav.struct + 2
+0976                                                      ; Device and filename of the favorites (62)
+0977      FA40     cfg.fav.list        equ  cfg.fav.struct + 64
+0978                                                      ; Entries in the order flagged (20 x 62)
+0979      FF18     cfg.fav.index       equ  cfg.fav.struct +1304
+0980                                                      ; Entry being read from/written to the list
+0981      FF1A     cfg.fav.walk        equ  cfg.fav.struct +1306
+0982                                                      ; Pointer walking through the favorites list
+0983      FF1C     cfg.fav.steps       equ  cfg.fav.struct +1308
+0984                                                      ; Entries left to shift in the list
+0985      FF1E     cfg.fav.src         equ  cfg.fav.struct +1310
+0986                                                      ; First character of a path read from file
+0987      FF20     cfg.fav.pending     equ  cfg.fav.struct +1312
+0988                                                      ; List changed; task.fav.save writes the file
+0989      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
+0990                                                      ; End of structure
+0991               ;-------------------------------------------------------------------------------
+0992               ; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
+0993               ;-------------------------------------------------------------------------------
+0994               * Owned by the preview routines: fm.browse.fname.set arms a request on every
+0995               * selection change, the TMGR slot 6 task (task.file.preview) hands it to
+0996               * fm.browse.preview (bank 6), which renders the selected file into the preview
+0997               * pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
+0998               * write it too - nothing else does.
+0999      FF22     pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
+1000      FF24     pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
+1001      FF26     pv.idx            equ  >ff26         ; Catalog index the request was armed for
+1002      FF28     pv.row            equ  >ff28         ; Preview pane row being rendered
+1003      FF2A     pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
+1004      FF7C     pv.free           equ  >ff7c         ; End of structure
+1005               ;-------------------------------------------------------------------------------
+1006               ; FREE                                 ; @>ff7c-ffff                 (132 bytes)
+1007               ;-------------------------------------------------------------------------------
+1008      0084     free.size         equ  132             ; Free space size
                    < stevie_b5.asm
 0032                       copy  "equ.c99.asm"         ; Classic99 emulator configuration
      **** ****     > equ.c99.asm
@@ -18216,7 +18238,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cat.barpos.......... >e594 :     
     cat.currentpage..... >e22c :     
     cat.filecount....... >e220 :     
-    cat.fnlist.......... >eaa0 :     
+    cat.fnlist.......... >eb1f :     
     cat.fpicker.idx..... >e222 :     
     cat.fslist.......... >e414 :     
     cat.ftlist.......... >e394 :     

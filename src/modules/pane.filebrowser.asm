@@ -329,12 +329,25 @@ pane.filebrowser.show.typelist:
         ;------------------------------------------------------
 pane.filebrowser.show.sizelist:        
         bl    @at                   ; Set cursor position
-              byte 3,21             ; Y=3, X=21
+              byte 3,20             ; Y=3, X=20 - size field left edge. The
+                                    ; "Size" column header spans X=20..23, and
+                                    ; a 4-digit size now fills exactly that
+                                    ; width. Starting at X=20 (not the old 21)
+                                    ; keeps the right-aligned digit columns for
+                                    ; sizes <=999 identical while letting a
+                                    ; 4-digit size use X=20..23, clear of the
+                                    ; column separator decoration at X=24/25.
 
+        ; Each sizelist entry is 5 bytes (length byte + 4 size digits), so the
+        ; slot offset is idx*5. 5 is not a power of two, so build it as
+        ; idx*4 + idx instead of the old single "sla tmp0,2" (which assumed a
+        ; 4-byte stride and truncated sizes >=1000 to 3 digits).
         mov   @cat.fpicker.idx,tmp0  ; Get current index
-        sla   tmp0,2                 ; Calculate slot offset (1 entry=4 bytes)
-        li    tmp1,cat.sizelist      ; Set base
-        a     tmp0,tmp1              ; Add offset
+        mov   tmp0,tmp1              ; Copy index
+        sla   tmp1,2                 ; idx*4
+        a     tmp0,tmp1              ; idx*5 = idx*4 + idx
+        li    tmp0,cat.sizelist      ; Set base
+        a     tmp0,tmp1              ; Add offset -> tmp1 = entry pointer
 
         mov   @cat.var1,tmp0        ; Get cutover row and column offset
         mov   @cat.var2,tmp2        ; Get number of files to display

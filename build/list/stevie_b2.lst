@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261228-1840340
+0002               * BUILD: 261228-1702380
 0003               ***************************************************************
                    < stevie_b2.asm
 0025                       ;-----------------------------------------------------------------------
@@ -310,7 +310,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0107      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
 0108      000F     id.dialog.delete          equ  15      ; "Delete file"
 0109      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-0110      0019     id.dialog.cat             equ  25      ; "Catalog" - standalone dialog removed; ID retired, do not reuse
+0110      0019     id.dialog.cat             equ  25      ; "Catalog"
 0111      001E     id.dialog.run             equ  30      ; "Run program file"
 0112      0023     id.dialog.hist            equ  35      ; "File history"
 0113      0024     id.dialog.fav             equ  36      ; "Favorites"
@@ -1116,77 +1116,99 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0913               ;-------------------------------------------------------------------------------
 0914      E59E     cat.volname       equ  cat.top + 894   ; Volume name (12)
 0915      E5AA     cat.typelist      equ  cat.top + 906   ; Filetype string list (762=127*6)
-0916      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (508=127*4)
-0917      EAA0     cat.fnlist        equ  cat.top + 2176  ; Filename string list (1524=127*12)
-0918      0E74     cat.size          equ  3700            ; Catalog total size
-0919               ;-------------------------------------------------------------------------------
-0920               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
-0921               ;-------------------------------------------------------------------------------
-0922      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
-0923      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
-0924               ;-------------------------------------------------------------------------------
-0925               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
-0926               ;-------------------------------------------------------------------------------
-0927      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
-0928      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
-0929               ;-------------------------------------------------------------------------------
-0930               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
-0931               ;-------------------------------------------------------------------------------
-0932      F700     heap.top          equ  >f700           ; Current filename        (80)
-0933      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
-0934      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
-0935      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
-0936      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
-0937      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
-0938      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
-0939               ;-------------------------------------------------------------------------------
-0940               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
+0916               ;-------------------------------------------------------------------------------
+0917               ; Filesize / filename string lists - capacity swap (fm-size-column).
+0918               ;
+0919               ; sizelist used to hold 3 size digits per file (4 bytes = length + 3 chars,
+0920               ; 508=127*4), which truncated every size >=1000 to its last 3 digits. It is
+0921               ; widened here to 4 digits (5 bytes = length + 4 chars, 635=127*5) so sizes up
+0922               ; to 9999 render in full. The catalog block is packed edge-to-edge and has no
+0923               ; free slack, and there is no room to grow cat.size upward (cpu.scrpad.tgt
+0924               ; >f000 and edb.srch.idx.rtop >f100 flank it), so the extra 127 bytes are
+0925               ; funded by narrowing fnlist from 12 to 11 bytes per file (1397=127*11).
+0926               ;
+0927               ; Span neutrality: sizelist+fnlist together still occupy 635+1397 = 2032 bytes
+0928               ; over [cat.top+1668 .. cat.top+3700), exactly the old 508+1524. cat.size stays
+0929               ; 3700 and no member moves toward the neighbours above/below the block.
+0930               ;
+0931               ; fnlist name-length invariant: 11 bytes = 1 length byte + at most 10 name
+0932               ; characters. The catalog directory format caps the name string length at >0A
+0933               ; (=10) - see the "L=>xx String length (max. >0A)" note in fm.callbacks.dir.asm
+0934               ; - and js99er's disk image enforces the same 10-character cap, so the producer
+0935               ; side cannot emit longer names. fnlist is filled only from catalog records
+0936               ; (fm.dir.callback2), never from user input, so 127*11 = 1397 is an exact fit.
+0937               ;-------------------------------------------------------------------------------
+0938      E8A4     cat.sizelist      equ  cat.top + 1668  ; Filesize string list (635=127*5: length + 4 digits)
+0939      EB1F     cat.fnlist        equ  cat.top + 2303  ; Filename string list (1397=127*11: length + <=10 chars)
+0940      0E74     cat.size          equ  3700            ; Catalog total size
 0941               ;-------------------------------------------------------------------------------
-0942      F900     cmdb.top          equ  >f900           ; Top of command history buffer
-0943      0100     cmdb.size         equ  256             ; Command buffer size
-0944               ;-------------------------------------------------------------------------------
-0945               ; Favorites structures                @>fa00-ff1f                 (1312 bytes)
+0942               ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
+0943               ;-------------------------------------------------------------------------------
+0944      F100     edb.srch.idx.rtop   equ  >f100         ; Search match index for rows
+0945      0400     edb.srch.idx.rsize  equ  1024          ; Size of search match index for rows
 0946               ;-------------------------------------------------------------------------------
-0947               * Owned by the cfg modules: only cfg.fav.* writes this structure, which is
-0948               * what makes its fields safe targets for an entry in the settings table.
-0949               * Fields are word-aligned; the length-prefixed strings hold bytes.
-0950      FA00     cfg.fav.struct      equ  >fa00         ; Structure begin
-0951      FA00     cfg.fav.count       equ  cfg.fav.struct
-0952                                                      ; Entries in the list (0-20)
-0953      FA02     cfg.fav.fname       equ  cfg.fav.struct + 2
-0954                                                      ; Device and filename of the favorites (62)
-0955      FA40     cfg.fav.list        equ  cfg.fav.struct + 64
-0956                                                      ; Entries in the order flagged (20 x 62)
-0957      FF18     cfg.fav.index       equ  cfg.fav.struct +1304
-0958                                                      ; Entry being read from/written to the list
-0959      FF1A     cfg.fav.walk        equ  cfg.fav.struct +1306
-0960                                                      ; Pointer walking through the favorites list
-0961      FF1C     cfg.fav.steps       equ  cfg.fav.struct +1308
-0962                                                      ; Entries left to shift in the list
-0963      FF1E     cfg.fav.src         equ  cfg.fav.struct +1310
-0964                                                      ; First character of a path read from file
-0965      FF20     cfg.fav.pending     equ  cfg.fav.struct +1312
-0966                                                      ; List changed; task.fav.save writes the file
-0967      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
-0968                                                      ; End of structure
-0969               ;-------------------------------------------------------------------------------
-0970               ; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
-0971               ;-------------------------------------------------------------------------------
-0972               * Owned by the preview routines: fm.browse.fname.set arms a request on every
-0973               * selection change, the TMGR slot 6 task (task.file.preview) hands it to
-0974               * fm.browse.preview (bank 6), which renders the selected file into the preview
-0975               * pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
-0976               * write it too - nothing else does.
-0977      FF22     pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
-0978      FF24     pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
-0979      FF26     pv.idx            equ  >ff26         ; Catalog index the request was armed for
-0980      FF28     pv.row            equ  >ff28         ; Preview pane row being rendered
-0981      FF2A     pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
-0982      FF7C     pv.free           equ  >ff7c         ; End of structure
-0983               ;-------------------------------------------------------------------------------
-0984               ; FREE                                 ; @>ff7c-ffff                 (132 bytes)
-0985               ;-------------------------------------------------------------------------------
-0986      0084     free.size         equ  132             ; Free space size
+0947               ; Search results index for columns     @>f500-f6ff                   (512 bytes)
+0948               ;-------------------------------------------------------------------------------
+0949      F500     edb.srch.idx.ctop   equ  >f500         ; Search match index for columns
+0950      0200     edb.srch.idx.csize  equ  512           ; Size of search match index for columns
+0951               ;-------------------------------------------------------------------------------
+0952               ; Heap & Strings area                  @>f700-f8ff                   (512 bytes)
+0953               ;-------------------------------------------------------------------------------
+0954      F700     heap.top          equ  >f700           ; Current filename        (80)
+0955      F750     ram.msg1          equ  heap.top + 80   ; txt.hint.memstat        (80)
+0956      F7A0     ram.msg2          equ  heap.top + 160  ; txt.hint.lineterm       (80)
+0957      F7F0     tv.printer.fname  equ  heap.top + 240  ; Default printer         (80)
+0958      F840     tv.clip.fname     equ  heap.top + 320  ; Default clipboard       (80)
+0959      F890     tv.cat.fname      equ  heap.top + 400  ; Default catalog device  (80)
+0960      F8E0     heap.free         equ  heap.top + 480  ; **free** up to >f8ff
+0961               ;-------------------------------------------------------------------------------
+0962               ; Command buffer                       ; @>f900-f9ff                 (256 bytes)
+0963               ;-------------------------------------------------------------------------------
+0964      F900     cmdb.top          equ  >f900           ; Top of command history buffer
+0965      0100     cmdb.size         equ  256             ; Command buffer size
+0966               ;-------------------------------------------------------------------------------
+0967               ; Favorites structures                @>fa00-ff1f                 (1312 bytes)
+0968               ;-------------------------------------------------------------------------------
+0969               * Owned by the cfg modules: only cfg.fav.* writes this structure, which is
+0970               * what makes its fields safe targets for an entry in the settings table.
+0971               * Fields are word-aligned; the length-prefixed strings hold bytes.
+0972      FA00     cfg.fav.struct      equ  >fa00         ; Structure begin
+0973      FA00     cfg.fav.count       equ  cfg.fav.struct
+0974                                                      ; Entries in the list (0-20)
+0975      FA02     cfg.fav.fname       equ  cfg.fav.struct + 2
+0976                                                      ; Device and filename of the favorites (62)
+0977      FA40     cfg.fav.list        equ  cfg.fav.struct + 64
+0978                                                      ; Entries in the order flagged (20 x 62)
+0979      FF18     cfg.fav.index       equ  cfg.fav.struct +1304
+0980                                                      ; Entry being read from/written to the list
+0981      FF1A     cfg.fav.walk        equ  cfg.fav.struct +1306
+0982                                                      ; Pointer walking through the favorites list
+0983      FF1C     cfg.fav.steps       equ  cfg.fav.struct +1308
+0984                                                      ; Entries left to shift in the list
+0985      FF1E     cfg.fav.src         equ  cfg.fav.struct +1310
+0986                                                      ; First character of a path read from file
+0987      FF20     cfg.fav.pending     equ  cfg.fav.struct +1312
+0988                                                      ; List changed; task.fav.save writes the file
+0989      FF22     cfg.fav.free        equ  cfg.fav.struct +1314
+0990                                                      ; End of structure
+0991               ;-------------------------------------------------------------------------------
+0992               ; File preview (catalog browser)        @>ff22-ff7b                 ( 90 bytes)
+0993               ;-------------------------------------------------------------------------------
+0994               * Owned by the preview routines: fm.browse.fname.set arms a request on every
+0995               * selection change, the TMGR slot 6 task (task.file.preview) hands it to
+0996               * fm.browse.preview (bank 6), which renders the selected file into the preview
+0997               * pane. pv.on doubles as the PREVIEW setting's variable, so the cfg modules
+0998               * write it too - nothing else does.
+0999      FF22     pv.on             equ  >ff22         ; Preview mode on (>FFFF) / off (0)
+1000      FF24     pv.pending        equ  >ff24         ; Preview request pending (>FFFF)
+1001      FF26     pv.idx            equ  >ff26         ; Catalog index the request was armed for
+1002      FF28     pv.row            equ  >ff28         ; Preview pane row being rendered
+1003      FF2A     pv.buf            equ  >ff2a         ; Record buffer (82: guard word, length byte, 80 data)
+1004      FF7C     pv.free           equ  >ff7c         ; End of structure
+1005               ;-------------------------------------------------------------------------------
+1006               ; FREE                                 ; @>ff7c-ffff                 (132 bytes)
+1007               ;-------------------------------------------------------------------------------
+1008      0084     free.size         equ  132             ; Free space size
                    < stevie_b2.asm
 0032                       copy  "equ.c99.asm"         ; Classic99 emulator configuration
      **** ****     > equ.c99.asm
@@ -15600,7 +15622,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7374 E222     
 0107               
 0108 7376 0204  20         li    tmp0,cat.fnlist       ; \ Set RAM destination address
-     7378 EAA0     
+     7378 EB1F     
 0109 737A C804  38         mov   tmp0,@fh.dir.rec.ptr  ; / for storing directory entries
      737C A468     
 0110                       ;------------------------------------------------------
@@ -17018,223 +17040,228 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0183                       ;-------------------------------------------------------
 0184                       ; Copy number string to destination in file size list
 0185                       ;-------------------------------------------------------
-0186 78CA 0204  20         li    tmp0,rambuf+2         ; Memory source address
-     78CC A102     
-0187 78CE C160  34         mov   @cat.var2,tmp1        ; Memory destination address
+0186                       ; mknum left a 5-character right-justified field in rambuf[0..4]
+0187                       ; (leading zeros replaced by the space fill character). We store the
+0188                       ; LAST 4 characters (rambuf+1..+4) so sizes up to 9999 render in full;
+0189                       ; rambuf+0 is always the fill space for those values. Entry stride is
+0190                       ; therefore 5 bytes: 1 length byte (>04) + 4 digits.
+0191 78CA 0204  20         li    tmp0,rambuf+1         ; Memory source address (last 4 digits)
+     78CC A101     
+0192 78CE C160  34         mov   @cat.var2,tmp1        ; Memory destination address
      78D0 E288     
-0188 78D2 0206  20         li    tmp2,>0300            ; \ Length of number
-     78D4 0300     
-0189 78D6 DD46  32         movb  tmp2,*tmp1+           ; / Set length byte prefix at destination
-0190               
-0191 78D8 0206  20         li    tmp2,3                ; Number of bytes to copy
-     78DA 0003     
-0192 78DC A806  38         a     tmp2,@cat.var2        ; Advance pointer in filesize string list
+0193 78D2 0206  20         li    tmp2,>0400            ; \ Length of number (4 digits)
+     78D4 0400     
+0194 78D6 DD46  32         movb  tmp2,*tmp1+           ; / Set length byte prefix at destination
+0195               
+0196 78D8 0206  20         li    tmp2,4                ; Number of bytes to copy
+     78DA 0004     
+0197 78DC A806  38         a     tmp2,@cat.var2        ; Advance pointer in filesize string list
      78DE E288     
-0193 78E0 05A0  34         inc   @cat.var2             ; Include length byte
+0198 78E0 05A0  34         inc   @cat.var2             ; Include length byte (stride = 5)
      78E2 E288     
-0194               
-0195 78E4 06A0  32         bl    @xpym2m               ; Copy memory block
+0199               
+0200 78E4 06A0  32         bl    @xpym2m               ; Copy memory block
      78E6 2540     
-0196                                                   ; \ i  tmp0 = source
-0197                                                   ; | i  tmp1 = destination
-0198                                                   ; / i  tmp2 = bytes to copy
-0199                       ;-------------------------------------------------------
-0200                       ; Prepare for next file
-0201                       ;-------------------------------------------------------
-0202 78E8 0620  34         dec   @cat.var3             ; Adjust file counter
-     78EA E28A     
-0203 78EC 15E0  14         jgt   fm.directory.fsloop   ; Next file
+0201                                                   ; \ i  tmp0 = source
+0202                                                   ; | i  tmp1 = destination
+0203                                                   ; / i  tmp2 = bytes to copy
 0204                       ;-------------------------------------------------------
-0205                       ; (3) Generate string list with file types
+0205                       ; Prepare for next file
 0206                       ;-------------------------------------------------------
-0207               fm.directory.ftlist:
-0208 78EE 0204  20         li    tmp0,cat.ftlist       ; Set pointer to filetype list
+0207 78E8 0620  34         dec   @cat.var3             ; Adjust file counter
+     78EA E28A     
+0208 78EC 15E0  14         jgt   fm.directory.fsloop   ; Next file
+0209                       ;-------------------------------------------------------
+0210                       ; (3) Generate string list with file types
+0211                       ;-------------------------------------------------------
+0212               fm.directory.ftlist:
+0213 78EE 0204  20         li    tmp0,cat.ftlist       ; Set pointer to filetype list
      78F0 E394     
-0209 78F2 0205  20         li    tmp1,cat.typelist     ; Set pointer to filetype string list
+0214 78F2 0205  20         li    tmp1,cat.typelist     ; Set pointer to filetype string list
      78F4 E5AA     
-0210 78F6 C1A0  34         mov   @cat.filecount,tmp2   ; Number of files to process
+0215 78F6 C1A0  34         mov   @cat.filecount,tmp2   ; Number of files to process
      78F8 E220     
-0211 78FA C804  38         mov   tmp0,@cat.var1        ; Save pointer to filetype list
+0216 78FA C804  38         mov   tmp0,@cat.var1        ; Save pointer to filetype list
      78FC E286     
-0212 78FE C805  38         mov   tmp1,@cat.var2        ; Save pointer to filetype string list
+0217 78FE C805  38         mov   tmp1,@cat.var2        ; Save pointer to filetype string list
      7900 E288     
-0213 7902 C806  38         mov   tmp2,@cat.var3        ; Set loop counter
+0218 7902 C806  38         mov   tmp2,@cat.var3        ; Set loop counter
      7904 E28A     
-0214 7906 0207  20         li    tmp3,cat.rslist       ; Set pointer to recordsize list
+0219 7906 0207  20         li    tmp3,cat.rslist       ; Set pointer to recordsize list
      7908 E514     
-0215 790A C807  38         mov   tmp3,@cat.var4        ; Pointer to recordsize list
+0220 790A C807  38         mov   tmp3,@cat.var4        ; Pointer to recordsize list
      790C E28C     
-0216 790E 0206  20         li    tmp2,>2020            ; Whitespace
+0221 790E 0206  20         li    tmp2,>2020            ; Whitespace
      7910 2020     
-0217 7912 0207  20         li    tmp3,>0500            ; Fixed length prefix byte in MSB
+0222 7912 0207  20         li    tmp3,>0500            ; Fixed length prefix byte in MSB
      7914 0500     
-0218                       ;-------------------------------------------------------
-0219                       ; Loop over files
-0220                       ;-------------------------------------------------------
-0221                       ; @cat.var1 = Pointer to filetype list
-0222                       ; @cat.var2 = Pointer to filetype string list
-0223                       ; @cat.var3 = Loop counter
-0224                       ; @cat.var4 = Pointer to recordsize list
-0225                       ; @cat.var5 = Record size (word)
-0226                       ; @cat.var6 = Filetype byte (word)
-0227                       ;-------------------------------------------------------
-0228               fm.directory.ftloop:
-0229 7916 C120  34         mov   @cat.var1,tmp0        ; \
+0223                       ;-------------------------------------------------------
+0224                       ; Loop over files
+0225                       ;-------------------------------------------------------
+0226                       ; @cat.var1 = Pointer to filetype list
+0227                       ; @cat.var2 = Pointer to filetype string list
+0228                       ; @cat.var3 = Loop counter
+0229                       ; @cat.var4 = Pointer to recordsize list
+0230                       ; @cat.var5 = Record size (word)
+0231                       ; @cat.var6 = Filetype byte (word)
+0232                       ;-------------------------------------------------------
+0233               fm.directory.ftloop:
+0234 7916 C120  34         mov   @cat.var1,tmp0        ; \
      7918 E286     
-0230 791A D114  26         movb  *tmp0,tmp0            ; / Get filetype byte
-0231 791C 0744  18         abs   tmp0                  ; Ignore write-protection
-0232 791E 0984  32         srl   tmp0,8                ; MSB to LSB
-0233 7920 C804  38         mov   tmp0,@cat.var6        ; Save word aligned filetype byte
+0235 791A D114  26         movb  *tmp0,tmp0            ; / Get filetype byte
+0236 791C 0744  18         abs   tmp0                  ; Ignore write-protection
+0237 791E 0984  32         srl   tmp0,8                ; MSB to LSB
+0238 7920 C804  38         mov   tmp0,@cat.var6        ; Save word aligned filetype byte
      7922 E290     
-0234               
-0235 7924 0A24  20         sla   tmp0,2                ; \ Multiply by 4.
-0236                                                   ; | Each filetype string is 6 bytes
-0237                                                   ; / (1 length byte) + 5 text bytes
-0238                       ;-------------------------------------------------------
-0239                       ; Get filetype string and set length prefix
-0240                       ;-------------------------------------------------------
-0241 7926 C160  34         mov   @cat.var2,tmp1                 ; Pointer to filetype string list
+0239               
+0240 7924 0A24  20         sla   tmp0,2                ; \ Multiply by 4.
+0241                                                   ; | Each filetype string is 6 bytes
+0242                                                   ; / (1 length byte) + 5 text bytes
+0243                       ;-------------------------------------------------------
+0244                       ; Get filetype string and set length prefix
+0245                       ;-------------------------------------------------------
+0246 7926 C160  34         mov   @cat.var2,tmp1                 ; Pointer to filetype string list
      7928 E288     
-0242 792A C564  46         mov   @txt.filetypes(tmp0),*tmp1     ; Write length prefix byte & char 1
+0247 792A C564  46         mov   @txt.filetypes(tmp0),*tmp1     ; Write length prefix byte & char 1
      792C 7A00     
-0243 792E D547  30         movb  tmp3,*tmp1                     ; Overwrite length prefix byte
-0244 7930 05C5  14         inct  tmp1                           ; Skip 2 bytes
-0245 7932 CD64  50         mov   @txt.filetypes+2(tmp0),*tmp1+  ; Write char 2-3
+0248 792E D547  30         movb  tmp3,*tmp1                     ; Overwrite length prefix byte
+0249 7930 05C5  14         inct  tmp1                           ; Skip 2 bytes
+0250 7932 CD64  50         mov   @txt.filetypes+2(tmp0),*tmp1+  ; Write char 2-3
      7934 7A02     
-0246 7936 C546  30         mov   tmp2,*tmp1                     ; Fill char 4-5 with whitespace
-0247                       ;-------------------------------------------------------
-0248                       ; Only set record length for filetype 1-4 (DF,DV,IF,IV)
-0249                       ;-------------------------------------------------------
-0250 7938 C120  34         mov   @cat.var6,tmp0                 ; Get filetype byte
+0251 7936 C546  30         mov   tmp2,*tmp1                     ; Fill char 4-5 with whitespace
+0252                       ;-------------------------------------------------------
+0253                       ; Only set record length for filetype 1-4 (DF,DV,IF,IV)
+0254                       ;-------------------------------------------------------
+0255 7938 C120  34         mov   @cat.var6,tmp0                 ; Get filetype byte
      793A E290     
-0251 793C 1304  14         jeq   fm.directory.ftloop.prepnext   ; Offset = ftype0 ? Yes, skip
-0252 793E 0284  22         ci    tmp0,4                         ; Offset > ftype4 ?
+0256 793C 1304  14         jeq   fm.directory.ftloop.prepnext   ; Offset = ftype0 ? Yes, skip
+0257 793E 0284  22         ci    tmp0,4                         ; Offset > ftype4 ?
      7940 0004     
-0253 7942 1501  14         jgt   fm.directory.ftloop.prepnext   ; Yes, skip
-0254 7944 1002  14         jmp   fm.directory.ftloop.recsize    ; Build record size string
-0255                       ;-------------------------------------------------------
-0256                       ; Skip record size for other filetypes
-0257                       ;-------------------------------------------------------
-0258               fm.directory.ftloop.prepnext:
-0259 7946 05C5  14         inct  tmp1                           ; Skip char 4-5
-0260 7948 1029  14         jmp   fm.directory.ftloop.next       ; Next iteration
-0261                       ;-------------------------------------------------------
-0262                       ; Build recordsize string
-0263                       ;-------------------------------------------------------
-0264               fm.directory.ftloop.recsize:
-0265 794A C120  34         mov   @cat.var4,tmp0        ; Get pointer to record size
+0258 7942 1501  14         jgt   fm.directory.ftloop.prepnext   ; Yes, skip
+0259 7944 1002  14         jmp   fm.directory.ftloop.recsize    ; Build record size string
+0260                       ;-------------------------------------------------------
+0261                       ; Skip record size for other filetypes
+0262                       ;-------------------------------------------------------
+0263               fm.directory.ftloop.prepnext:
+0264 7946 05C5  14         inct  tmp1                           ; Skip char 4-5
+0265 7948 1029  14         jmp   fm.directory.ftloop.next       ; Next iteration
+0266                       ;-------------------------------------------------------
+0267                       ; Build recordsize string
+0268                       ;-------------------------------------------------------
+0269               fm.directory.ftloop.recsize:
+0270 794A C120  34         mov   @cat.var4,tmp0        ; Get pointer to record size
      794C E28C     
-0266 794E D114  26         movb  *tmp0,tmp0            ; Get record size
-0267 7950 0984  32         srl   tmp0,8                ; MSB to LSB
-0268 7952 C804  38         mov   tmp0,@cat.var5        ; Set record size
+0271 794E D114  26         movb  *tmp0,tmp0            ; Get record size
+0272 7950 0984  32         srl   tmp0,8                ; MSB to LSB
+0273 7952 C804  38         mov   tmp0,@cat.var5        ; Set record size
      7954 E28E     
-0269               
-0270                ;       data  c99_dbg_tmp0          ; \ Print file type record size in tmp0
-0271                ;       data  >1001                 ; | in classic99 debugger console.
-0272                ;       data  data.printf.recsize   ; | Needs debug opcodes enabled in
-0273                ;                                   ; / classic99.ini file. See c99 manual.
 0274               
-0275 7956 0649  14         dect  stack
-0276 7958 C644  30         mov   tmp0,*stack           ; Push tmp0
-0277 795A 0649  14         dect  stack
-0278 795C C645  30         mov   tmp1,*stack           ; Push tmp1
-0279 795E 0649  14         dect  stack
-0280 7960 C646  30         mov   tmp2,*stack           ; Push tmp2
-0281 7962 0649  14         dect  stack
-0282 7964 C647  30         mov   tmp3,*stack           ; Push tmp3
-0283               
-0284 7966 0242  22         andi  config,>7fff          ; Do not print number
+0275                ;       data  c99_dbg_tmp0          ; \ Print file type record size in tmp0
+0276                ;       data  >1001                 ; | in classic99 debugger console.
+0277                ;       data  data.printf.recsize   ; | Needs debug opcodes enabled in
+0278                ;                                   ; / classic99.ini file. See c99 manual.
+0279               
+0280 7956 0649  14         dect  stack
+0281 7958 C644  30         mov   tmp0,*stack           ; Push tmp0
+0282 795A 0649  14         dect  stack
+0283 795C C645  30         mov   tmp1,*stack           ; Push tmp1
+0284 795E 0649  14         dect  stack
+0285 7960 C646  30         mov   tmp2,*stack           ; Push tmp2
+0286 7962 0649  14         dect  stack
+0287 7964 C647  30         mov   tmp3,*stack           ; Push tmp3
+0288               
+0289 7966 0242  22         andi  config,>7fff          ; Do not print number
      7968 7FFF     
-0285                                                   ; (Reset bit 0 in config register)
-0286               
-0287 796A 06A0  32         bl    @mknum                ; Convert unsigned number to string
+0290                                                   ; (Reset bit 0 in config register)
+0291               
+0292 796A 06A0  32         bl    @mknum                ; Convert unsigned number to string
      796C 2A56     
-0288 796E E28E                   data cat.var5         ; \ i  p1    = Source
-0289 7970 A100                   data rambuf           ; | i  p2    = Destination
-0290 7972 30                     byte 48               ; | i  p3MSB = ASCII offset
-0291 7973   20                   byte 32               ; / i  p3LSB = Padding character
-0292               
-0293 7974 04E0  34         clr   @rambuf+6             ; Clear bytes 7-8 in ram buffer
+0293 796E E28E                   data cat.var5         ; \ i  p1    = Source
+0294 7970 A100                   data rambuf           ; | i  p2    = Destination
+0295 7972 30                     byte 48               ; | i  p3MSB = ASCII offset
+0296 7973   20                   byte 32               ; / i  p3LSB = Padding character
+0297               
+0298 7974 04E0  34         clr   @rambuf+6             ; Clear bytes 7-8 in ram buffer
      7976 A106     
-0294 7978 04E0  34         clr   @rambuf+8             ; Clear bytes 9-10 in ram buffer
+0299 7978 04E0  34         clr   @rambuf+8             ; Clear bytes 9-10 in ram buffer
      797A A108     
-0295               
-0296 797C 06A0  32         bl    @trimnum              ; Trim number string
-     797E 2AAE     
-0297 7980 A100                   data rambuf           ; \ i  p1 = Source
-0298 7982 A106                   data rambuf + 6       ; | i  p2 = Destination
-0299 7984 0020                   data 32               ; / i  p3 = Padding character to scan
 0300               
-0301 7986 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
-0302 7988 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
-0303 798A C179  30         mov   *stack+,tmp1          ; Pop tmp1
-0304 798C C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0301 797C 06A0  32         bl    @trimnum              ; Trim number string
+     797E 2AAE     
+0302 7980 A100                   data rambuf           ; \ i  p1 = Source
+0303 7982 A106                   data rambuf + 6       ; | i  p2 = Destination
+0304 7984 0020                   data 32               ; / i  p3 = Padding character to scan
 0305               
-0306 798E 0605  14         dec   tmp1                  ; Backoff to 3rd character (whitespace)
-0307 7990 DD60  48         movb  @rambuf+7,*tmp1+      ; Record size. Character 1
+0306 7986 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0307 7988 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0308 798A C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0309 798C C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0310               
+0311 798E 0605  14         dec   tmp1                  ; Backoff to 3rd character (whitespace)
+0312 7990 DD60  48         movb  @rambuf+7,*tmp1+      ; Record size. Character 1
      7992 A107     
-0308 7994 DD60  48         movb  @rambuf+8,*tmp1+      ; Record size. Character 2
+0313 7994 DD60  48         movb  @rambuf+8,*tmp1+      ; Record size. Character 2
      7996 A108     
-0309 7998 DD60  48         movb  @rambuf+9,*tmp1+      ; Record size. Character 3
+0314 7998 DD60  48         movb  @rambuf+9,*tmp1+      ; Record size. Character 3
      799A A109     
-0310                       ;-------------------------------------------------------
-0311                       ; Prepare for next file
-0312                       ;-------------------------------------------------------
-0313               fm.directory.ftloop.next:
-0314 799C C805  38         mov   tmp1,@cat.var2        ; Save pointer address for next string
+0315                       ;-------------------------------------------------------
+0316                       ; Prepare for next file
+0317                       ;-------------------------------------------------------
+0318               fm.directory.ftloop.next:
+0319 799C C805  38         mov   tmp1,@cat.var2        ; Save pointer address for next string
      799E E288     
-0315 79A0 05A0  34         inc   @cat.var1             ; Next filetype byte
+0320 79A0 05A0  34         inc   @cat.var1             ; Next filetype byte
      79A2 E286     
-0316 79A4 05A0  34         inc   @cat.var4             ; Next recordsize byte
+0321 79A4 05A0  34         inc   @cat.var4             ; Next recordsize byte
      79A6 E28C     
-0317 79A8 0620  34         dec   @cat.var3             ; Adjust file counter
+0322 79A8 0620  34         dec   @cat.var3             ; Adjust file counter
      79AA E28A     
-0318 79AC 15B4  14         jgt   fm.directory.ftloop   ; Next file
-0319               *--------------------------------------------------------------
-0320               * Show filebrowser ?
-0321               *--------------------------------------------------------------
-0322               fm.directory.browser:
-0323 79AE C120  34         mov   @tv.skip.browser,tmp0 ; Get skip filebrowser flag
+0323 79AC 15B4  14         jgt   fm.directory.ftloop   ; Next file
+0324               *--------------------------------------------------------------
+0325               * Show filebrowser ?
+0326               *--------------------------------------------------------------
+0327               fm.directory.browser:
+0328 79AE C120  34         mov   @tv.skip.browser,tmp0 ; Get skip filebrowser flag
      79B0 A242     
-0324 79B2 0284  22         ci    tmp0,>ffff            ; Skip filebrowser if >ffff
+0329 79B2 0284  22         ci    tmp0,>ffff            ; Skip filebrowser if >ffff
      79B4 FFFF     
-0325 79B6 130F  14         jeq   fm.directory.exit     ; Yes, exit early
-0326                       ;------------------------------------------------------
-0327                       ; Coming from the favorites picker? Hand the catalog over
-0328                       ; to the file dialog (bank 3 - the dialog strings live on
-0329                       ; the SAMS pages, so the switch happens there), so the
-0330                       ; directory is browsed with the file dialog's keys instead
-0331                       ; of the picker's - which would otherwise keep FE/X and F1
-0332                       ; for the favorites list and fight the browser.
-0333                       ;------------------------------------------------------
-0334 79B8 C160  34         mov   @cmdb.dialog,tmp1     ; Which dialog is active?
+0330 79B6 130F  14         jeq   fm.directory.exit     ; Yes, exit early
+0331                       ;------------------------------------------------------
+0332                       ; Coming from the favorites picker? Hand the catalog over
+0333                       ; to the file dialog (bank 3 - the dialog strings live on
+0334                       ; the SAMS pages, so the switch happens there), so the
+0335                       ; directory is browsed with the file dialog's keys instead
+0336                       ; of the picker's - which would otherwise keep FE/X and F1
+0337                       ; for the favorites list and fight the browser.
+0338                       ;------------------------------------------------------
+0339 79B8 C160  34         mov   @cmdb.dialog,tmp1     ; Which dialog is active?
      79BA A71E     
-0335 79BC 0285  22         ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
+0340 79BC 0285  22         ci    tmp1,id.dialog.fav    ; Dialog "Favorites"?
      79BE 0024     
-0336 79C0 1602  14         jne   fm.directory.browser.fav
-0337 79C2 06A0  32         bl    @dialog.fav.to.open   ; Hand over (bank 9, returns)
+0341 79C0 1602  14         jne   fm.directory.browser.fav
+0342 79C2 06A0  32         bl    @dialog.fav.to.open   ; Hand over (bank 9, returns)
      79C4 7B42     
-0338               fm.directory.browser.fav:
-0339 79C6 04E0  34         clr   @cat.shortcut.idx     ; 1st file/dir in list
+0343               fm.directory.browser.fav:
+0344 79C6 04E0  34         clr   @cat.shortcut.idx     ; 1st file/dir in list
      79C8 E232     
-0340 79CA 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
+0345 79CA 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
      79CC 7CF2     
-0341                                                   ; \ i  @tv.devpath = Current device name
-0342                                                   ; | i  @cat.shortcut.idx = Index in catalog
-0343                                                   ; |        filename pointerlist
-0344                                                   ; |
-0345                                                   ; | o  @cat.fullfname = Combined string with
-0346                                                   ; /        device & filename
-0347               
-0348 79CE 06A0  32         bl    @pane.cursor.blink    ; Blink cursor again
+0346                                                   ; \ i  @tv.devpath = Current device name
+0347                                                   ; | i  @cat.shortcut.idx = Index in catalog
+0348                                                   ; |        filename pointerlist
+0349                                                   ; |
+0350                                                   ; | o  @cat.fullfname = Combined string with
+0351                                                   ; /        device & filename
+0352               
+0353 79CE 06A0  32         bl    @pane.cursor.blink    ; Blink cursor again
      79D0 7B0E     
-0349 79D2 06A0  32         bl    @pane.filebrowser     ; Browse files
+0354 79D2 06A0  32         bl    @pane.filebrowser     ; Browse files
      79D4 7BAE     
-0350               *--------------------------------------------------------------
-0351               * Exit
-0352               *--------------------------------------------------------------
-0353               fm.directory.exit:
-0354                       .popparms 9                 ; Pop parameters p9-p1 from stack
+0355               *--------------------------------------------------------------
+0356               * Exit
+0357               *--------------------------------------------------------------
+0358               fm.directory.exit:
+0359                       .popparms 9                 ; Pop parameters p9-p1 from stack
      **** ****     > POPPARMS
 0001 79D6 C804  38         mov   tmp0,@macvar1         ; Backup tmp0 in macro variable
      79D8 A000     
@@ -17255,7 +17282,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0033 79F0 C120  34         mov   @macvar1,tmp0         ; Restore tmp0
      79F2 A000     
                    < fm.directory.asm
-0355                       .popregs 3                  ; Pop registers and return to caller
+0360                       .popregs 3                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0005 79F4 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
 0008 79F6 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
@@ -17264,28 +17291,28 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 79FC C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 79FE 045B  20         b     *r11                  ; Return
                    < fm.directory.asm
-0356               
-0357               
-0358 7A00 0356     txt.ftype0    stri 'VOL'
+0361               
+0362               
+0363 7A00 0356     txt.ftype0    stri 'VOL'
      7A02 4F4C     
-0359 7A04 0344     txt.ftype1    stri 'DF '
+0364 7A04 0344     txt.ftype1    stri 'DF '
      7A06 4620     
-0360 7A08 0344     txt.ftype2    stri 'DV '
+0365 7A08 0344     txt.ftype2    stri 'DV '
      7A0A 5620     
-0361 7A0C 0349     txt.ftype3    stri 'IF '
+0366 7A0C 0349     txt.ftype3    stri 'IF '
      7A0E 4620     
-0362 7A10 0349     txt.ftype4    stri 'IV '
+0367 7A10 0349     txt.ftype4    stri 'IV '
      7A12 5620     
-0363 7A14 0350     txt.ftype5    stri 'PRG'
+0368 7A14 0350     txt.ftype5    stri 'PRG'
      7A16 5247     
-0364 7A18 0653     txt.ftype6    stri 'SUBDIR'
+0369 7A18 0653     txt.ftype6    stri 'SUBDIR'
      7A1A 5542     
      7A1C 4449     
      7A1E 52       
-0365      7A00     txt.filetypes equ  txt.ftype0
-0366               
-0367               data.printf.recsize:
-0368 7A1F   43            text   'Catalog. File type record size: %u'
+0370      7A00     txt.filetypes equ  txt.ftype0
+0371               
+0372               data.printf.recsize:
+0373 7A1F   43            text   'Catalog. File type record size: %u'
      7A20 6174     
      7A22 616C     
      7A24 6F67     
@@ -17303,7 +17330,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7A3C 653A     
      7A3E 2025     
      7A40 75       
-0369 7A41   00            byte   0
+0374 7A41   00            byte   0
                    < stevie_b2.asm
 0095                       copy  "edk.cmdb.fav.toggle.asm"  ; Flag file or directory as favorite
      **** ****     > edk.cmdb.fav.toggle.asm
@@ -18698,7 +18725,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cat.barpos.......... >e594 :     
     cat.currentpage..... >e22c :     
     cat.filecount....... >e220 :     
-    cat.fnlist.......... >eaa0 :     
+    cat.fnlist.......... >eb1f :     
     cat.fpicker.idx..... >e222 :     
     cat.fslist.......... >e414 :     
     cat.ftlist.......... >e394 :     
