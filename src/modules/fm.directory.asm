@@ -183,14 +183,19 @@ fm.directory.fsloop:
         ;-------------------------------------------------------
         ; Copy number string to destination in file size list
         ;-------------------------------------------------------        
-        li    tmp0,rambuf+2         ; Memory source address
+        ; mknum left a 5-character right-justified field in rambuf[0..4]
+        ; (leading zeros replaced by the space fill character). We store the
+        ; LAST 4 characters (rambuf+1..+4) so sizes up to 9999 render in full;
+        ; rambuf+0 is always the fill space for those values. Entry stride is
+        ; therefore 5 bytes: 1 length byte (>04) + 4 digits.
+        li    tmp0,rambuf+1         ; Memory source address (last 4 digits)
         mov   @cat.var2,tmp1        ; Memory destination address
-        li    tmp2,>0300            ; \ Length of number
+        li    tmp2,>0400            ; \ Length of number (4 digits)
         movb  tmp2,*tmp1+           ; / Set length byte prefix at destination
 
-        li    tmp2,3                ; Number of bytes to copy                                
+        li    tmp2,4                ; Number of bytes to copy                                
         a     tmp2,@cat.var2        ; Advance pointer in filesize string list
-        inc   @cat.var2             ; Include length byte
+        inc   @cat.var2             ; Include length byte (stride = 5)
         
         bl    @xpym2m               ; Copy memory block
                                     ; \ i  tmp0 = source

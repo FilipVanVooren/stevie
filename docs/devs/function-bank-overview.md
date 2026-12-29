@@ -382,7 +382,7 @@ This bank is all about reading and writing files, EA5 loads, directory browsing,
 This bank contains the dialog runtime and the command/pane helpers that draw and handle overlays.
 
 - `dialog`, `dialog.main`, `dialog.file`, `dialog.cart.type`, `dialog.cart.fg99`, `dialog.help` — Stevie function: dialog framework and specific dialogs.
-- `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.cat`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
+- `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
 - The "File history" and "Favorites" pickers (`dialog.hist.asm`, `dialog.fav.asm`) moved to
   bank 9 on 2026-12-26 to relieve this bank's 4880/6080 overflow - see *Banks 8-9 and A-F*
   for their vectors, callers and dependencies. Extension-island slots 40-43 and 49-50 are

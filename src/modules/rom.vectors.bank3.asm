@@ -19,7 +19,7 @@ vec.11  data  dialog.append         ; Dialog "Append file"
 vec.12  data  dialog.cart.type      ; Dialog "Cartridge Type"
 vec.13  data  dialog.basic          ; Dialog "TI Basic"
 vec.14  data  dialog.shortcuts      ; Dialog "Shortcuts"
-vec.15  data  dialog.cat            ; Dialog "Catalog"
+vec.15  data  cpu.crash             ;
 vec.16  data  dialog.goto           ; Dialog "Go to line"
 vec.17  data  dialog.font           ; Dialog "Configure font"
 vec.18  data  dialog.run            ; Dialog "Run program image (EA5)"

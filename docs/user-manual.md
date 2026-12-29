@@ -9,7 +9,7 @@ files — on the order of 65 000 indexable lines — without you having to think
 about memory management. Stevie is free software, licensed under the GPLv3 or
 later.
 
-This manual describes version **2.3.2**.
+This manual describes version **2.4.0**.
 
 ## Contents
 
@@ -103,7 +103,7 @@ load:
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
 console. After the console title screen, the cartridge menu appears; choose the
 **STEVIE** entry — its name carries the version and the screen format, for
-example `STEVIE 2.3.2-30` (usually by typing its number, or by pressing SPACE
+example `STEVIE 2.4.0-30` (usually by typing its number, or by pressing SPACE
 on it). Stevie clears the screen, initialises, and drops you into the editor
 with an empty buffer:
 
@@ -240,13 +240,12 @@ It gathers the file operations that are also available as control keys:
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
 | **R**un | R | Run a program image, EA5 (§8.8) |
-| **C**at | C | The catalog browser (§8.5) |
-| Hist/Favs | H, F | File history / favorites list (§8.6, §8.7) |
+| History/Favorites | H, F | File history / favorites list (§8.6, §8.7) |
 
-Ins/App and Hist/Favs are one label carrying two markers each, marked on the
-respective letters. When the editor buffer is locked (§10.5) the menu trims
-to what a read-only file allows: New, Open, Save, Delete, Print, Run, Cat and
-Hist/Favs — no buffer or insert operations.
+Ins/App and History/Favorites are one label carrying two markers each,
+marked on the respective letters. When the editor buffer is locked (§10.5)
+the menu trims to what a read-only file allows: New, Open, Save, Delete,
+Print, Run and History/Favorites — no buffer or insert operations.
 
 ### 5.3 The Options menu
 
@@ -416,7 +415,7 @@ Insert, append and delete all offer the catalog browser inside their dialog
 
 ### 8.5 The catalog browser
 
-The catalog (File menu → Cat, or the browser inside any file dialog) browses
+The catalog browser inside any file dialog browses
 devices and directories:
 
 ![The Catalog browser listing DSK1](images/manual/11-catalog.png)
@@ -454,7 +453,7 @@ open with the preview already on.
 ### 8.6 File history
 
 Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
-(or File menu → Hist/Favs → **H**) to pick from the list:
+(or File menu → History/Favorites → **H**) to pick from the list:
 
 ![The file history dialog](images/manual/14-history.png)
 
@@ -486,7 +485,7 @@ Open dialog, **`^K`** flags or unflags the selected file or directory — the
 dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
 full* on the top line. A directory is flagged with a trailing period
 (`DSK1.SUBDIR.`) so the picker can tell it from a file. **FCTN Y** in the
-editor, or menu **File → Hist/Favs → F**, opens the picker:
+editor, or menu **File → History/Favorites → F**, opens the picker:
 
 ![The Favorites picker](images/manual/15-favorites.png)
 
@@ -875,4 +874,4 @@ reference is §13 and the built-in help (F9 → Help).
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.3.2.*
+describes version 2.4.0.*

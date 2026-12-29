@@ -107,7 +107,7 @@ id.dialog.save            equ  13      ; "Save file"
 id.dialog.saveblock       equ  14      ; "Save block to file"
 id.dialog.delete          equ  15      ; "Delete file"
 id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-id.dialog.cat             equ  25      ; "Catalog"
+id.dialog.cat             equ  25      ; "Catalog" - standalone dialog removed; ID retired, do not reuse
 id.dialog.run             equ  30      ; "Run program file"
 id.dialog.hist            equ  35      ; "File history"
 id.dialog.fav             equ  36      ; "Favorites"
@@ -954,8 +954,30 @@ cat.volfree       equ  cat.top + 892   ; Volume free
 ;-------------------------------------------------------------------------------
 cat.volname       equ  cat.top + 894   ; Volume name (12)
 cat.typelist      equ  cat.top + 906   ; Filetype string list (762=127*6)
-cat.sizelist      equ  cat.top + 1668  ; Filesize string list (508=127*4)
-cat.fnlist        equ  cat.top + 2176  ; Filename string list (1524=127*12) 
+;-------------------------------------------------------------------------------
+; Filesize / filename string lists - capacity swap (fm-size-column).
+;
+; sizelist used to hold 3 size digits per file (4 bytes = length + 3 chars,
+; 508=127*4), which truncated every size >=1000 to its last 3 digits. It is
+; widened here to 4 digits (5 bytes = length + 4 chars, 635=127*5) so sizes up
+; to 9999 render in full. The catalog block is packed edge-to-edge and has no
+; free slack, and there is no room to grow cat.size upward (cpu.scrpad.tgt
+; >f000 and edb.srch.idx.rtop >f100 flank it), so the extra 127 bytes are
+; funded by narrowing fnlist from 12 to 11 bytes per file (1397=127*11).
+;
+; Span neutrality: sizelist+fnlist together still occupy 635+1397 = 2032 bytes
+; over [cat.top+1668 .. cat.top+3700), exactly the old 508+1524. cat.size stays
+; 3700 and no member moves toward the neighbours above/below the block.
+;
+; fnlist name-length invariant: 11 bytes = 1 length byte + at most 10 name
+; characters. The catalog directory format caps the name string length at >0A
+; (=10) - see the "L=>xx String length (max. >0A)" note in fm.callbacks.dir.asm
+; - and js99er's disk image enforces the same 10-character cap, so the producer
+; side cannot emit longer names. fnlist is filled only from catalog records
+; (fm.dir.callback2), never from user input, so 127*11 = 1397 is an exact fit.
+;-------------------------------------------------------------------------------
+cat.sizelist      equ  cat.top + 1668  ; Filesize string list (635=127*5: length + 4 digits)
+cat.fnlist        equ  cat.top + 2303  ; Filename string list (1397=127*11: length + <=10 chars)
 cat.size          equ  3700            ; Catalog total size
 ;-------------------------------------------------------------------------------
 ; Search results index for rows        @>f100-f4ff                  (1024 bytes)
