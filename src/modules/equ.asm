@@ -273,6 +273,13 @@ rambuf            equ  core2.top       ; RAM workbuffer
 ;              composer only enumerates slots). Dialog-owned for one keyscan
 ;              pass: compose -> append -> drawer render; the modal dialog
 ;              freezes the dirty set so one compose per raise suffices.
+;              SECOND tenant since review round 2 (2026-12-29): the
+;              quit-mode dialog.bufs branch assembles wrapper+numbers
+;              DIRECTLY here (bounded <=64B by cap-10 math: 24-char
+;              wrapper + 39-char entries + len byte) and points paninfo
+;              at it; dialog.unsaved remains the sole VERB-SUFFIX
+;              appender. Both tenants keep the fixed-width-move
+;              discipline and never exceed the reservation.
 ;              Nothing else may write here; adding a tenant must respect
 ;              this range or deliberately re-cut it above with this map
 ;              updated. SIZE ACCOUNTING (§38, rationale corrected after

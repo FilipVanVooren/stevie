@@ -494,12 +494,15 @@ wdone.copy:
 * new/unnamed buffers exist, so the dialog rows carry the identity
 * work). No verb suffix: the sentence IS the prompt. Ends with the
 * count in @outparm1 exactly like the shared forms.
-* Budget: entries stop once the entry-count span exceeds 47, which
-* bounds the sentence at 24 + 50 = 74 chars - inside the 76-char
-* info line even in the worst all-two-digit case; the list simply
-* stops at whatever fits (user blessed simple degradation). The
-* bound is deliberately one step conservative (an entry needing 5
-* slots' worth past 47 is refused rather than squeezed).
+* Bounds: NO write budget exists or is needed - qloop runs to slot
+* exhaustion. The bound is STRUCTURAL: edb.table.max = 10 (equ.asm:630,
+* limit clamped 1..10 at :681-687), so the worst case is 10 dirty
+* slots -> "#1, #2, ..., #10" = 39 chars; wrapper + entries = 24 + 39
+* = 63 chars, a 64-byte footprint with the len byte: NEVER clipping the
+* 76-char info line and always inside the envelope AND the 136B
+* tv.unsaved.msg reservation. Correction (review round 2, W3): an
+* earlier banner here described a span-exceeds-47 budget the code never
+* implemented; replaced with the implemented contract + real bound.
 ***************************************************************
 *  Register plan: tmp3 = slot index i, tmp4 = write pointer,
 *  tmp0-tmp2 scratch per iteration; the pass-1 count rides ONE
@@ -545,10 +548,10 @@ qloop.test:
         ci      tmp0,>ffff
         jne     qloop.skip
         ;---- separator unless first entry ----
-        ; (No write budget: like the six-buffer honest contract, an
-        ; over-long list simply runs past the info line and the DRAWER
-        ; clips visually at 76; worst case (16 dirty slots) spans ~95
-        ; chars, still inside the tv.unsaved.msg / rambuf reservations.)
+        ; (No write budget: bounds are structural - edb.table.max=10
+        ; caps entries at 39 chars and the sentence at 63, so the
+        ; drawer's 76-char clip is UNREACHABLE from this writer. See
+        ; banner above for the cap-10 derivation.)
         li      tmp1,rambuf+33
         c       tmp1,tmp4
         jeq     qloop.hdr

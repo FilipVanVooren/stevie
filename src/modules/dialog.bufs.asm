@@ -164,7 +164,15 @@ qwrap3.loop:
         movb  tmp0,*tmp1                ; length byte covers the sentence
         li    tmp0,tv.unsaved.msg
         mov   tmp0,@cmdb.paninfo        ; info line shows the sentence
+        b     @dialog.bufs.quit.common
 dialog.bufs.quit.noinfo:
+        ; W1 (review round 2): the defensive jumps land here WITHOUT having
+        ; assigned paninfo, and nothing resets it centrally - statlines
+        ; restores panhint/panhint2/pankeys but never paninfo. Clear it so
+        ; id-113 can never render a PRIOR dialog's info-line pointer under
+        ; the "Unsaved changes" header (the exact bug class Item B kills).
+        clr   @cmdb.paninfo
+dialog.bufs.quit.common:
         clr   @cmdb.panhint         ; No hint - the shortcut row carries it
         ;---- Item B2: shortcut row in the hint2 slot (single source of
         ; truth; replaces the stale id-101 hint2 leak class on THIS
@@ -178,8 +186,12 @@ dialog.bufs.quit.noinfo:
         ; binding displays on one dialog would be a double-render.
         li    tmp0,txt.keys.quit
         mov   tmp0,@cmdb.pankeys
-        li    tmp0,col.keys.quit
-        mov   tmp0,@cmdb.keycolors
+        ; W4 (review round 2): col.keys.quit described the OLD 47-char keys
+        ; text; leaving it loaded makes pane.botline.keycolor repaint
+        ; attribute cells over the blank keys row EVERY frame (its
+        ; unconditional 80-byte TAT dump). Null is a proven early exit
+        ; there (pane.botline.keycolor.asm:35-36).
+        clr   @cmdb.keycolors
         clr   @cmdb.dialog.var
         clr   @dialog.bufs.confirm
         bl    @dialog.bufs.show     ; Header, rule, rows and footer
