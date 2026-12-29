@@ -310,9 +310,13 @@ fb.dumpdirty.gut:
         ; fb.linenum.dump's base computation (the caller staged
         ; @tv.ruler.visible verbatim into @parm3; NO tv.* read
         ; happens in here - WIP §7 discipline). Ruler test keeps the
-        ; CI form (composite-only path; the hidden-case hot path was
-        ; restored to the proven C form separately - see the
-        ; scan-loop history note above).
+        ; CI form (composite-only path). Do not generalise from this
+        ; site: the raw loop's per-row tests keep their proven
+        ; 'c reg,0' form separately - converting THEM regressed the
+        ; dirtyrow scrolled-view case (the L10 asymmetry) - and the
+        ; hook prologue's hidden-path test remains CI, where the C
+        ; form measurably misroutes; both choices carry their evidence
+        ; in the scan-loop history note above.
         ;------------------------------------------------------
         li    tmp0,vdp.fb.toprow.sit
         mov   @parm3,tmp1           ; Ruler word, verbatim
