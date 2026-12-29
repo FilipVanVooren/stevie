@@ -12,39 +12,45 @@
 * bl @fb.dumpdirty            (cross-bank: via stub from bank 4)
 *--------------------------------------------------------------
 * INPUT
-* Staged by the native caller (fb.vdpdump, bank 4) as TWO
-* VERBATIM words that cross the farjump boundary as parms
-* instead of a second vector slot (a new bank-4 stub costs 12
-* measured bytes and bank 4 runs at 6-10 B spare - it does not
-* fit; a magic >5c5c relay measured zero corruption across the
-* entry boundary; WIP §7 L1 covers values surviving the RETURN,
-* not words consumed by the callee itself):
-*   @parm2 = @tv.linenum.visible verbatim. Zero test selects
-*            the copier: >0000 raw (each flagged row copied as
-*            one 80-byte SIT block - the original path);
-*            nonzero -> gutter-composite mode (each flagged row
-*            composited like fb.linenum.dump: line number in
-*            the gutter + text from column linenum.width).
+* Carried across the farjump boundary by the native caller
+* (fb.vdpdump, bank 4) instead of a second vector slot (a new
+* bank-4 stub costs 12 measured bytes and bank 4 runs at
+* single-digit bytes spare - it does not fit; WIP §7 L1 covers
+* values surviving the RETURN):
+*   @parm1 = the COMPOSITE MARKER, written by the caller only
+*            on the gutter-shown path (CLR -> >0000). The copier
+*            choice follows: zero -> gutter-composite (each flagged
+*            row composited like fb.linenum.dump: line number in
+*            the gutter + text from column linenum.width);
+*            nonzero -> raw (each flagged row copied as one 80-byte
+*            SIT block - the original path). The hidden hot path
+*            leaves @parm1 as the caller's row count, which every
+*            fb.vdpdump caller sources from @fb.scrrows - always a
+*            small positive count, never zero - so the zero test
+*            cannot alias.
 *   @parm3 = @tv.ruler.visible verbatim, staged only when the
 *            gutter is shown. Nonzero shifts the composite VDP
 *            base one row down (matches fb.linenum.dump's base
 *            and fb.vdpdump.full); ignored in raw mode (the raw
 *            path deliberately keeps its no-ruler-adjustment
 *            start - see its comment).
-* Sanitisation: @parm2 (the ROUTER) is cleared at entry so a
-* stale word can never misroute the next call; @parm3 is NOT
-* cleared at entry - doing so wiped the ruler word before its
-* single reader (the composite base below, review round
-* 2026-12-28 CRITICAL fix). It is consumed THERE instead, right
-* after the shift decision; raw mode never reads it, and the
-* bank-4 hook restages both words verbatim on every call
-* whenever the gutter is shown, so the reader always sees the
-* current call's value (details at the entry block).
+* Sanitisation: nothing to clear at entry - the caller writes
+* the marker on EVERY shown call and leaves a fresh nonzero row
+* count on every hidden call (all FOUR external fb.vdpdump callers
+* - pane.vdpdump, edb.find.replace, fm.callbacks.edb,
+* edb.find.search - stage @parm1 from @fb.scrrows at the call
+* site and nothing runs between the hook's decision and the
+* call), and @parm3 is consumed at its
+* single reader (the composite base below), which clears it
+* right after the shift decision (review round 2026-12-28
+* CRITICAL fix: an entry clear wiped the ruler word before its
+* reader - every composite landed one SIT row HIGH under
+* ruler-on). Raw mode never reads @parm3.
 *   reads @fb.rowdirty, @fb.scrrows, @fb.top.ptr, @fb.topline,
 *         @vdp.fb.toprow.sit, @edb.lines - and NOTHING from
 *         tv.*: the gutter/ruler decision is made natively in
-*         the caller and reaches this routine only as the staged
-*         words (WIP §7 L7 discipline).
+*         the caller and reaches this routine only as the mode
+*         bit and the staged ruler word (WIP §7 L7 discipline).
 *--------------------------------------------------------------
 * OUTPUT
 * @outparm1 = >ffff  Partial dump ran, screen is up to date,
@@ -89,38 +95,19 @@
 fb.dumpdirty:
         .pushregs 3                 ; Push return address and registers on stack
         ;------------------------------------------------------
-        ; Mode words (gutter-aware extension): the native caller
-        ; stages @parm2 = @tv.linenum.visible and, when the
-        ; gutter is shown, @parm3 = @tv.ruler.visible - both
-        ; verbatim. tmp3 carries the gutter word - free again
-        ; once the dispatch below picks the loop.
-        ; Sanitisation rationale (review round, 2026-12-28):
-        ; ONLY the ROUTER (@parm2) is cleared here. @parm3 is
-        ; deliberately NOT touched at entry - its single reader
-        ; is the composite base below (~:291), which runs AFTER
-        ; this point, and clearing here wiped the ruler word
-        ; before that read (measured: every composite landed one
-        ; SIT row HIGH under ruler-on). Safety of deferring the
-        ; consume: raw mode never reads @parm3; fb.dumpdirty is
-        ; only reachable through the fb.vdpdump hook, which
-        ; restages BOTH words verbatim on EVERY call whenever
-        ; the gutter is shown (and @parm3 only in that same
-        ; branch - so a nonzero router word always implies a
-        ; freshly staged ruler word from the current call); ALL
-        ; FOUR external fb.vdpdump callers (pane.vdpdump,
-        ; edb.find.replace, fm.callbacks.edb, edb.find.search)
-        ; stage @parm1 only and nothing runs between the hook's
-        ; stores and this load.
-        ; @parm3 is consumed at its reader (fb.dumpdirty.gut.base).
-        ; Residue note (review-nit round): nobody clears @parm3 on
-        ; the raw-path exits - a stale ruler word may sit in the
-        ; parm block until the next gutter-shown hook call restages
-        ; it; benign BY DESIGN, the gut path is its sole consumer
-        ; and every such call stages fresh.
+        ; Gutter-aware extension: NO entry work. The composite marker
+        ; rides in @parm1 (a CLR written by the caller's shown path
+        ; only) and is read at the fb.dumpdirty.mode dispatch below; the
+        ; ruler word (@parm3) is staged by the caller only when the
+        ; gutter is shown and consumed - and cleared - at its single
+        ; reader fb.dumpdirty.gut.base (the 2026-12-28 review fix:
+        ; an entry clear there wiped the ruler word before its
+        ; reader, landing every composite one SIT row HIGH under
+        ; ruler-on). An instruction-free entry restores the
+        ; pre-gutter-aware shape of the per-keystroke hot path -
+        ; probe-grid validated: entry stores measurably move the
+        ; KSCAN sample-phase basins (see WIP-keyboard-timing.md).
         ;------------------------------------------------------
-        mov   @parm2,tmp3
-        clr   @parm2                ; Router hygiene: a stale word
-                                    ; must never misroute the next call
         ;------------------------------------------------------
         ; Decide: partial dump possible?
         ;   - @fb.dirty set    -> structural change, full dump
@@ -149,21 +136,19 @@ fb.dumpdirty:
 fb.dumpdirty.any:
         mov   *tmp0,tmp1            ; Load one flag word
         ci    tmp1,0                ; Zero test via CI, NOT 'c reg,0':
-                                    ; measured unreliable in this lane's
-                                    ; image (the zero flag came back
-                                    ; wrong for equal operands, so the
-                                    ; scan saw phantom flags at rest and
-                                    ; verdict >ffff swallowed every
-                                    ; structural full dump); CI is the
-                                    ; documented idiom (equ.asm struct
-                                    ; note; cfg.apply/cfg.fav use it
-                                    ; throughout). The per-row tests
-                                    ; below keep the proven 'c reg,0'
-                                    ; form: converting THEM to CI was
+                                    ; measured unreliable at this site in
+                                    ; both lanes' images (phantom flags at
+                                    ; rest -> verdict >ffff swallowed
+                                    ; structural full dumps; and the C-form
+                                    ; retry on the hot path measurably
+                                    ; misrouted dumps into the composite
+                                    ; copier). CI is the documented idiom
+                                    ; (equ.asm struct note; cfg.apply /
+                                    ; cfg.fav use it throughout). The
+                                    ; per-row tests below keep their proven
+                                    ; 'c reg,0' form: converting THEM was
                                     ; measured to regress the dirtyrow
-                                    ; scrolled-view case, so each site
-                                    ; keeps whichever form its suite
-                                    ; history validates.
+                                    ; scrolled-view case.
         jne   fb.dumpdirty.mode     ; Flagged row found - pick the copier
         ai    tmp0,2
         dec   tmp2
@@ -176,14 +161,17 @@ fb.dumpdirty.any:
         ; carry its own state slice (rambuf+48..) undisturbed.
         ;------------------------------------------------------
 fb.dumpdirty.mode:
-        ; CI zero test, not C: 'c tmp3,0' measurably misreported
-        ; the zero flag at this site (js99er harness: with
-        ; tmp3 = >0000 both JEQ and JNE behaved as unequal,
-        ; routing every partial dump into the composite loop);
-        ; CI is the documented idiom (equ.asm struct-layout
-        ; note; cfg.apply/cfg.fav use it throughout).
+        ; Router: the caller writes the >0000 COMPOSITE MARKER into
+        ; @parm1 (CLR on the shown path); the gutter-hidden path
+        ; leaves @parm1 as the row count staged by the caller, which
+        ; every fb.vdpdump caller sources from @fb.scrrows - always
+        ; a small positive count, never zero. Zero test in CI (the
+        ; reliable idiom at these sites - see the scan-loop history
+        ; note above). The caller's shielded *stack copy restores
+        ; the clean row count for its full-dump path.
+        mov   @parm1,tmp3
         ci    tmp3,0
-        jne   fb.dumpdirty.gut      ; Gutter visible -> composite copy
+        jeq   fb.dumpdirty.gut      ; Zero marker -> gutter shown
         ; Fall through: the raw partial dump below
         ;------------------------------------------------------
         ; Partial: scan the visible rows, copy the flagged ones.
@@ -301,12 +289,12 @@ fb.dumpdirty.exit:
 * block. Unflagged rows are skipped WITHOUT touching their SIT
 * bytes (their flags are not set; nothing changed).
 *
-* Entered by jmp from fb.dumpdirty.mode (the @parm2 mode word)
-* - NOT by its own vector slot: bank 4 cannot spare the 12 bytes
-* a stub costs (WIP-dirtyrow-redraw extension). tmp3 arrives as
-* the mode word and is free again here (the loop never re-reads
-* the mode); the exit shares fb.dumpdirty.done/.exit above, so
-* no further pushregs/popregs.
+* Entered by jmp from fb.dumpdirty.mode (the @parm1 composite
+* marker) - NOT by its own vector slot: bank 4 cannot spare the 12
+* bytes a stub costs (WIP-dirtyrow-redraw extension). tmp3
+* arrives holding the marker word (a plain load) and is free again here
+* (the loop never re-reads the mode); the exit shares
+* fb.dumpdirty.done/.exit above, so no further pushregs/popregs.
 *
 * Per-row rendering mirrors fb.linenum.dump step for step (same
 * pitches, same below-buffer rule incl. the typed-but-unpacked
@@ -321,9 +309,10 @@ fb.dumpdirty.gut:
         ; VDP target of the first row, ruler included - mirrors
         ; fb.linenum.dump's base computation (the caller staged
         ; @tv.ruler.visible verbatim into @parm3; NO tv.* read
-        ; happens in here - WIP §7 discipline). CI zero test:
-        ; 'c reg,0' measured unreliable in this lane's context
-        ; (see fb.vdpdump's staging comment).
+        ; happens in here - WIP §7 discipline). Ruler test keeps the
+        ; CI form (composite-only path; the hidden-case hot path was
+        ; restored to the proven C form separately - see the
+        ; scan-loop history note above).
         ;------------------------------------------------------
         li    tmp0,vdp.fb.toprow.sit
         mov   @parm3,tmp1           ; Ruler word, verbatim
