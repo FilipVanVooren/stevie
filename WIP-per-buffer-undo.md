@@ -1,6 +1,7 @@
 # WIP - per-file-buffer undo: feasibility and phased plan (INVESTIGATION ONLY - no code)
 
-Status: INVESTIGATION COMPLETE / plan awaiting user decisions. Opened 2026-12-29
+Status: INVESTIGATION COMPLETE / plan awaiting user decisions. AMENDED same day
+after a user challenge to the premise verdict (see §0.1 and §3.1). Opened 2026-12-29
 as a user side-task: "What does it take to create undo functionality per file
 buffer? What does it mean as copy-on-write is already there, so we could benefit
 from that." Same hard rule as the search/replace round: planning only, zero
@@ -51,6 +52,35 @@ with marks and extents - and that intuition survives into candidate (a)/(c)
 below. Everything version-shaped must be BUILT; the pool is the natural backing
 store, subject to the capacity math in §3.
 
+### 0.1 Amendment: the write-back path IS de-facto line-granularity copy-on-write
+
+The §0 verdict stands for any NAMED, INTENDED CoW facility, but it missed that
+the routine EVERY edited line goes through on its way back to the editor buffer
+already behaves like one. edb.line.pack.fb.asm does not overwrite in place: it
+scans the FB row for the >00 termination (label area "1. Scan line for >00 byte
+termination", with edb.line.pack.fb.check_setpage as the early stop), asks
+edb.hipage.alloc for room ("Check and increase highest SAMS page"), then at
+label edb.line.pack.fb.update_index hands @edb.next_free.ptr - explicitly the
+NEXT FREE frontier - plus @edb.sams.hipage to idx.entry.update as the line's NEW
+location, copies the length-prefixed record out to that frontier
+(edb.line.pack.fb.copyline, including odd-length word handling) and aligns the
+frontier to 16. The module says it outright (~:123 comment): "the crunch only
+appends data and repoints the index". CONSEQUENCE: changed lines land at FRESH
+addresses and SUPERSEDED BYTES SURVIVE untouched at their old address for the
+rest of the session. Reclaim happens only at close-class events - edb.clear.sams
+is called from edb.file.close.asm:227 and fm.newfile.asm:32 (plus bank stubs),
+never mid-edit; idx.entry.delete.reorg shifts entry words b->a logically
+(idx.delete.asm:23-24); merge rides pack.fb's finishers onto the same frontier
+(edb.line.merge.asm:103/:121/:164); the single place old storage genuinely dies
+mid-session remains the §23 index-run relocation ("free the old run"). Display
+never notices either way: reads go idx.pointer.get -> current entry.
+
+HONEST FORMULATION: the hard half of versioned undo - keeping old versions
+alive - is ALREADY the storage model; what lacks is version METADATA and reclaim
+PROTECTION. Candidate (a)'s snapshot machinery therefore redesigns around
+protecting and indexing existing churn instead of building page-versioning from
+scratch (§3.1).
+
 ## 1. Current-state map: what reversibility exists today
 
 - NO undo surface at all: grep for undo/revert/undelete across src/modules and
@@ -91,7 +121,10 @@ store, subject to the capacity math in §3.
 - DEPTH/MEMORY POLICY: ring of N burst-versions per slot with byte-cap ceiling
   and global watchdog; propose N=8 default, eviction oldest-first, and a hard
   global cap expressed in PAGES copied (not entries) so memory accounting stays
-  in the pool's own units. Decision point Q1/Q5.
+  in the pool's own units. Decision point Q1/Q5. (§3.1 amendment: the
+  pages-copied pricing is obsolete - retained generations cost ~zero net pool
+  bytes because editing already appends them; the live constraint is metadata
+  ring RAM and long-session pool growth.)
 - SAVE/CLOSE INTERACTION: default RETAIN history across saves and buffer
   SWITCHES, CLEAR on slot close/table free (history references pages the table
   may reassign); crash/resume: RAM-only history dies with power (that is what
@@ -176,23 +209,90 @@ actually modifies, before their first write.
     Recommend NOT in first implementation; revisit once (a)/(c) prove the
     semantics users want.
 
+### 3.1 Redesign after §0.1: protect + index the EXISTING churn
+
+Because superseded line copies already persist until close-class reclaim,
+versioning becomes bookkeeping over facts the storage model already maintains.
+Per retained generation keep ~4-6 bytes of metadata (line#, prior frontier
+pointer, record length, SAMS page) in a bounded ring per slot; cap generations
+per line (propose 4-8); push an entry BEFORE the index repoints on every
+pack.fb-family append (typing, enter/delete, merge, block paste, replace-one/all
+all route through the same frontier machine - verdict (i)). Undo = replay stored
+entries back onto their prior targets (idx.entry.update with the OLD pointer) +
+the rowdirty re-flag handoff of §2 (Phase-A display mechanics carry over
+unchanged). GC protection rule: any future carve-like or compact-like event must
+never free addresses still referenced by the undo set; today's only reclaimers
+(clear.sams at close/newfile) free EVERYTHING, so the default semantics are
+"undo history dies with the slot's storage" - honest and cheap. Making reclaim
+selective is a LATER option, not a prerequisite. Note candidate (a)'s original
+K x 4 KB snapshot-copy cost collapses to zero here: nothing needs copying
+because nothing was overwritten.
+
+COST RECOMPUTE (this is where the original pricing was wrong): in-session NET
+pool consumption of deep undo is approximately ZERO - kept generations are bytes
+editing already appends whether or not anyone remembers them. The real
+constraints become: (a) metadata ring size and its RAM home - tonight's sweeps
+still prove no dead range >=256B exists, so even hundreds of bytes need a
+sanctioned carve-out or a spill structure; (b) pool-growth behavior of long
+sessions - append-every-pack means extended sessions climb toward the pool top
+regardless of undo, and held undo references would BLOCK any future compaction
+idea while they exist; (c) close/switch reclaim semantics as just stated.
+
+CAVEAT VERDICTS (verified statically against this base before recommending order):
+(i) REPLACE ROUTES THROUGH THE SAME APPEND: edb.find.replace.commit stores the
+    composed row via bl @edb.line.pack.fb (edb.find.replace.asm:341) - the identical
+    append-and-repoint routine typing uses; no in-place replace variant found.
+    Bulk replace preserves superseded lines nearly free too, which STRENGTHENS
+    the post-[SR]-phase-3 sequencing note below.
+(ii) EXHAUSTION BEHAVIOR IS A CRASH, NOT A REFUSAL: when the frontier cannot get
+    a further page, edb.hipage.alloc takes its crash path (edb.hipage.alloc.asm
+    :51 "cannot grow. Exhaustion takes the crash path below", :58 jhe ...crash,
+    :73-77 bl @cpu.crash). The carve comments' "degrades under pool pressure"
+    describe CORRIDOR SIZING AT SLOT-OPEN time, not a runtime safety net.
+    Implication: undo adds no pages and cannot make exhaustion likelier, but
+    users hitting the wall mid-session will crash today with or without undo; a
+    graceful refuse-and-message extension at the same guard is proposed as a
+    future nicety, explicitly NOT part of any undo phase.
+(iii) SWEEP FOR OTHER IN-SESSION STORAGE DEATH: callers of edb.clear.sams are
+    edb.file.close.asm:227 and fm.newfile.asm:32 only (+stubs); line surgery is
+    logical (idx.delete.asm:23-24 entry shift; edb.line.del.asm routes through
+    idx.entry.delete at :53/:98; block delete likewise, edb.block.del.asm:89);
+    merge and copy ride
+    the frontier append path (edb.line.merge.asm:103/:115/:121/:164;
+    edb.line.copy.asm:97 hipage.alloc); no unlock/lock or autoinsert path writes
+    line storage in place. Besides ixreloc's run-move and the two clear callers,
+    NOTHING frees line storage mid-session - the churn-preservation premise
+    holds.
+(iv) SAVE/RESUME SEMANTICS: a save walks lines 0..@edb.lines over LIVE index
+    entries (the pack.fb comment at ~:120-126 states the walk and its
+    orphan-tolerance explicitly), so orphaned generations are invisible on disk
+    naturally - no journal-format question arises for saves; resume/reload
+    rebuilds the buffer fresh from file, so RAM-held undo history resets at that
+    boundary. State it in any UI wording: undo lives within an editing session
+    per slot, full stop.
+
 ## 4. Recommendation
 
 Phased, contingent on user answers: PHASE A = op-log for keystroke runs at a
 RAM-honest depth (whatever carve-out Q1 sanctions; degrade gracefully to "undo
 of last N keystroke bursts" rather than failing when exhausted), proving the UX,
 the display handoff via the rowdirty/refresh machinery, and the per-slot scoping.
-PHASE B = add churn-only page-versioning for structural/bulk ops reusing the
-same version-metadata layer (one home solved once, two consumers). PHASE C
+PHASE B = protect-and-index the EXISTING churn per §3.1 (metadata ring over
+pack.fb-family appends + close-class reclaim semantics) - far cheaper than the
+originally sketched page-versioning because the old bytes already exist; one
+metadata home serves both fine-grained runs and bulk boundaries. PHASE C
 (optional, later) = disk journal if cross-session undo becomes wanted. NOT
 recommended now: pure-(b) everything-log (inverse surface too wide for the risk
 budget), full-set rotation (pool math forbids), Horspool-class algorithm
 thinking applied here (different problem entirely - see [SR]).
-What the CoW belief buys us: the GRAIN insight is right and loads directly into
-phase B (page-granularity churn snapshots ARE copy-on-write, implemented fresh
-over the pool); the misconception that some CoW facility already exists for free
-is corrected in §0 so nobody plans around a phantom - the same honesty lesson as
-[SR]'s struck "+113 bound" and this week's withdrawn form1 claim.
+What the CoW belief buys us (as amended by §0.1): more than the original round
+gave it credit for. The GRAIN insight is right AND the machine already keeps
+superseded line copies alive until close-class reclaim - so phase B's retention
+is essentially free and only metadata + protection discipline need building. The
+original §0 denial stands for a named facility; the amendment corrects the
+stronger misreading that nothing preserves old bytes. Same honesty lesson as
+[SR]'s struck "+113 bound" and this week's withdrawn form1 claim: state what the
+machine does, not what the belief hoped.
 
 ## 5. Cross-reference duty (sibling doc interactions)
 
@@ -202,7 +302,12 @@ is corrected in §0 so nobody plans around a phantom - the same honesty lesson a
 - [SR] §5 phase-3 batch-compose + deferred index rebuild make replace-all a
   SINGLE clean undo entry afterwards (one snapshot boundary around the whole
   batch instead of per-match entries); implementing undo BEFORE that phase would
-  mean N inverse entries per bulk replace - sequencing matters.
+  mean N inverse entries per bulk replace - sequencing matters. STRENGTHENED by
+  §0.1/verdict (i): replace already rides the append-and-repoint machine, so
+  after P3 the bulk operation's superseded lines persist for free and the undo
+  entry needs only a metadata-ring entry, no storage work. ([SR]'s own analysis
+  is unaffected - its quadratic-shift finding is a logical property of the
+  index rebuild, not a physical rewrite - so no cross-edit was required.)
 - [SR] open question Q2 (scratch-row budget) also decides how many FB rows stay
   free for undo's compose-before-apply staging during undo itself.
 - [SR] §4/§6 phase-1a refresh-guard thinking applies verbatim to undo repaints:
@@ -211,9 +316,12 @@ is corrected in §0 so nobody plans around a phantom - the same honesty lesson a
 
 ## 6. Open questions for the user
 
-Q1 MEMORY APPETITE: sanction a permanent carve-out for undo metadata (order
-   1-4 KB, or page-list spill structures) and/or accept disk-spilled version
-   stores? Without an answer, phase A depth collapses to a token number.
+Q1 MEMORY APPETITE (RESHAPED by §0.1/§3.1): the old "1-4 KB permanent
+   carve-out" pricing is obsolete - in-session pool cost of deep undo is ~ZERO
+   because superseded copies already exist. The question shrinks to sanctioning
+   a SMALL metadata ring home (order hundreds of bytes to low KB for
+   line#/prior-ptr/len/page triples), or accepting a spill-on-pressure
+   fallback. Depth now competes with ring RAM only, not pool memory.
 Q2 COALESCING UX: keystroke bursts coalesced by idle gap, by command boundary,
    or both - and is the gap visibly felt (propose 500 ms default)?
 Q3 PERSISTENCE EXPECTATION: is RAM-only-until-save/close acceptable, or should
@@ -221,10 +329,12 @@ Q3 PERSISTENCE EXPECTATION: is RAM-only-until-save/close acceptable, or should
 Q4 KEY POLITICS: ctrl+z currently cycles color schemes in both panes
    (keymap :215/:892) - rebind it (and lose that feature), choose FCTN-Z /
    ctrl-U / menu item instead, and update manual + help keys lines accordingly?
-Q5 DEPTH BOUND SHAPE: fixed ring count, byte/page cap, or adaptive depth that
-   shrinks as the pool tightens (corridor pressure awareness)? And should undo
-   ever auto-disable mid-burst when the pool watchdog trips (safety over
-   completeness)?
+Q5 DEPTH BOUND SHAPE (RESHAPED): memory is no longer the binding constraint
+   (§3.1), so the natural bounds are PER-LINE GENERATIONS CAP (how many retained
+   versions of one line, propose 4-8) plus a GLOBAL ring ceiling for metadata,
+   not a byte/page watchdog over pool memory. Sub-question: should caps shrink
+   anyway under general pool pressure, given exhaustion crashes today regardless
+   of undo (verdict ii)?
 
 ## 7. What this doc did NOT do
 
