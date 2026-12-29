@@ -217,6 +217,15 @@ txt.hint2.unsav    stri 'F6/SPACE Continue without saving  ENTER Save  F9 Back'
 txt.unsaved.has    stri ' has unsaved changes'
 txt.unsaved.have   stri ' have unsaved changes'
                    even
+; Raw-character mirrors of the two verb suffixes above (user fix round
+; 2026-12-29, Item A): NO length prefix, so a copy site can never land
+; on the len byte by accident, and these live in the assembling bank's
+; own image instead of behind a SAMS window switch. Byte pairs are the
+; verbatim characters: ' has unsaved changes' (20) and ' have unsaved
+; changes' (21). Keep in sync with tpl.dirty.* in edb.file.dirty.asm.
+tpl.unsaved.has    byte >20,>68,>61,>73,>20,>75,>6e,>73,>61,>76,>65,>64,>20,>63,>68,>61,>6e,>67,>65,>73
+tpl.unsaved.have   byte >20,>68,>61,>76,>65,>20,>75,>6e,>73,>61,>76,>65,>64,>20,>63,>68,>61,>6e,>67,>65,>73
+                   even
 
 ;--------------------------------------------------------------
 ; Dialog "Help"
@@ -313,7 +322,18 @@ txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
 ; shared txt.head.unsaved (defined above - dialog.unsaved uses it
 ; too), so there is no second definition here.
 ;--------------------------------------------------------------
-txt.keys.quit      stri 'ENTER Save & quit  F6/SPACE Discard  F9 Back'
+; Item B2 (user fix round 2026-12-29): emptied on purpose - the quit
+; dialog's single binding display is txt.hint2.quit below (hint2 slot),
+; so this status-line copy must not double-render the same keys.
+txt.keys.quit      stri ''
+txt.hint2.quit     stri 'F9 Back  F6/SPACE Discard & proceed  ENTER Save'
+; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
+; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
+; xpym2m and never touches a stria label-alignment assumption.
+tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
+                   byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
+                   byte >6c,>6f,>74,>20
+                   even
 col.keys.quit      byte 0,5,19,2,22,5,37,2,>ff
                    even
 

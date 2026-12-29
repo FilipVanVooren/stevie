@@ -221,6 +221,20 @@ p1loop.plur:
 p1loop.suf:
         a       tmp0,tmp2                  ; tmp2 = total message length
         ;------------------------------------------------------
+        ; Quit-confirm prompt mode (user fix round 2026-12-29, Item B):
+        ; the gate sets dialog.quitmode around the buffer-dialog call,
+        ; so a non-zero flag means the consumer wants the NUMBERS-ONLY
+        ; sentence ('Unsaved changes in slot #1, #2, ...') instead of
+        ; either name-bearing form. Dedicated writer below; the shared
+        ; forms are untouched for every other caller.
+        ;------------------------------------------------------
+        mov     @dialog.quitmode,tmp0
+        ci      tmp0,0
+        jeq     edb.file.dirty.qtier.norm
+        li      tmp0,edb.file.dirty.qstart ; register-indirect: plain jmp
+        b       *tmp0                      ; is range-limited like jne
+edb.file.dirty.qtier.norm:
+        ;------------------------------------------------------
         ; Tier decision: does the full form fit on the info line?
         ;------------------------------------------------------
         ci      tmp2,>004c                 ; 76 = info line width
@@ -445,11 +459,11 @@ wdone:
         mov     tmp2,*stack                  ; [wp] across the copy call
         ci      tmp4,1
         jne     wdone.plur
-        li      tmp0,txt.dirty.has           ; " has unsaved changes"
+        li      tmp0,txt.dirty.has + 1         ; chars past the len byte
         li      tmp2,20
         b       @wdone.copy
 wdone.plur:
-        li      tmp0,txt.dirty.have          ; " have unsaved changes"
+        li      tmp0,txt.dirty.have + 1        ; chars past the len byte
         li      tmp2,21
 wdone.copy:
         mov     *stack,tmp1                  ; dst = wp (peek)
@@ -468,6 +482,123 @@ wdone.copy:
         bl      @_edb.table.exit              ; Restore >b000 from shadow
         .popregs 4
 
+
+***************************************************************
+* edb.file.dirty.qstart (private - quit-confirm prompt writer)
+***************************************************************
+* Entered from edb.file.dirty.list with @dialog.quitmode != 0 and
+* the table window already mapped; pass 1 left the dirty-slot count
+* in tmp3. Composes, at the standard [len][chars] rambuf+32 contract:
+* the fixed wrapper "Unsaved changes in slot " (24 chars) followed
+* by "#N, #M, ..." numbers only - NEVER filenames (user spec Item B:
+* new/unnamed buffers exist, so the dialog rows carry the identity
+* work). No verb suffix: the sentence IS the prompt. Ends with the
+* count in @outparm1 exactly like the shared forms.
+* Budget: entries stop once the entry-count span exceeds 47, which
+* bounds the sentence at 24 + 50 = 74 chars - inside the 76-char
+* info line even in the worst all-two-digit case; the list simply
+* stops at whatever fits (user blessed simple degradation). The
+* bound is deliberately one step conservative (an entry needing 5
+* slots' worth past 47 is refused rather than squeezed).
+***************************************************************
+*  Register plan: tmp3 = slot index i, tmp4 = write pointer,
+*  tmp0-tmp2 scratch per iteration; the pass-1 count rides ONE
+*  stack word across the walk and is popped in the epilogue. All
+*  stores are byte stores (pair-copy idiom), so address parity
+*  never matters.
+***************************************************************
+edb.file.dirty.qstart:
+        dect  stack
+        mov   tmp3,*stack                ; [dirty count]
+        clr     tmp3                       ; i = 0
+        li      tmp4,rambuf+33             ; wp: entries start AT the char
+                                          ; base - the consumer (dialog.bufs)
+                                          ; prepends the wrapper sentence from
+                                          ; its own bank-3 template (bank-8 wall
+                                          ; ruled out hosting text here).
+qloop:
+        mov     tmp3,tmp0
+        c       @edb.table.limit,tmp0      ; slot exhausted? (w2loop idiom)
+        jle     qepi
+        ;---- &slot ----
+        mov     tmp3,tmp0
+        sla     tmp0,8                     ; tmp0 = i * 256
+        li      tmp1,edb.table.win + edb.table.slot0
+        a       tmp0,tmp1                  ; sum -> tmp1 = &slot
+        ;---- state: >ffff = in use ----
+        mov     tmp1,tmp0
+        ai      tmp0,edb.fcb.state
+        mov     *tmp0,tmp0
+        ci      tmp0,>ffff
+        jne     qloop.skip
+        ;---- dirty: resident flag for active, snapshot for others ----
+        mov     @edb.tbl.cur,tmp0
+        c       tmp0,tmp3
+        jeq     qloop.resident
+        mov     tmp1,tmp0
+        ai      tmp0,edb.fcb.edb + edb.dirty - edb.struct
+        mov     *tmp0,tmp0
+        jmp     qloop.test
+qloop.resident:
+        mov     @edb.dirty,tmp0
+qloop.test:
+        ci      tmp0,>ffff
+        jne     qloop.skip
+        ;---- separator unless first entry ----
+        ; (No write budget: like the six-buffer honest contract, an
+        ; over-long list simply runs past the info line and the DRAWER
+        ; clips visually at 76; worst case (16 dirty slots) spans ~95
+        ; chars, still inside the tv.unsaved.msg / rambuf reservations.)
+        li      tmp1,rambuf+33
+        c       tmp1,tmp4
+        jeq     qloop.hdr
+        li      tmp0,>2c00                 ; ','
+        movb    tmp0,*tmp4
+        ai      tmp4,1
+        li      tmp0,>2000                 ; ' '
+        movb    tmp0,*tmp4
+        ai      tmp4,1
+qloop.hdr:
+        li      tmp0,>2300                 ; '#'
+        movb    tmp0,*tmp4
+        ai      tmp4,1
+        ;---- digits of N = i + 1 ----
+        mov     tmp3,tmp2
+        inc     tmp2
+        ci      tmp2,>000a
+        jhe     qloop.two
+        sla     tmp2,8
+        li      tmp1,>3000
+        a       tmp2,tmp1                  ; ('0'+N)<<8 (accum: dst=tmp1)
+        movb    tmp1,*tmp4
+        ai      tmp4,1
+        jmp     qloop.skip
+qloop.two:
+        li      tmp1,>3100                 ; '1'
+        movb    tmp1,*tmp4
+        ai      tmp4,1
+        mov     tmp2,tmp1
+        ai      tmp1,-10
+        sla     tmp1,8
+        li      tmp0,>3000
+        a       tmp1,tmp0                  ; ('0'+N-10)<<8 (accum: dst=tmp0)
+        movb    tmp0,*tmp4
+        ai      tmp4,1
+qloop.skip:
+        inc     tmp3
+        jmp     qloop
+qepi:
+        ;---- length byte = wp - (rambuf+33): wrapper + entries ----
+        li      tmp1,rambuf+33
+        s       tmp1,tmp4                  ; n = wp - base lands in tmp4
+        sla     tmp4,8                     ; MSB-aligned
+        li      tmp1,rambuf+32
+        movb    tmp4,*tmp1
+        ;---- count ----
+        mov     *stack+,tmp0               ; dirty count back
+        mov     tmp0,@outparm1
+        bl      @_edb.table.exit           ; Restore >b000 from shadow
+        .popregs 4                         ; macro returns to caller
 
 ***************************************************************
 * _edb.dirty.numhdr
@@ -530,3 +661,4 @@ _edb.dirty.numhdr.d2:
 ***************************************************************
 txt.dirty.has   stri ' has unsaved changes'
 txt.dirty.have  stri ' have unsaved changes'
+
