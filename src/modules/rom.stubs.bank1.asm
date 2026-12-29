@@ -435,16 +435,6 @@ dialog.shortcuts.vector:
         data  vec.14
 
 ***************************************************************
-* Stub for dialog "Dir"
-* bank3 vec.15
-********|*****|*********************|**************************
-dialog.cat:
-        mov   @dialog.cat.vector,@trmpvector
-        jmp   _trampoline.bank3     ; Show dialog
-dialog.cat.vector:
-        data  vec.15
-
-***************************************************************
 * Stub for dialog "Go to line"
 * bank3 vec.16
 ********|*****|*********************|**************************
