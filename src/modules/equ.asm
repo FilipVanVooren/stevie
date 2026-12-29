@@ -254,6 +254,47 @@ core1.free        equ  core1.top + 256 ; End of structure
 ;-------------------------------------------------------------------------------
 core2.top         equ  >a100           ; Structure begin
 rambuf            equ  core2.top       ; RAM workbuffer
+;-------------------------------------------------------------------------------
+; RAMBUF TENANT MAP (anti-collision artifact - read before adding a tenant)
+;   +0..+23    mknum/number-format scratch (callers reserve it by contract)
+;   +0..+75    pane.cmdb.draw info-line staging: tv.pad.string pads @parm1
+;              (the paninfo string!) into rambuf BASE as its output buffer -
+;              TRANSIENT during one render pass only. This overlap is why a
+;              paninfo pointer may never target rambuf+32.. itself (WIP §38).
+;   +32..+113  edb.file.name [len][filename] copy out (len+1 <= 81 bytes);
+;              edb.file.lookup shares the area; transient per call.
+;   +32..~+110 edb.file.dirty.list composed pending-changes message
+;              ([len][chars], max 76+1): compose target since M2.5; callers
+;              MUST copy out before rendering (see tv.unsaved.msg below).
+;   +120..+255 RESERVED: tv.unsaved.msg - stable storage for the unsaved-
+;              changes dialog's composed list PLUS its verb suffix, appended
+;              in place by dialog.unsaved after the fixed-width copy-out
+;              (WIP §38 Variant B: the sentence is the dialog's prompt, the
+;              composer only enumerates slots). Dialog-owned for one keyscan
+;              pass: compose -> append -> drawer render; the modal dialog
+;              freezes the dirty set so one compose per raise suffices.
+;              Nothing else may write here; adding a tenant must respect
+;              this range or deliberately re-cut it above with this map
+;              updated. SIZE ACCOUNTING (§38, rationale corrected after
+;              adversarial review W5 - an earlier draft cited a bound via
+;              edb.file.name that NEVER participates here: form-1 copies names
+;              straight from the FCB snapshot and never calls that routine.
+;              The REAL bounds are: (a) tier selection nets the 20/21-byte
+;              suffix BEFORE the <=76 check - edb.file.dirty.asm's measurement
+;              adds separators+suffix (ci tmp2,>004c at :226) before choosing
+;              the form - and (b) the acknowledged §38.5 measure/write
+;              divergence, bounded EMPIRICALLY on the six-buffer repro fixture
+;              at observed 101-102 chars <= the 136-byte reservation, 34
+;              spare. The conclusion (reservation sufficient) stands on
+;              evidence, not on the struck phantom mechanism.
+; Death-proof at freeze time: grep shows no literal reference above +100
+; anywhere (raw-hex sweeps >a170..>a1c7 AND >a1c8..>a1ff clean; the only hits
+; in either range are EA5 sprite pixel data, not addresses), and the highest
+; runtime reach into the region is the compose area's own bounded writes
+; (<= ~+110 per the tenant rows above), leaving +120 clear inside core2's
+; +256 extent.
+;-------------------------------------------------------------------------------
+tv.unsaved.msg    equ  rambuf + 120    ; Stable copy of the pending-changes list
 core2.free        equ  core2.top + 256 ; End of structure
 ;-------------------------------------------------------------------------------
 ; Stevie Editor shared structures      @>a200-a2ff                   (256 bytes)

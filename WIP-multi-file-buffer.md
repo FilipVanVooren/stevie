@@ -5655,3 +5655,148 @@ placeholder semantics explicitly ("txend = last COMMITTED text page; between
 carve and save it equals txstart") so a future reader never mistakes carve's
 value for corruption again. Comment-only; ride with H1 in a follow-up, not in
 #122.
+
+## 38. Unsaved-changes dialog enrichment: pending-changes prompt + hint2 explainer (LANDED - branch unsaved-prompt-message)
+
+Date: 2026-12-28. User directive: "In the unsaved changes dialog there is no
+prompt. Would be cool if a prompt could be added. Example 'There are pending
+changes in #1, #3, #5'. You can also add hint2 message that explains the
+possibilities available in shortcut keys." Orchestrator-routed as Lane A work
+(M2.5/dirty.list machinery owner). All gates green; commit series carries the
+mechanism notes; this section carries the full dig arc so nobody re-litigates
+any of it later.
+
+### 38.1 What shipped
+
+- Dynamic pending-changes list on the info line of dialog.unsaved (id 101),
+  composed by edb.file.dirty.list (M2.5 machinery, unchanged contract) and
+  copied out immediately into tv.unsaved.msg (rambuf+120 reserved block).
+- Verb suffix appended IN PLACE by the dialog (Variant B, below): singular
+  ' has unsaved changes' / plural ' have unsaved changes' chosen from the
+  dirty count, templates txt.unsaved.has/.have in data.dialogs.asm read with
+  SAMS pages #2/#3 mapped (canonical residency path, empirically validated -
+  this retires the fear that dialog-side string copies need private staging).
+- hint2 key-explainer line: txt.hint2.unsav wired into cmdb.panhint2, wording
+  derived from VERIFIED behaviour (F6/SPACE proceed via edk.act.cmdb.proceed
+  clearing edb.dirty and re-running cmdb.action.ptr; ENTER routes through
+  dialog.save; F9 closes without touching anything - old §13.5-era tests had
+  already pinned proceed/back semantics on this dialog).
+- Speculative hardening clamp on pass1's name-length measurement in
+  edb.file.dirty.asm (mirrors edb.file.name.inuse discipline). Mechanism was
+  never proven; it stays because it costs nothing and guards the accumulator
+  against garbage length-byte reads whatever their true source.
+- Six new multifile cases: exact-byte singular pin (verbatim full message +
+  stored length byte = 48, strengthened post-review once the marker-film
+  hazard was structurally closed), six-buffer overflow fixture under the
+  honest contract (below - the known measure/write divergence makes an exact
+  pin illegitimate THERE, only there), quit-gate bare-compose observable pin,
+  and three semantics/hint2 cases. The composer's OUTPUT now has its
+  first-ever assertions in history. (An earlier draft of this section said
+  "five"; adversarial review caught the miscount and oversold strictness -
+  fixed in the same round.)
+
+### 38.2 P1 mechanism: drawer self-collision (the original blank row)
+
+pane.cmdb.draw's info line passes @cmdb.paninfo as tv.pad.string's SOURCE
+(@parm1) while handing @parm4 = RAMBUF BASE as the output work buffer. It
+stages the padded row through rambuf[0..75] WHILE reading the paninfo string
+- so any paninfo pointer targeting rambuf+32.. is eaten mid-render by its own
+drawer. Live re-confirmation during the dig: compose region showed a uniform
+foreign run while tv.unsaved.msg held the real text in the same instant. This
+is why §13.5-era single-line flows rotted silently during M2.x refactors and
+why the fix is RESIDENCY (copy out to dedicated storage), not defeating
+individual overwriters: sharing compose scratch with a renderer that stages
+through the same base is racy by design. Lifetime contract documented beside
+tv.unsaved.msg in equ.asm: one keyscan pass, compose -> append -> render; the
+modal dialog freezes the dirty set so one compose per raise suffices.
+
+### 38.3 Tenant map + size accounting
+
+equ.asm now carries a RAMBUF TENANT MAP comment: mknum scratch [0..23];
+drawer staging [0..75] transient; edb.file.name/lookup [+32..+113];
+dirty.list compose [+32..~+110] pre-repair consumers; RESERVED
+tv.unsaved.msg [+120..+255]. Death-proof by raw-hex sweep (symbols AND literal
+>a1xx references; the only hit tonight was EA5 sprite pixel data, not an
+address). Size arithmetic in the same block: entries hard-bounded at +113 by
+the <=81-byte name copy, worst case 80 moved + 21 suffix + 1 length = 102
+inside the 136-byte reservation with 34 spare. Adding a rambuf tenant must
+respect the reservation or deliberately re-cut it with the map updated.
+
+### 38.4 The epilogue saga, closed: what each layer turned out to be
+
+L1 Suffix missing entirely: §35 compaction collapsed the hand-written verb
+char loops into ONE xpym2m template copy and dropped the write-pointer
+advance; length byte excluded the suffix ("#1 DSK1.ALPHA, #2 DSK1.BETA" bare).
+L2 Stray 0x15 mid-suffix once wp advanced: templates are length-prefixed
+stria and the copy started AT the prefix byte.
+L3 Truncation at 7 chars (' have u'): outside the empirically reliable
+xpym2m size range observed all night (names <=10 bytes always copied; the
+single 20/21-byte call truncated).
+RULING OUTCOME (Variant B supersedes repairing any of it): the sentence is
+the DIALOG's prompt, not the composer's enumeration - §13.5's full-sentence
+display was always dialog-built. dirty.asm therefore stays PRISTINE EXCEPT
+THE CLAMP; kindest inheritance for whoever properly owns that file later.
+The composer keeps its historical bare-entries contract for every other
+tenant (quit gate counts rows off it untouched; observable pin proves the
+verb appears nowhere on the quit screen).
+
+TIER ANOMALY DISSOLVED: the cycle-1 inference "stored length 27 == form-2
+numbers-only message" was a COINCIDENCE - 27 is also exactly the bare-entries
+length of the names-fit two-buffer fixture (no suffix attached). There was
+never a tier-selection bug in evidence; the broken epilogue masqueraded as
+one. Form choice behaves correctly once the clamp guards the accumulator.
+
+FORM-1 OFF-BY-ONE WITHDRAWN (false alarm, kept here as evidence): cycle 1
+claimed w1loop stashes N=i+1 post-inc so the next iteration skips a slot.
+Re-read disproves it: the skip path advances identically (inc then push), the
+stash value IS the correct continuation index, and termination compares i
+against edb.table.limit either way. No phantom fix ships.
+
+STACK-WATCHDOG NOTE: the first L1 attempt leaked a stack word (manual dect +
+read instead of auto-increment pops after an xpym2m clobber). EIGHT red
+quit-gate tests caught it within one cycle. Those cases exist partly as
+dirty.list's stack-discipline watchdog; future editors please do not "optimize"
+them away before understanding why they are shaped like that.
+
+### 38.5 Known limitation - named follow-up (measure/write divergence)
+
+Repro recipe: open SIX buffers, dirty all six, raise dialog.unsaved
+(esc -> f -> n chain). Observed: composed stable copy reaches ~101 bytes
+(entries past any sane budget + plural suffix) although the 76-char tier
+threshold should force numbers-only (~52 bytes). Signature: pass1's
+MEASUREMENT and pass2's WRITE pass disagree about these slots; suspect space
+left open honestly = snapshot-vs-resident read divergence between the passes,
+or CI operand-direction behaviour resurfacing under an unisolated fixture
+shape (both inside edb.file.dirty.asm). Impact bound: STORAGE SAFE (reservation
+covers 102 worst case, sweep-proven); only the 76-char info-line contract is
+violated - the drawer clips visually at 76; quit-gate row-draw untouched.
+WHY THE ENVELOPE CAN'T JUST WIDEN: the 76/80 envelope is coupled to the
+drawer's tv.pad.string staging window [0..75] (P1 mechanism above) - a longer
+paninfo would overflow that stage. The real fix is measure/write
+reconciliation inside edb.file.dirty.asm or a multi-line/tiled renderer;
+future-owner territory, NOT a free cap change.
+RHYME FLAG: the single-line info flow was REPLACED by row-drawing in M2.5/§17.5
+precisely because of line-budget pressure; this feature reintroduces a
+single-line consumer, so the clip is that old contract's ghost resurfacing.
+Named here so nobody discovers it fresh.
+
+### 38.6 Trigger chain + keymap finding (keyboard-engine backlog material)
+
+dialog.unsaved's live raise chain from editor focus: F9 (harness 'esc') opens
+the main menu; plain 'f' enters the File menu; plain 'n' fires the new-file
+action whose dirty gate raises id 101. KEYFINDING: key.uc.* keymap entries
+are PLAIN CHARACTER codes (>46 = 'F'), NOT modifier chords - harness 'ctrl+x'
+sends a different keycode entirely, which cost hours of blind chord guessing
+before the equ.keys.asm values settled it. Belongs in the keyboard-engine
+backlog context alongside the held-gate item.
+
+### 38.7 Verification
+
+Build x4 log-verified zero assembly errors (note: the house detector's
+'Skipping' pattern also matches the benign "Skipping copy to /Volumes/FINALGROM"
+line - filter it or it cries wolf). Same-mode headroom deltas vs pristine
+dev-tip build: bank3 462 -> 306 (-156: dialog append code + the two stria
+copies in b3), bank8 274 -> 264 (-10: the clamp), all other banks +0.
+multifile suite fully green at 3080/2480/4880/6080 including the five new
+cases. Instrumentation stripped and strip-verified against the saved
+pre-instrument diff before any repair landed.
