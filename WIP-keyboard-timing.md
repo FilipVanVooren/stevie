@@ -255,6 +255,13 @@ cursor-only moves via TAT/putat, status-line field updates instead of full
 from ~3–6 ms to <1 ms and cuts latency. Independent of the scan engine;
 can land first or in parallel.
 
+> Cross-reference (2026-12-28, branch `gutter-aware-dump`): the §3-item-3
+> per-keystroke full-screen redraw now ALSO covers the line-number-gutter-
+> visible case — `fb.vdpdump` stages the gutter/ruler state to bank 6 and
+> `fb.dumpdirty` composites each flagged row like `fb.linenum.dump`, so a
+> keystroke dumps only flagged rows (~80 B + gutter bytes each) instead of
+> the full frame; see `WIP-dirtyrow-redraw.md` §9.
+
 ### 6.5 The ring buffer is the keystone — ship it with the engine, not later
 
 Design question raised 2026-12-25: should the keypress ring buffer be an

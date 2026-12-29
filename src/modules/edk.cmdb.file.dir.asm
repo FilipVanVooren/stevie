@@ -85,14 +85,6 @@ edk.act.cmdb.file.directory.ide3:
         mov   @const.15,@parm2
         jmp   edk.act.cmdb.file.directory
 
-edk.act.cmdb.file.directory.device:
-        bl    @cpym2m
-              data cmdb.cmdall,tv.devpath,80
-                                    ; Copy filename from command line to buffer
-        li    tmp0,tv.devpath
-        mov   tmp0,@parm1
-        clr   @parm2
-
 *---------------------------------------------------------------
 * Drive/Directory listing
 *---------------------------------------------------------------

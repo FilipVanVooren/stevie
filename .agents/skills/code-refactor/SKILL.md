@@ -408,3 +408,93 @@ These join the §3 gates and override any older assumption they touch.
   per-rule provenance. Growth log renumbered §9 -> §10 so it stays the
   bottom-most section, per this file's structure rule. Branch
   docs-skill-traps, docs-only.
+- 2026-12-28/29 (session: four-lane marathon - picker size cap, gutter-aware
+  dump, catalog-dialog removal, unsaved-dialog enrichment + two planning docs):
+  trap-pack additions, all measured tonight.
+  (1) MOVB high-half struck THREE lanes in one night: `li tmp,>XX` then `movb`
+  stores the HIGH half (garbage); it voided five of six debug markers in one
+  lane and cost hours of misreading others' code. Rule: `sla 8` first for small
+  constants, or MSB-aligned constant forms (>XX00). Related: negative immediates
+  are INVALID (`sla tmp,-8` fails assembly).
+  (2) Build-detector correction (extends §9.2): grep RAW signatures
+  'Unknown symbol|*****|Errors? found|Skipping to next mode|DRIFT' - "Skipping
+  to next mode" is ALWAYS fatal while "Skipping copy to /Volumes/FINALGROM" is
+  ALWAYS benign; harvest RAW log sections around build completions, not filtered
+  summaries (one round's 'Errors found.' lines were visible in the log while the
+  report pipeline displayed only rc-lines). Echo git/tool command outputs inline:
+  an aborted checkout ("Aborting", easy to miss behind echoes) let verification
+  run against the WRONG tip until a rev-parse guard caught it.
+  (3) Attestation discipline - TWO ghosts in one night: a string-template hunk
+  lost between belief and commit (source could no longer assemble while suites
+  stayed green because they ran against stale committed artifacts), and a comment
+  rewrite claimed in a commit message but absent from the diff. Rules: before
+  push, verify claims against COMMITTED BLOBS (`git show HEAD:file | grep -c`),
+  never working-tree belief; recovery pattern for lost source hunks: COMMITTED
+  LISTINGS PRESERVE PRE-COMMIT SOURCE BYTES (a stria block was restored
+  byte-exact from build/list/stevie_b3.lst lines ~0209-0215).
+  (4) Artifact determinism criterion: mode images embed a small build stamp
+  (~4-6 bytes at fixed offsets; the concat image carries an ASCII timestamp in
+  bank-e ~1830-1834 plus one correlated word) => cross-build reproducibility
+  checks are cmp-diff-count-small AND equal-size ("stamp-class"), NEVER md5
+  equality; regenerated listings carry BUILD: header churn.
+  (5) Zero-test idiom: `c reg,0` measurably misreported the zero flag at three
+  sites in one image (js99er instability - JEQ and JNE both behaved as unequal);
+  use the documented `ci reg,0` where suites validate it; per-row sites KEPT the
+  C form because CI there regressed the dirtyrow scrolled-view case - mixed
+  forms intentional, evidence-commented per site.
+  (6) `xvputb` takes tmp0/tmp1 with a plain `bl` (data operands corrupt control
+  flow).
+  (7) rambuf tenant greps must try WHITESPACE VARIANTS (`data rambuf + 64` forms
+  defeat naive patterns - pane.cmdb.draw counterexamples beat the original
+  tenant-map grep); rambuf refill zones (>1717-pattern around +40..+78) blind
+  RAM traces during bursts - trace artifacts mimic data corruption.
+  (8) node --test launcher parents show 0% CPU while worker children burn >100%
+  and stdout buffers until close => empty redirect logs mid-run are NORMAL;
+  inspect WORKER children before declaring anything stuck. Timing-pin suites
+  (kbd-timing) destabilize under multi-lane CPU contention; known-failing sets
+  exist on pristine dev - reproduce-on-baseline before blaming your diff.
+  (9) key.uc.* keymap entries are PLAIN CHARACTER codes (>46='F'), not modifiers;
+  harness ctrl-letter != key.uc.letter; working menu-raise precedent: esc -> f
+  -> n through the live dispatcher.
+- 2026-12-29 (session: review & verification protocol collection - the
+  adversarial layer caught three real defects that fully-green suites had
+  blessed): (A) Review-checklist additions: parm-word lifecycle across bank
+  boundaries (who stages/consumes/restages/zeroes what, when - a dead
+  ruler-shift was an entry-time `clr @parm3` wiping a bank-4-staged word);
+  test SNAPSHOT TIMING (a capture taken after the structural event that clears
+  the compared state = vacuous equality; pin state immediately before capture -
+  the gutterdump ruler case shipped green-but-vacuous until de-vacuumised);
+  enumeration counts in prose (a FOURTH fb.vdpdump caller existed:
+  pane.vdpdump.asm:117 - 'three callers' claims need exhaustive greps).
+  (B) Bug RE-INJECTION PROOF: after strengthening a suite, temporarily re-inject
+  the fixed defect - the suite must fail EXACTLY the targeted cases (measured:
+  pass 4/fail 2 -> restore -> 6/6). Cheapest available proof of class-catching,
+  not instance-catching.
+  (C) INERT-PAD BISECTION for suspected regressions: when a +4B layout pad on
+  the baseline hook flips a verdict with zero semantic change, the failure rides
+  a NON-SEMANTIC channel (emulator phase/layout luck) exposing a latent race -
+  document as known-deviation with interleaved same-machine A/B pairs under
+  stated load; pads stay EVIDENCE, never fixes (no layout voodoo).
+  (D) WITNESS-POKE protocol for display-path forensics: deterministic FB pokes
+  + parity-correct flag halves + slot-content asserts + settle frames beat
+  screen-scraping for composite/dump debugging.
+  (E) NEGATIVE-CLAIM FALSIFICATION DUTY (origin: a user's one-line challenge
+  overturned a 235-line investigation's architectural verdict): before writing
+  "X does not exist," search for the mechanism under OTHER NAMES/LAYERS and list
+  the searches attempted in the doc. Case in point: stevie's editor buffer
+  APPENDS-AND-REPOINTS on every packed edit (edb.line.pack.fb.asm: hipage.alloc
+  fresh-frontier copy -> idx.entry.update repoint; in-file comment "the crunch
+  only appends data and repoints the index") = de-facto line-granularity
+  copy-on-write ALREADY EXISTS, invisible to a facility-name search. Anchor
+  spot-checks validate citations; they never validate ABSENCES.
+  (F) TEST HONESTY: assert observable reality, not aspirational contracts -
+  honest-contract pins (bounds + structure + named follow-up with repro recipe)
+  beat false precision on fixtures with known divergence; strengthen to exact
+  bytes only when fixture determinism AND hazard closure are both proven,
+  probe-measuring every constant before hardcoding.
+  (G) Delegation hygiene: subagent workflow runs need the EXPLICIT {agent:'...'}
+  field (name-as-key races the resolver -> spawn failures); project agent configs
+  (implementer, reviewer) reference an unknown local/Qwen4-35B-A3B -> every
+  dispatch carries an explicit model override until the configs are fixed;
+  planning-doc base routing: check origin/dev merge status FIRST; docs-only
+  branches skip builds entirely. Branch skill-growth-log-1229, docs-only.

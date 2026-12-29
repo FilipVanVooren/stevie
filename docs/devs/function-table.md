@@ -73,8 +73,6 @@
 | dialog.cart.fg99 | 3 | — | — | — | .pushregs, .popregs | — | cpym2m |
 | dialog.cart.fg99.setup | — | — | — | — | — | pane.cursor.blink, cmdb.cmd.clear, cpym2m | cpym2m |
 | dialog.cart.type | 3 | — | — | — | .pushregs, .popregs | mem.sams.dialogs.on, pane.cursor.hide, mem.sams.dialogs.off | — |
-| dialog.cat | 3 | — | — | — | .pushregs, .popregs | — | — |
-| dialog.cat.keylist | — | — | — | — | — | — | — |
 | dialog.clipboard | 3 | — | — | @outparm1 | .pushregs, .popregs | — | cpym2m, film, mknum |
 | dialog.clipboard.setup | — | — | — | @outparm1 | — | film, cpym2m, fb.row2line, mknum, cmdb.cmd.clear | cpym2m, film, mknum |
 | dialog.clock | — | — | — | — | .pushregs, .popregs | mem.sams.dialogs.on | — |
