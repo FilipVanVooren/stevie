@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261229-2319230
+0002               * BUILD: 261229-2340140
 0003               ***************************************************************
                    < stevie_b6.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11892,223 +11892,227 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0310                       ; fb.linenum.dump's base computation (the caller staged
 0311                       ; @tv.ruler.visible verbatim into @parm3; NO tv.* read
 0312                       ; happens in here - WIP §7 discipline). Ruler test keeps the
-0313                       ; CI form (composite-only path; the hidden-case hot path was
-0314                       ; restored to the proven C form separately - see the
-0315                       ; scan-loop history note above).
-0316                       ;------------------------------------------------------
-0317 641A 0204  20         li    tmp0,vdp.fb.toprow.sit
+0313                       ; CI form (composite-only path). Do not generalise from this
+0314                       ; site: the raw loop's per-row tests keep their proven
+0315                       ; 'c reg,0' form separately - converting THEM regressed the
+0316                       ; dirtyrow scrolled-view case (the L10 asymmetry) - and the
+0317                       ; hook prologue's hidden-path test remains CI, where the C
+0318                       ; form measurably misroutes; both choices carry their evidence
+0319                       ; in the scan-loop history note above.
+0320                       ;------------------------------------------------------
+0321 641A 0204  20         li    tmp0,vdp.fb.toprow.sit
      641C 0050     
-0318 641E C160  34         mov   @parm3,tmp1           ; Ruler word, verbatim
+0322 641E C160  34         mov   @parm3,tmp1           ; Ruler word, verbatim
      6420 A012     
-0319 6422 0285  22         ci    tmp1,0                ; Ruler hidden?
+0323 6422 0285  22         ci    tmp1,0                ; Ruler hidden?
      6424 0000     
-0320 6426 1302  14         jeq   fb.dumpdirty.gut.base
-0321 6428 A120  34         a     @fb.colsline,tmp0     ; Yes: the ruler occupies the row above
+0324 6426 1302  14         jeq   fb.dumpdirty.gut.base
+0325 6428 A120  34         a     @fb.colsline,tmp0     ; Yes: the ruler occupies the row above
      642A A30E     
-0322               fb.dumpdirty.gut.base:
-0323 642C 04E0  34         clr   @parm3                ; Consume (caller restages every call)
+0326               fb.dumpdirty.gut.base:
+0327 642C 04E0  34         clr   @parm3                ; Consume (caller restages every call)
      642E A012     
-0324 6430 C804  38         mov   tmp0,@rambuf+52       ; VDP target of the current row
+0328 6430 C804  38         mov   tmp0,@rambuf+52       ; VDP target of the current row
      6432 A134     
-0325 6434 C120  34         mov   @fb.top.ptr,tmp0
+0329 6434 C120  34         mov   @fb.top.ptr,tmp0
      6436 A300     
-0326 6438 C804  38         mov   tmp0,@rambuf+54       ; Frame buffer source of the row
+0330 6438 C804  38         mov   tmp0,@rambuf+54       ; Frame buffer source of the row
      643A A136     
-0327 643C C120  34         mov   @fb.topline,tmp0
+0331 643C C120  34         mov   @fb.topline,tmp0
      643E A304     
-0328 6440 0584  14         inc   tmp0                  ; First line number (base 1)
-0329 6442 C804  38         mov   tmp0,@rambuf+56       ; Line number of the first row
+0332 6440 0584  14         inc   tmp0                  ; First line number (base 1)
+0333 6442 C804  38         mov   tmp0,@rambuf+56       ; Line number of the first row
      6444 A138     
-0330                       ;------------------------------------------------------
-0331                       ; Loop over the visible rows
-0332                       ;------------------------------------------------------
-0333               fb.dumpdirty.gut.loop:
-0334 6446 C120  34         mov   @rambuf+50,tmp0       ; Rows left
+0334                       ;------------------------------------------------------
+0335                       ; Loop over the visible rows
+0336                       ;------------------------------------------------------
+0337               fb.dumpdirty.gut.loop:
+0338 6446 C120  34         mov   @rambuf+50,tmp0       ; Rows left
      6448 A132     
-0335 644A 13D0  14         jeq   fb.dumpdirty.done     ; None left. Test-then-post-
-0336                                                   ; decrement (the fb.linenum.dump
-0337                                                   ; form, mirrored per mandate)
-0338                                                   ; services EXACTLY scrrows rows
-0339                                                   ; 0..scrrows-1 INCLUDING the
-0340                                                   ; bottom visible row; the raw
-0341                                                   ; loop's pre-decrement form above
-0342                                                   ; skips it (pre-existing since
-0343                                                   ; 0f97aa25 - kept byte-identical
-0344                                                   ; there per the dev-equivalence
-0345                                                   ; mandate, noted as a follow-up
-0346                                                   ; in WIP-dirtyrow-redraw §9.7).
-0347                       ;--- Row flagged? (word load + half compare - identical
-0348                       ; discipline to the raw loop: *tmp0 indirect only, even
-0349                       ; rows in the HIGH half of their word, odd in the LOW
-0350                       ; half; block base >a3c6 even, big-endian memory) ---
-0351 644C C1E0  34         mov   @rambuf+48,tmp3       ; Row index (kept for parity)
+0339 644A 13D0  14         jeq   fb.dumpdirty.done     ; None left. Test-then-post-
+0340                                                   ; decrement (the fb.linenum.dump
+0341                                                   ; form, mirrored per mandate)
+0342                                                   ; services EXACTLY scrrows rows
+0343                                                   ; 0..scrrows-1 INCLUDING the
+0344                                                   ; bottom visible row; the raw
+0345                                                   ; loop's pre-decrement form above
+0346                                                   ; skips it (pre-existing since
+0347                                                   ; 0f97aa25 - kept byte-identical
+0348                                                   ; there per the dev-equivalence
+0349                                                   ; mandate, noted as a follow-up
+0350                                                   ; in WIP-dirtyrow-redraw §9.7).
+0351                       ;--- Row flagged? (word load + half compare - identical
+0352                       ; discipline to the raw loop: *tmp0 indirect only, even
+0353                       ; rows in the HIGH half of their word, odd in the LOW
+0354                       ; half; block base >a3c6 even, big-endian memory) ---
+0355 644C C1E0  34         mov   @rambuf+48,tmp3       ; Row index (kept for parity)
      644E A130     
-0352 6450 C107  18         mov   tmp3,tmp0
-0353 6452 0244  22         andi  tmp0,>fffe            ; Word-aligned offset
+0356 6450 C107  18         mov   tmp3,tmp0
+0357 6452 0244  22         andi  tmp0,>fffe            ; Word-aligned offset
      6454 FFFE     
-0354 6456 0205  20         li    tmp1,fb.rowdirty      ; Flag block base
+0358 6456 0205  20         li    tmp1,fb.rowdirty      ; Flag block base
      6458 A3C6     
-0355 645A A144  18         a     tmp0,tmp1             ; tmp1 = word address of the row
-0356 645C C105  18         mov   tmp1,tmp0             ; Address -> tmp0
-0357 645E C194  26         mov   *tmp0,tmp2            ; Load the word
-0358 6460 C147  18         mov   tmp3,tmp1
-0359 6462 0245  22         andi  tmp1,1                ; Parity
+0359 645A A144  18         a     tmp0,tmp1             ; tmp1 = word address of the row
+0360 645C C105  18         mov   tmp1,tmp0             ; Address -> tmp0
+0361 645E C194  26         mov   *tmp0,tmp2            ; Load the word
+0362 6460 C147  18         mov   tmp3,tmp1
+0363 6462 0245  22         andi  tmp1,1                ; Parity
      6464 0001     
-0360 6466 1303  14         jeq   fb.dumpdirty.gteven
-0361 6468 0246  22         andi  tmp2,>00ff            ; Odd row: LOW half is the flag
+0364 6466 1303  14         jeq   fb.dumpdirty.gteven
+0365 6468 0246  22         andi  tmp2,>00ff            ; Odd row: LOW half is the flag
      646A 00FF     
-0362 646C 1002  14         jmp   fb.dumpdirty.gtested
-0363               fb.dumpdirty.gteven:
-0364 646E 0246  22         andi  tmp2,>ff00            ; Even row: HIGH half is the flag
+0366 646C 1002  14         jmp   fb.dumpdirty.gtested
+0367               fb.dumpdirty.gteven:
+0368 646E 0246  22         andi  tmp2,>ff00            ; Even row: HIGH half is the flag
      6470 FF00     
-0365               fb.dumpdirty.gtested:
-0366 6472 8006  18         c     tmp2,0
-0367 6474 1346  14         jeq   fb.dumpdirty.gtadvance ; Not flagged: skip the row WITHOUT
-0368                                                   ; touching its SIT bytes
-0369                       ;--- Clear THIS row's flag before copying (lost-update race:
-0370                       ; a markrow landing mid-copy must survive into the next pass;
-0371                       ; clearing afterwards would swallow it). Word RMW, *tmp0 form.
-0372 6476 C154  26         mov   *tmp0,tmp1            ; Fresh word (races included)
-0373 6478 C187  18         mov   tmp3,tmp2             ; Row index -> parity source
-0374 647A 0246  22         andi  tmp2,1
+0369               fb.dumpdirty.gtested:
+0370 6472 8006  18         c     tmp2,0
+0371 6474 1346  14         jeq   fb.dumpdirty.gtadvance ; Not flagged: skip the row WITHOUT
+0372                                                   ; touching its SIT bytes
+0373                       ;--- Clear THIS row's flag before copying (lost-update race:
+0374                       ; a markrow landing mid-copy must survive into the next pass;
+0375                       ; clearing afterwards would swallow it). Word RMW, *tmp0 form.
+0376 6476 C154  26         mov   *tmp0,tmp1            ; Fresh word (races included)
+0377 6478 C187  18         mov   tmp3,tmp2             ; Row index -> parity source
+0378 647A 0246  22         andi  tmp2,1
      647C 0001     
-0375 647E 1303  14         jeq   fb.dumpdirty.gtceven
-0376 6480 0245  22         andi  tmp1,>ff00            ; Odd row:  flag = LOW half  -> zero it
+0379 647E 1303  14         jeq   fb.dumpdirty.gtceven
+0380 6480 0245  22         andi  tmp1,>ff00            ; Odd row:  flag = LOW half  -> zero it
      6482 FF00     
-0377 6484 1002  14         jmp   fb.dumpdirty.gtcstore
-0378               fb.dumpdirty.gtceven:
-0379 6486 0245  22         andi  tmp1,>00ff            ; Even row: flag = HIGH half -> zero it
+0381 6484 1002  14         jmp   fb.dumpdirty.gtcstore
+0382               fb.dumpdirty.gtceven:
+0383 6486 0245  22         andi  tmp1,>00ff            ; Even row: flag = HIGH half -> zero it
      6488 00FF     
-0380               fb.dumpdirty.gtcstore:
-0381 648A C505  30         mov   tmp1,*tmp0            ; Store back (plain *tmpR: house form)
-0382                       ;--- Copy the row text to column linenum.width (mirrors
-0383                       ; fb.linenum.dump: the text window is colrow-linenum.width
-0384                       ; wide; the rest of a longer line stays reachable with the
-0385                       ; horizontal scroll keys, exactly like the full path) ---
-0386 648C C120  34         mov   @rambuf+52,tmp0       ; \ VDP target
+0384               fb.dumpdirty.gtcstore:
+0385 648A C505  30         mov   tmp1,*tmp0            ; Store back (plain *tmpR: house form)
+0386                       ;--- Copy the row text to column linenum.width (mirrors
+0387                       ; fb.linenum.dump: the text window is colrow-linenum.width
+0388                       ; wide; the rest of a longer line stays reachable with the
+0389                       ; horizontal scroll keys, exactly like the full path) ---
+0390 648C C120  34         mov   @rambuf+52,tmp0       ; \ VDP target
      648E A134     
-0387 6490 0224  22         ai    tmp0,linenum.width    ; | Text starts at column linenum.width
+0391 6490 0224  22         ai    tmp0,linenum.width    ; | Text starts at column linenum.width
      6492 0006     
-0388 6494 C160  34         mov   @rambuf+54,tmp1       ; | Frame buffer source
+0392 6494 C160  34         mov   @rambuf+54,tmp1       ; | Frame buffer source
      6496 A136     
-0389 6498 0206  20         li    tmp2,colrow-linenum.width ; / Bytes of text per row
+0393 6498 0206  20         li    tmp2,colrow-linenum.width ; / Bytes of text per row
      649A 004A     
-0390 649C 06A0  32         bl    @xpym2v
+0394 649C 06A0  32         bl    @xpym2v
      649E 24EC     
-0391                       ;--- Draw the gutter: the line number when the row is
-0392                       ; inside the editor buffer, blanks below it ---
-0393 64A0 C120  34         mov   @rambuf+56,tmp0       ; Line number of this row (base 1)
+0395                       ;--- Draw the gutter: the line number when the row is
+0396                       ; inside the editor buffer, blanks below it ---
+0397 64A0 C120  34         mov   @rambuf+56,tmp0       ; Line number of this row (base 1)
      64A2 A138     
-0394 64A4 0604  14         dec   tmp0                  ; Index in the editor buffer (base 0)
-0395 64A6 8804  34         c     tmp0,@edb.lines       ; Row inside the buffer?
+0398 64A4 0604  14         dec   tmp0                  ; Index in the editor buffer (base 0)
+0399 64A6 8804  34         c     tmp0,@edb.lines       ; Row inside the buffer?
      64A8 A504     
-0396 64AA 1107  14         jlt   fb.dumpdirty.gtnumber
-0397                       ;------------------------------------------------------
-0398                       ; Below the buffer: number only when text was typed into
-0399                       ; the row - the frame buffer holds it until it is packed,
-0400                       ; and the status line already counts it as a line.
+0400 64AA 1107  14         jlt   fb.dumpdirty.gtnumber
 0401                       ;------------------------------------------------------
-0402 64AC C160  34         mov   @rambuf+54,tmp1       ; Frame buffer source
+0402                       ; Below the buffer: number only when text was typed into
+0403                       ; the row - the frame buffer holds it until it is packed,
+0404                       ; and the status line already counts it as a line.
+0405                       ;------------------------------------------------------
+0406 64AC C160  34         mov   @rambuf+54,tmp1       ; Frame buffer source
      64AE A136     
-0403 64B0 04C4  14         clr   tmp0
-0404 64B2 D115  26         movb  *tmp1,tmp0            ; First character of the row
-0405                                                   ; (MOVB lands the byte in the HIGH
-0406                                                   ; half - the >0000 compare catches
-0407                                                   ; either half, same as fb.linenum.dump)
-0408 64B4 0284  22         ci    tmp0,>0000            ; Empty row?
+0407 64B0 04C4  14         clr   tmp0
+0408 64B2 D115  26         movb  *tmp1,tmp0            ; First character of the row
+0409                                                   ; (MOVB lands the byte in the HIGH
+0410                                                   ; half - the >0000 compare catches
+0411                                                   ; either half, same as fb.linenum.dump)
+0412 64B4 0284  22         ci    tmp0,>0000            ; Empty row?
      64B6 0000     
-0409 64B8 131C  14         jeq   fb.dumpdirty.gtblank
-0410               fb.dumpdirty.gtnumber:
-0411 64BA C120  34         mov   @rambuf+56,tmp0       ; Line number (base 1)
+0413 64B8 131C  14         jeq   fb.dumpdirty.gtblank
+0414               fb.dumpdirty.gtnumber:
+0415 64BA C120  34         mov   @rambuf+56,tmp0       ; Line number (base 1)
      64BC A138     
-0412 64BE C804  38         mov   tmp0,@parm1
+0416 64BE C804  38         mov   tmp0,@parm1
      64C0 A016     
-0413 64C2 06A0  32         bl    @mknum                ; \ i p0  = Pointer to 16-bit number
+0417 64C2 06A0  32         bl    @mknum                ; \ i p0  = Pointer to 16-bit number
      64C4 2A56     
-0414 64C6 A016                   data parm1            ;   (right aligned, leading 0's
-0415 64C8 A100                   data rambuf           ;    replaced by blanks)
-0416 64CA 30                     byte 48               ;   ASCII offset for digit 0
-0417 64CB   20                   byte 32               ;   Fill character
-0418 64CC 0205  20         li    tmp1,rambuf           ; Digits, column 0
+0418 64C6 A016                   data parm1            ;   (right aligned, leading 0's
+0419 64C8 A100                   data rambuf           ;    replaced by blanks)
+0420 64CA 30                     byte 48               ;   ASCII offset for digit 0
+0421 64CB   20                   byte 32               ;   Fill character
+0422 64CC 0205  20         li    tmp1,rambuf           ; Digits, column 0
      64CE A100     
-0419 64D0 C120  34         mov   @rambuf+52,tmp0       ; VDP target
+0423 64D0 C120  34         mov   @rambuf+52,tmp0       ; VDP target
      64D2 A134     
-0420 64D4 0206  20         li    tmp2,5                ; Five digit columns
+0424 64D4 0206  20         li    tmp2,5                ; Five digit columns
      64D6 0005     
-0421 64D8 06A0  32         bl    @xpym2v
+0425 64D8 06A0  32         bl    @xpym2v
      64DA 24EC     
-0422                       ;------------------------------------------------------
-0423                       ; Separating blank at column linenum.width-1
-0424                       ;------------------------------------------------------
-0425 64DC C120  34         mov   @rambuf+52,tmp0
+0426                       ;------------------------------------------------------
+0427                       ; Separating blank at column linenum.width-1
+0428                       ;------------------------------------------------------
+0429 64DC C120  34         mov   @rambuf+52,tmp0
      64DE A134     
-0426 64E0 0224  22         ai    tmp0,linenum.width-1
+0430 64E0 0224  22         ai    tmp0,linenum.width-1
      64E2 0005     
-0427 64E4 0205  20         li    tmp1,gut.sep          ; Bank-local copy of the separating
+0431 64E4 0205  20         li    tmp1,gut.sep          ; Bank-local copy of the separating
      64E6 6528     
-0428                                                   ; blank (the original linenum.blank
-0429                                                   ; lives in bank 4's fb.linenum.asm -
-0430                                                   ; a bank 4 ROM address would be
-0431                                                   ; unreadable from here)
-0432 64E8 04C6  14         clr   tmp2
-0433 64EA 0586  14         inc   tmp2                  ; One byte
-0434 64EC 06A0  32         bl    @xpym2v
+0432                                                   ; blank (the original linenum.blank
+0433                                                   ; lives in bank 4's fb.linenum.asm -
+0434                                                   ; a bank 4 ROM address would be
+0435                                                   ; unreadable from here)
+0436 64E8 04C6  14         clr   tmp2
+0437 64EA 0586  14         inc   tmp2                  ; One byte
+0438 64EC 06A0  32         bl    @xpym2v
      64EE 24EC     
-0435 64F0 1008  14         jmp   fb.dumpdirty.gtadvance
-0436                       ;------------------------------------------------------
-0437                       ; Row below the editor buffer: blank the whole gutter
-0438                       ;------------------------------------------------------
-0439               fb.dumpdirty.gtblank:
-0440 64F2 C120  34         mov   @rambuf+52,tmp0       ; VDP target, column 0
+0439 64F0 1008  14         jmp   fb.dumpdirty.gtadvance
+0440                       ;------------------------------------------------------
+0441                       ; Row below the editor buffer: blank the whole gutter
+0442                       ;------------------------------------------------------
+0443               fb.dumpdirty.gtblank:
+0444 64F2 C120  34         mov   @rambuf+52,tmp0       ; VDP target, column 0
      64F4 A134     
-0441 64F6 0205  20         li    tmp1,gut.blanks       ; Bank-local copy (see gut.sep above)
+0445 64F6 0205  20         li    tmp1,gut.blanks       ; Bank-local copy (see gut.sep above)
      64F8 652A     
-0442 64FA 0206  20         li    tmp2,linenum.width
+0446 64FA 0206  20         li    tmp2,linenum.width
      64FC 0006     
-0443 64FE 06A0  32         bl    @xpym2v
+0447 64FE 06A0  32         bl    @xpym2v
      6500 24EC     
-0444                       ;------------------------------------------------------
-0445                       ; Step the pointers to the next row. Pitches mirror
-0446                       ; fb.linenum.dump.advance symbolically: VDP rows are
-0447                       ; colrow apart, frame buffer rows @fb.colsline apart
-0448                       ; (both 80 in every supported mode - kept symbolic so
-0449                       ; the two routines can never drift apart).
-0450                       ;------------------------------------------------------
-0451               fb.dumpdirty.gtadvance:
-0452 6502 0620  34         dec   @rambuf+50            ; One row less (post-decrement,
+0448                       ;------------------------------------------------------
+0449                       ; Step the pointers to the next row. Pitches mirror
+0450                       ; fb.linenum.dump.advance symbolically: VDP rows are
+0451                       ; colrow apart, frame buffer rows @fb.colsline apart
+0452                       ; (both 80 in every supported mode - kept symbolic so
+0453                       ; the two routines can never drift apart).
+0454                       ;------------------------------------------------------
+0455               fb.dumpdirty.gtadvance:
+0456 6502 0620  34         dec   @rambuf+50            ; One row less (post-decrement,
      6504 A132     
-0453                                                   ; fb.linenum.dump.advance form)
-0454 6506 05A0  34         inc   @rambuf+48            ; Next row index
+0457                                                   ; fb.linenum.dump.advance form)
+0458 6506 05A0  34         inc   @rambuf+48            ; Next row index
      6508 A130     
-0455 650A C120  34         mov   @rambuf+52,tmp0
+0459 650A C120  34         mov   @rambuf+52,tmp0
      650C A134     
-0456 650E 0224  22         ai    tmp0,colrow           ; Next VDP row
+0460 650E 0224  22         ai    tmp0,colrow           ; Next VDP row
      6510 0050     
-0457 6512 C804  38         mov   tmp0,@rambuf+52
+0461 6512 C804  38         mov   tmp0,@rambuf+52
      6514 A134     
-0458 6516 C120  34         mov   @rambuf+54,tmp0
+0462 6516 C120  34         mov   @rambuf+54,tmp0
      6518 A136     
-0459 651A A120  34         a     @fb.colsline,tmp0     ; Next frame buffer row
+0463 651A A120  34         a     @fb.colsline,tmp0     ; Next frame buffer row
      651C A30E     
-0460 651E C804  38         mov   tmp0,@rambuf+54
+0464 651E C804  38         mov   tmp0,@rambuf+54
      6520 A136     
-0461 6522 05A0  34         inc   @rambuf+56            ; Next line number
+0465 6522 05A0  34         inc   @rambuf+56            ; Next line number
      6524 A138     
-0462 6526 108F  14         jmp   fb.dumpdirty.gut.loop
-0463               
-0464               ***************************************************************
-0465               * Gutter constants - byte-identical copies of fb.linenum.asm's
-0466               * linenum.blank / linenum.blanks. Duplicated here because the
-0467               * originals assemble into BANK 4 and their ROM addresses are
-0468               * unreachable while bank 4 is switched out (distinct names keep
-0469               * the symbol tables unambiguous).
-0470               ***************************************************************
-0471 6528 2000     gut.sep         byte  >20,>00    ; Separating blank (space)
-0472                              even
-0473 652A 2020     gut.blanks      byte  >20,>20    ; Blank gutter for rows below
-0474 652C 2020                    byte  >20,>20    ; the last line of the buffer
-0475 652E 2020                    byte  >20,>20
+0466 6526 108F  14         jmp   fb.dumpdirty.gut.loop
+0467               
+0468               ***************************************************************
+0469               * Gutter constants - byte-identical copies of fb.linenum.asm's
+0470               * linenum.blank / linenum.blanks. Duplicated here because the
+0471               * originals assemble into BANK 4 and their ROM addresses are
+0472               * unreachable while bank 4 is switched out (distinct names keep
+0473               * the symbol tables unambiguous).
+0474               ***************************************************************
+0475 6528 2000     gut.sep         byte  >20,>00    ; Separating blank (space)
 0476                              even
+0477 652A 2020     gut.blanks      byte  >20,>20    ; Blank gutter for rows below
+0478 652C 2020                    byte  >20,>20    ; the last line of the buffer
+0479 652E 2020                    byte  >20,>20
+0480                              even
                    < stevie_b6.asm
 0080                       copy  "edb.line.merge.asm"         ; Prefix-merge pack of scrolled rows
      **** ****     > edb.line.merge.asm
