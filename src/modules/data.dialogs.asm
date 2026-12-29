@@ -242,17 +242,18 @@ col.keys.menu2     equ  col.keys.menu
 ;--------------------------------------------------------------
 txt.head.file      byte 8,4,1
                    text ' File '
-; Three blanks between the choices, as before. "Catalog" is shown as
-; "Cat" and History and Favorites are combined into "Hist/Favs" - one
-; label, two keys, marked like Insert/Append marks I and A - so the
+; Blanks between the choices as before (two in the full menu, three in
+; the locked one). "History/Favorites" spells both labels out in full -
+; one label, two keys, marked like Insert/Append marks I and A - so the
 ; line carries every choice and still fits the 76 characters
 ; pane.cmdb.draw pads the menu row to; a longer string crashes
-; tv.pad.string.
-txt.info.file      stri 'New  Open  Save  Buffers  Ins/App  Delete  Print  Run  Cat  Hist/Favs'
-pos.info.file      byte 0,5,11,17,26,30,35,43,50,55,60,65,>ff
+; tv.pad.string. The standalone "Cat" entry is gone with the Catalog
+; dialog: every file dialog embeds the catalog browser itself.
+txt.info.file      stri 'New  Open  Save  Buffers  Ins/App  Delete  Print  Run  History/Favorites'
+pos.info.file      byte 0,5,11,17,26,30,35,43,50,55,63,>ff
                    even
-txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Cat   Hist/Favs'
-pos.info.filelock  byte 0,6,13,20,29,37,43,49,54,>ff
+txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   History/Favorites'
+pos.info.filelock  byte 0,6,13,20,29,37,43,51,>ff
                    even
 txt.keys.file      stri 'F9 Back  SPACE Close menu'
 col.keys.file      byte 0,2,9,5,>ff

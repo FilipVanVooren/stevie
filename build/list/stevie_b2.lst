@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261229-2020550
+0002               * BUILD: 261229-2030000
 0003               ***************************************************************
                    < stevie_b2.asm
 0025                       ;-----------------------------------------------------------------------
@@ -310,7 +310,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0107      000E     id.dialog.saveblock       equ  14      ; "Save block to file"
 0108      000F     id.dialog.delete          equ  15      ; "Delete file"
 0109      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
-0110      0019     id.dialog.cat             equ  25      ; "Catalog"
+0110      0019     id.dialog.cat             equ  25      ; "Catalog" - standalone dialog removed; ID retired, do not reuse
 0111      001E     id.dialog.run             equ  30      ; "Run program file"
 0112      0023     id.dialog.hist            equ  35      ; "File history"
 0113      0024     id.dialog.fav             equ  36      ; "Favorites"
