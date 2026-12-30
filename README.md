@@ -26,7 +26,7 @@ character. Print a file or block to any device. Catalog browser with columns and
 shortcuts on the command line (`^0` TIPI, `^1`–`^9` DSK, `^a`–`^c` SCS, `^i`/`^f`/`^g` IDE),
 three file-backed clipboards, load and run EA5 images. Flag files and directories as favorites:
 **`^K`** in the Open dialog flags or unflags the selected path, and **`FCTN-Y`** in the editor, or
-menu **File → History/Favorites** (F), opens the list (FCTN E/X to choose, ENTER to open, FCTN/1 to drop
+menu **File → Recent files/Favorites** (F), opens the list (FCTN E/X to choose, ENTER to open, FCTN/1 to drop
 an entry) — up to 20 paths of up to 60
 characters, mirrored in `DSK1.STEVFAVS` and read back at startup, with `FAVORITES` storing it
 elsewhere. Break aborts a long operation; failures report the DSR status code.
@@ -43,11 +43,11 @@ the editor.
 locked icon in the status line and the message on the top line say why typing does nothing, and
 menu **Unlock** (`^u`) restores editing.
 
-**File history** — on by default, Stevie keeps the ten most recent files you loaded or saved, and
+**Recent files** — on by default, Stevie keeps the ten most recent files you loaded or saved, and
 rewrites `DSK1.STEVHIST` (one device and filename per line, most recent first) after each of
 those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a file moves it to
 the front instead of listing it twice; the file is read back at startup, so the list grows
-across sessions. `^Y` in the editor, or menu **File → History/Favorites** (H), picks from that list: one path
+across sessions. `^Y` in the editor, or menu **File → Recent files/Favorites** (H), picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
 the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
 most recent file of the list automatically at startup (off by default, and only while history is

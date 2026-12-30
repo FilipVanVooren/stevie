@@ -383,7 +383,7 @@ This bank contains the dialog runtime and the command/pane helpers that draw and
 
 - `dialog`, `dialog.main`, `dialog.file`, `dialog.cart.type`, `dialog.cart.fg99`, `dialog.help` — Stevie function: dialog framework and specific dialogs.
 - `dialog.open`, `dialog.save`, `dialog.append`, `dialog.insert`, `dialog.delete`, `dialog.print`, `dialog.run`, `dialog.opt`, `dialog.opt.clip`, `dialog.font`, `dialog.clipboard`, `dialog.unsaved`, `dialog.basic`, `dialog.shortcuts`, `dialog.goto`, `dialog.find` — Stevie function: concrete dialog handlers.
-- The "File history" and "Favorites" pickers (`dialog.hist.asm`, `dialog.fav.asm`) moved to
+- The "Recent files" and "Favorites" pickers (`dialog.hist.asm`, `dialog.fav.asm`) moved to
   bank 9 on 2026-12-26 to relieve this bank's 4880/6080 overflow - see *Banks 8-9 and A-F*
   for their vectors, callers and dependencies. Extension-island slots 40-43 and 49-50 are
   TRAP-filled; the bank-1 show/navigation stubs and the bank-2 handover stub now target
@@ -554,8 +554,9 @@ the multi-file buffer work pushed bank 3 past its guard in the 4880/6080 modes:
 
 - `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next`, `dialog.hist.delete`
   (vectors 1-4) and `dialog.fav`, `dialog.fav.to.open` (vectors 5-6). The
-  "File history" picker opens via **`^Y`** or menu **File → History**; the
-  "Favorites" picker via **FCTN-Y** or menu **File → Favorites**, then F. Both
+  "Recent files" picker (UI-renamed from "File history"; symbols keep the
+  hist naming) opens via **`^Y`** or menu **File → Recent files/Favorites**
+  (H); the "Favorites" picker via **FCTN-Y** or the same entry's F. Both
   draw one path per row in the catalog-browser area and copy the selected path
   into the command line, so ENTER stays the ordinary load action; FCTN/E and
   FCTN/X choose and FCTN/1 drops the selection (`cfg.hist.drop`, bank 5 slot

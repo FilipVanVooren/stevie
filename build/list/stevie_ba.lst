@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261230-1703540
+0002               * BUILD: 261230-1932090
 0003               ***************************************************************
                    < stevie_ba.asm
 0025                       ;-----------------------------------------------------------------------
@@ -275,7 +275,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0072      0002     cfg.kind.string           equ  2        ; Length-prefixed string
 0073      0003     cfg.kind.lineterm         equ  3        ; Line termination mode + character
 0074               ;---------------------------------------------------------------
-0075               ; File history - the last files that were loaded or saved
+0075               ; Recent files - the last files that were loaded or saved
 0076               ;---------------------------------------------------------------
 0077      000A     cfg.hist.max              equ  10       ; Files kept in the history
 0078      003C     cfg.hist.path.max         equ  60       ; Longest device and filename stored
@@ -312,7 +312,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0109      0014     id.dialog.opt.clip        equ  20      ; "Configure clipboard"
 0110      0019     id.dialog.cat             equ  25      ; "Catalog" - standalone dialog removed; ID retired, do not reuse
 0111      001E     id.dialog.run             equ  30      ; "Run program file"
-0112      0023     id.dialog.hist            equ  35      ; "File history"
+0112      0023     id.dialog.hist            equ  35      ; "Recent files" (symbol keeps the hist name)
 0113      0024     id.dialog.fav             equ  36      ; "Favorites"
 0114               ;-------------------------------------------------------------------------------
 0115               ;   Dialog ID's > 30 means file catalog is unsupported
@@ -1012,7 +1012,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0809      A97A     cfg.hist.src      equ  cfg.struct +122 ; First character of a path read from file
 0810      A97C     cfg.free          equ  cfg.struct +124 ; End of structure
 0811               ;-------------------------------------------------------------------------------
-0812               ; File history structures            @>aa00-aceb                  (748 bytes)
+0812               ; Recent files structures            @>aa00-aceb                  (748 bytes)
 0813               ;-------------------------------------------------------------------------------
 0814               * Owned by the cfg modules: only cfg.hist.* writes this structure, which is
 0815               * what makes its fields safe targets for an entry in the settings table.
@@ -9641,7 +9641,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016               * tmp0
 0017               *--------------------------------------------------------------
 0018               * Remarks
-0019               * The picker's drop (FCTN/1 in "File history") used to write the
+0019               * The picker's drop (FCTN/1 in "Recent files") used to write the
 0020               * file synchronously, inside the keyboard hook - which runs
 0021               * inside TMGR. The write blocks TMGR for its duration (~30
 0022               * frames), and a key still held when the block ends is

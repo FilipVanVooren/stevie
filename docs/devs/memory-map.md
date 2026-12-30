@@ -61,18 +61,18 @@ for exact offsets and field names.
 | >a800-a8ff |  #04   |  256 | Stevie value stack (SP2 stack pointer R9)       |
 |            |        |      | Stack grows down from >a8ff towards >a800       |
 | >a900-a9ff |  #04   |  256 | Settings file structures (`cfg.struct`)         |
-|            |        |      | work line (80 chars) + key/value pointers,     |
-|            |        |      | walk state of the settings table, file name to |
-|            |        |      | open, history read/record state                |
-| >aa00-aceb |  #04   |  748 | File history (`cfg.hist.struct`)               |
-|            |        |      | enabled flag, entry count, history file name,  |
-|            |        |      | path being recorded, ten paths (most recent    |
-|            |        |      | first) as length-prefixed strings              |
-| >acec-ad9f |  #04   |  180 | Replace/search string buffers (`edb.rpl.*`,    |
-|            |        |      | `edb.srch.stru/case/cmpptr`)                   |
-| >ada0-adff |  #04   |   96 | FREE - RESUME flag (`cfg.hist.resume`) at      |
-|            |        |      | >ada0, history write-pending flag              |
-|            |        |      | (`cfg.hist.pending`) at >ada2                  |
+|            |        |      | work line (80 chars) + key/value pointers,      |
+|            |        |      | walk state of the settings table, file name to  |
+|            |        |      | open, history read/record state                 |
+| >aa00-aceb |  #04   |  748 | File history (`cfg.hist.struct`)                |
+|            |        |      | enabled flag, entry count, history file name,   |
+|            |        |      | path being recorded, ten paths (most recent     |
+|            |        |      | first) as length-prefixed strings               |
+| >acec-ad9f |  #04   |  180 | Replace/search string buffers (`edb.rpl.*`,     |
+|            |        |      | `edb.srch.stru/case/cmpptr`)                    |
+| >ada0-adff |  #04   |   96 | FREE - RESUME flag (`cfg.hist.resume`) at       |
+|            |        |      | >ada0, history write-pending flag               |
+|            |        |      | (`cfg.hist.pending`) at >ada2                   |
 | >ae00-aeff |  #04   |  256 | Paged-out scratchpad memory (maps >8300-83ff)   |
 | >af00-afff |  #04   |  256 | Far-jump / cartridge bankswitch trampoline stack|
 |------------|--------|------|-------------------------------------------------|

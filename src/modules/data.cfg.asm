@@ -224,7 +224,7 @@ cfg.text.pad:
         even                    ; cfg.rem.width of them
 
 *--------------------------------------------------------------
-* File history
+* Recent files
 *--------------------------------------------------------------
 * The list itself lives in RAM (see cfg.hist.struct); this is the
 * default name of the file it is mirrored in, and the remark that
@@ -240,7 +240,7 @@ cfg.hist.remarks:
         data  cfg.hist.header2
         data  eol
 
-cfg.hist.header1   stri '# STEVIE FILE HISTORY - THE LAST FILES LOADED OR SAVED'
+cfg.hist.header1   stri '# STEVIE RECENT FILES - THE LAST FILES LOADED OR SAVED'
                      even
 cfg.hist.header2   stri '# MOST RECENT FIRST; A HASH SIGN STARTS A REMARK LINE'
                      even

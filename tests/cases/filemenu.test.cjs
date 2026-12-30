@@ -1,8 +1,11 @@
 'use strict';
 // The "File" menu after the standalone Catalog dialog was removed: every
-// choice keeps a working letter marker, "History/Favorites" spells both
-// labels out in full and carries the H and F markers the way
-// "Insert/Append" marks I and A, the retired "Cat" entry leaves no trace
+// choice keeps a working letter marker, "Recent files/Favorites" spells
+// both labels out in full - carrying ONLY the F marker now that the label
+// is renamed (the H trigger still opens the picker, but its letter is no
+// longer in the label; marking R would misinform because R runs programs
+// - orchestrator ruling on the rename), while "Insert/Append" still marks
+// I and A, the retired "Cat" entry leaves no trace
 // ('C' is inert and the legend never offers it), and the retired
 // "Buffers" entry leaves no trace either ('B' is inert; buffers live on
 // the ^K chord now - editor bottom row and main menu). With the editor
@@ -24,11 +27,11 @@ const MARKER = '\u00b7';
 const MENU = [['New', 'N'], ['Open', 'O'], ['Save', 'S'],
               ['Insert/Append', 'I'], ['Insert/Append', 'A'],
               ['Delete', 'D'], ['Print', 'P'],
-              ['Run', 'R'], ['History/Favorites', 'H'], ['History/Favorites', 'F']];
+              ['Run', 'R'], ['Recent files/Favorites', 'F']];
 /** Locked-menu words - the read-only subset, same marker convention. */
 const MENU_LOCKED = [['New', 'N'], ['Open', 'O'], ['Save', 'S'],
                      ['Delete', 'D'], ['Print', 'P'], ['Run', 'R'],
-                     ['History/Favorites', 'H'], ['History/Favorites', 'F']];
+                     ['Recent files/Favorites', 'F']];
 
 /** Boot an editor with one line of text in it, optionally AUTOLOCK-protected. */
 function prepare(options = {}) {
@@ -70,13 +73,13 @@ function closeFileMenu(machine) {
                                                                  message: 'the menu to close'});
 }
 
-test('the file menu spells out History/Favorites and marks every entry', () => {
+test('the file menu spells out Recent files/Favorites and marks every entry', () => {
     const machine = prepare();
     openFileMenu(machine);
 
     const {info, markers} = menuRows(machine);
-    assert.match(info, /History\/Favorites/,
-                 assertions.describe(machine, 'Expected the full History/Favorites label.'));
+    assert.match(info, /Recent files\/Favorites/,
+                 assertions.describe(machine, 'Expected the full Recent files/Favorites label.'));
     assert.match(info, /Insert\/Append/,
                  assertions.describe(machine, 'Expected the spelled-out Insert/Append label.'));
     assert.doesNotMatch(info, /\bCat\b/,
@@ -84,6 +87,15 @@ test('the file menu spells out History/Favorites and marks every entry', () => {
     assert.doesNotMatch(info, /\bBuffers\b/,
                         assertions.describe(machine, 'The moved Buffers entry must not be offered.'));
     assertMarkers(machine, info, markers, MENU);
+    // Negative pin (rename ruling): the renamed entry carries only the F
+    // marker - no marker may sit on its first letters (an R there would
+    // read as "R opens Recent files", but R runs programs).
+    for (const letter of ['R', 'e', 'c']) {
+        const column = info.indexOf('Recent files/Favorites') +
+                       'Recent files/Favorites'.indexOf(letter);
+        assert.notEqual(markers[column], MARKER,
+                        assertions.describe(machine, `No marker may sit on '${letter}' of the renamed entry.`));
+    }
     closeFileMenu(machine);
 });
 
@@ -97,7 +109,7 @@ test('C no longer raises anything from the file menu', () => {
     assert.ok(!/crash/i.test(machine.text()),
               `pressing C crashed the CPU:\n${machine.text().split('\n').slice(0, 4).join('\n')}`);
     const {info} = menuRows(machine);
-    assert.match(info, /History\/Favorites/,
+    assert.match(info, /Recent files\/Favorites/,
                  assertions.describe(machine, 'The menu must survive an unbound letter.'));
     closeFileMenu(machine);
 });
@@ -115,7 +127,7 @@ test('B no longer raises anything from the file menu', () => {
     assert.ok(!/·\s*File Buffers/.test(machine.text()),
               assertions.describe(machine, 'B must not raise the buffer dialog.'));
     const {info} = menuRows(machine);
-    assert.match(info, /History\/Favorites/,
+    assert.match(info, /Recent files\/Favorites/,
                  assertions.describe(machine, 'The menu must survive an unbound letter.'));
     closeFileMenu(machine);
 });
@@ -126,8 +138,8 @@ test('the locked file menu trims to the read-only choices', () => {
     openFileMenu(machine);
 
     const {info, markers} = menuRows(machine);
-    assert.match(info, /History\/Favorites/,
-                 assertions.describe(machine, 'The locked menu must spell out History/Favorites.'));
+    assert.match(info, /Recent files\/Favorites/,
+                 assertions.describe(machine, 'The locked menu must spell out Recent files/Favorites.'));
     assert.doesNotMatch(info, /Buffers|Insert\/Append|\bCat\b/,
                         assertions.describe(machine, 'The locked menu must trim the write operations.'));
     assertMarkers(machine, info, markers, MENU_LOCKED);
