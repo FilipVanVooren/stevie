@@ -181,7 +181,7 @@ cursor (the text after it closes up).
 ## 5. Menus
 
 Press **F9** to open the **Main Menu**. It is the gateway to everything else.
-Press **F9** again to close it. **SPACE** opens the list of open buffers
+Press **F9** again to close it. **`^K`** opens the list of open buffers
 instead (§8.2). Select a choice by typing its marker letter; sub-menus work
 the same way, and F9 backs out one level.
 
@@ -235,17 +235,17 @@ It gathers the file operations that are also available as control keys:
 | **N**ew | N | Start a new empty buffer |
 | **O**pen | O | Open a file (§8.1) |
 | **S**ave | S | Save the buffer (§8.3) |
-| **B**uffers | B | The list of buffers open at the same time (§8.2) |
-| Ins/App | I, A | Insert a file at the cursor line / append a file (§8.4) |
+| Insert/Append | I, A | Insert a file at the cursor line / append a file (§8.4) |
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
 | **R**un | R | Run a program image, EA5 (§8.8) |
 | History/Favorites | H, F | File history / favorites list (§8.6, §8.7) |
 
-Ins/App and History/Favorites are one label carrying two markers each,
+Insert/Append and History/Favorites are one label carrying two markers each,
 marked on the respective letters. When the editor buffer is locked (§10.5)
 the menu trims to what a read-only file allows: New, Open, Save, Delete,
-Print, Run and History/Favorites — no buffer or insert operations.
+Print, Run and History/Favorites — no insert operations. The buffer list
+lives on the **`^K`** chord now, not on a menu letter (§8.2).
 
 ### 5.3 The Options menu
 
@@ -375,8 +375,8 @@ Opening another file does not throw the first one away: Stevie keeps up to
 changes. Opening past the limit is refused with *Too many files.* rather than
 eating into memory something else owns.
 
-Three keys open the buffer list: **SPACE** on the Main Menu, **B** in the
-File menu, or **`^K`** in the editor.
+The **`^K`** chord opens the buffer list — in the editor, where the bottom
+shortcut row advertises it, and in the Main Menu as well.
 
 ![The Open buffers list](images/manual/19-buffers.png)
 
@@ -766,7 +766,7 @@ different panes, the table says which.
 | `^J` | Run program image (EA5) |
 | `^Y` | File history |
 | FCTN Y | Favorites |
-| `^K` | Buffer list (in the Open dialog: flag/unflag favorite) |
+| `^K` | Buffer list (same chord in the Main Menu; in the Open dialog: flag/unflag favorite) |
 | `^C` | Copy clipboard to line (with a block marked: copy the block) |
 | FCTN M | Save all dirty buffers |
 | FCTN + / `^Q` | Quit (§8.9) |

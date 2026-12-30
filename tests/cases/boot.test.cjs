@@ -9,6 +9,7 @@ const {bootStevie} = require('../harness/stevie.cjs');
 const screen = require('../harness/screen.cjs');
 const assertions = require('../harness/assert.cjs');
 const config = require('../harness/config.cjs');
+const {symbolAddress} = require('../harness/symbols.cjs');
 
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 let machine;
@@ -46,6 +47,34 @@ test('the bottom line offers the editor keys', () => {
     const status = machine.statusLine();
     assert.match(status, /F9-Menu/, assertions.describe(machine, 'The menu key belongs on the bottom line.'));
     assert.match(status, /\^H-Help/);
+    assert.match(status, /\^K File Buffers/,
+                 assertions.describe(machine, 'The buffer-list chord belongs on the bottom line.'));
     // The cursor position and INS/OVR flag only appear once there is a buffer
     // to speak of; see cases/editing.test.cjs for those.
+});
+
+// Buffers-relocation guard: in the TI Basic session variant the '^K File
+// Buffers' hint trails 'F0-Basic#' and the session digit keeps its old
+// column right after the '#'. Nothing else covers that layout persistently,
+// so this pins it (poke + main-menu round trip forces the botline repaint;
+// the session state is reset before the test ends).
+test('the Basic-session bottom line keeps the session digit beside # and carries the ^K hint', () => {
+    const sess = symbolAddress('tib.session');
+    const repaint = () => {
+        machine.press('f9').run(15);
+        machine.waitForText('Main Menu', {timeout: 500});
+        machine.press('f9').run(15);
+        machine.run(20);
+    };
+
+    machine.poke16(sess, 1);
+    repaint();
+    const basic = machine.statusLine();
+    assert.match(basic, /F0-Basic#1\s+\^K File Buffers/,
+                 assertions.describe(machine, 'Session variant must keep the digit beside # and carry the hint.'));
+
+    machine.poke16(sess, 0);
+    repaint();
+    assert.doesNotMatch(machine.statusLine(), /F0-Basic/,
+                        assertions.describe(machine, 'The session variant must clear again.'));
 });

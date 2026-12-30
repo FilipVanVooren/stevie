@@ -170,7 +170,7 @@ pane.botline.show_keys.defaultb
         bl    @pane.botline.keycolor  ; /  
 
         bl    @hchar
-              byte pane.botrow,28,32,36
+              byte pane.botrow,45,32,19
               data EOL              ; Remove any leftover junk after key markers              
         ;------------------------------------------------------
         ; Add TI Basic session ID to string
@@ -223,7 +223,7 @@ pane.botline.show_keys.default:
         bl    @pane.botline.keycolor  ; /  
 
         bl    @hchar
-              byte pane.botrow,16,32,32
+              byte pane.botrow,33,32,31
               data EOL               ; Remove any leftover junk after key markers
         ;------------------------------------------------------
         ; Show vertical lines

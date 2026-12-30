@@ -110,20 +110,32 @@ dialog.unsaved:
         ;-------------------------------------------------------
         ci    tmp0,1
         jne   dialog.unsav.plur
-        li    tmp2,txt.unsaved.has + 1   ; source chars (past len byte)
-        li    tmp3,20                   ; suffix width
+        li    tmp2,tpl.unsaved.has         ; source chars (raw, no len byte)
+        li    tmp3,20                      ; suffix width
         b     @dialog.unsav.append
 dialog.unsav.plur:
-        li    tmp2,txt.unsaved.have + 1
+        li    tmp2,tpl.unsaved.have
         li    tmp3,21
 dialog.unsav.append:
-        li    tmp0,tv.unsaved.msg       ; dst cursor starts at the len byte
-        movb  @tv.unsaved.msg,tmp1      ; entries length (MOVB high half)
-        srl   tmp1,8                    ; plain length (UNSIGNED: a signed
-                                        ; shift would propagate bit7 and put
-                                        ; the dst cursor below the buffer)
-        ai    tmp0,1                    ; past the length byte
-        a     tmp1,tmp0                 ; tmp0 = base + 1 + len_e = dst
+        ;---- dst cursor = base + 1 + entries length ----
+        li    tmp0,tv.unsaved.msg
+        movb  @tv.unsaved.msg,tmp1         ; entries length (MOVB high half)
+        srl   tmp1,8                       ; plain length (UNSIGNED)
+        ai    tmp0,1
+        a     tmp1,tmp0                    ; tmp0 = dst
+        ;---- append the verb suffix with the pair-copy loop ----
+        ; (user fix round 2026-12-29, Item A: the SOURCE used to be the
+        ;  stria label plus one, which on this branch landed on the
+        ;  template's RAW LENGTH BYTE in practice - the rendered prompt
+        ;  carried a control-character garbage glyph ahead of the verb
+        ;  and dropped the final character, matching the field report.
+        ;  The source is now tpl.unsaved.*: bank-local RAW characters,
+        ;  no length prefix, never behind a SAMS window switch, so no
+        ;  label-alignment or page-mapping assumption sits between the
+        ;  sentence and the screen. The loop itself is the proven
+        ;  pair-copy: two chars per word load through the MOVB high
+        ;  half, one byte per store with ai stepping, odd remainder
+        ;  handled at the tail.)
 dialog.unsav.loop:
         ci    tmp3,2
         jl    dialog.unsav.tail
@@ -146,7 +158,7 @@ dialog.unsav.done:
         ;---- stored length = dst_end - (base+1), MSB-aligned ----
         li    tmp1,tv.unsaved.msg
         ai    tmp1,1
-        s     tmp1,tmp0                 ; tmp0 <- tmp0 - tmp1  (extend idiom)
+        s     tmp1,tmp0                 ; tmp0 <- tmp0 - tmp1  (diff -> op2)
         sla   tmp0,8
         li    tmp1,tv.unsaved.msg
         movb  tmp0,*tmp1                ; length byte covers suffix now
