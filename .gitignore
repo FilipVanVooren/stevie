@@ -5,3 +5,14 @@ node_modules/
 
 # retired single-file artifact lineage (producer: buildone.sh; kept untracked)
 build/bin/stevie.bin
+
+# Generated build outputs (policy 2026-12-30): cartridges, assembler listings
+# and assembly stamps are produced by build/build.sh on every invocation and
+# caused recurring merge conflicts across every feature branch. They are now
+# UNTRACKED and IGNORED; release packaging regenerates them at tag time.
+# Fresh clones must run ./build/build.sh <modes> once before tests (run.sh
+# builds by default). Consequence accepted deliberately: reviewer forensics
+# that read committed listings now read freshly generated ones instead.
+build/bin/
+build/list/
+build/.buildinfo/
