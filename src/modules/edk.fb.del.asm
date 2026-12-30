@@ -53,6 +53,27 @@ edk.act.del_char.sanity2:
         jne   edk.act.del_char.eol  ; No - on the last character
         dec   tmp0                  ; Yes - pointer to the last char
         dec   @fb.column            ; and the cursor with it
+        ;-------------------------------------------------------
+        ; The drawn cursor must step back with the state (fwdel
+        ; corruption report): every other column-moving site keeps
+        ; @wyx - the position vdp.cursor.tat.fb reads when it draws
+        ; the cursor cell - in step (edk.act.left/right, fb.insert.char,
+        ; fb.replace.char, the @xsetx movers). Without this the glyph
+        ; freezes at the append column while repeated F1 presses keep
+        ; deleting one column further left: the damage appears to spread
+        ; left of an unmoving cursor. Mirror edk.act.left, drawing via
+        ; the bank-8 vdp.cursor.tat stub rather than @task.vdp.cursor
+        ; (that RAM-resident farjump carries a fixed bankid - see
+        ; edk.fb.mov.word).
+        ;-------------------------------------------------------
+        dec   @wyx                  ; Column-- VDP cursor word
+        dec   @fb.current           ; Derived pointer follows the column
+        seto  @fb.status.dirty      ; Trigger refresh of status lines
+        clr   @fb.curtoggle         ; \ Turn cursor on for the redraw
+        dect  stack                 ; tmp0 does not survive the farjump
+        mov   tmp0,*stack           ; \ Shield the pointer to the last
+        bl    @vdp.cursor.tat       ; / character across the call
+        mov   *stack+,tmp0          ; (store form family, as below)
 edk.act.del_char.eol:
         ;------------------------------------------------------
         ; At EOL - clear current character
