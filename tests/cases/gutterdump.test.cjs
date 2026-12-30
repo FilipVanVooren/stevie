@@ -366,8 +366,23 @@ test('STRESS PROBE (report-only): landed keys with the gutter ON', () => {
         console.log(`STRESS PROBE mode=${mode} gutter=ON hold=${hold} gap=${gap} ` +
                     `landed(${text.length}/21 chars; row ${JSON.stringify(landed)})`);
         assert.equal(typeof landed, 'string');
-        // Explicit restore (suite hygiene).
+        // Explicit restore (suite hygiene). Settle first: at fast cadences
+        // (gap <= release-retirement lag, measured 4f worst @6080 on dev
+        // eea4f93e) the last typed key's release event can still stand when
+        // the chord fires, and a press <=1 frame after an unretired release
+        // is swallowed whole by the ROM KSCAN single-saved-transition path
+        // (WIP-keyboard-timing §3 root cause 1; wedge geometry measured
+        // 2026-12-30, worker 01a2c811). run(6) clears the worst observed
+        // lag with margin. Belt-and-braces: retry while the toggle stands;
+        // a PERSISTENT wedge still fails the assert below loudly - the loop
+        // can never turn a dead keyboard into a silent pass.
+        machine.run(6);
         machine.combo('ctrl+n').run(40);
+        for (let attempt = 0;
+             attempt < 2 && machine.peek16(symbolAddress('tv.linenum.visible')) !== 0;
+             attempt++) {
+            machine.combo('ctrl+n').run(40);
+        }
         assert.equal(machine.peek16(symbolAddress('tv.linenum.visible')), 0,
             assertions.describe(machine, 'the gutter toggle must restore to OFF'));
     };
