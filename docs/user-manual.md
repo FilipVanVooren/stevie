@@ -375,7 +375,9 @@ and simply wait for you (§8.2).
 Opening another file does not throw the first one away: Stevie keeps up to
 **FILES** buffers in memory side by side (setting `FILES`, 1 – 10, default
 10), each with its own text, its own cursor position and its own unsaved
-changes. Opening past the limit is refused with *Too many files.* rather than
+changes. A search travels with its buffer too: when you switch away and come
+back, the match count and the position within the results are restored, so
+**`^,`** / **`^.`** keep walking the original matches (§6.1). Opening past the limit is refused with *Too many files.* rather than
 eating into memory something else owns.
 
 The **`^K`** chord opens the buffer list — in the editor, where the bottom
