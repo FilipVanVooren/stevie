@@ -217,6 +217,21 @@ txt.hint2.unsav    stri 'F6/SPACE Continue without saving  ENTER Save  F9 Back'
 txt.unsaved.has    stri ' has unsaved changes'
 txt.unsaved.have   stri ' have unsaved changes'
                    even
+; Raw-character mirrors of the two verb suffixes above (user fix round
+; 2026-12-29, Item A): NO length prefix, so a copy site can never land
+; on the len byte by accident. Correction (review round 2, W2): what the
+; fix removed is the LENGTH-PREFIX / LABEL-ALIGNMENT dependency class -
+; NOT any page-window dependency. These emit INSIDE the same >b000
+; dialog window as the adjacent stria (as does tpl.quit.wrapper below),
+; so callers MUST hold the dialog pages mapped while copying them
+; (see dialog.unsaved.asm:53 on/off and the explicit re-assert in
+; dialog.bufs.asm's quit branch). Byte lists are the verbatim characters:
+; ' has unsaved changes' (20) and ' have unsaved changes' (21). Keep in
+; sync with the txt.dirty.has/.have STRIA at the tail of
+; edb.file.dirty.asm (the composer's own bank-8 copies).
+tpl.unsaved.has    byte >20,>68,>61,>73,>20,>75,>6e,>73,>61,>76,>65,>64,>20,>63,>68,>61,>6e,>67,>65,>73
+tpl.unsaved.have   byte >20,>68,>61,>76,>65,>20,>75,>6e,>73,>61,>76,>65,>64,>20,>63,>68,>61,>6e,>67,>65,>73
+                   even
 
 ;--------------------------------------------------------------
 ; Dialog "Help"
@@ -313,7 +328,18 @@ txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
 ; shared txt.head.unsaved (defined above - dialog.unsaved uses it
 ; too), so there is no second definition here.
 ;--------------------------------------------------------------
-txt.keys.quit      stri 'ENTER Save & quit  F6/SPACE Discard  F9 Back'
+; Item B2 (user fix round 2026-12-29): emptied on purpose - the quit
+; dialog's single binding display is txt.hint2.quit below (hint2 slot),
+; so this status-line copy must not double-render the same keys.
+txt.keys.quit      stri ''
+txt.hint2.quit     stri 'F9 Back  F6/SPACE Discard & proceed  ENTER Save'
+; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
+; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
+; xpym2m and never touches a stria label-alignment assumption.
+tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
+                   byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
+                   byte >6c,>6f,>74,>20
+                   even
 col.keys.quit      byte 0,5,19,2,22,5,37,2,>ff
                    even
 
