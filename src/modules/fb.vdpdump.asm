@@ -35,55 +35,83 @@ fb.vdpdump:
         ; numbers. fb.dumpdirty now carries a gutter-composite
         ; mode too (it mirrors fb.linenum.dump per flagged row:
         ; number + separator + text from column linenum.width),
-        ; selected by TWO VERBATIM STAGED WORDS that cross the
-        ; farjump boundary as parms instead of a second vector
-        ; slot (a new bank-4 stub costs 12 measured bytes and
-        ; bank 4 runs at 6-10 B spare - it does not fit; the
-        ; parm-block crossing is the sanctioned pattern - WIP
-        ; §7 L1 covers values surviving the RETURN, and a magic
-        ; >5c5c relay measured zero corruption across the entry
-        ; boundary):
-        ;   @parm2 = @tv.linenum.visible verbatim (zero test =
-        ;            gutter hidden/shown)
+        ; selected by a MARKER in @parm1 that crosses the farjump
+        ; boundary instead of a second vector slot (a new bank-4
+        ; stub costs 12 measured bytes and bank 4 runs at
+        ; single-digit bytes spare - it does not fit; the parm-block
+        ; crossing is the sanctioned pattern - WIP §7 L1 covers
+        ; values surviving the RETURN):
+        ;   @parm1 = the COMPOSITE MARKER (>0000), written by a
+        ;            CLR on the gutter-SHOWN path only; the hidden
+        ;            hot path branches straight past the staging
+        ;            block into the call and
+        ;            leaves @parm1 as the caller's row count,
+        ;            which every fb.vdpdump caller stages as
+        ;            @fb.scrrows - always a small positive count,
+        ;            never zero, so the marker cannot alias it.
+        ;            fb.dumpdirty's dispatch zero-tests it:
+        ;            zero -> composite copier, nonzero -> raw.
+        ;            The row count is shielded to *stack before the
+        ;            marker write and restored on the way out, so
+        ;            the full-dump path keeps it.
         ;   @parm3 = @tv.ruler.visible verbatim, staged only when
         ;            the gutter is shown (the composite base
         ;            shifts one row down with the ruler, exactly
         ;            like fb.linenum.dump's base)
         ; The tv.* reads stay NATIVE here (WIP §7 L7): bank 6
-        ; never reads tv.* itself. fb.dumpdirty consumes both
-        ; words, but stage fresh every call anyway: other modules
-        ; leave live values in the parm block between calls.
-        ; Byte budget: verbatim staging beats a computed mode
-        ; word here (no accumulator, no second inc) AND keeps
-        ; every zero test in the CI idiom - 'c reg,0' measured
-        ; unreliable at these sites (js99er misreported the zero
-        ; flag: both JEQ and JNE behaved as unequal); CI is the
-        ; documented idiom (equ.asm struct note; cfg.apply /
-        ; cfg.fav use it throughout).
+        ; never reads tv.* itself.
+        ; Byte budget: the shown-path staging (ruler word + 4 B CLR
+        ; marker) sits inline behind one jeq the hidden path takes;
+        ; the pre-call region matches the pre-gutter-aware byte count
+        ; exactly, and no bank-4 stub is needed. Zero-test idiom: every
+        ; zero test in this file stays in the CI idiom. The C form was
+        ; tried on the hot path (vdpdump-fix lane probe grid) and
+        ; measurably misroutes at these sites - a hidden-case dump ran
+        ; the composite copier and landed line-number gutters the user
+        ; never asked for; history note in fb.dumpdirty.asm. The mode
+        ; dispatch inside fb.dumpdirty zero-tests the @parm1 marker in
+        ; CI, and the composite-only ruler base test keeps its CI form.
         ;------------------------------------------------------
         dect  stack
         mov   @parm1,*stack         ; Shield the row count
         mov   @tv.linenum.visible,tmp0
-        mov   tmp0,@parm2           ; Stage the gutter word verbatim
-        ci    tmp0,0                ; Gutter hidden?
-        jeq   fb.vdpdump.partial    ; Yes -> raw partial attempt
+        ci    tmp0,0                ; Gutter hidden? CI - the C form
+                                    ; measurably misroutes at these hot
+                                    ; sites (js99er zero-flag reports;
+                                    ; see the scan-loop history note in
+                                    ; fb.dumpdirty)
+        jeq   fb.vdpdump.partial    ; Hidden -> jump straight into the
+                                    ; call: the pre-gutter-aware
+                                    ; devbase instruction shape
+                                    ; (load/test/branch/call), no
+                                    ; per-call store on this path
         mov   @tv.ruler.visible,tmp0
-        mov   tmp0,@parm3           ; Stage the ruler word verbatim
+        mov   tmp0,@parm3           ; Shown: stage the ruler word
+                                    ; verbatim (the composite base
+                                    ; shifts one row down with the
+                                    ; ruler, exactly like
+                                    ; fb.linenum.dump's base)...
+        clr   @parm1                ; ...and write the COMPOSITE
+                                    ; MARKER (>0000): fb.dumpdirty
+                                    ; zero-tests @parm1 at its
+                                    ; dispatch. Row counts come from
+                                    ; @fb.scrrows (never zero), so the
+                                    ; marker cannot alias the hidden
+                                    ; case; the shielded *stack copy
+                                    ; keeps the clean count for the
+                                    ; full-dump path.
 fb.vdpdump.partial:
         bl    @fb.dumpdirty
         mov   *stack+,tmp1          ; Unshield (two-step via tmp1:
         mov   tmp1,@parm1           ; proven store-form family)
         mov   @outparm1,tmp0        ; Verdict
-        ci    tmp0,0
-        jne   fb.vdpdump.exit       ; >ffff: screen up to date
+        ci    tmp0,0                ; CI - same misroute history as the
+                                    ; prologue test above
+        jne   fb.vdpdump.exit       ; >ffff: screen up to date; the
+                                    ; >0000 verdict falls through to
+                                    ; the full dump below
         ;------------------------------------------------------
-        ; Full dump (>0000 verdict) - the fall-through saves 2 B
-        ; versus the jeq/jmp pair it replaces and the shared
-        ; dirty-clear below saves 4 more, but the staging block
-        ; above adds more than that back: MEASURED net for this
-        ; file is image +2 B (spare -2 B: 14->12 at 2480/3080,
-        ; 10->8 at 4880/6080). Direction note for future readers:
-        ; spare SHRANK, the bank4 image GREW by 2 B.
+        ; Full dump (>0000 verdict)
         ;------------------------------------------------------
 fb.vdpdump.full:
         mov   @tv.linenum.visible,tmp0
