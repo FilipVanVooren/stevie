@@ -1171,7 +1171,7 @@ test('quitting with two dirty buffers raises the quit-confirm dialog listing bot
     // two lines cannot double-render.
     assertions.screenContains(machine, 'Unsaved changes');
     assertions.screenContains(machine, 'Unsaved changes in slot #1, #2');
-    assertions.screenContains(machine, 'F9 Back  F6/SPACE Discard & proceed  ENTER Save');
+    assertions.screenContains(machine, 'F9 Back  F6/SPACE Discard & Quit  ENTER Save all');
     // Both dirty buffers are listed, each carrying the dirty marker -
     // the active one (BETA) too, now its stale snapshot is refreshed.
     assertions.screenContains(machine, /DSK1\.ALPHA[^\n]*\*/);

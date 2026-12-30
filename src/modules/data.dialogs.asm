@@ -6,22 +6,22 @@
 ***************************************************************
 txt.stevie:
         .ifeq vdpmode, 2480         ; F18a/PICO9918 24x80
-            text '  Stevie 2.4.0    '
+            text '  Stevie 2.4.1    '
             even
         .endif
 
         .ifeq vdpmode, 3080         ; F18a/PICO9918 30x80
-            text '  Stevie 2.4.0    '
+            text '  Stevie 2.4.1    '
             even
         .endif
 
         .ifeq vdpmode, 4880         ; PICO9918 48x80
-            text '  Stevie 2.4.0    '  
+            text '  Stevie 2.4.1    '  
             even
         .endif
 
         .ifeq vdpmode, 6080         ; PICO9918 60x80
-            text '  Stevie 2.4.0    '  
+            text '  Stevie 2.4.1    '  
             even
         .endif
 
@@ -197,7 +197,7 @@ txt.head.unsaved   byte 19,4,1
                    text ' Unsaved changes '
 txt.info.unsaved   stri 'Warning! Unsaved changes in file.'
 txt.hint.unsaved   stri 'Press F6 or SPACE to proceed. Press ENTER to save file.'
-txt.keys.unsaved   stri 'F9 Back  F6/SPACE Proceed  ENTER Save'
+txt.keys.unsaved   stri 'F9 Back  F6/SPACE Proceed  ENTER Save all'
 col.keys.unsaved   byte 0,2,9,8,27,5,>ff
                    even
 ; Key-explainer for the second hint line (user directive 2026-12-28): names
@@ -247,7 +247,7 @@ col.keys.about     byte 0,2,10,5,24,5,>ff
 txt.about.build    byte 69
                    text 'Build: '
                    copy "buildstr.asm"
-                   text ' - Stevie 2.4.0 - (c)2018-2026 Filip Van Vooren '
+                   text ' - Stevie 2.4.1 - (c)2018-2026 Filip Van Vooren '
                    even
 
 ;--------------------------------------------------------------
@@ -274,15 +274,6 @@ col.keys.menu2     equ  col.keys.menu
 ;--------------------------------------------------------------
 txt.head.file      byte 8,4,1
                    text ' File '
-; Blanks between the choices as before (two in the full menu, three in
-; the locked one). "History/Favorites" spells both labels out in full -
-; one label, two keys, marked like Insert/Append marks I and A - so the
-; line carries every choice and still fits the 76 characters
-; pane.cmdb.draw pads the menu row to; a longer string crashes
-; tv.pad.string. The standalone "Cat" entry is gone with the Catalog
-; dialog: every file dialog embeds the catalog browser itself. The
-; "Buffers" entry moved to the ^K chord (editor bottom row and main
-; menu), and "Ins/App" spells out as "Insert/Append".
 txt.info.file      stri 'New  Open  Save  Insert/Append  Delete  Print  Run  History/Favorites'
 pos.info.file      byte 0,5,11,17,24,32,40,47,52,60,>ff
                    even
@@ -334,7 +325,7 @@ txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
 ; dialog's single binding display is txt.hint2.quit below (hint2 slot),
 ; so this status-line copy must not double-render the same keys.
 txt.keys.quit      stri ''
-txt.hint2.quit     stri 'F9 Back  F6/SPACE Discard & proceed  ENTER Save'
+txt.hint2.quit     stri 'F9 Back  F6/SPACE Discard & Quit  ENTER Save all'
 ; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
 ; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
 ; xpym2m and never touches a stria label-alignment assumption.
