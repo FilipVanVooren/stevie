@@ -35,6 +35,16 @@ const CMDB_DIALOG = 0xa71e;
 const ID_DIALOG_OPEN = 10;   // id.dialog.open
 const ID_DIALOG_FAV = 36;    // id.dialog.fav
 
+// cmdb.dialog.var (cmdb.struct >a700 + 32) - the picker's selected row. The
+// Favorites picker is a pure picker without an input prompt (user directive:
+// "make sure there is no prompt field"), so the selection is observed here
+// instead of through the command line the way the Recent files picker shows it.
+const CMDB_DIALOG_VAR = 0xa720;
+
+// cmdb.cmd (cmdb.struct >a700 + 51) - the command-line buffer. Peeked to
+// prove the picker never fills it from an uninitialized list slot.
+const CMDB_CMD = 0xa733;
+
 // edb.dirty (edb.struct >a500 + 6) - the buffer's modified flag.
 const EDB_DIRTY = 0xa506;
 
@@ -131,8 +141,8 @@ test('FAVORITES = DSK1.MYFAVS redirects the file the list is read from', () => {
     favPicker(machine);
     assert.deepEqual(listed(machine), ['DSK1.AAA'],
                      assertions.describe(machine, 'The picker should read the redirected file.'));
-    assert.equal(commandLine(machine), 'DSK1.AAA',
-                 assertions.describe(machine, 'The seeded path should be offered in the command line.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
+                 assertions.describe(machine, 'The seeded path should be the selected row.'));
 });
 
 test('FAVORITES = DSK1.MYFAVS redirects the file the list is written to', () => {
@@ -338,24 +348,24 @@ test('the Favorites picker lists a seeded list and FE/X moves the selection', ()
 
     assert.deepEqual(listed(machine), ['DSK1.AAA', 'DSK1.BBB'],
                      assertions.describe(machine, 'The list should show the seeded paths in order.'));
-    assert.equal(commandLine(machine), 'DSK1.AAA',
-                 assertions.describe(machine, 'The first path should be offered in the command line.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
+                 assertions.describe(machine, 'The first path should be the selected row.'));
 
     machine.press('down').run(60);            // FE/X moves the selection
-    assert.equal(commandLine(machine), 'DSK1.BBB',
-                 assertions.describe(machine, 'One row down should offer the second path.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 1,
+                 assertions.describe(machine, 'One row down should select the second path.'));
 
     machine.press('up').run(60);
-    assert.equal(commandLine(machine), 'DSK1.AAA',
-                 assertions.describe(machine, 'One row up should offer the first path again.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
+                 assertions.describe(machine, 'One row up should select the first path again.'));
 });
 
 test('ENTER in the Favorites picker opens the highlighted file', () => {
     const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
 
     favPicker(machine);
-    assert.equal(commandLine(machine), 'DSK1.AAA',
-                 assertions.describe(machine, 'The only path should be selected and offered.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
+                 assertions.describe(machine, 'The only path should be the selected row.'));
 
     machine.press('enter');
     machine.waitFor((m) => topLineContent(m).toUpperCase().startsWith('DSK1.AAA'),
@@ -443,7 +453,7 @@ test('ENTER on a directory favorite browses it in the Open dialog', () => {
                                   AAA: ['FIRST'], BBB: ['SECOND']}});
 
     favPicker(machine);
-    assert.equal(commandLine(machine), 'DSK1.',
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
                  'The directory path should be the first favorite.');
 
     machine.press('enter');
@@ -479,14 +489,14 @@ test('F1 in the Favorites picker drops the selected entry from list and file', (
     machine.press('f1');                      // Remove the selected (first) entry
     // The drop redraws the list and moves the selection at once; wait for
     // that effect instead of counting frames.
-    machine.waitFor((m) => commandLine(m) === 'DSK1.BBB',
-                    {timeout: 300, message: 'the command line to offer the entry below'});
+    machine.waitFor((m) => listed(m).join('|') === 'DSK1.BBB',
+                    {timeout: 300, message: 'the list to redraw without the dropped path'});
 
     assert.deepEqual(favorites(machine), ['DSK1.BBB'],
                      assertions.describe(machine, 'F1 should drop the selected entry from the RAM list.'));
     assert.deepEqual(listed(machine), ['DSK1.BBB'],
                      assertions.describe(machine, 'The list should be redrawn without the dropped path.'));
-    assert.equal(commandLine(machine), 'DSK1.BBB',
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
                  assertions.describe(machine, 'The selection should move to the entry below.'));
 
     // The file write is deferred to task.fav.save and lands after the key
@@ -497,6 +507,90 @@ test('F1 in the Favorites picker drops the selected entry from list and file', (
     }, {timeout: 300, message: 'the deferred favorites write to land'});
     assert.deepEqual(saved(machine), ['DSK1.BBB'],
                      'The favorites file should be rewritten without the dropped path.');
+});
+
+// --------------------------------------------------------------------------
+// The picker is a pure picker: no input prompt field, ever (user directive)
+// --------------------------------------------------------------------------
+
+test('the Favorites picker shows no input prompt field', () => {
+    // User-reported bug: the picker inherited the Recent files picker's
+    // input prompt through the shared dialog machinery (dialog ID <= 99
+    // shows the command line). The Favorites picker has no type-over
+    // workflow - it must never render a prompt field, empty list or not.
+    const machine = boot({settings: null,
+                          files: {STEVFAVS: ['# remark', 'DSK1.AAA', 'DSK1.BBB'],
+                                  AAA: ['FIRST'], BBB: ['SECOND']}});
+
+    favPicker(machine);
+
+    assert.deepEqual(listed(machine), ['DSK1.AAA', 'DSK1.BBB'],
+                     assertions.describe(machine, 'The list itself should still render.'));
+    assert.equal(commandLine(machine), null,
+                 assertions.describe(machine, 'The picker must not render an input prompt field.'));
+    assert.doesNotMatch(machine.screen().join('\n'), /^\S\s>/m,
+                 assertions.describe(machine, 'No ">" prompt glyph anywhere on screen.'));
+});
+
+test('reopening the picker after dropping every favorite offers no stale path', () => {
+    // cfg.fav.remove shifts the list down but never zeroes the freed slot,
+    // so after dropping every entry a stale path sits in slot 0 while the
+    // count is 0. dialog.hist.command used to walk the list without a count
+    // guard and copy that uninitialized slot into the command line - the
+    // user-visible garbage on an empty list. The guard must clear the line
+    // instead; the buffer peek proves it independently of what is rendered.
+    const machine = boot({settings: null,
+                          files: {STEVFAVS: ['# remark', 'DSK1.AAA', 'DSK1.BBB'],
+                                  AAA: ['FIRST'], BBB: ['SECOND']}});
+
+    favPicker(machine);
+    machine.press('f1').run(60);              // Drop DSK1.AAA
+    machine.press('f1').run(60);              // Drop DSK1.BBB - list empty now
+    assert.deepEqual(favorites(machine), [],
+                     assertions.describe(machine, 'Both entries should be dropped.'));
+
+    machine.press('f9');                      // Back out to the main menu
+    machine.waitFor((m) => /Main Menu/.test(m.text()),
+                    {timeout: 300, message: 'F9 to close the picker back to the main menu'});
+    machine.press('f9');                      // And from there back to the editor,
+    machine.waitFor((m) => /\[New file\]/.test(m.text()),
+                    {timeout: 300, message: 'the editor to come back behind the menu'});
+    favPicker(machine);                       // Reopen with the list empty
+
+    assert.match(machine.screen()[2], /No favorites yet/,
+                 assertions.describe(machine, 'The empty-list hint should explain itself.'));
+    assert.equal(commandLine(machine), null,
+                 assertions.describe(machine, 'No prompt field on the reopened picker.'));
+    assert.equal(machine.peek8(CMDB_CMD), 0,
+                 assertions.describe(machine, 'The command buffer must not pick up the stale slot.'));
+});
+
+test('key hammering in the empty picker leaves the machine alive and the line untouched', () => {
+    // The crash behind the garbage report: unbound keys fell through to the
+    // command-line buffer (dialog ID <= 99), and the append path had no bound
+    // - typing past the 80-byte buffer wrote on into adjacent structures.
+    // With the prompt suppressed for this dialog the keys must be swallowed
+    // whole: no buffer write, no garbage, machine alive, picker still up.
+    const machine = boot({settings: null, files: {AAA: ['FIRST']}});
+
+    favPicker(machine);                       // Zero favorites: nothing to select
+
+    machine.type('ABCDEFGHIJ'.repeat(12)).run(120);   // 120 printable keys
+    machine.press('down').run(20);            // Navigation stays functional...
+    machine.press('up').run(20);
+    machine.press('f1').run(20);              // ...and the guarded actions stay safe
+    machine.press('enter').run(60);           // ENTER on an empty list is a no-op
+
+    assert.equal(machine.peek16(CMDB_DIALOG), ID_DIALOG_FAV,
+                 assertions.describe(machine, 'The picker should still be up after the hammering.'));
+    assert.equal(machine.peek8(CMDB_CMD), 0,
+                 assertions.describe(machine, 'Hammered keys must not reach the command buffer.'));
+    assert.equal(commandLine(machine), null,
+                 assertions.describe(machine, 'Still no prompt field after the hammering.'));
+    assert.match(machine.screen()[2], /No favorites yet/,
+                 assertions.describe(machine, 'The empty-list hint should be untouched.'));
+    assert.doesNotMatch(machine.text(), /crashed/i,
+                 assertions.describe(machine, 'Key hammering must not crash Stevie.'));
 });
 
 // --------------------------------------------------------------------------

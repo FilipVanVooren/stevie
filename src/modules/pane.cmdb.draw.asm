@@ -86,8 +86,15 @@ pane.cmdb.draw:
         ;------------------------------------------------------
         clr   @waux1                ; Default is show prompt
         mov   @cmdb.dialog,tmp0
+        li    tmp1,id.dialog.fav    ; Both pickers are pure pickers -
+        c     tmp0,tmp1             ; no prompt field, list empty or
+        jeq   pane.cmdb.draw.noprompt ; not (owner directive)
+        li    tmp1,id.dialog.hist
+        c     tmp0,tmp1
+        jeq   pane.cmdb.draw.noprompt
         ci    tmp0,99                  ; \ Hide prompt and no keyboard
         jle   pane.cmdb.draw.nomarkers ; | buffer input if dialog ID > 99
+pane.cmdb.draw.noprompt:
         seto  @waux1                   ; /
         ;------------------------------------------------------
         ; Show menu entries (@cmdb.paninfo)
