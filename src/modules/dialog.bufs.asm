@@ -93,15 +93,22 @@ dialog.bufs:
 
         ;------------------------------------------------------
         ; Quit-confirm mode? The quit gate (edk.act.quit.raise)
-        ; sets dialog.quitmode before the call and clears it after
-        ; (WIP §17.5): draw the "Unsaved changes" dialog - the
-        ; same ten slot rows, dirty ones marked - instead of the
-        ; buffer switcher. The buffer-list keymap path never sets
-        ; the flag, so it reads 0 there.
+        ; sets dialog.quitmode before the call (WIP §17.5), and the
+        ; retry re-raise (edk.act.quit.enter) sets the quitretry
+        ; marker: draw the "Unsaved changes" dialog - the same ten
+        ; slot rows, dirty ones marked - instead of the buffer
+        ; switcher. The buffer-list keymap path never sets the
+        ; flag, so it reads 0 there - and THIS routine consumes the
+        ; flag below: the show-trampoline callers tail-exit into the
+        ; keyhook, so a caller-side post-call clear never runs and a
+        ; leaked mode would redraw the quit confirm over every later
+        ; buffer-list open (documented contract: the list path reads 0).
         ;------------------------------------------------------
         mov   @dialog.quitmode,tmp0
         ci    tmp0,0
         jeq   dialog.bufs.list
+        dect  stack
+        mov   tmp0,*stack               ; [mode] for the explainer select
         li    tmp0,id.dialog.quit
         mov   tmp0,@cmdb.dialog
         li    tmp0,txt.head.unsaved
@@ -118,6 +125,34 @@ dialog.bufs:
         ; empty (defensive: the gate checks dirtiness first).
         bl    @edb.file.dirty.list  ; existing bank-8 stub (registry vec 24)
         mov   @outparm1,tmp0
+        ;---- Explainer select + flag consumption (quit-dialog UX round) ----
+        ; A RETRY raise (marker = dialog.quitretry) swaps the save
+        ; invitation - ENTER already ran, nothing savable is left - for
+        ; the manual-handling instruction naming the unsavable leftovers
+        ; and the two ways out. First raises carry the gate's seto
+        ; (>ffff), which never equals the marker. dirty.list above was
+        ; the flag's last reader (it branches on it for the numbers-
+        ; only form), so the flag is consumed HERE instead of being
+        ; left for the caller - see the branch-head comment for the
+        ; leak class this closes.
+        mov   *stack,tmp1              ; [mode]
+        ci    tmp1,dialog.quitretry
+        jeq   dialog.bufs.quit.explain.manual
+        li    tmp1,txt.quit.explain
+        b     @dialog.bufs.quit.explain.done
+dialog.bufs.quit.explain.manual:
+        li    tmp1,txt.quit.explain.manual
+dialog.bufs.quit.explain.done:
+        mov   tmp1,@cmdb.panhint2
+        clr   @dialog.quitmode
+        ai    stack,2                   ; pop [mode] - balance
+        ci    tmp0,0                    ; re-establish the count flags: the
+                                        ; select block's CI/AI clobbered the
+                                        ; ones dirty.list left behind, and the
+                                        ; noinfo jump below keys off count==0
+                                        ; (the gate can raise with a zero
+                                        ; table count when only the resident
+                                        ; dirty flag disagrees)
         jeq   dialog.bufs.quit.noinfo
         ; Sentence = wrapper (bank-3 raw template, no len byte) + the
         ; composer's numbers-only list ([len][chars] at rambuf+32).
@@ -186,8 +221,8 @@ dialog.bufs.quit.common:
         ; binding, and discard takes FCTN/6 only (SPACE is swallowed).
         li    tmp0,txt.quit.shortcuts
         mov   tmp0,@cmdb.panhint
-        li    tmp0,txt.quit.explain
-        mov   tmp0,@cmdb.panhint2
+        ; The explainer row (normal or retry wording) was selected and
+        ; stored above, ahead of the flag consumption - nothing to redo.
         clr   @cmdb.panmarkers
         ; txt.keys.quit is intentionally EMPTY now (data.dialogs):
         ; the user-spec shortcut row lives in hint2 above, and two

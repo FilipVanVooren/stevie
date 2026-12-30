@@ -28,10 +28,11 @@
 * tmp0,tmp1 (.pushregs 2)
 *--------------------------------------------------------------
 * Remarks
-* ENTER: save all dirty buffers, then re-scan - none dirty ->
-* quit (winrestore + tv.quit, the quit.final body); any remain
-* (a nameless New file, a special file) -> re-raise with the
-* updated list. F6: discard and quit - straight to
+* ENTER delegates to edk.act.quit.enter (bank 9, via stub - this
+* module sits in ceiling-bound bank 8): save all dirty buffers,
+* then re-scan - none dirty -> quit; any remain (a nameless New
+* file, a special file) -> restore the pre-save view and re-raise
+* fresh under the retry wording. F6: discard and quit - straight to
 * winrestore + tv.quit, no proceed re-execution (SAMS is
 * volatile; §11.20's resident-dirty-clear trap does not apply).
 * SPACE stays bound in the keymap ONLY to be swallowed here:
@@ -59,22 +60,12 @@ edk.act.quit.key.back:
         bl    @cmdb.dialog.close        ; bank 6 stub
         b     @edk.act.quit.key.exit
 edk.act.quit.key.enter:
-        bl    @edb.file.saveall         ; same module
-        bl    @edb.file.dirty.list      ; same module - outparm1 = dirty count
-        mov   @outparm1,tmp0
-        ci    tmp0,0
-        jne   edk.act.quit.key.raise
-        bl    @edb.file.winrestore
-        b     @tv.quit
-edk.act.quit.key.raise:
-        ; Some buffers could not be saved - a nameless New
-        ; file or a special file, which saveall skips. The
-        ; list would need a redraw to clear the saved
-        ; buffers' marks; that is deferred (it needs a
-        ; bank-8 -> bank-3 stub for dialog.bufs, and the
-        ; bank-8 stub area is range-tight - WIP §17.5). The
-        ; dialog stays as it is - F6 discards and quits,
-        ; F9 goes back - and the saved buffers are saved
-        ; either way; only their marks are stale.
+        ; The whole ENTER body lives in edk.act.quit.enter (bank 9,
+        ; reached through the stub below): save-all, rescan, pre-save
+        ; view restore and the fresh retry re-raise or the quit tail.
+        ; Bank 8 sits at its headroom ceiling (~20B spare), too tight
+        ; to grow - the same rebalancing move as edk.act.cmdb.load.buf
+        ; (ruling seq 33c).
+        bl    @edk.act.quit.enter
 edk.act.quit.key.exit:
         .popregs 2

@@ -212,3 +212,119 @@ test('the unsaved-changes dialog still composes the name-bearing singular messag
     assert.equal(s, '#1 DSK1.ALPHA has unsaved changes',
                  `id-101 message drifted (len=${len}, got ${JSON.stringify(s)})`);
 });
+
+// ---------------------------------------------------------------------------
+// Item 3: ENTER on the quit dialog must save every savable buffer WITHOUT
+// parking the view on whatever slot the save walk activated last, and must
+// re-raise the dialog FRESH (rows/marks/info line rebuilt from the refreshed
+// FCB snapshots) with wording that names the unsavable leftovers and points
+// at F9-manual-save vs F6-discard. Skip policy untouched: ENTER never
+// discards - the nameless/special buffers stay dirty until handled.
+// Flow under test: edk.act.quit.key ENTER -> edk.act.quit.enter (bank 9).
+// ---------------------------------------------------------------------------
+
+/** Resident mirror of the active slot number (edb.slot.num = index + 1,
+ *  written by edb.table.load - the multifile.test.cjs observable). */
+function slotNum(machine) {
+    const address = symbolAddress('edb.slot.num');
+    assert.notEqual(address, null, 'edb.slot.num is not in build/list.');
+    return machine.peek16(address);
+}
+
+const RETRY_EXPLAIN = 'Nameless or special files cannot be saved - F9 to save, F6 to discard all.';
+
+/** The buffer-list row for slot n as rendered in the quit dialog, or null. */
+function slotRow(machine, n) {
+    return (machine.screen() || []).find(r => new RegExp(`^\\s*#${n}\\s`).test(r || '')) || null;
+}
+
+test('ENTER restores the pre-save view and re-raises fresh when an unnamed buffer blocks the quit', () => {
+    // Scenario: named dirty #1 (BETA) + a nameless New file #2 carved
+    // afterwards - the user's disorienting case: the old flow ended the
+    // walk on the LAST SAVED slot (#1) and left the stale dialog up.
+    const machine = boot({BETA: ['BETA LINE ONE', 'BETA LINE TWO']});
+    machine.openFile('DSK1.BETA');                          // #1
+    machine.alphaLock(true).type('MARKER-B1').run(20);      // #1 dirty
+    machine.combo('ctrl+2').run(80);                        // carve #2 (New file), active
+    machine.type('UNNAMED EDIT').run(20);                   // #2 dirty, unsavable
+
+    machine.press('quit').run(60);
+    assertions.screenContains(machine, 'Unsaved changes');
+    machine.press('enter').run(300);                        // save-all + rescan + re-raise
+
+    // (i) The named file reached the emulated disk WITH its edit.
+    disk.flushWrites(machine);
+    const recs = disk.records(machine, 'BETA');
+    assert.ok(recs.some(r => r.includes('MARKER-B1')),
+              `BETA on disk must carry the edit, got ${JSON.stringify(recs)}`);
+    // (ii) The view is not parked: the PRE-SAVE active slot (#2) is active.
+    assert.equal(slotNum(machine), 2,
+                 'ENTER must restore the pre-save active slot (#2), not park on the last-saved one (#1)');
+    // (iii) The dialog re-raised FRESH: same header, but the info line
+    // lists ONLY the remaining unsavable slot (#1 gone - saved), proving
+    // the list was recomposed, not left stale.
+    assertions.screenContains(machine, 'Unsaved changes');
+    assertInfoLine(machine, 'Unsaved changes in slot #2');
+    // (iv) The retry explainer names the leftovers and the ways out.
+    assertions.screenContains(machine, RETRY_EXPLAIN);
+    // (v) Stale '*' marks retired by the fresh draw: the saved row (#1)
+    // lost its dirty marker, the unsavable one (#2) kept it.
+    const r1 = slotRow(machine, 1);
+    const r2 = slotRow(machine, 2);
+    assert.ok(r1 && r2, `both slot rows must render (got ${JSON.stringify([r1, r2])})`);
+    assert.ok(!r1.includes('*'), `the SAVED row must lose its stale * mark, got ${JSON.stringify(r1)}`);
+    assert.ok(r2.includes('*'), `the unsavable dirty row must keep its * mark, got ${JSON.stringify(r2)}`);
+    // ENTER never silently discarded: the nameless buffer's edit survives
+    // behind the dialog.
+    // (vi) F9 still goes back - to the RESTORED buffer, edit intact, and
+    // the keyboard is demonstrably still alive after the re-raise.
+    machine.press('esc').run(120);
+    assertions.screenLacks(machine, 'Unsaved changes');
+    assert.equal(slotNum(machine), 2, 'F9 must not move the active slot');
+    assertions.screenContains(machine, 'UNNAMED EDIT');
+});
+
+test('ENTER from a named-active buffer keeps that buffer active and lists only the remainder', () => {
+    // Scenario: unnamed boot buffer dirty FIRST (#1), named ALPHA dirty
+    // and ACTIVE (#2). The walk skips #1 and saves the active #2 in
+    // place - the pre-save context must come back unchanged.
+    const machine = boot({ALPHA: ['ALPHA LINE ONE', 'ALPHA LINE TWO']});
+    machine.type('UNNAMED EDIT').run(20);                   // #1 (New file) dirty
+    machine.openFile('DSK1.ALPHA');                         // #2
+    machine.alphaLock(true).type('MARKER-B').run(20);       // #2 dirty (active)
+
+    machine.press('quit').run(60);
+    machine.press('enter').run(300);
+
+    disk.flushWrites(machine);
+    const recs = disk.records(machine, 'ALPHA');
+    assert.ok(recs.some(r => r.includes('MARKER-B')),
+              `ALPHA on disk must carry the edit, got ${JSON.stringify(recs)}`);
+    assert.equal(slotNum(machine), 2, 'the pre-save active slot (#2) must still be active');
+    assertions.screenContains(machine, 'Unsaved changes');
+    assertInfoLine(machine, 'Unsaved changes in slot #1');  // only the unsavable one remains
+    assertions.screenContains(machine, RETRY_EXPLAIN);
+    machine.press('esc').run(120);                          // F9: back, keyboard alive
+    assertions.screenLacks(machine, 'Unsaved changes');
+    assertions.screenContains(machine, 'MARKER-B');
+});
+
+// The discard arm survives the re-raise flow: F6 on the RETRY dialog
+// still goes straight to winrestore + tv.quit - observable headless as
+// the console taking the machine back ("READY - PRESS ANY KEY"), the
+// same handover the pre-re-raise F6 path produced.
+test('F6 on the retry-raised dialog still discards everything and quits to the monitor', () => {
+    const machine = boot({BETA: ['BETA LINE ONE', 'BETA LINE TWO']});
+    machine.openFile('DSK1.BETA');                          // #1
+    machine.alphaLock(true).type('MARKER-B1').run(20);      // #1 dirty (savable)
+    machine.combo('ctrl+2').run(80);                        // carve #2 (New file), active
+    machine.type('UNNAMED EDIT').run(20);                   // #2 dirty (unsavable)
+
+    machine.press('quit').run(60);
+    machine.press('enter').run(300);                        // save-all -> retry re-raise
+    assertions.screenContains(machine, 'Nameless or special files cannot be saved');
+
+    machine.press('f6').run(60);                            // discard all & quit
+    machine.waitForText('PRESS ANY KEY', {timeout: 600});   // tv.quit -> console
+    assertions.screenLacks(machine, 'Unsaved changes');
+});

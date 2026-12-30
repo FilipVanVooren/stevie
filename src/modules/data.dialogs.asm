@@ -338,6 +338,15 @@ txt.quit.shortcuts stri 'F9 Back  F6 Discard & Quit  ENTER Save all'
 ; 'file' dropped from 'file changes' to stay inside the budget while
 ; keeping meaning and key names (74 chars).
 txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all changes and quits.'
+; Retry-raise explainer (quit-dialog UX round): shown instead of the one
+; above when edk.act.quit.enter re-raises after save-all could not save
+; everything (@dialog.quitmode = dialog.quitretry). The leftovers are by
+; definition the slots saveall SKIPS - nameless New files and special
+; files, whose name/device is unknowable for an automatic save - so the
+; row says what they are and points at the two ways out: F9 back to save
+; them manually, F6 to discard everything and quit. 74 chars, inside the
+; 76-char hint budget.
+txt.quit.explain.manual stri 'Nameless or special files cannot be saved - F9 to save, F6 to discard all.'
 ; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
 ; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
 ; xpym2m and never touches a stria label-alignment assumption.
@@ -348,8 +357,11 @@ txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all
 ; carried the byte before the template ('l' off the neighbouring keys
 ; text) and lost the wrapper's trailing space - 'lUnsaved changes in
 ; slot#1' instead of 'Unsaved changes in slot #1'. Do not rely on the
-; neighbours' lengths to keep this even - pin it.
-even
+; neighbours' lengths to keep this even - pin it. The directive MUST be
+; INDENTED: xas99 silently ignores an unindented pseudo-op (verified on
+; 3.6.5 - a column-0 'even' emits no padding), which once made this pin
+; a no-op and left the alignment to accident.
+                   even
 tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
                    byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
                    byte >6c,>6f,>74,>20

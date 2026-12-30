@@ -303,7 +303,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank8   # 31/52 slots used
+@vectors bank8   # 32/52 slots used
 slot  1 edkey.key.repeat  Update keyboard autorepeat
 slot  2 edb.table.alloc  Allocate FCB slot (first free), bank 8
 slot  3 edb.table.free  Release FCB slot, bank 8
@@ -329,7 +329,7 @@ slot 22 edb.file.slotsDirty  Report a slot's state/dirty for the close prompt (M
 slot 23 fb.get.nonblank  Get column of first non-blank character (moved from bank 4)
 slot 24 edb.file.dirty.list  Compose the multi-buffer unsaved-changes message (M2.5), bank 8
 slot 25 edk.act.buf.jump  Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
-slot 26 TRAP
+slot 26 edb.file.saveall  Bulk-save core: every dirty named buffer to disk (WIP §17); vectorized so the quit-dialog ENTER body in bank 9 can reach it (previously module-internal to bank 8)
 slot 27 edb.file.showfooter  Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
 slot 28 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
 slot 29 edk.act.quit.key  Quit dialog keys: ENTER save-all+quit, F6 discard+quit, F9 back; SPACE swallowed (WIP §17.5 + quit-dialog UX round), bank 8
@@ -338,7 +338,7 @@ slot 31 edb.file.tablefresh  Force the FCB table back to lazy-init state at boot
 slot 32 edk.act.loadbuf.probe  Boot-pristine skip-rule probe for the open-into-buffer gate (WIP stage-2b); stays in bank 8 for the _edb.table window labels
 slot 33 TRAP
 
-@vectors bank9   # 9/52 slots used
+@vectors bank9   # 10/52 slots used
 slot  1 dialog.hist  Dialog "File history"
 slot  2 dialog.hist.prev  Select the more recent file
 slot  3 dialog.hist.next  Select the less recent file
@@ -348,7 +348,7 @@ slot  6 dialog.fav.to.open  Hand a directory catalog over to the file dialog
 slot  7 dialog.loadbuf.fields  Wire the open-into-buffer prompt's pane fields to the SAMS-page strings (WIP stage-2b; reuses a TRAP-padding slot per the cfg.hist.save precedent)
 slot  8 edk.act.cmdb.load.buf  Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot - moved from bank 8 (ruling seq 33c)
 slot  9 edk.act.loadbuf.key  Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
-slot 10 TRAP
+slot 10 edk.act.quit.enter  ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
 slot 11 TRAP
 slot 12 TRAP
 slot 13 TRAP
@@ -953,6 +953,8 @@ stub edb.line.del bank5 vec.9 lean form=bindirect comment="edk.fb.del: delete th
 stub edb.clear.sams bank5 vec.1 lean form=bindirect comment="edb.file.close: the last buffer closed becomes a New file"
 stub vdp.cursor.tat bank6 vec.5 lean form=bindirect comment="edk.fb.mov.word: cursor shape after a word step (not @task.vdp.cursor - its farjump carries a fixed bankid)"
 stub fb.markrow bank6 vec.34 lean form=bindirect comment="edk.fb.del: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)"
+helper bank9
+stub edk.act.quit.enter bank9 vec.10 trmp helper=_trampoline.bank9.ret form=jmp comment="quit-dialog ENTER body (save-all/rescan/restore/retry re-raise) - bank 8 sits at its headroom ceiling, the flow lives in bank 9 (seq 33c precedent)"
 
 @stubs bank9
 helper bank3
@@ -981,3 +983,7 @@ stub edb.file.name bank8 vec.20 lean form=jmp comment="open-into-buffer confirm:
 stub edb.file.close bank8 vec.21 lean form=jmp comment="open-into-buffer replace path: close the outgoing buffer first (D2 confirm-replace)"
 stub edb.file.slotsDirty bank8 vec.22 lean form=jmp comment="open-into-buffer occupied gate: slot state/dirty report"
 stub edb.file.activate bank8 vec.6 lean form=jmp comment="open-into-buffer proceed: activate+redraw the freshly loaded slot - nested callers miss the classic post-action redraw (WIP stage-2b)"
+stub edb.file.saveall bank8 vec.26 lean form=jmp comment="quit-dialog ENTER: bulk-save core (vectorized for this caller - previously module-internal to bank 8)"
+stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3.ret form=bindirect comment="quit-dialog ENTER retry re-raise: plain call+return form (NOT the bank1 show-stub - its tail edk.act.cmdb.show hook-exits without returning; dialog.bufs draws everything itself and consumes dialog.quitmode on the way)"
+stub edb.file.dirty.list bank8 vec.24 lean form=jmp comment="quit-dialog ENTER: dirty-slot count after the save-all walk"
+stub edb.file.winrestore bank8 vec.10 lean form=jmp comment="quit-dialog ENTER quit tail: windows to the active file mapping before tv.quit"
