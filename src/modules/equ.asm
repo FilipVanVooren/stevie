@@ -72,7 +72,7 @@ cfg.kind.number           equ  1        ; Unsigned decimal number
 cfg.kind.string           equ  2        ; Length-prefixed string
 cfg.kind.lineterm         equ  3        ; Line termination mode + character
 ;---------------------------------------------------------------
-; File history - the last files that were loaded or saved
+; Recent files - the last files that were loaded or saved
 ;---------------------------------------------------------------
 cfg.hist.max              equ  10       ; Files kept in the history
 cfg.hist.path.max         equ  60       ; Longest device and filename stored
@@ -109,7 +109,7 @@ id.dialog.delete          equ  15      ; "Delete file"
 id.dialog.opt.clip        equ  20      ; "Configure clipboard"
 id.dialog.cat             equ  25      ; "Catalog" - standalone dialog removed; ID retired, do not reuse
 id.dialog.run             equ  30      ; "Run program file"
-id.dialog.hist            equ  35      ; "File history"
+id.dialog.hist            equ  35      ; "Recent files" (symbol keeps the hist name)
 id.dialog.fav             equ  36      ; "Favorites"
 ;-------------------------------------------------------------------------------
 ;   Dialog ID's > 30 means file catalog is unsupported
@@ -809,7 +809,7 @@ cfg.hist.steps    equ  cfg.struct +120 ; Entries left to shift in the list
 cfg.hist.src      equ  cfg.struct +122 ; First character of a path read from file
 cfg.free          equ  cfg.struct +124 ; End of structure
 ;-------------------------------------------------------------------------------
-; File history structures            @>aa00-aceb                  (748 bytes)
+; Recent files structures            @>aa00-aceb                  (748 bytes)
 ;-------------------------------------------------------------------------------
 * Owned by the cfg modules: only cfg.hist.* writes this structure, which is
 * what makes its fields safe targets for an entry in the settings table.

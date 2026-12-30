@@ -45,7 +45,7 @@ function commandLine(machine) {
     return match[1].replace(/\s*\u00b7\s*$/, '').trimEnd();   // drop the pane border
 }
 
-/** Open the history picker through menu File → History. */
+/** Open the recent-files picker through the File menu (H). */
 function picker(machine) {
     machine.press('f9').run(10).type('f').run(10).type('h').run(40);
     return machine;
@@ -203,15 +203,15 @@ test('menu Options writes HISTORY and HISTFILE to the settings file', () => {
     }
 });
 
-test('menu File History lists the recorded files, most recent first', () => {
+test('menu Recent files lists the recorded files, most recent first', () => {
     const machine = boot({settings: ['history = on'],
                           files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
     for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
 
     picker(machine);
 
-    assert.ok(machine.screen().join('\n').includes('File history'),
-              assertions.describe(machine, 'The dialog header should read "File history".'));
+    assert.ok(machine.screen().join('\n').includes('Recent files'),
+              assertions.describe(machine, 'The dialog header should read "Recent files".'));
     assert.deepEqual(listed(machine), ['DSK1.CCC', 'DSK1.BBB', 'DSK1.AAA'],
                      assertions.describe(machine, 'The list should be most recent first.'));
     assert.equal(commandLine(machine), 'DSK1.CCC',
@@ -225,8 +225,8 @@ test('^y in the editor opens the history picker', () => {
 
     machine.combo('ctrl+y').run(40);
 
-    assert.ok(machine.screen().join('\n').includes('File history'),
-              assertions.describe(machine, '^Y should open the "File history" dialog.'));
+    assert.ok(machine.screen().join('\n').includes('Recent files'),
+              assertions.describe(machine, '^Y should open the "Recent files" dialog.'));
     assert.deepEqual(listed(machine), ['DSK1.CCC', 'DSK1.BBB', 'DSK1.AAA'],
                      assertions.describe(machine, 'The list should be most recent first.'));
     assert.equal(commandLine(machine), 'DSK1.CCC',
@@ -234,7 +234,7 @@ test('^y in the editor opens the history picker', () => {
 
     // The dialog closes back into the editor like any other dialog.
     machine.press('f9').run(60);
-    assert.doesNotMatch(machine.screen().join('\n'), /File history/,
+    assert.doesNotMatch(machine.screen().join('\n'), /Recent files/,
                         assertions.describe(machine, 'F9 should close the picker again.'));
 });
 
@@ -250,7 +250,7 @@ test('the history picker opens straight away from a dirty buffer', () => {
     // snapshot), so there is nothing destructive to confirm.
     assert.doesNotMatch(machine.screen().join('\n'), /Unsaved changes/,
                  assertions.describe(machine, 'The picker should open without a warning.'));
-    assert.match(machine.screen().join('\n'), /File history/,
+    assert.match(machine.screen().join('\n'), /Recent files/,
                  assertions.describe(machine, 'The picker should be up.'));
 });
 
@@ -410,7 +410,7 @@ test('the picker survives dropping every entry', () => {
 
     machine.press('enter').run(60);
     const screen = machine.screen().join('\n');
-    assert.match(screen, /File history/,
+    assert.match(screen, /Recent files/,
                  assertions.describe(machine, 'ENTER on the emptied list should keep the dialog open.'));
     assert.doesNotMatch(screen, /crashed/i,
                         assertions.describe(machine, 'Dropping every entry must not crash.'));
@@ -430,7 +430,7 @@ test('the picker says so when nothing was recorded', () => {
                  assertions.describe(machine, 'With HISTORY off the list is empty and should say why.'));
     machine.press('enter').run(60);
     const screen = machine.screen().join('\n');
-    assert.match(screen, /File history/,
+    assert.match(screen, /Recent files/,
                  assertions.describe(machine, 'ENTER on an empty list should keep the dialog open.'));
     assert.doesNotMatch(screen, /crashed/i,
                         assertions.describe(machine, 'ENTER on an empty list must not crash.'));

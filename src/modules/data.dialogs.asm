@@ -274,21 +274,29 @@ col.keys.menu2     equ  col.keys.menu
 ;--------------------------------------------------------------
 txt.head.file      byte 8,4,1
                    text ' File '
-txt.info.file      stri 'New  Open  Save  Insert/Append  Delete  Print  Run  History/Favorites'
-pos.info.file      byte 0,5,11,17,24,32,40,47,52,60,>ff
+; 'Recent files/Favorites' rename (user directive): the H trigger still
+; opens the picker but its letter is no longer IN the label, so the entry
+; carries only the F marker - marking 'R' would misinform (R runs
+; programs, it does not open this entry). Offsets: everything up to the
+; last entry is unchanged; 'Recent files/' is 13 chars, so F sits at
+; 52+13=65 (was H@52+F@60). Length 74 <= the 76-char pad budget from
+; X=2 (locked variant: 65 <= 76, F@43+13=56).
+txt.info.file      stri 'New  Open  Save  Insert/Append  Delete  Print  Run  Recent files/Favorites'
+pos.info.file      byte 0,5,11,17,24,32,40,47,65,>ff
                    even
-txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   History/Favorites'
-pos.info.filelock  byte 0,6,13,20,29,37,43,51,>ff
+txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Recent files/Favorites'
+pos.info.filelock  byte 0,6,13,20,29,37,56,>ff
                    even
 txt.keys.file      stri 'F9 Back  SPACE Close menu'
 col.keys.file      byte 0,2,9,5,>ff
                    even
 
 ;--------------------------------------------------------------
-; Dialog "File history"
+; Dialog "Recent files" (renamed from "File history" - user
+; directive; identifiers/history-file machinery keep the old names)
 ;--------------------------------------------------------------
 txt.head.hist      byte 16,4,1
-                   text ' File history '
+                   text ' Recent files '
 txt.hint.hist      stri 'FE/X select file  ENTER open  F1 delete'
 txt.keys.hist      stri 'F9 Menu  ENTER Open  FE/X Select  F1 Delete'
 col.keys.hist      byte 0,2,9,5,21,4,34,2,>ff
