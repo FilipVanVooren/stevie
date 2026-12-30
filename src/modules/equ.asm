@@ -715,9 +715,17 @@ dialog.bufs.confirm equ  >a6e8              ; Close-confirm pending (resident RA
 ; it after: dialog.bufs reads it to draw the quit-confirm dialog
 ; (header "Unsaved changes", the quit keys, ID 113) instead of the
 ; buffer switcher. The buffer-list keymap path never sets it, so it
-; reads 0 there; the gate clears it right after the call, so its
-; lifetime is exactly the dialog.bufs invocation.
+; reads 0 there. The gate's post-call clear never actually runs (the
+; show-trampoline tail exits into the keyhook), so dialog.bufs itself
+; consumes the flag once dirty.list has read it - see the quit branch
+; header there.
 dialog.quitmode     equ  >a6ea              ; Quit-confirm mode switch (resident RAM word)
+; Value 2 marks a RETRY raise: the quit dialog's ENTER path (edk.act.quit.enter,
+; bank 9) saves what it can, restores the pre-save view and re-raises through
+; dialog.bufs with @dialog.quitmode = dialog.quitretry - the dialog then swaps
+; its explainer row to the manual-handling wording (txt.quit.explain.manual).
+; The first raise keeps the gate's seto (>ffff), which never equals 2.
+dialog.quitretry    equ  2                  ; Retry-raise marker for dialog.quitmode
 
 ; loadbuf.pending.desc / .slot / .confirm - Open-into-buffer prompt pending-state words
 ; (WIP-open-into-buffer.md §6 stage-2b). These follow the documented free-pool chain past

@@ -20,7 +20,6 @@ cd "$BUILD_DIR" || exit 1
 
 source "$LIB_DIR/helper.sh"
 
-
 setbin() {    
     vdpmode="${1:-3080}"
     case "$vdpmode" in
@@ -33,12 +32,6 @@ setbin() {
         # F18a/PICO9918 30x80
         3080)
           binary="stevie30.bin"
-          return          
-          ;;
-
-        # PICO9918 48x80
-        4880)
-          binary="stevie48.bin"
           return          
           ;;
 
@@ -123,7 +116,6 @@ else
     log "**** Error **** Final binary bin/$binary not found. Cannot create RPK package."
     exit 1
 fi
-
 
 # Copy final binaries to FINALGROM volume if it exists
 if [ -f "bin/$binary" ]; then

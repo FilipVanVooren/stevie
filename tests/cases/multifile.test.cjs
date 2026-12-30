@@ -1148,8 +1148,9 @@ test('FCTN+M with nothing dirty reports 0 saved', () => {
 // M2.5 / WIP §17.5 quit gate: quitting with dirty buffers raises the
 // quit-confirm dialog - the same ten-slot list the buffer switcher
 // draws (dirty slots marked *), under the "Unsaved changes" header and
-// the quit keys line. ENTER saves all and quits when none remain,
-// F6/SPACE discard and quit, F9 goes back. This replaces the old
+// the quit keys lines. ENTER saves all and quits when none remain,
+// F6 discards and quits (SPACE is deliberately swallowed - discard
+// takes the deliberate chord), F9 goes back. This replaces the old
 // single-line info-panel message (the §13.5 dialog.unsaved flow),
 // which truncated once ten long filenames were listed. The active
 // slot's snapshot is refreshed before the list is drawn (§11.21), so
@@ -1164,14 +1165,17 @@ test('quitting with two dirty buffers raises the quit-confirm dialog listing bot
     machine.press('quit').run(40);
 
     // The quit-confirm dialog is up: its header, the Item-B slot-numbers
-    // prompt sentence (numbers ONLY - filenames stay on the rows), and
-    // the user-spec shortcut row in the hint2 slot (binding-faithful:
-    // fctn.9 renders F9; there is no F0 binding anywhere). The old
-    // status-line copy of the bindings was intentionally emptied so the
-    // two lines cannot double-render.
+    // prompt sentence (numbers ONLY - filenames stay on the rows), the
+    // explainer sentence and the user-spec shortcut row on the bottom
+    // content row (binding-faithful: fctn.9 renders F9; there is no F0
+    // binding anywhere, and discard is FCTN/6 only - SPACE is gone).
+    // The old status-line copy of the bindings was intentionally emptied
+    // so the lines cannot double-render.
     assertions.screenContains(machine, 'Unsaved changes');
     assertions.screenContains(machine, 'Unsaved changes in slot #1, #2');
-    assertions.screenContains(machine, 'F9 Back  F6/SPACE Discard & Quit  ENTER Save all');
+    assertions.screenContains(machine, 'F9 Back  F6 Discard & Quit  ENTER Save all');
+    assertions.screenContains(machine,
+        'Press ENTER to save all modified files. F6 discards all changes and quits.');
     // Both dirty buffers are listed, each carrying the dirty marker -
     // the active one (BETA) too, now its stale snapshot is refreshed.
     assertions.screenContains(machine, /DSK1\.ALPHA[^\n]*\*/);

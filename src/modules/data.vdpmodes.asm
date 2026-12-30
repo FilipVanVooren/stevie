@@ -43,10 +43,7 @@ stevie.80x30:
    .endif
    .ifeq vdpmode, 3080
        byte   >04
-   .endif               
-   .ifeq vdpmode, 4880
-       byte   >0c
-   .endif       
+   .endif
    .ifeq vdpmode, 6080
        byte   >0c
    .endif

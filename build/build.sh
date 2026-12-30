@@ -9,7 +9,6 @@
 ################################################################################
 # shellcheck disable=SC1091,SC2086,SC2181
 
-
 set -e
 
 # Layout: entry points live in build/, shell helpers in build/lib/, python
@@ -33,7 +32,6 @@ else
     log "**** Warning **** python3 not found; skipping vector registry and struct checks"
 fi
 
-
 setbin() {    
     vdpmode="${1:-3080}"
     case "$vdpmode" in
@@ -46,12 +44,6 @@ setbin() {
         # F18a/PICO9918 30x80
         3080)
           binary="stevie30_8.bin"
-          return          
-          ;;
-
-        # PICO9918 48x80
-        4880)
-          binary="stevie48_8.bin"
           return          
           ;;
 

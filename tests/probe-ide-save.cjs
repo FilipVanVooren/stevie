@@ -12,7 +12,7 @@
 // non-TI-FDC DSR".
 //
 // Run:  node tests/probe-ide-save.cjs            (all devices, size sweep)
-//       STEVIE_TEST_MODE=4880 node tests/probe-ide-save.cjs
+//       STEVIE_TEST_MODE=6080 node tests/probe-ide-save.cjs
 //
 // The IDE card itself cannot be emulated (js99er offers NONE/TIFDC/
 // MYARC/GENERIC); a repeat on the user's hardware is the remaining step,
