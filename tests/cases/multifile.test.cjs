@@ -587,6 +587,41 @@ test('typing across 4K boundaries between packed buffers does not crash', () => 
 });
 
 // ---------------------------------------------------------------------------
+// Dump-flag coverage pin (diagnosis 2026-12-30, gutter-aware-dump lane):
+// fb.refresh shifts or rebuilds many frame-buffer rows when the window
+// scrolls, but raises no fb.rowdirty flags for them, and fb.dumpdirty's
+// partial verdict consumes @fb.dirty having serviced only the flagged rows.
+// Once typed appends overflow the visible window the screen therefore stops
+// tracking the buffer while the data plane keeps growing (the :499 flood
+// above proves it the slow way - 108 lines, ~235 s). This pin overflows
+// every mode's window - the tallest is 6080's 60 rows - with margin and
+// asserts SCREEN TEXT, so a red-green cycle costs well under a minute.
+// Pre-fix it fails with the tail marker missing; the fix lands row flags at
+// fb.refresh's single convergence tail (fb.markall, bank 6).
+// ---------------------------------------------------------------------------
+
+test('typed append past the window bottom keeps the screen tracking (fast overflow pin)', () => {
+    const n = 64;                                    // > the tallest window (6080: 60 rows)
+    const lines = Array.from({length: n}, (_, i) => {
+        const nn = String(i).padStart(2, '0');
+        return `LINE ${nn} TAIL${nn}`;
+    });
+    const machine = bootStevie({mode});
+    machine.alphaLock(true);
+    typeLines(machine, lines);
+    machine.run(20);
+    assert.doesNotMatch(machine.text(), /crash/i,
+        assertions.describe(machine, 'the append path must not crash'));
+    // The view must have followed the cursor down: the last typed line's tag
+    // is on screen. Under the bug the display trails or freezes near the
+    // window height, and this tag - everything typed after the overflow point
+    // - is missing from the screen even though the buffer holds it.
+    assert.ok(machine.text().includes('TAIL63'),
+        assertions.describe(machine,
+            'the screen must track typed appends past the window bottom (dump-flag coverage)'));
+});
+
+// ---------------------------------------------------------------------------
 // M2.4b: closing a buffer (F6 in the buffer dialog) and the dialog-ID leak
 // ---------------------------------------------------------------------------
 
