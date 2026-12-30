@@ -533,6 +533,16 @@ edb.file.loaddone.vector:
         data  vec.11
 
 ***************************************************************
+* Stub for "edb.file.close"
+* bank8 vec.21
+********|*****|*********************|**************************
+edb.file.close:
+        mov   @edb.file.close.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Orphan rollback: failed load releases its prepared slot (close case B)
+edb.file.close.vector:
+        data  vec.21
+
+***************************************************************
 * Trampoline bank 3 with return
 ********|*****|*********************|**************************
 _trampoline.bank3.ret:

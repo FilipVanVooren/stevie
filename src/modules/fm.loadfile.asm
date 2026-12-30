@@ -153,6 +153,23 @@ fm.loadfile.target
                                     ; | i  @fh.workmode = Work mode (used in callbacks)
                                     ; /                         
 
+        ;------------------------------------------------------
+        ; Orphan rollback check (GC Phase 2): @fh.temp3 = >ffff
+        ; means the loader released the prepared slot after a
+        ; failed attempt - the resident buffer is now the
+        ; SUCCESSOR, not a loaded file. The block below stamps
+        ; the resident as the just-loaded file (dirty/locked/
+        ; filetype), which would clobber live successor state;
+        ; skip it entirely. The error message is already on
+        ; screen (callback5 ran inside the loader).
+        ;------------------------------------------------------
+        mov   @fh.temp3,tmp0
+        ci    tmp0,>ffff
+        jne   fm.loadfile.loaded
+        clr   @fh.temp3               ; consume the marker
+        clr   @outparm1               ; keep the documented output
+        b     @fm.loadfile.exit       ; failed + rolled back - done
+fm.loadfile.loaded:
         clr   @edb.dirty            ; Editor buffer content replaced, not
                                     ; longer dirty.
 

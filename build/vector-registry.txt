@@ -777,6 +777,7 @@ stub edb.file.ixensure bank8 vec.8 trmp helper=_trampoline.bank8.ret form=jmp co
 stub edb.file.prepare bank8 vec.7 trmp helper=_trampoline.bank8.ret form=jmp comment="Open flow: prepare the target slot (dedupe/Q4/runs/reset)"
 stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Windows to the active file's mapping (load/save exits)"
 stub edb.file.loaddone bank8 vec.11 trmp helper=_trampoline.bank8.ret form=jmp comment="Load epilogue: winrestore + FCB snapshot (EOF)"
+stub edb.file.close bank8 vec.21 trmp helper=_trampoline.bank8.ret form=jmp comment="Orphan rollback: failed load releases its prepared slot (close case B)"
 helper bank3
 stub fm.browse.fname.set bank3 vec.42 trmp helper=_trampoline.bank3.ret form=jmp comment="catalog filename preset - residual bank-2 caller (edk.cmdb.fav.toggle) after the browse quartet moved to bank 3 (WIP-open-into-buffer rebalance)"
 
