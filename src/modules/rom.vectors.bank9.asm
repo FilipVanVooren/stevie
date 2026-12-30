@@ -15,7 +15,7 @@ vec.7   data  dialog.loadbuf.fields ; Wire the open-into-buffer prompt's pane fi
 vec.8   data  edk.act.cmdb.load.buf ; Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot - moved from bank 8 (ruling seq 33c)
 vec.9   data  edk.act.loadbuf.key   ; Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
 vec.10  data  edk.act.quit.enter    ; ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
-vec.11  data  cpu.crash             ;
+vec.11  data  fb.scan.fname         ; Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
 vec.12  data  cpu.crash             ;
 vec.13  data  cpu.crash             ;
 vec.14  data  cpu.crash             ;
