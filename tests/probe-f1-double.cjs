@@ -14,7 +14,7 @@
 // and peeks the repeat state to see what, if anything, re-fires the action.
 //
 // Run:  node tests/probe-f1-double.cjs
-//       STEVIE_TEST_MODE=4880 node tests/probe-f1-double.cjs
+//       STEVIE_TEST_MODE=6080 node tests/probe-f1-double.cjs
 
 const {bootStevie} = require('./harness/stevie.cjs');
 const disk = require('./harness/disk.cjs');
