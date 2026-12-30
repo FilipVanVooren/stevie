@@ -97,9 +97,11 @@ never moves ROM addresses. Then rebuild all remaining modes: `build/build.sh 248
 
 VDP mode 4880 (PICO9918 48×80) was dropped from the source tree on user
 directive (branch drop-vdp-4880 off dev@eea4f93e): no real use, resources
-saved. `build/build.sh`, `build/buildrpk.sh` and `tests/run.sh` keep an
-explicit `4880` branch that fails loud with a pointer to this section — the
-mode cannot be assembled until the blocks below are reinstated. Mechanical
+saved. Per owner directive the scripts keep NO 4880-specific code path:
+`build/build.sh` / `build/buildrpk.sh` reject it through the generic
+unsupported-mode error, and `tests/run.sh` treats `4880` like any unknown
+argument. The mode cannot be assembled until the blocks below are
+reinstated. Mechanical
 restore recipe (all content recoverable from history at `eea4f93e`):
 
 1. Recreate the two dedicated files:
@@ -118,13 +120,13 @@ restore recipe (all content recoverable from history at `eea4f93e`):
    (`txt.stevie` banner line), `main.asm` (`txt.nof18a` PICO variant),
    `data.vdpmodes.asm` (`stevie.80x30` VDP#0 byte `>0c`), `rom.header.asm`
    (`stri 'STEVIE <ver>-48'`), `stevie_bf.asm` (copies `data.help.4880.asm`).
-3. Build scripts: replace the dormancy branch in `setbin()` of
-   `build/build.sh` (and `build/buildrpk.sh`) with the plain assignment —
-   `git show eea4f93e:build/build.sh` has both; re-add the deleted committed
-   image `git checkout eea4f93e -- build/bin/stevie48_8.bin` (or just rebuild).
+3. Build scripts: re-add the plain `4880` assignment branch to `setbin()` of
+   `build/build.sh` and `build/buildrpk.sh` (`git show eea4f93e:build/build.sh`
+   has both); re-add the deleted committed image
+   `git checkout eea4f93e -- build/bin/stevie48_8.bin` (or just rebuild).
 4. Harness/tests: re-add `'4880': {image: 'stevie48_8.bin', vdp: 'PICO9918',
    rows: 48}` to `MODES` in `tests/harness/config.cjs`; put `4880` back in the
-   accepted-modes list of `tests/run.sh` and delete its dormancy case; restore
+   accepted-modes list of `tests/run.sh`; restore
    the tall-mode gate in `tests/cases/preview.test.cjs` and the
    `DROP_REFERENCES['4880']` pin (`git show eea4f93e:tests/cases/kbd-timing.test.cjs`
    holds the measured values); refresh `tests/README.md` mode lists.

@@ -9,7 +9,6 @@
 ################################################################################
 # shellcheck disable=SC1091,SC2086,SC2181
 
-
 set -e
 
 # Layout: entry points live in build/, shell helpers in build/lib/, python
@@ -33,7 +32,6 @@ else
     log "**** Warning **** python3 not found; skipping vector registry and struct checks"
 fi
 
-
 setbin() {    
     vdpmode="${1:-3080}"
     case "$vdpmode" in
@@ -47,18 +45,6 @@ setbin() {
         3080)
           binary="stevie30_8.bin"
           return          
-          ;;
-
-        # PICO9918 48x80 - DROPPED (user directive, 2026-12-30): the
-        # mode-conditional source is gone (equ.vdp.4880.asm,
-        # data.help.4880.asm and the .ifeq vdpmode,4880 blocks), so a
-        # 4880 image cannot be assembled. The branch stays as the
-        # documented re-entry point: restore per
-        # docs/devs/building.md#restoring-vdp-mode-4880 first.
-        4880)
-          echo "**** Error **** VDP mode 4880 was dropped from the source tree." >&2
-          echo '**** Error **** Restore procedure: docs/devs/building.md ("Restoring VDP mode 4880"). Aborting!' >&2
-          exit 1
           ;;
 
         # F18a 60x80

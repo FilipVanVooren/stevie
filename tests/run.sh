@@ -25,9 +25,6 @@ for arg in "$@"; do
         --no-build)      build=0 ;;
         --help | -h)     sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         2480 | 3080 | 6080) modes+=("$arg") ;;
-        4880)           printf '\033[1;31m%s\033[0m\n' \
-                              "VDP mode 4880 was dropped from the source tree - restore procedure: docs/devs/building.md ('Restoring VDP mode 4880')." >&2
-                         exit 1 ;;
         *)               cases+=("$TESTS_DIR/cases/${arg%.test.cjs}.test.cjs") ;;
     esac
 done

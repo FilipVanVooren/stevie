@@ -20,7 +20,6 @@ cd "$BUILD_DIR" || exit 1
 
 source "$LIB_DIR/helper.sh"
 
-
 setbin() {    
     vdpmode="${1:-3080}"
     case "$vdpmode" in
@@ -34,18 +33,6 @@ setbin() {
         3080)
           binary="stevie30.bin"
           return          
-          ;;
-
-        # PICO9918 48x80 - DROPPED (user directive, 2026-12-30): the
-        # mode-conditional source is gone (equ.vdp.4880.asm,
-        # data.help.4880.asm and the .ifeq vdpmode,4880 blocks), so a
-        # 4880 image cannot be assembled. The branch stays as the
-        # documented re-entry point: restore per
-        # docs/devs/building.md ("Restoring VDP mode 4880") first.
-        4880)
-          echo "**** Error **** VDP mode 4880 was dropped from the source tree." >&2
-          echo '**** Error **** Restore procedure: docs/devs/building.md ("Restoring VDP mode 4880"). Aborting!' >&2
-          exit 1
           ;;
 
         # F18a 60x80
@@ -129,7 +116,6 @@ else
     log "**** Error **** Final binary bin/$binary not found. Cannot create RPK package."
     exit 1
 fi
-
 
 # Copy final binaries to FINALGROM volume if it exists
 if [ -f "bin/$binary" ]; then
