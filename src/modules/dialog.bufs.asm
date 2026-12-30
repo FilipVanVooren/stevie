@@ -106,14 +106,92 @@ dialog.bufs:
         mov   tmp0,@cmdb.dialog
         li    tmp0,txt.head.unsaved
         mov   tmp0,@cmdb.panhead
+        ;---- Item B1 (user fix round 2026-12-29): slot-numbers prompt ----
+        ; The gate set dialog.quitmode around this call, so dirty.list
+        ; diverts to its private quit writer: wrapper "Unsaved changes
+        ; in slot " + "#N, #M, ..." numbers ONLY, never filenames (new
+        ; or unnamed buffers exist; the rows carry identity work). Copy
+        ; out to the tv.unsaved.msg reservation first - the drawer
+        ; stages padded rows through rambuf BASE while reading paninfo,
+        ; so a paninfo pointing into the compose area gets eaten by its
+        ; own renderer (WIP §38 P1 lesson). Count 0 keeps the line
+        ; empty (defensive: the gate checks dirtiness first).
+        bl    @edb.file.dirty.list  ; existing bank-8 stub (registry vec 24)
+        mov   @outparm1,tmp0
+        jeq   dialog.bufs.quit.noinfo
+        ; Sentence = wrapper (bank-3 raw template, no len byte) + the
+        ; composer's numbers-only list ([len][chars] at rambuf+32).
+        ; Assembled directly into the stable reservation: wrapper at
+        ; msg+1.., entries after, length byte last. xpym2m's odd-address
+        ; paths cover the mixed parities here (the merge module's header
+        ; documents them); the earlier one-byte-copy scare turned out to
+        ; be the half-byte template emission, not parity.
+        ; Re-assert the dialog pages first: dirty.list maps the TABLE
+        ; page through >b000 internally and the shadow-restore contract
+        ; left the wrapper template reading as zeros until the dialog
+        ; pages are explicitly turned back on here.
+        bl    @mem.sams.dialogs.on
+        ; Wrapper via the parity-proof pair-copy loop (xpym2m's mixed
+        ; even->odd path proved unreliable here: source even template
+        ; to odd destination). Same idiom as the unsaved-dialog suffix
+        ; append: word load, MOVB high-half stores, ai stepping.
+        li    tmp0,tpl.quit.wrapper     ; 24 raw chars
+        li    tmp1,tv.unsaved.msg + 1   ; dst cursor
+        li    tmp2,12                   ; 12 words
+qwrap3.loop:
+        mov   *tmp0,tmp3
+        movb  tmp3,*tmp1
+        ai    tmp1,1
+        sla   tmp3,8
+        movb  tmp3,*tmp1
+        ai    tmp1,1
+        ai    tmp0,2
+        dec   tmp2
+        jne   qwrap3.loop
+        movb  @rambuf+32,tmp0           ; entries length (MOVB high half)
+        srl   tmp0,8                    ; plain length
+        jeq   dialog.bufs.quit.noinfo   ; defensive: nothing composed
+        dect  stack
+        mov   tmp0,*stack               ; [len_e] across the second move
+        li    tmp0,rambuf+33            ; source chars
+        li    tmp1,tv.unsaved.msg + 25  ; dst after the wrapper
+        mov   *stack,tmp2
+        bl    @xpym2m
+        mov   *stack+,tmp0              ; len_e back
+        ai    tmp0,24                   ; total sentence length
+        sla   tmp0,8                    ; MSB-aligned
+        li    tmp1,tv.unsaved.msg
+        movb  tmp0,*tmp1                ; length byte covers the sentence
+        li    tmp0,tv.unsaved.msg
+        mov   tmp0,@cmdb.paninfo        ; info line shows the sentence
+        b     @dialog.bufs.quit.common
+dialog.bufs.quit.noinfo:
+        ; W1 (review round 2): the defensive jumps land here WITHOUT having
+        ; assigned paninfo, and nothing resets it centrally - statlines
+        ; restores panhint/panhint2/pankeys but never paninfo. Clear it so
+        ; id-113 can never render a PRIOR dialog's info-line pointer under
+        ; the "Unsaved changes" header (the exact bug class Item B kills).
         clr   @cmdb.paninfo
-        clr   @cmdb.panhint         ; No hint - the keys line carries it
-        clr   @cmdb.panhint2
+dialog.bufs.quit.common:
+        clr   @cmdb.panhint         ; No hint - the shortcut row carries it
+        ;---- Item B2: shortcut row in the hint2 slot (single source of
+        ; truth; replaces the stale id-101 hint2 leak class on THIS
+        ; dialog). Binding-faithful wording per keymap reality: fctn.9
+        ; renders as F9 (house convention), there is NO F0 binding.
+        li    tmp0,txt.hint2.quit
+        mov   tmp0,@cmdb.panhint2
         clr   @cmdb.panmarkers
+        ; txt.keys.quit is intentionally EMPTY now (data.dialogs):
+        ; the user-spec shortcut row lives in hint2 above, and two
+        ; binding displays on one dialog would be a double-render.
         li    tmp0,txt.keys.quit
         mov   tmp0,@cmdb.pankeys
-        li    tmp0,col.keys.quit
-        mov   tmp0,@cmdb.keycolors
+        ; W4 (review round 2): col.keys.quit described the OLD 47-char keys
+        ; text; leaving it loaded makes pane.botline.keycolor repaint
+        ; attribute cells over the blank keys row EVERY frame (its
+        ; unconditional 80-byte TAT dump). Null is a proven early exit
+        ; there (pane.botline.keycolor.asm:35-36).
+        clr   @cmdb.keycolors
         clr   @cmdb.dialog.var
         clr   @dialog.bufs.confirm
         bl    @dialog.bufs.show     ; Header, rule, rows and footer
