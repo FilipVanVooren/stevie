@@ -18,7 +18,7 @@ resolve their own location, so they can be run from any working directory.
 
 ```sh
 build/build.sh                # assemble 16 banks + concatenate cartridge image
-build/build.sh 2480 3080      # one or more VDP modes (2480/3080/4880/6080)
+build/build.sh 2480 3080      # one or more VDP modes (2480/3080/6080; 4880 dropped - see below)
 build/buildone.sh 5           # re-assemble a single bank, relink the image
 build/buildrpk.sh 3080        # cartridge image + RPK package
 ```
@@ -32,8 +32,8 @@ build/buildrpk.sh 3080        # cartridge image + RPK package
 | `build/.buildinfo/` | output | Generated build-date assembly files (on the assembler include path) |
 | `build/vector-registry.txt`, `build/stub-raw/` | input | Source of truth for the generated trampoline layer; see [function-bank-overview.md](./function-bank-overview.md) |
 
-Each VDP mode produces its own image: `stevie24_8.bin`, `stevie30_8.bin`, `stevie48_8.bin`,
-`stevie60_8.bin`. When a FinalGROM SD-card volume is mounted at `/Volumes/FINALGROM`, the
+Each VDP mode produces its own image: `stevie24_8.bin`, `stevie30_8.bin`,
+`stevie60_8.bin` (mode 4880 was dropped - see *Restoring VDP mode 4880* below). When a FinalGROM SD-card volume is mounted at `/Volumes/FINALGROM`, the
 scripts also install the image there (`STEVIEC.bin`, plus `STEVIEG.bin` in the RPK flow) and
 skip that copy otherwise.
 
@@ -63,7 +63,7 @@ bank. Geometry, stub forms and the rebalancing playbook:
 
 ```sh
 python3 build/tools/gen_vectors.py check   # registry and generated files agree with src
-build/build.sh 2480 3080 4880 6080         # all four modes must assemble
+build/build.sh 2480 3080 6080               # every remaining mode must assemble
 python3 build/tools/bank_report.py         # no bank past its ceiling, no new TIGHT bank
 python3 build/tools/vector_report.py       # no dangling references or dead slots
 tests/run.sh                               # behaviour tests on an emulated console
@@ -86,9 +86,49 @@ the ROM header is what the FinalGROM menu and `tests/cases/navigation.test.cjs` 
 
 | Place | What |
 | --- | --- |
-| `src/modules/data.dialogs.asm` | four `txt.stevie` menu headers + the About line |
-| `src/modules/rom.header.asm` | four `stri 'STEVIE <ver>-<mode>'` cartridge-menu entries |
+| `src/modules/data.dialogs.asm` | three `txt.stevie` menu headers + the About line |
+| `src/modules/rom.header.asm` | three `stri 'STEVIE <ver>-<mode>'` cartridge-menu entries |
 | `README.md` | the `Version …` line under the title |
 
 The strings are length-fixed (`text` is padded, `stri` pads to its length byte), so a bump
-never moves ROM addresses. Then rebuild all four modes: `build/build.sh 2480 3080 4880 6080`.
+never moves ROM addresses. Then rebuild all remaining modes: `build/build.sh 2480 3080 6080`.
+
+## Restoring VDP mode 4880
+
+VDP mode 4880 (PICO9918 48×80) was dropped from the source tree on user
+directive (branch drop-vdp-4880 off dev@eea4f93e): no real use, resources
+saved. `build/build.sh`, `build/buildrpk.sh` and `tests/run.sh` keep an
+explicit `4880` branch that fails loud with a pointer to this section — the
+mode cannot be assembled until the blocks below are reinstated. Mechanical
+restore recipe (all content recoverable from history at `eea4f93e`):
+
+1. Recreate the two dedicated files:
+   ```sh
+   git show eea4f93e:src/modules/equ.vdp.4880.asm    > src/modules/equ.vdp.4880.asm
+   git show eea4f93e:src/modules/data.help.4880.asm  > src/modules/data.help.4880.asm
+   ```
+2. Re-insert the six `.ifeq vdpmode, 4880 ... .endif` blocks at their former
+   positions — diff against history to place them exactly:
+   ```sh
+   git diff eea4f93e -- src/modules/equ.vdp.asm src/modules/data.dialogs.asm \
+       src/modules/main.asm src/modules/data.vdpmodes.asm src/modules/rom.header.asm \
+       src/stevie_bf.asm
+   ```
+   Sites: `equ.vdp.asm` (copies `equ.vdp.4880.asm`), `data.dialogs.asm`
+   (`txt.stevie` banner line), `main.asm` (`txt.nof18a` PICO variant),
+   `data.vdpmodes.asm` (`stevie.80x30` VDP#0 byte `>0c`), `rom.header.asm`
+   (`stri 'STEVIE <ver>-48'`), `stevie_bf.asm` (copies `data.help.4880.asm`).
+3. Build scripts: replace the dormancy branch in `setbin()` of
+   `build/build.sh` (and `build/buildrpk.sh`) with the plain assignment —
+   `git show eea4f93e:build/build.sh` has both; re-add the deleted committed
+   image `git checkout eea4f93e -- build/bin/stevie48_8.bin` (or just rebuild).
+4. Harness/tests: re-add `'4880': {image: 'stevie48_8.bin', vdp: 'PICO9918',
+   rows: 48}` to `MODES` in `tests/harness/config.cjs`; put `4880` back in the
+   accepted-modes list of `tests/run.sh` and delete its dormancy case; restore
+   the tall-mode gate in `tests/cases/preview.test.cjs` and the
+   `DROP_REFERENCES['4880']` pin (`git show eea4f93e:tests/cases/kbd-timing.test.cjs`
+   holds the measured values); refresh `tests/README.md` mode lists.
+5. Docs: revert the format counts/table in `README.md` and `docs/user-manual.md`
+   (+ regenerate the PDF: `node tests/manual/pdf.cjs`).
+6. Verify: `./build/build.sh 2480 3080 4880 6080` assembles all four modes
+   error-free, then `tests/run.sh 2480 3080 4880 6080`.
