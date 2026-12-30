@@ -601,7 +601,7 @@ stub edk.act.nword bank8 vec.18 trmp helper=_trampoline.bank8.ret form=jmp comme
 stub edb.file.dirty.list bank8 vec.24 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number"
 stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over"
 stub edk.act.buf.jump bank8 vec.25 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: Ctrl+digit buffer jump (§3.8 refinement)"
-stub edk.act.save.all bank9 vec.12 trmp helper=_trampoline.bank9.ret form=bindirect comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17) - moved to bank 9 with the message machinery (rebalancing playbook)"
+stub edk.act.save.all bank9 vec.13 trmp helper=_trampoline.bank9.ret form=bindirect comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17) - moved to bank 9 with the message machinery (rebalancing playbook)"
 stub edk.act.quit.key bank8 vec.29 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: quit dialog keys - ENTER/F6/F9 (SPACE bound only to be swallowed) (WIP §17.5)"
 stub edb.file.tablefresh bank8 vec.31 trmp helper=_trampoline.bank8.ret form=jmp comment="boot: power-on-parity buffer tracking - drop the FCB table magic (WIP §24)"
 stub edk.act.loadbuf.key bank9 vec.9 inline variant=plain comment="keymap: open-into-buffer prompt keys - ENTER parse+proceed, F9 cancel - self-contained farjump stub, plain form (rom.farjump preserves tmp0-3 itself): bank 1 runs at single-digit headroom (WIP stage-2b)"
@@ -804,17 +804,17 @@ stub fm.directory bank2 vec.6 lean form=jmp
 stub fm.clock.read bank2 vec.11 lean form=jmp
 helper bank9
 stub fb.scan.fname bank9 vec.11 lean form=jmp comment="file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim; slot bumped 10->11 when #147 took vec.10"
-stub pane.colorscheme.load bank4 vec.31 lean form=jmp
-stub pane.botline.keycolor bank4 vec.34 lean form=jmp
+stub pane.colorscheme.load bank4 vec.31 lean form=bindirect
+stub pane.botline.keycolor bank4 vec.34 lean form=bindirect
 stub error.display bank6 vec.36 inline variant=plain comment="cmdb.cfg.fname: message-pane renderer moved to bank 6"
-stub pane.cmdb.hide bank4 vec.36 lean form=jmp
-stub pane.filebrowser bank4 vec.37 lean form=jmp
-stub pane.filebrowser.hilight bank4 vec.38 lean form=jmp
-stub pane.filebrowser.colbar bank4 vec.39 lean form=jmp
-stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=jmp
-stub edb.find.replace.start bank4 vec.43 lean form=jmp
-stub edb.find.replace.one bank4 vec.44 lean form=jmp
-stub edb.find.replace.skip bank4 vec.45 lean form=jmp
+stub pane.cmdb.hide bank4 vec.36 lean form=bindirect
+stub pane.filebrowser bank4 vec.37 lean form=bindirect
+stub pane.filebrowser.hilight bank4 vec.38 lean form=bindirect
+stub pane.filebrowser.colbar bank4 vec.39 lean form=bindirect
+stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=bindirect
+stub edb.find.replace.start bank4 vec.43 lean form=bindirect
+stub edb.find.replace.one bank4 vec.44 lean form=bindirect
+stub edb.find.replace.skip bank4 vec.45 lean form=bindirect
 stub edb.find.replace.all bank4 vec.46 lean form=bindirect
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
@@ -855,7 +855,7 @@ stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp
 stub pane.filebrowser.preview bank6 vec.22 lean form=jmp
-stub edb.file.slottag bank9 vec.11 inline variant=plain comment="pane.topline: slot tag #N in the column-0 field (M2.1) - self-contained plain form; driver moved bank 6 -> bank 9 under the rebalancing playbook"
+stub edb.file.slottag bank9 vec.12 inline variant=plain comment="pane.topline: slot tag #N in the column-0 field (M2.1) - self-contained plain form; driver moved bank 6 -> bank 9 under the rebalancing playbook"
 stub fb.dumpdirty bank6 vec.33 lean form=bindirect comment="fb.vdpdump: try a partial dump of the flagged rows first (WIP-dirtyrow-redraw)"
 stub fb.markrow bank6 vec.34 lean form=bindirect comment="fb.insert.char/fb.replace.char: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)"
 helper banke

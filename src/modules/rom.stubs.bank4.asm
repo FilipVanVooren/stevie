@@ -230,7 +230,7 @@ pane.filebrowser.preview.vector:
 
 ***************************************************************
 * Stub for "edb.file.slottag"
-* bank9 vec.11
+* bank9 vec.12
 ********|*****|*********************|**************************
 edb.file.slottag:
         dect  stack
@@ -240,7 +240,7 @@ edb.file.slottag:
         ;------------------------------------------------------
         bl    @rom.farjump          ; \ Trampoline jump to bank
               data bank9.rom        ; | i  p0 = bank address
-              data vec.11           ; | i  p1 = Vector with target address
+              data vec.12           ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
         ; Exit

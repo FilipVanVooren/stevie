@@ -237,13 +237,13 @@ edk.act.buf.jump.vector:
 
 ***************************************************************
 * Stub for "edk.act.save.all"
-* bank9 vec.12
+* bank9 vec.13
 ********|*****|*********************|**************************
 edk.act.save.all:
         mov   @edk.act.save.all.vector,@trmpvector
         b     @_trampoline.bank9.ret ; keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17) - moved to bank 9 with the message machinery (rebalancing playbook)
 edk.act.save.all.vector:
-        data  vec.12
+        data  vec.13
 
 ***************************************************************
 * Stub for "edk.act.quit.key"
