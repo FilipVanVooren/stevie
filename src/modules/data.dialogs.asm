@@ -274,18 +274,20 @@ col.keys.menu2     equ  col.keys.menu
 ;--------------------------------------------------------------
 txt.head.file      byte 8,4,1
                    text ' File '
-; 'Recent files/Favorites' rename (user directive): the H trigger still
-; opens the picker but its letter is no longer IN the label, so the entry
-; carries only the F marker - marking 'R' would misinform (R runs
-; programs, it does not open this entry). Offsets: everything up to the
-; last entry is unchanged; 'Recent files/' is 13 chars, so F sits at
-; 52+13=65 (was H@52+F@60). Length 74 <= the 76-char pad budget from
-; X=2 (locked variant: 65 <= 76, F@43+13=56).
-txt.info.file      stri 'New  Open  Save  Insert/Append  Delete  Print  Run  Recent files/Favorites'
-pos.info.file      byte 0,5,11,17,24,32,40,47,65,>ff
+; 'Recent/Favorites' (owner directive after the "Recent files" rename):
+; E is the MARKED trigger - it routes to the recent-files picker, the
+; row's FIRST-NAMED feature (data.keymap.actions.asm uc.e -> dialog.hist).
+; H and F stay bound and functional but UNMARKED (Option-A precedent: one
+; promoted marked letter per owner call; legacy letters ride the manual,
+; ^Y and the dialog keys line for discoverability). Offsets: everything
+; up to the last entry is unchanged; 'Recent' starts at 52, so E sits at
+; 52+1=53. Length 68 <= the 76-char pad budget from X=2, eight columns of
+; slack before the right bar (locked variant: 59 <= 76, E@43+1=44).
+txt.info.file      stri 'New  Open  Save  Insert/Append  Delete  Print  Run  Recent/Favorites'
+pos.info.file      byte 0,5,11,17,24,32,40,47,53,>ff
                    even
-txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Recent files/Favorites'
-pos.info.filelock  byte 0,6,13,20,29,37,56,>ff
+txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Recent/Favorites'
+pos.info.filelock  byte 0,6,13,20,29,37,44,>ff
                    even
 txt.keys.file      stri 'F9 Back  SPACE Close menu'
 col.keys.file      byte 0,2,9,5,>ff

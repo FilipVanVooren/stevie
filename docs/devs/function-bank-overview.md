@@ -555,7 +555,7 @@ the multi-file buffer work pushed bank 3 past its guard in the 4880/6080 modes:
 - `dialog.hist`, `dialog.hist.prev`, `dialog.hist.next`, `dialog.hist.delete`
   (vectors 1-4) and `dialog.fav`, `dialog.fav.to.open` (vectors 5-6). The
   "Recent files" picker (UI-renamed from "File history"; symbols keep the
-  hist naming) opens via **`^Y`** or menu **File → Recent files/Favorites**
+  hist naming) opens via **`^Y`** or menu **File → Recent/Favorites** (E; H legacy)
   (H); the "Favorites" picker via **FCTN-Y** or the same entry's F. Both
   draw one path per row in the catalog-browser area and copy the selected path
   into the command line, so ENTER stays the ordinary load action; FCTN/E and
