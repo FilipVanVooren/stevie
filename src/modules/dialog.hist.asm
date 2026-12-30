@@ -1,5 +1,7 @@
 * FILE......: dialog.hist.asm
-* Purpose...: Dialog "File history" - pick a file that was loaded or saved
+* Purpose...: Dialog "Recent files" - pick a file that was loaded or saved
+* (UI-renamed from "File history" per user directive; the symbols, vector
+* slots and the HISTORY/STEVEHIST file names keep the old naming.)
 
 * The list itself is owned by cfg.hist (bank 5); this module only shows it.
 * One path per row, most recent first, in a single column because a path on a
@@ -24,7 +26,7 @@ dialog.hist.width  equ  76          ; Characters per row, for padding
 
 ***************************************************************
 * dialog.hist
-* Open Dialog "File history"
+* Open Dialog "Recent files"
 ***************************************************************
 * bl @dialog.hist
 *--------------------------------------------------------------
@@ -512,7 +514,7 @@ dialog.hist.rowxy:
 * bl  @dialog.list.count
 *--------------------------------------------------------------
 * INPUT
-* @cmdb.dialog = Dialog "File history" or "Favorites"
+* @cmdb.dialog = Dialog "Recent files" or "Favorites"
 *--------------------------------------------------------------
 * OUTPUT
 * tmp0 = Entries in the list
@@ -541,7 +543,7 @@ dialog.list.count.go:
 * bl  @dialog.list.base
 *--------------------------------------------------------------
 * INPUT
-* @cmdb.dialog = Dialog "File history" or "Favorites"
+* @cmdb.dialog = Dialog "Recent files" or "Favorites"
 *--------------------------------------------------------------
 * OUTPUT
 * tmp0 = Pointer to the first entry

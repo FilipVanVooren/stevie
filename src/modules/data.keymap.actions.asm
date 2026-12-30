@@ -475,7 +475,7 @@ keymap_actions.cmdb:
         byte  key.num.3, id.dialog.clipboard
         data  edk.act.cmdb.clip.3
         ;-------------------------------------------------------
-        ; Dialog: File history
+        ; Dialog: Recent files
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.hist
         data  edk.act.cmdb.load
@@ -490,7 +490,7 @@ keymap_actions.cmdb:
         data  dialog.hist.delete
         ;-------------------------------------------------------
         ; Dialog: Favorites - the list picker is shared with the
-        ; file history: the actions below dispatch on the dialog
+        ; Recent files picker: the actions below dispatch on the dialog
         ; ID and work on the favorites list when it is active
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.fav

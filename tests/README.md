@@ -171,7 +171,7 @@ when non-zero: Stevie writes >ffff but `fb.calc.scrrows` normalises the ruler fl
 | `harness/symbols.cjs` | label → address from `build/list/*.lst`, to guard copied addresses |
 | `harness/log.cjs` | js99er's own log in a ring buffer, for failure messages |
 | `harness/assert.cjs` | screen assertions that fail with a screen dump |
-| `cases/` | the tests themselves: `settings.test.cjs` for the options file, `history.test.cjs` for the file history (recording, the ten-entry cap, `HISTFILE`, reading the list back after a reboot, the **File → History** picker), `fileio.test.cjs` for loading and saving files that are big enough to matter |
+| `cases/` | the tests themselves: `settings.test.cjs` for the options file, `history.test.cjs` for the recent-files list (recording, the ten-entry cap, `HISTFILE`, reading the list back after a reboot, the **File → Recent files** picker), `fileio.test.cjs` for loading and saving files that are big enough to matter |
 
 ## Notes and sharp edges
 

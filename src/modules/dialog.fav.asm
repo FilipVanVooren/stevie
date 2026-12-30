@@ -3,7 +3,7 @@
 
 * The list itself is owned by cfg.fav (bank 6); this module only opens
 * the dialog. Drawing, selection and the command line are shared with
-* the dialog "File history" (dialog.hist.asm): those routines dispatch
+* the dialog "Recent files" (dialog.hist.asm): those routines dispatch
 * on @cmdb.dialog and work on the favorites list when this dialog is
 * active, so the favorites need no code of their own beyond the setup
 * below - and the keymap reuses the history picker's actions for FE/X
