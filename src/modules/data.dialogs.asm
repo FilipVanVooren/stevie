@@ -346,7 +346,7 @@ txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all
 ; row says what they are and points at the two ways out: F9 back to save
 ; them manually, F6 to discard everything and quit. 74 chars, inside the
 ; 76-char hint budget.
-txt.quit.explain.manual stri 'Nameless or special files cannot be saved - F9 to save, F6 to discard all.'
+txt.quit.explain.manual stri 'Nameless files cannot be saved - F9 to save manually, F6 to discard all'
 ; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
 ; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
 ; xpym2m and never touches a stria label-alignment assumption.

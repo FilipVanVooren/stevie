@@ -231,7 +231,7 @@ function slotNum(machine) {
     return machine.peek16(address);
 }
 
-const RETRY_EXPLAIN = 'Nameless or special files cannot be saved - F9 to save, F6 to discard all.';
+const RETRY_EXPLAIN = 'Nameless files cannot be saved - F9 to save manually, F6 to discard all';
 
 /** The buffer-list row for slot n as rendered in the quit dialog, or null. */
 function slotRow(machine, n) {
@@ -322,7 +322,7 @@ test('F6 on the retry-raised dialog still discards everything and quits to the m
 
     machine.press('quit').run(60);
     machine.press('enter').run(300);                        // save-all -> retry re-raise
-    assertions.screenContains(machine, 'Nameless or special files cannot be saved');
+    assertions.screenContains(machine, 'Nameless files cannot be saved');
 
     machine.press('f6').run(60);                            // discard all & quit
     machine.waitForText('PRESS ANY KEY', {timeout: 600});   // tv.quit -> console
