@@ -210,13 +210,12 @@ function openFile(machine, name, options = {}) {
     machine.combo('ctrl+o').run(20).press('f3').run(5);
     machine.type(name).run(5);
     machine.press('enter');
-    // Stage-2b (WIP open-into-buffer): once the editor is beyond its
-    // boot-pristine state, an open raises the "Load into buffer" post-pick
-    // prompt; a bare ENTER answers it (auto #1), and an occupied target
-    // then shows "Buffer in use" needing a second ENTER (D2 confirm).
-    // Answering here keeps every existing test on its pre-feature
-    // semantics (default auto-load); the prompt behaviour itself is
-    // covered case-by-case in loadbuf.test.cjs.
+    // Skip-by-default (open-flow-autoslot lane): a plain ENTER from the
+    // Open dialog always straight-loads into the auto slot - the "Load
+    // into buffer" prompt no longer raises here (it is opt-in via the
+    // FCTN/B chord; see loadbuf.test.cjs). The answer loop below is kept
+    // as a safety net for any future conditional raise path (e.g. the
+    // deferred T1 table-full surface); today it finds nothing to answer.
     machine.run(30);
     for (let round = 0; round < 5; round++) {
         const text = machine.text();

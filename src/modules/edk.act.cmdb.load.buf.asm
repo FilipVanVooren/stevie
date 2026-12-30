@@ -1,19 +1,26 @@
 * FILE......: edk.act.cmdb.load.buf.asm
 * Purpose...: Open-into-buffer prompt machinery (stage-2b, WIP §6 shape ii)
-*            Raise post-pick "Load into buffer" dialog after file selection;
+*            Raise the "Load into buffer" dialog after file selection;
 *            parse digit target (#1-#9, #10='0'); gate occupied slots with
 *            confirm-replace; proceed via fm.loadfile.slot(@parm7=target).
 *
-* Architecture (shape ii approved seq 33):
-*   - Called from edk.act.cmdb.load gate insertion point AFTER hide-pane
-*   - Tail-branch target when skip-gate detects non-pristine state
-*   - Self-contained: init-on-entry resets all pending RAM unconditionally
-*   - No glue duplication from caller (Shape-A intact per §15.2 precedent)
+* Caller history (open-flow-autoslot lane): the stage-2b gate in
+* edk.act.cmdb.load used to reach the raise through the bank-8
+* pristine probe when state was non-pristine; skip-by-default made
+* that raise opt-in. Today's caller is edk.act.cmdb.load.pick (bank
+* 1, the id.dialog.open FCTN/B chord), which farjumps here directly
+* (the bank-9 prompt entry). Everything below the raise sequence is
+* unchanged.
 *
 * Key design decisions implemented here:
 *   D1 duplicates: Honor target even if already open elsewhere (dedupe stays for normal opens)
 *   D2 occupied: Confirm-replace both clean AND dirty slots via two-answer micro-state-machine
-*   Entry point: Option B post-pick prompt with boot-pristine skip rule
+*   Entry point: Option B post-pick prompt; the boot-pristine skip
+*     rule it carried is retired (skip-by-default promotes the skip
+*     to ALL opens - see caller history above)
+*   Self-contained: init-on-entry resets all pending RAM
+*     unconditionally; no glue duplication from caller (Shape-A,
+*     §15.2 precedent)
 *   cmd='A' preset DROPPED (condition iv): length==0 ≡ 'A' → bare ENTER = auto(#1)
 *
 * Register conventions verified per-call-site (binding req i, seq 35):
@@ -33,8 +40,10 @@
 * edk.act.cmdb.load.buf
 * Open-into-buffer prompt entry point
 ***************************************************************
-*  b   @edk.act.cmdb.load.buf       (tail-branch from bank-1 gate;
-*                                   bank 8, slot 32 — WIP stage-2b)
+*  b   @edk.act.cmdb.load.buf       (bank 9; reached by
+*                                   rom.farjump from the bank-1
+*                                   FCTN/B chord handler - WIP
+*                                   stage-2b, open-flow-autoslot)
 *--------------------------------------------------------------
 * INPUT
 * None — self-initializing; reads heap.top descriptor pointer directly
@@ -57,8 +66,10 @@
 * copies are unreachable from the drawing context and were removed.
 * The machinery moved from bank 8 to bank 9 (seq 33c: it could not fit
 * under bank 8's island guard); the boot-pristine probe stayed behind
-* in edk.act.loadbuf.probe.asm (bank 8) and hands off here via
-* rom.farjump when the state is not pristine.
+* in edk.act.loadbuf.probe.asm (bank 8) and - historically - handed off
+* to this entry via rom.farjump when the state was not pristine (that
+* gate is retired; today's hand-off comes from the FCTN/B chord
+* handler instead).
 * for ID < 100 command-line buffering context (swallow-during-confirm differs).
 **************************************************************|*****|*********************|**************************
 edk.act.cmdb.load.buf:

@@ -2,6 +2,15 @@
 * Purpose...: Boot-pristine skip-rule probe for the open-into-buffer
 *            gate (WIP stage-2b, Q4 precondition):
 *              cur==0 && count==1 && !edb.dirty && name ptr == [New file]
+*
+* STATUS (open-flow-autoslot lane): DORMANT. Skip-by-default removed
+* the two-step gate that used to call this through bank 8 slot 32 -
+* bare ENTER now straight-loads from every dialog, and the picker is
+* opt-in via the id.dialog.open FCTN/B chord (edk.act.cmdb.load.pick,
+* bank 1), which farjumps past the pristine test straight to the
+* bank-9 raise (slot 8). The module stays compiled because its slot 32
+* registration predates this lane and dropping it would move the
+* vector registry; nothing calls it any more.
 *            Stays in bank 8 because _edb.table.enter/exit are
 *            bank-8-internal labels (every FCB-table window user is
 *            bank-8 resident). The prompt machinery itself moved to
@@ -9,6 +18,9 @@
 *            fit it under the >7f60 island guard).
 *---------------------------------------------------------------
 * Called from the bank-1 gate via stub (bank 8, slot 32)
+* (HISTORICAL - see STATUS above: the gate is gone; slot 32 is
+* dormant. The hand-off shape below is what edk.act.cmdb.load.pick
+* replicates toward the bank-9 raise.)
 *---------------------------------------------------------------
 * OUTPUT
 * loadbuf.pending.slot: >ffff = boot-pristine (caller straight-loads,

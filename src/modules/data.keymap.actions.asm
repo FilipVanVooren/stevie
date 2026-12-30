@@ -405,6 +405,16 @@ keymap_actions.cmdb:
 
         byte  key.ctrl.r, id.dialog.open
         data  dialog.run                    
+
+        ; FCTN/B raises the "Load into buffer" slot picker explicitly.
+        ; Skip-by-default: bare ENTER auto-loads straight away; the
+        ; picker is opt-in here (open-flow-autoslot lane). This
+        ; shadows the pane.focus.fb 'Screen bottom' use of the same
+        ; chord inside this dialog only - the same scope-shadowing
+        ; pattern as the ^K fav-toggle comment above. Equate live
+        ; (>be), single global use verified non-conflicting.
+        byte  key.fctn.b, id.dialog.open
+        data  edk.act.cmdb.load.pick
         ;-------------------------------------------------------
         ; Dialog: Insert file at line ...
         ;-------------------------------------------------------
