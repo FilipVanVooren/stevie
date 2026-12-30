@@ -88,7 +88,9 @@ main:
         copy  "fb.colorlines.asm"     ; Colorize lines in framebuffer
         copy  "fb.vdpdump.asm"        ; Dump framebuffer to VDP SIT
         copy  "fb.linenum.asm"        ; Dump framebuffer with line number gutter
-        copy  "fb.scan.fname.asm"     ; Scan line for device & filename
+        ; fb.scan.fname moved to bank 9 (dump-flag reclaim: bank 4 had 8 B
+        ; spare, the markall dispatch needs ~16 B); file-dialog callers in
+        ; bank 3 reach it through the regenerated vec.10 stub.
         copy  "fb.restore.asm"        ; Restore framebuffer to normal opr.
         copy  "fb.refresh.asm"        ; Refresh framebuffer
         copy  "edb.find.replace.asm"  ; Replace search matches

@@ -145,11 +145,11 @@ slot 50 TRAP
 slot 51 dialog.bufs  Dialog "File Buffers" - the buffer-list switcher
 slot 52 dialog.bufs.key  Dialog key dispatch: FCTN E/X select, digits jump
 
-@vectors bank4   # 44/52 slots used  [extension island]
+@vectors bank4   # 43/52 slots used  [extension island]
 slot  1 fb.ruler.init  Setup ruler with tab positions in memory
 slot  2 fb.colorlines  Colorize frame buffer content
 slot  3 fb.vdpdump  Dump frame buffer to VDP SIT
-slot  4 fb.scan.fname  Scan current line for possible filename
+slot  4 TRAP
 slot  5 TRAP
 slot  6 fb.restore  Restore frame buffer to normal operations
 slot  7 fb.refresh  Refresh frame buffer
@@ -355,9 +355,9 @@ slot  7 dialog.loadbuf.fields  Wire the open-into-buffer prompt's pane fields to
 slot  8 edk.act.cmdb.load.buf  Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot - moved from bank 8 (ruling seq 33c)
 slot  9 edk.act.loadbuf.key  Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
 slot 10 edk.act.quit.enter  ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
-slot 11 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10) - moved from bank 6 island slot 31 to fund headroom for the message-pane cluster; reuses a TRAP-padding slot
-slot 12 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17); moved from ceiling-bound bank 8 with the message machinery it reports through (seq 33c precedent), reuses a TRAP-padding slot
-slot 13 TRAP
+slot 11 fb.scan.fname  Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
+slot 12 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10) - moved from bank 6 island slot 31 to fund headroom for the message-pane cluster; reuses a TRAP-padding slot (renumbered 11->12 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision; dev claims stay canon)
+slot 13 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17); moved from ceiling-bound bank 8 with the message machinery it reports through (seq 33c precedent), reuses a TRAP-padding slot (renumbered 12->13 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision)
 slot 14 TRAP
 slot 15 TRAP
 slot 16 TRAP
@@ -802,7 +802,8 @@ stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank2
 stub fm.directory bank2 vec.6 lean form=jmp
 stub fm.clock.read bank2 vec.11 lean form=jmp
-stub fb.scan.fname bank4 vec.4 lean form=jmp
+helper bank9
+stub fb.scan.fname bank9 vec.11 lean form=jmp comment="file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim; slot bumped 10->11 when #147 took vec.10"
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.botline.keycolor bank4 vec.34 lean form=jmp
 stub error.display bank6 vec.36 inline variant=plain comment="cmdb.cfg.fname: message-pane renderer moved to bank 6"

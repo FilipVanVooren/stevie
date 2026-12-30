@@ -116,6 +116,14 @@ main:
               .error 'Aborted. Bank A cartridge program too large!'
         .endif
         ;-----------------------------------------------------------------------
+        ;-----------------------------------------------------------------------
+        ; Filename-scan machinery (moved from bank 4 - dump-flag reclaim: bank 4
+        ; had 8 B spare and the fb.refresh markall dispatch needs ~16 B there).
+        ; def.devices resolves through the resident chain (ram.resident.asm
+        ; copies data.defaults.asm into every bank) - no data moves with this.
+        ;-----------------------------------------------------------------------
+        copy  "fb.scan.fname.asm"     ; Scan line for device & filename (vec.10)
+
         ; Show ROM bank in CPU crash screen
         ;-----------------------------------------------------------------------
         copy  "rom.crash.asm"
