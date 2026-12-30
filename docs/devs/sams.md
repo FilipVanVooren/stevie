@@ -6,39 +6,56 @@ stevie requires a 1MB SAMS card to run.
 
 Depending on the mode currently active, SAMS banks are paged-in and out.
 This is for the most handled via the subroutines in the spectra2 module
-``/modules/cpu_sams_support.asm``
+``/modules/cpu_sams.asm`` (``sams.page.set`` / ``xsams.page.set``).
 
 There are some additional high-level modules in stevie for dealing with SAMS
 banks.
 
-* ``/modules/mem_sams_setup.asm``
-* ``/modules/mem_sams_layout.asm``
+* ``/modules/mem.sams.setup.asm``
+* ``/modules/mem.sams.layout.asm``
 
 There's also boot-specific SAMS setup code in ``stevie_b0.asm``.
+
+For how open files get their SAMS pages - the pool geometry, the FCB
+table, run carving, growth and relocation - see
+[buffer-memory.md](buffer-memory.md). That document is the current source
+of truth for buffer allocation; this file covers the bank mappings and the
+index reorg mechanics.
 
 ## Editor mode
 
 In editor mode -that is when not calling any external program or TI basic
-session-, SAMS banks are configured as follows:
+session-, the two editor windows point at the pages of the file that is
+active:
 
-* banks 20-3f are reserved for the index and are paged-in at >b000.
-  This allows for a maximum of 65536 lines to be indexed (32 pages x 2048
-  slots; the file loader stops at 65534 lines - see
-  [Index reorganisation](#index-reorganisation)).
+* >b000 shows the active file's current index page (``tv.sams.b000``
+  shadow, ``idx.top`` in equ.asm).
+* >c000 shows the active file's current text page (``tv.sams.c000``
+  shadow).
 
-  |  >2000 | >3000 | >a000 | >b000  | >c000  | >d000 | >e000 | >f000 |
-  |--------|-------|-------|--------|--------|-------|-------|-------|
-  |   >00  |  >01  |  >04  | >20-3f | >40-ff |  >05  |  >06  |  >07  |
+Both pages come from the shared SAMS page pool, pages >20 through >f2
+(211 pages; equ.asm ``sams.pool.base`` / ``sams.pool.last``). Each open
+file owns a contiguous text run and a contiguous index run carved from
+that pool, so the pages behind >b000 and >c000 move as buffers are opened,
+switched, grown or closed (equ.asm ``edb.fcb.txstart`` / ``edb.fcb.ixstart``;
+edb.file.carve.asm window setup). Pages >f3 through >ff stay reserved for
+the TI-Basic dump region and never enter the pool (sams.pool.asm banner).
 
-* banks 40-ff are reserved for the editor buffer itself. The editor follows a
-  copy-on-write approach. When the text in a line is updated and
-  the content does not fit in the existing space reserved for that line, a new
-  line is added to the end of the editor buffer and the line pointer in
-  the index is changed accordingly.
+History: before the multi-file buffer work, editor mode used a static
+partition - banks >20 through >3f were reserved for the index and >40
+through >ff for the editor buffer. That partition is gone; the index range
+is no longer statically reserved and every file's runs arrive from the
+pool (sams.pool.asm banner; WIP-multi-file-buffer.md §12).
 
-  |  >2000 | >3000 | >a000 | >b000  | >c000  | >d000 | >e000 | >f000 |
-  |--------|-------|-------|--------|--------|-------|-------|-------|
-  |   >00  |  >01  |  >04  | >20-3f | >40-ff |  >05  |  >06  |  >07  |
+Line edits are packed back by appending: the new line content is written
+at ``edb.next_free.ptr`` inside the text run and the index entry is
+repointed to it (``idx.entry.update``, edb.line.pack.fb.asm). The old
+bytes stay where they were until the run is cleared. One helper, ``edb.line.merge``,
+instead rewrites the stored record in place for scrolled rows
+(edb.line.merge.asm Remarks). Growth of the text run goes through
+``sams.pool.extend`` while loading and through the bounded resident bump
+``edb.hipage.alloc`` while editing (fh.file.read.edb.asm step 1a2;
+edb.hipage.alloc.asm).
 
 ## Dialogs mode
 
@@ -72,11 +89,17 @@ session-, SAMS banks are configured as follows:
   pages) the old single-pass reorg relied on, now applied per chunk.
 
   Before, the single-pass shift inside one window capped the buffer at
-  5 x 2048 = 10240 lines and crashed above that. Now the index spans its
-  full 32-page range (>20 through >3f = 65536 slots); `fh.file.read.edb`
-  loads up to 65534 lines (`>fffe` - the reorg may shift one slot past the
-  last line) and reports "Index full." beyond that, or when the editor
-  page range (>40 through >ff) runs out.
+  5 x 2048 = 10240 lines and crashed above that. Now the chunked shift
+  lifts that cap; `fh.file.read.edb` loads up to 65534 lines (`>fffe` -
+  the reorg may shift one slot past the last line; the comment there
+  counts 32 index pages x 2048 slots minus the margin) and reports
+  "Index full." beyond that, or when the file's index run cannot grow
+  any further - the run is a contiguous pool block, grown by extend or
+  moved by relocation, and "Index full." then means the pool cannot
+  supply the block (edb.file.ixrun.asm edb.file.ixensure;
+  edb.file.ixreloc.asm). History: the old wording tied the cap to the
+  statically reserved index range (>20 through >3f); that reservation is
+  gone with the pool model.
 
   Entry points (vector slots 23-25, bank 6):
 
@@ -124,35 +147,47 @@ session-, SAMS banks are configured as follows:
 
 ## SAMS page pool
 
-The editor buffer's pages come from a run-list free-page allocator
-(`sams.pool.asm`, bank 6) instead of a bare bump pointer. The pool struct
-lives in the idx.struct tail (`>a608`, see [memory-map.md](memory-map.md));
-the core is `sams.pool.alloc` / `sams.pool.free` / `sams.pool.freecnt`
-(vector slots 26-28), reached from bank 2 (the file loader) and bank 5
-(`edb.clear.sams`) through stubs.
+The editor buffer's pages come from a byte-per-page free-bitmap allocator
+(`sams.pool.asm`, bank 6). The pool struct lives in the idx.struct tail
+(free.cnt at `>a608`, the 211-byte bitmap at `>a60a`; see
+[memory-map.md](memory-map.md)); the core is `sams.pool.alloc` /
+`sams.pool.free` / `sams.pool.freecnt` / `sams.pool.extend` /
+`sams.pool.allocix` / `sams.pool.allocg` (vector slots 26-30 and 32),
+reached from banks 2, 5 and 8 through stubs.
 
-**M0/M1 geometry** - one pool instance covering the editor range `>41->f2`
-(178 pages). Page `>40` is the buffer's fixed base page: the boot layout
-maps it and the loader/pack paths write into it without allocating, so it
-is never pool-managed. Pages `>f3->ff` are reserved for the TI-Basic dump
-region (session dumps `>f3->fe` + scratchpad `>ff`), so the pool never
-hands them to the editor. The index range `>20->3f` stays statically
-reserved for the index; per-file index/text runs arrive with the multi-file
-work (M1), which reconfigures the pool for the shared range `>20->f2`.
+The pool is the shared editor range `>20->f2` (211 pages). There is no
+statically reserved index range any more: every open file owns a
+contiguous text run plus a contiguous index run carved from the pool
+(sams.pool.asm banner; equ.asm `sams.pool.count`). Pages `>f3->ff` are
+reserved for the TI-Basic dump region (session dumps `>f3->fe` +
+scratchpad `>ff`), so the pool never hands them to the editor.
 
-**Consistency (M0)** - the editor buffer is a single contiguous range
-`>40..@edb.sams.hipage`, and the resident growth path (`edb.hipage.alloc`,
-RAM) still bumps `hipage` without touching the pool. Every pool operation
-therefore resyncs first (`_sams.pool.sync`): the free run is rebuilt from
-the current buffer top, so the pool reflects reality no matter which path
-grew the buffer. `sams.pool.alloc` also advances `@edb.sams.hipage` to the
-allocated page, which keeps the resync fresh during a load. M1 drops the
-resync adapter when per-file runs make the struct authoritative.
+**Consistency** - the pool struct is authoritative; there is no resync
+adapter and no `edb.sams.hipage` side effect (the M0 model is gone).
+`sams.pool.init` seeds the bitmap once per Stevie entry, from the
+first-boot branch of `sams.idx.clear`: everything free except slot 0's
+index base `>20` and text base `>40`, free.cnt = 209 (sams.pool.asm
+`sams.pool.init`; sams.idx.reorg.asm). The bitmap is re-derived from the
+FCB run records by `_edb.file.rebuild` before every allocation and after
+every load and switch (edb.file.bitmap.asm).
 
-**Allocation** - first fit over the free-run list, splitting the run; free
-coalesces the returned prefix back into the run. Page numbers are 16-bit
-words (the 4/8 MB card work reuses them unchanged). The "SAMS: N free"
-value is `sams.pool.freecnt` (resyncs, so always fresh).
+**Allocation** - `sams.pool.alloc` scans the bitmap ascending for N
+consecutive zero bytes (first fit); `sams.pool.allocix` takes one page
+from the pool top for index runs; `sams.pool.allocg` takes N pages
+top-down with a free guard page below, for relocation blocks. Free clears
+bitmap bytes and counts only previously-marked pages back into free.cnt;
+no coalescing is needed because there is no run list (sams.pool.asm
+banners). Page numbers are 16-bit words (the 4/8 MB card work reuses them
+unchanged). The "SAMS free: N pages" figure in the buffer-list footer is
+`sams.pool.free.cnt` (edb.file.bufinfo.asm edb.file.showfooter); it counts
+total free pages, not contiguous capacity - see
+[buffer-memory.md](buffer-memory.md) *Why "Index full." can appear with
+pages free*.
+
+History: the first pool version (M0) was a sorted run-list allocator over
+`>41->f2` with a resync adapter. It was replaced by the bitmap pool when
+the multi-file buffer landed (WIP-multi-file-buffer.md §12; sams.pool.asm
+banner).
 
 ## External program
 
