@@ -36,7 +36,7 @@ This manual describes version **2.4.1**.
   - [8.3 Save](#83-save)
   - [8.4 Insert, append and delete](#84-insert-append-and-delete)
   - [8.5 The catalog browser](#85-the-catalog-browser)
-  - [8.6 File history](#86-file-history)
+  - [8.6 Recent files](#86-recent-files)
   - [8.7 Favorites](#87-favorites)
   - [8.8 Print, run and aborting](#88-print-run-and-aborting)
   - [8.9 Quit](#89-quit)
@@ -239,12 +239,15 @@ It gathers the file operations that are also available as control keys:
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
 | **R**un | R | Run a program image, EA5 (§8.8) |
-| History/Favorites | H, F | File history / favorites list (§8.6, §8.7) |
+| Recent files/Favorites | H, F | Recent files / favorites list (§8.6, §8.7) |
 
-Insert/Append and History/Favorites are one label carrying two markers each,
-marked on the respective letters. When the editor buffer is locked (§10.5)
-the menu trims to what a read-only file allows: New, Open, Save, Delete,
-Print, Run and History/Favorites — no insert operations. The buffer list
+Insert/Append is one label carrying two markers, marked on the respective
+letters (I and A). The renamed Recent files/Favorites entry carries only the
+F marker: **H** still opens the recent-files list even though its letter is
+no longer in the label — marking an R there would misinform, because R runs
+programs. When the editor buffer is locked (§10.5) the menu trims to what a
+read-only file allows: New, Open, Save, Delete, Print, Run and
+Recent files/Favorites — no insert operations. The buffer list
 lives on the **`^K`** chord now, not on a menu letter (§8.2).
 
 ### 5.3 The Options menu
@@ -459,12 +462,12 @@ open with the preview already on.
 
 ![The catalog browser with the file preview on](images/manual/16-preview.png)
 
-### 8.6 File history
+### 8.6 Recent files
 
 Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
-(or File menu → History/Favorites → **H**) to pick from the list:
+(or File menu → Recent files/Favorites → **H**) to pick from the list:
 
-![The file history dialog](images/manual/14-history.png)
+![The Recent files dialog](images/manual/14-history.png)
 
 | Key | Action |
 |---|---|
@@ -494,7 +497,7 @@ Open dialog, **`^K`** flags or unflags the selected file or directory — the
 dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
 full* on the top line. A directory is flagged with a trailing period
 (`DSK1.SUBDIR.`) so the picker can tell it from a file. **FCTN Y** in the
-editor, or menu **File → History/Favorites → F**, opens the picker:
+editor, or menu **File → Recent files/Favorites → F**, opens the picker:
 
 ![The Favorites picker](images/manual/15-favorites.png)
 
@@ -516,7 +519,7 @@ The list holds up to 20 paths of up to 60 characters and is mirrored in
 `DSK1.STEVFAVS`, read back at startup. Blank lines and remarks (a line that
 starts with a hash sign) are skipped and blanks around a path are trimmed, so
 the file survives hand editing; the case of a path is kept as written. Unlike
-the history, nothing is recorded automatically — only **`^K`** in the Open
+the recent-files list, nothing is recorded automatically — only **`^K`** in the Open
 dialog adds or unflags, and the picker's **FCTN 1** removes; the list is read
 even when no settings file exists. The `FAVORITES` setting stores the file
 elsewhere; menu **Options → Save settings** writes it back.
@@ -764,7 +767,7 @@ different panes, the table says which.
 | `^D` | Delete file (with a block marked: delete the block) |
 | `^P` | Print file (with a block marked: print the block) |
 | `^J` | Run program image (EA5) |
-| `^Y` | File history |
+| `^Y` | Recent files |
 | FCTN Y | Favorites |
 | `^K` | Buffer list (same chord in the Main Menu; in the Open dialog: flag/unflag favorite) |
 | `^C` | Copy clipboard to line (with a block marked: copy the block) |
@@ -845,7 +848,7 @@ bottom line and a message on the top line say why. Menu **Unlock** (or
 **`^U`**) restores editing (§10.5).
 
 **I have unsaved changes.** Most operations do not ask, because they do not
-destroy anything: switching buffers, opening another file, and the history and
+destroy anything: switching buffers, opening another file, and the recent-files and
 favorites pickers all snapshot the dirty buffer into its slot, and the edits
 wait for you (§8.2, §8.6, §8.7). Three situations do raise a dialog. Closing a
 dirty buffer from the buffer list offers *F6 discard, F9 cancel* (§8.2).
