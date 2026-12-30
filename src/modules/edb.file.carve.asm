@@ -272,13 +272,28 @@ _edb.file.prepare.fail.out:
         b       @_edb.file.prepare.failmsg
 _edb.file.prepare.fail.noslot:
         ;---- Open-file table full (edb.table.limit / STEVCFG FILES
-        ;     reached): "Too many files." - a file-COUNT limit, not SAMS
-        ;     exhaustion, so it names itself instead of reusing the pool's
-        ;     "Index full." (the dedicated string the old note anticipated).
-        li      tmp1,txt.err.toomany
+        ;     reached): route into the "Load into buffer" slot dialog
+        ;     instead of the dead-end 'Too many files.' pane (owner
+        ;     decision, option A). The slot-8 farjump lands on the bank-9
+        ;     machinery - the SAME hand-off edk.act.cmdb.load.pick uses,
+        ;     so every flow that funnels here (Open-dialog bare ENTER,
+        ;     Recent-files pick, Favorites pick - all stage the filename
+        ;     in heap.top first) is covered by ONE central reroute. The
+        ;     bank-9 entry discriminates on loadbuf.inflight: a FRESH
+        ;     open gets the picker raised with the file staged; an
+        ;     IN-SESSION auto attempt gets error-stay (the prompt
+        ;     survives with an honest message - a bare re-raise would
+        ;     loop silently). Either way prepare reports >fffe with
+        ;     nothing allocated and the error display is skipped.
+        ;     'Index full.' (fail.out above - SAMS-pool exhaustion) is a
+        ;     DIFFERENT failure and keeps its own path untouched.
+        bl      @rom.farjump
+              data bank9.rom,vec.8,bankid
+        b       @_edb.file.prepare.failmsg.quiet
 _edb.file.prepare.failmsg:
         mov     tmp1,@parm1
         bl      @error.display
+_edb.file.prepare.failmsg.quiet:
         li      tmp1,>fffe
         mov     tmp1,@outparm1
         clr     @outparm2

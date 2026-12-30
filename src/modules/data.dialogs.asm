@@ -100,6 +100,12 @@ txt.hint.loadbuf     stri 'ENTER=#1(auto) 1-9,0=slot F9=cancel'
                      even
 txt.hint.loadbuf2    stri 'Buffer in use - ENTER replace F9 cancel'
                      even
+; Full-table error-stay hint (owner decision, option A): shown when the
+; bare-ENTER auto target cannot allocate because every buffer is in use;
+; the prompt survives and steers toward a digit target or F9. WORDING
+; FLAGGED FOR OWNER REVIEW. Wired by dialog.loadbuf.fields' >fffe mode.
+txt.hint.loadbuf3    stri 'No free buffers - digit chooses a slot'
+                     even
 txt.keys.loadbuf     stri 'ENTER Go  F9 Cancel'
                      even
 col.keys.loadbuf     byte 0,2,>ff

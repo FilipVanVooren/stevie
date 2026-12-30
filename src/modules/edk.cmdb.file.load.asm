@@ -12,6 +12,16 @@ edk.act.cmdb.load:
         .pushregs 0                 ; Push return address and registers on stack
         
         ;-------------------------------------------------------
+        ; Table-full reroute hygiene (owner decision, option A):
+        ; every plain open starts with a clean in-flight marker, so
+        ; the bank-9 fail.noslot reroute can discriminate THIS chain
+        ; (fresh raise of the picker) from a loadbuf session (error-
+        ; stay). Stale markers also die at the prompt's init-on-
+        ; entry and at cancel; this is the plain-open guarantee.
+        ;-------------------------------------------------------
+        clr     @loadbuf.inflight
+        
+        ;-------------------------------------------------------
         ; Read directory if last character is '.'
         ;-------------------------------------------------------
         movb  @cmdb.cmdlen,tmp0     ; Get length-byte prefix of filename
