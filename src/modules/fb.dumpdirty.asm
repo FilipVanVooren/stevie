@@ -190,6 +190,19 @@ fb.dumpdirty.mode:
 fb.dumpdirty.partial:
         clr   @rambuf+16            ; Row = 0
         mov   @fb.scrrows,@rambuf+18 ; Rows left
+        inc   @rambuf+18             ; ...plus one: this countdown decrements BEFORE
+                                     ; its zero test, consuming an iteration up front,
+                                     ; so seeding plain scrrows services only rows
+                                     ; 0..scrrows-2 - the LAST visible row was never
+                                     ; scanned or copied, freezing stale pixels there
+                                     ; under sustained typing while the data plane
+                                     ; stayed healthy (fast-pin repro, 2026-12-30).
+                                     ; fb.linenum.dump and the gut loop avoid the
+                                     ; class by testing BEFORE decrementing; the +1
+                                     ; seed keeps this loop's proven shape stable.
+                                     ; Introduced by the #133/ad33b4a8 partial-dump
+                                     ; restructure; 717f81f8 fixed the same class in
+                                     ; the gut loop only.
         li    tmp0,vdp.fb.toprow.sit
         mov   tmp0,@rambuf+20       ; VDP target of the current row
         mov   @fb.top.ptr,tmp0
