@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261230-2029190
+0002               * BUILD: 261230-2035130
 0003               ***************************************************************
                    < stevie_b9.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11653,13 +11653,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B688 3A20     
 0244                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 B68A 3236                        text '261230-2029190'
+0001 B68A 3236                        text '261230-2035130'
      B68C 3132     
      B68E 3330     
      B690 2D32     
-     B692 3032     
-     B694 3931     
-     B696 3930     
+     B692 3033     
+     B694 3531     
+     B696 3330     
                    < data.dialogs.asm
 0245 B698 202D                        text ' - Stevie 2.4.1 - (c)2018-2026 Filip Van Vooren '
      B69A 2053     
@@ -15505,9 +15505,215 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0101                       ; Bank full check
 0102                       ;-----------------------------------------------------------------------
 0106                       ;-----------------------------------------------------------------------
-0107                       ; Show ROM bank in CPU crash screen
-0108                       ;-----------------------------------------------------------------------
-0109                       copy  "rom.crash.asm"
+0107                       ;-----------------------------------------------------------------------
+0108                       ; Filename-scan machinery (moved from bank 4 - dump-flag reclaim: bank 4
+0109                       ; had 8 B spare and the fb.refresh markall dispatch needs ~16 B there).
+0110                       ; def.devices resolves through the resident chain (ram.resident.asm
+0111                       ; copies data.defaults.asm into every bank) - no data moves with this.
+0112                       ;-----------------------------------------------------------------------
+0113                       copy  "fb.scan.fname.asm"     ; Scan line for device & filename (vec.10)
+     **** ****     > fb.scan.fname.asm
+0001               * FILE......: fb.scan.fname.asm
+0002               * Purpose...: Scan current line for possible filename
+0003               
+0004               ***************************************************************
+0005               * fb.scan.fname
+0006               * Scan current line for possible filename
+0007               ***************************************************************
+0008               *  bl   @fb.scan.fname
+0009               *--------------------------------------------------------------
+0010               * INPUT
+0011               * none
+0012               *--------------------------------------------------------------
+0013               * OUTPUT
+0014               * @cmdb.dflt.fname = Pointer to string with default filename
+0015               *--------------------------------------------------------------
+0016               * Register usage
+0017               * tmp0,tmp1,tmp2,tmp3,tmp4,r2,r3
+0018               ********|*****|*********************|**************************
+0019               fb.scan.fname:
+0020                       .pushregs 4                 ; Push return address and registers on stack
+     **** ****     > PUSHREGS
+0001 67AE 0229  22         ai    stack,-(4 * 2 + 4)   ; Make room on stack for registers
+     67B0 FFF4     
+0003 67B2 CE48  34         mov   tmp4,*stack+          ; Push tmp4
+0006 67B4 CE47  34         mov   tmp3,*stack+          ; Push tmp3
+0009 67B6 CE46  34         mov   tmp2,*stack+          ; Push tmp2
+0012 67B8 CE45  34         mov   tmp1,*stack+          ; Push tmp1
+0015 67BA CE44  34         mov   tmp0,*stack+          ; Push tmp0
+0017 67BC C64B  30         mov   r11,*stack            ; Push return address
+0018 67BE 0229  22         ai    stack,-(4 * 2 + 2)   ; Set stack pointer back to original position
+     67C0 FFF6     
+                   < fb.scan.fname.asm
+0021 67C2 0649  14         dect  stack
+0022 67C4 C642  30         mov   r2,*stack             ; Push r2
+0023 67C6 0649  14         dect  stack
+0024 67C8 C643  30         mov   r3,*stack             ; Push r3
+0025                       ;-------------------------------------------------------
+0026                       ; Initialisation
+0027                       ;-------------------------------------------------------
+0028               fb.scan.fname.copy:
+0029 67CA 06A0  32         bl    @film
+     67CC 2236     
+0030 67CE A7B6                   data cmdb.dflt.fname,>00,80
+     67D0 0000     
+     67D2 0050     
+0031                                                   ; Clear filename in buffer
+0032               
+0033 67D4 06A0  32         bl    @fb.calc.pointer      ; Calculate position in frame buffer
+     67D6 3214     
+0034                                                   ; \ i   @fb.top      = Address top row in FB
+0035                                                   ; | i   @fb.topline  = Top line in FB
+0036                                                   ; | i   @fb.row      = Current row in FB
+0037                                                   ; |                  (offset 0..@fb.scrrows)
+0038                                                   ; | i   @fb.column   = Current column in FB
+0039                                                   ; | i   @fb.colsline = Columns per line FB
+0040                                                   ; |
+0041                                                   ; / o   @fb.current  = Updated pointer
+0042               
+0043                       ; Register usage in following code
+0044                       ;
+0045                       ; tmp0 = Pointer to first character in framebuffer line
+0046                       ; tmp1 = Destination address for filename copy
+0047                       ; tmp2 = Pointer to last character in framebuffer line
+0048                       ; tmp3 = Pointer to first character in valid devices string
+0049                       ; tmp4 = Pointer to last character in valid devices string
+0050                       ; r3   = Temporary storage
+0051               
+0052                       ;-------------------------------------------------------
+0053                       ; (1) Prepare for lookup
+0054                       ;-------------------------------------------------------
+0055 67D8 04C2  14         clr   r2                    ; Length counter
+0056 67DA 0203  20         li    r3,>2c00              ; Delimiter is ASCII 44 (>2c) ","
+     67DC 2C00     
+0057               
+0058 67DE C120  34         mov   @fb.current,tmp0      ; Start address in framebuffer
+     67E0 A302     
+0059 67E2 C184  18         mov   tmp0,tmp2             ; \ calculate end address of
+0060 67E4 A1A0  34         a     @fb.row.length,tmp2   ; / source line in framebuffer
+     67E6 A308     
+0061               
+0062 67E8 0205  20         li    tmp1,cmdb.dflt.fname  ; Destination for character copy
+     67EA A7B6     
+0063 67EC 0585  14         inc   tmp1                  ; Skip length byte, will be set later
+0064               
+0065 67EE 0207  20         li    tmp3,def.devices      ; Get string with valid devices
+     67F0 3E6A     
+0066 67F2 C217  26         mov   *tmp3,tmp4            ; \ Get length byte, skipping
+0067 67F4 0988  32         srl   tmp4,8                ; / 1st following character
+0068 67F6 A207  18         a     tmp3,tmp4             ; Calc end address of valid devices
+0069 67F8 05C7  14         inct  tmp3                  ; Skip length byte and following char
+0070                       ;-------------------------------------------------------
+0071                       ; (2) Compare char in framebuffer with device lookup
+0072                       ;-------------------------------------------------------
+0073               fb.scan.fname.device.loop:
+0074 67FA 95D4  34         cb    *tmp0,*tmp3           ; Does char match with lookup?
+0075 67FC 160A  14         jne   fb.scan.fname.nextdev.loop
+0076                                                   ; No, look for next device (3)
+0077               
+0078 67FE DD74  42         movb  *tmp0+,*tmp1+         ; Copy byte to destination
+0079 6800 0582  14         inc   r2                    ; Increase length
+0080               
+0081 6802 0587  14         inc   tmp3                  ; Next char in lookup
+0082 6804 90D7  26         cb    *tmp3,r3              ; Did we find the delimiter?
+0083 6806 130A  14         jeq   fb.scan.fname.copy.rest
+0084                                                   ; Yes, device match. Now copy rest (4)
+0085               
+0086 6808 8207  18         c     tmp3,tmp4             ; At end in lookup string?
+0087 680A 1323  14         jeq   fb.scan.fname.exit    ; Yes, exit without match
+0088               
+0089 680C 8184  18         c     tmp0,tmp2             ; End of line reached?
+0090 680E 12F5  14         jle   fb.scan.fname.device.loop
+0091                                                   ; Not yet, next iteration (2)
+0092               
+0093 6810 1020  14         jmp   fb.scan.fname.exit    ; Yes, exit without match
+0094                       ;-------------------------------------------------------
+0095                       ; (3) Goto next device in lookup string
+0096                       ;-------------------------------------------------------
+0097               fb.scan.fname.nextdev.loop:
+0098 6812 90F7  28         cb    *tmp3+,r3             ; Did we find the delimiter (comma)?
+0099 6814 13F2  14         jeq   fb.scan.fname.device.loop
+0100                                                   ; Yes, exit here and start compare (2)
+0101               
+0102 6816 8207  18         c     tmp3,tmp4             ; End of lookup string reached?
+0103 6818 151C  14         jgt   fb.scan.fname.exit    ; Yes, exit without match!
+0104               
+0105 681A 10FB  14         jmp   fb.scan.fname.nextdev.loop
+0106                                                   ; No, next char in lookup string
+0107                       ;------------------------------------------------------
+0108                       ; (4) Copy rest of device/filename
+0109                       ;------------------------------------------------------
+0110               fb.scan.fname.copy.rest:
+0111 681C 1000  14         nop                         ; Placeholder for now
+0112               fb.scan.fname.copy.rest.loop:
+0113 681E DD74  42         movb  *tmp0+,*tmp1+         ; Copy byte to destination
+0114 6820 0582  14         inc   r2                    ; Increase length
+0115                       ;------------------------------------------------------
+0116                       ; (4a) Look for delimiters SPACE and NULL
+0117                       ;------------------------------------------------------
+0118 6822 0203  20         li    r3,>2000              ; \ Delimiters ASCII 32 (>20) " "
+     6824 2000     
+0119                                                   ; /            ASCII 00 (>00) ""
+0120 6826 90D4  26         cb    *tmp0,r3
+0121 6828 1311  14         jeq   fb.scan.fname.done    ; Match, file name copy done (5)
+0122 682A 06C3  14         swpb  r3
+0123 682C 90D4  26         cb    *tmp0,r3
+0124 682E 130E  14         jeq   fb.scan.fname.done    ; Match, file name copy done (5)
+0125               
+0126                       ;------------------------------------------------------
+0127                       ; (4b) Look for delimiters " and '
+0128                       ;------------------------------------------------------
+0129 6830 0203  20         li    r3,>2227              ; \ Delimiters ASCII 34 (>22) """
+     6832 2227     
+0130                                                   ; /            ASCII 39 (>27) "'"
+0131               
+0132 6834 90D4  26         cb    *tmp0,r3
+0133 6836 130A  14         jeq   fb.scan.fname.done    ; Match, file name copy done (5)
+0134 6838 06C3  14         swpb  r3
+0135 683A 90D4  26         cb    *tmp0,r3
+0136 683C 1307  14         jeq   fb.scan.fname.done    ; Match, file name copy done (5)
+0137               
+0138 683E 8184  18         c     tmp0,tmp2             ; End of line reached?
+0139 6840 12EE  14         jle   fb.scan.fname.copy.rest.loop
+0140                                                   ; Not yet, next iteration (4)
+0141               
+0142 6842 1004  14         jmp   fb.scan.fname.done    ; File name copy done (5)
+0143                       ;------------------------------------------------------
+0144                       ; Asserts failed
+0145                       ;------------------------------------------------------
+0146               fb.scan.fname.crash
+0147 6844 C80B  38         mov   r11,@>ffce            ; \ Save caller address
+     6846 FFCE     
+0148 6848 06A0  32         bl    @cpu.crash            ; / Crash and halt system
+     684A 2026     
+0149                       ;------------------------------------------------------
+0150                       ; (5) File name copy done
+0151                       ;------------------------------------------------------
+0152               fb.scan.fname.done:
+0153 684C 0A82  32         sla   r2,8                  ; Left align
+0154 684E D802  38         movb  r2,@cmdb.dflt.fname   ; Set length byte
+     6850 A7B6     
+0155                       ;------------------------------------------------------
+0156                       ; Exit
+0157                       ;------------------------------------------------------
+0158               fb.scan.fname.exit:
+0159 6852 C0F9  30         mov   *stack+,r3            ; Pop r3
+0160 6854 C0B9  30         mov   *stack+,r2            ; Pop r2
+0161                       .popregs 4                  ; Pop registers and return to caller
+     **** ****     > POPREGS
+0002 6856 C239  30         mov   *stack+,tmp4          ; Pop tmp4
+0005 6858 C1F9  30         mov   *stack+,tmp3          ; Pop tmp3
+0008 685A C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
+0011 685C C179  30         mov   *stack+,tmp1          ; Pop tmp1
+0014 685E C139  30         mov   *stack+,tmp0          ; Pop tmp0
+0016 6860 C2F9  30         mov   *stack+,r11           ; Pop r11
+0017 6862 045B  20         b     *r11                  ; Return
+                   < fb.scan.fname.asm
+                   < stevie_b9.asm
+0114               
+0115                       ; Show ROM bank in CPU crash screen
+0116                       ;-----------------------------------------------------------------------
+0117                       copy  "rom.crash.asm"
      **** ****     > rom.crash.asm
 0001               * FILE......: rom.crash.asm
 0002               * Purpose...: Show ROM bank number on CPU crash
@@ -15526,10 +15732,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FFA 26EE     
 0014 7FFC 10FF  14         jmp   $
                    < stevie_b9.asm
-0110                       ;-----------------------------------------------------------------------
-0111                       ; Table for VDP modes
-0112                       ;-----------------------------------------------------------------------
-0113                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
+0118                       ;-----------------------------------------------------------------------
+0119                       ; Table for VDP modes
+0120                       ;-----------------------------------------------------------------------
+0121                       copy  "data.vdpmodes.asm"   ; Table for VDP modes
      **** ****     > data.vdpmodes.asm
 0001               * FILE......: data.vdp.modes.asm
 0002               * Purpose...: VDP modes tables
@@ -15639,10 +15845,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0102               * ; VDP#6 SPT (Sprite pattern table)     at >0000  (>00 * >800)
 0103               * ; VDP#7 Set screen background color
                    < stevie_b9.asm
-0114                       ;-----------------------------------------------------------------------
-0115                       ; Vector table
-0116                       ;-----------------------------------------------------------------------
-0117                       copy  "rom.vectors.bank9.asm"
+0122                       ;-----------------------------------------------------------------------
+0123                       ; Vector table
+0124                       ;-----------------------------------------------------------------------
+0125                       copy  "rom.vectors.bank9.asm"
      **** ****     > rom.vectors.bank9.asm
 0001               * FILE......: rom.vectors.bank9.asm
 0002               * Purpose...: Bank 9 vectors for trampoline function
@@ -15661,7 +15867,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0015 7F96 63DE     vec.8   data  edk.act.cmdb.load.buf ; Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot - moved from bank 8 (ruling seq 33c)
 0016 7F98 6446     vec.9   data  edk.act.loadbuf.key   ; Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
 0017 7F9A 658A     vec.10  data  edk.act.quit.enter    ; ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
-0018 7F9C 2026     vec.11  data  cpu.crash             ;
+0018 7F9C 67AE     vec.11  data  fb.scan.fname         ; Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
 0019 7F9E 2026     vec.12  data  cpu.crash             ;
 0020 7FA0 2026     vec.13  data  cpu.crash             ;
 0021 7FA2 2026     vec.14  data  cpu.crash             ;
@@ -15693,7 +15899,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7FEC 4F4D     
      7FEE 2339     
                    < stevie_b9.asm
-0118                                                   ; Vector table bank 9
+0126                                                   ; Vector table bank 9
     anykey.............. >200a :     
     at.................. >2726 :     
     bank0.ram........... >6800 :     
@@ -16324,6 +16530,15 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fb.rowdirty......... >a3c6 :     
     fb.ruler.sit........ >a322 :     
     fb.ruler.tat........ >a372 :     
+    fb.scan.fname....... >67ae :     
+    fb.scan.fname.copy.. >67ca :     
+    fb.scan.fname.copy.rest >681c :     
+    fb.scan.fname.copy.rest.loop >681e :     
+    fb.scan.fname.crash. >6844 :     
+    fb.scan.fname.device.loop >67fa :     
+    fb.scan.fname.done.. >684c :     
+    fb.scan.fname.exit.. >6852 :     
+    fb.scan.fname.nextdev.loop >6812 :     
     fb.scroll........... >a3c2 :     
     fb.scrrows.......... >a31e :     
     fb.scrrows.max...... >a320 :     
