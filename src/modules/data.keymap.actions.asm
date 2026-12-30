@@ -376,6 +376,14 @@ keymap_actions.cmdb:
         byte  key.uc.r, id.dialog.file
         data  dialog.run
 
+        ; 'Recent/Favorites' row: E is the MARKED trigger for the recent-
+        ; files picker (owner directive - the promoted letter goes on the
+        ; row's FIRST-NAMED feature); H stays bound as the legacy trigger,
+        ; unmarked (Option-A precedent: one marked letter per owner call;
+        ; discoverability rides the manual, ^Y and the dialog's keys line).
+        byte  key.uc.e, id.dialog.file
+        data  dialog.hist
+
         byte  key.uc.h, id.dialog.file
         data  dialog.hist
 
