@@ -324,19 +324,52 @@ txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
                    even
 ;--------------------------------------------------------------
 ; Dialog "Unsaved changes" - the quit confirm (WIP §17.5). The
-; header names the dialog; the keys line names the three actions.
-; Colored markers: ENTER / F6 / SPACE / F9. The header is the
-; shared txt.head.unsaved (defined above - dialog.unsaved uses it
-; too), so there is no second definition here.
+; header names the dialog; the shortcut/explainer rows name the
+; actions (no colored markers - @cmdb.keycolors is cleared for
+; this dialog). The header is the shared txt.head.unsaved
+; (defined above - dialog.unsaved uses it too), so there is no
+; second definition here.
 ;--------------------------------------------------------------
 ; Item B2 (user fix round 2026-12-29): emptied on purpose - the quit
-; dialog's single binding display is txt.hint2.quit below (hint2 slot),
-; so this status-line copy must not double-render the same keys.
+; dialog's single binding display is txt.quit.shortcuts below (the
+; bottom content row, @cmdb.panhint), so this status-line copy must
+; not double-render the same keys.
 txt.keys.quit      stri ''
-txt.hint2.quit     stri 'F9 Back  F6/SPACE Discard & Quit  ENTER Save all'
+; Shortcut row (bottom content row, botrow-2): SPACE dropped from the
+; discard binding - discarding is destructive and takes the deliberate
+; FCTN/6 chord only (edk.act.quit.key swallows a stray SPACE).
+txt.quit.shortcuts stri 'F9 Back  F6 Discard & Quit  ENTER Save all'
+; Explainer sentence (one row above the shortcuts, @cmdb.panhint2):
+; what each key achieves, for deliberation. Budget: the hint lines pad
+; at 76 chars from X=2 - the user-spec draft ('... F6 to discards all
+; file changes and quit', ~79 chars) does not fit; grammar fixed and
+; 'file' dropped from 'file changes' to stay inside the budget while
+; keeping meaning and key names (74 chars).
+txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all changes and quits.'
+; Retry-raise explainer (quit-dialog UX round): shown instead of the one
+; above when edk.act.quit.enter re-raises after save-all could not save
+; everything (@dialog.quitmode = dialog.quitretry). The leftovers are by
+; definition the slots saveall SKIPS - nameless New files and special
+; files, whose name/device is unknowable for an automatic save - so the
+; row says what they are and points at the two ways out: F9 back to save
+; them manually, F6 to discard everything and quit. 74 chars, inside the
+; 76-char hint budget.
+txt.quit.explain.manual stri 'Nameless files cannot be saved - F9 to save manually, F6 to discard all'
 ; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
 ; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
 ; xpym2m and never touches a stria label-alignment assumption.
+; EVEN alignment is load-bearing: dialog.bufs' quit branch pair-copies
+; this template with word loads (mov *tmp0,tmp3), and an ODD source
+; address makes that read come back one byte shifted (the same hazard
+; class xpym2m's cpyodd path exists for): the rendered sentence then
+; carried the byte before the template ('l' off the neighbouring keys
+; text) and lost the wrapper's trailing space - 'lUnsaved changes in
+; slot#1' instead of 'Unsaved changes in slot #1'. Do not rely on the
+; neighbours' lengths to keep this even - pin it. The directive MUST be
+; INDENTED: xas99 silently ignores an unindented pseudo-op (verified on
+; 3.6.5 - a column-0 'even' emits no padding), which once made this pin
+; a no-op and left the alignment to accident.
+                   even
 tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
                    byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
                    byte >6c,>6f,>74,>20

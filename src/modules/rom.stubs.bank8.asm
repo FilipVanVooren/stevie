@@ -308,3 +308,33 @@ fb.markrow:
         b     @_trampoline.bank6.ret ; edk.fb.del: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)
 fb.markrow.vector:
         data  bankx.exttab+2
+
+***************************************************************
+* Trampoline bank 9 with return
+********|*****|*********************|**************************
+_trampoline.bank9.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 9
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.quit.enter"
+* bank9 vec.10
+********|*****|*********************|**************************
+edk.act.quit.enter:
+        mov   @edk.act.quit.enter.vector,@trmpvector
+        jmp   _trampoline.bank9.ret ; quit-dialog ENTER body (save-all/rescan/restore/retry re-raise) - bank 8 sits at its headroom ceiling, the flow lives in bank 9 (seq 33c precedent)
+edk.act.quit.enter.vector:
+        data  vec.10

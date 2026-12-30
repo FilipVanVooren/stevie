@@ -548,8 +548,8 @@ dirty, line count — and answers with:
 
 | Key | Action |
 |---|---|
-| ENTER | Save & quit — saves the dirty buffers and quits when none remain; while any are left the dialog re-raises with the updated list |
-| F6 / SPACE | Discard the changes and quit |
+| ENTER | Save & quit — saves the dirty buffers and quits when none remain; nameless or special files cannot be saved automatically, and while any such buffer is left Stevie returns you to your previous file and re-raises the dialog listing just those slots, with the choice of going back (F9) to save them manually or discarding everything (F6) |
+| F6 | Discard the changes and quit — deliberately a chord: a stray SPACE no longer discards |
 | F9 | Back |
 
 ![The quit confirmation with two unsaved buffers](images/manual/20-quit-confirm.png)
@@ -853,7 +853,9 @@ favorites pickers all snapshot the dirty buffer into its slot, and the edits
 wait for you (§8.2, §8.6, §8.7). Three situations do raise a dialog. Closing a
 dirty buffer from the buffer list offers *F6 discard, F9 cancel* (§8.2).
 Quitting with dirty buffers raises the confirmation of §8.9: ENTER saves all
-and quits, F6 / SPACE discards and quits, F9 goes back. And the generic
+it can and quits when nothing remains (files it cannot save automatically —
+nameless New files, special files — keep the dialog up over your previous
+file), F6 discards and quits, F9 goes back. And the generic
 *Unsaved changes* guard — ENTER saves first, F6 / SPACE proceeds without
 saving, F9 goes back — remains for the destructive operations: New, Run, and
 loading a cartridge image from the FinalGROM (§5.4).
