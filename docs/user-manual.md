@@ -88,14 +88,13 @@ Throughout this manual:
 | Storage | A disk interface: TIPI, DS/DD disk controller (DSK1-9), SCS small-computer interface, or IDE |
 | Cartridge | A FinalGROM99 (or similar) to run the cartridge image on real hardware |
 
-Stevie is offered in four screen formats, chosen by the cartridge image you
+Stevie is offered in three screen formats, chosen by the cartridge image you
 load:
 
 | Image | Format | Video |
 |---|---|---|
 | `stevie24_8.bin` | 24 rows × 80 columns | F18a or PICO9918 |
 | `stevie30_8.bin` | 30 rows × 80 columns | F18a or PICO9918 |
-| `stevie48_8.bin` | 48 rows × 80 columns | PICO9918 |
 | `stevie60_8.bin` | 60 rows × 80 columns | PICO9918 |
 
 ## 2. Starting up
@@ -239,15 +238,16 @@ It gathers the file operations that are also available as control keys:
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
 | **R**un | R | Run a program image, EA5 (§8.8) |
-| Recent files/Favorites | H, F | Recent files / favorites list (§8.6, §8.7) |
+| Recent/Favorites | E, H, F | Recent files / favorites list (§8.6, §8.7) |
 
 Insert/Append is one label carrying two markers, marked on the respective
-letters (I and A). The renamed Recent files/Favorites entry carries only the
-F marker: **H** still opens the recent-files list even though its letter is
-no longer in the label — marking an R there would misinform, because R runs
+letters (I and A). The Recent/Favorites entry carries the **E** marker — E
+opens the recent-files list. **H** and **F** still work (H opens the same
+recent-files list, F the favorites) but stay unmarked under the
+one-promoted-letter rule; no marker sits on the entry's R, because R runs
 programs. When the editor buffer is locked (§10.5) the menu trims to what a
 read-only file allows: New, Open, Save, Delete, Print, Run and
-Recent files/Favorites — no insert operations. The buffer list
+Recent/Favorites — no insert operations. The buffer list
 lives on the **`^K`** chord now, not on a menu letter (§8.2).
 
 ### 5.3 The Options menu
@@ -465,7 +465,7 @@ open with the preview already on.
 ### 8.6 Recent files
 
 Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
-(or File menu → Recent files/Favorites → **H**) to pick from the list:
+(or File menu → Recent/Favorites → **E**) to pick from the list:
 
 ![The Recent files dialog](images/manual/14-history.png)
 
@@ -497,7 +497,7 @@ Open dialog, **`^K`** flags or unflags the selected file or directory — the
 dialog reports *Added to favorites*, *Favorite removed* or *Favorite list
 full* on the top line. A directory is flagged with a trailing period
 (`DSK1.SUBDIR.`) so the picker can tell it from a file. **FCTN Y** in the
-editor, or menu **File → Recent files/Favorites → F**, opens the picker:
+editor, or menu **File → Recent/Favorites → F**, opens the picker:
 
 ![The Favorites picker](images/manual/15-favorites.png)
 
@@ -549,8 +549,8 @@ dirty, line count — and answers with:
 
 | Key | Action |
 |---|---|
-| ENTER | Save & quit — saves the dirty buffers and quits when none remain; while any are left the dialog re-raises with the updated list |
-| F6 / SPACE | Discard the changes and quit |
+| ENTER | Save & quit — saves the dirty buffers and quits when none remain; nameless or special files cannot be saved automatically, and while any such buffer is left Stevie returns you to your previous file and re-raises the dialog listing just those slots, with the choice of going back (F9) to save them manually or discarding everything (F6) |
+| F6 | Discard the changes and quit — deliberately a chord: a stray SPACE no longer discards |
 | F9 | Back |
 
 ![The quit confirmation with two unsaved buffers](images/manual/20-quit-confirm.png)
@@ -854,7 +854,9 @@ favorites pickers all snapshot the dirty buffer into its slot, and the edits
 wait for you (§8.2, §8.6, §8.7). Three situations do raise a dialog. Closing a
 dirty buffer from the buffer list offers *F6 discard, F9 cancel* (§8.2).
 Quitting with dirty buffers raises the confirmation of §8.9: ENTER saves all
-and quits, F6 / SPACE discards and quits, F9 goes back. And the generic
+it can and quits when nothing remains (files it cannot save automatically —
+nameless New files, special files — keep the dialog up over your previous
+file), F6 discards and quits, F9 goes back. And the generic
 *Unsaved changes* guard — ENTER saves first, F6 / SPACE proceeds without
 saving, F9 goes back — remains for the destructive operations: New, Run, and
 loading a cartridge image from the FinalGROM (§5.4).

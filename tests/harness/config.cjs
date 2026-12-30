@@ -36,7 +36,6 @@ function js99erHome() {
 const MODES = {
     '2480': {image: 'stevie24_8.bin', vdp: 'F18A', rows: 24},
     '3080': {image: 'stevie30_8.bin', vdp: 'F18A', rows: 30},
-    '4880': {image: 'stevie48_8.bin', vdp: 'PICO9918', rows: 48},
     '6080': {image: 'stevie60_8.bin', vdp: 'F18A', rows: 60}
 };
 

@@ -376,6 +376,14 @@ keymap_actions.cmdb:
         byte  key.uc.r, id.dialog.file
         data  dialog.run
 
+        ; 'Recent/Favorites' row: E is the MARKED trigger for the recent-
+        ; files picker (owner directive - the promoted letter goes on the
+        ; row's FIRST-NAMED feature); H stays bound as the legacy trigger,
+        ; unmarked (Option-A precedent: one marked letter per owner call;
+        ; discoverability rides the manual, ^Y and the dialog's keys line).
+        byte  key.uc.e, id.dialog.file
+        data  dialog.hist
+
         byte  key.uc.h, id.dialog.file
         data  dialog.hist
 
@@ -563,9 +571,11 @@ keymap_actions.cmdb:
         ; One dispatch action serves ENTER / F6 / SPACE / F9: it
         ; reads @keycode1 itself. ENTER saves all dirty buffers
         ; and quits when none remain (else the dialog re-raises
-        ; with the updated list); F6/SPACE discard and quit; F9
-        ; back. The ID is >= 100: no prompt, and the bound keys
-        ; dispatch before the range's SPACE-closes fallback.
+        ; with the updated list); F6 discards and quit; F9 back.
+        ; SPACE stays bound ONLY so the action can swallow it -
+        ; discarding takes the deliberate FCTN/6 chord, and an
+        ; unbound SPACE would hit the range's SPACE-closes
+        ; fallback instead. The ID is >= 100: no prompt.
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.quit
         data  edk.act.quit.key

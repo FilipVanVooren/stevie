@@ -14,7 +14,7 @@ vec.6   data  dialog.fav.to.open    ; Hand a directory catalog over to the file 
 vec.7   data  dialog.loadbuf.fields ; Wire the open-into-buffer prompt's pane fields to the SAMS-page strings (WIP stage-2b; reuses a TRAP-padding slot per the cfg.hist.save precedent)
 vec.8   data  edk.act.cmdb.load.buf ; Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot - moved from bank 8 (ruling seq 33c)
 vec.9   data  edk.act.loadbuf.key   ; Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
-vec.10  data  cpu.crash             ;
+vec.10  data  edk.act.quit.enter    ; ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
 vec.11  data  cpu.crash             ;
 vec.12  data  cpu.crash             ;
 vec.13  data  cpu.crash             ;
