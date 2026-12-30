@@ -19,6 +19,9 @@ BUILD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIB_DIR="$BUILD_DIR/lib"
 TOOLS_DIR="$BUILD_DIR/tools"
 cd "$BUILD_DIR" || exit 1
+# Output dirs are generated (untracked per artifact-policy 2026-12-30); xas99
+# will not create missing parents for --listing-file, so ensure them here.
+mkdir -p bin list .buildinfo
 
 source "$LIB_DIR/helper.sh"
 
