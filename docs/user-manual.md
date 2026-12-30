@@ -88,14 +88,13 @@ Throughout this manual:
 | Storage | A disk interface: TIPI, DS/DD disk controller (DSK1-9), SCS small-computer interface, or IDE |
 | Cartridge | A FinalGROM99 (or similar) to run the cartridge image on real hardware |
 
-Stevie is offered in four screen formats, chosen by the cartridge image you
+Stevie is offered in three screen formats, chosen by the cartridge image you
 load:
 
 | Image | Format | Video |
 |---|---|---|
 | `stevie24_8.bin` | 24 rows × 80 columns | F18a or PICO9918 |
 | `stevie30_8.bin` | 30 rows × 80 columns | F18a or PICO9918 |
-| `stevie48_8.bin` | 48 rows × 80 columns | PICO9918 |
 | `stevie60_8.bin` | 60 rows × 80 columns | PICO9918 |
 
 ## 2. Starting up

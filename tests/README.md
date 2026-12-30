@@ -26,13 +26,13 @@ scanline renderers) with Node's WebAssembly API.
 
 ```sh
 tests/run.sh                 # assemble 3080, then run all cases
-tests/run.sh 2480 3080       # several VDP modes (all four are covered)
-tests/run.sh --no-build 2480 3080 4880 6080
+tests/run.sh 2480 3080       # several VDP modes (all three remaining are covered)
+tests/run.sh --no-build 2480 3080 6080
 tests/run.sh --no-build      # use the images already in build/bin
 tests/run.sh editing         # one case file (tests/cases/editing.test.cjs)
 
 # from the repository root
-STEVIE_TEST_MODE=4880 node --test tests/cases/       # one mode, no build step
+STEVIE_TEST_MODE=6080 node --test tests/cases/       # one mode, no build step
 STEVIE_TEST_VERBOSE=1 node --test tests/cases/       # stream js99er's own log
 
 # from this directory
@@ -58,7 +58,7 @@ boots `build/bin/stevie30_8.bin` on an F18A + 1 MB SAMS console and runs silentl
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `JS99ER_HOME` | `<repo>/../../js99er` | js99er checkout; must contain `src/app/emulator/classes/ti994a.ts` and `node_modules/ts-node`. Errors name both paths if wrong. |
-| `STEVIE_TEST_MODE` | `3080` | VDP mode under test: `2480`, `3080`, `4880`, `6080`. Selects the image in `build/bin`, the hardware (F18A or PICO9918) and the row count used to read the screen. `run.sh` sets it per mode. |
+| `STEVIE_TEST_MODE` | `3080` | VDP mode under test: `2480`, `3080`, `6080` (4880 was dropped - see `docs/devs/building.md`). Selects the image in `build/bin`, the hardware (F18A or PICO9918) and the row count used to read the screen. `run.sh` sets it per mode. |
 | `STEVIE_TEST_VERBOSE` | unset | `1` streams js99er's own log (VDP mode switches, SAMS writes, GPU start) on stderr. The last messages are in every failure message either way. |
 | `STEVIE_TEST_BIG_LINES` | `1200` | records in the big file of `cases/fileio.test.cjs`. Set it to a reported file size (`3300`) to reproduce what a user saw; the cases then take about three times as long. |
 
@@ -94,8 +94,9 @@ makes cases fail intermittently rather than faster. Individual calls accept
 ### Adding a VDP mode
 
 One entry in `MODES` in `harness/config.cjs` (image name, hardware, rows), and the
-mode added to the accepted list in `tests/run.sh` (`2480 | 3080 | 4880 | 6080`).
-`build/build.sh` already knows all four.
+mode added to the accepted list in `tests/run.sh` (`2480 | 3080 | 6080`).
+`build/build.sh` must know it too (its `4880` branch stays as a loud dormancy
+error - restoring that mode is documented in `docs/devs/building.md`).
 
 ## How a test looks
 
@@ -182,7 +183,7 @@ when non-zero: Stevie writes >ffff but `fb.calc.scrrows` normalises the ruler fl
   names them (`f9`, `home`, `del`, `down`) and `combo('ctrl+g')` handles control chords.
   Letter case follows the emulated alpha lock (`machine.alphaLock(true|false)`).
 * **Rows come from the mode.** `harness/config.cjs` maps each VDP mode to its row
-  count (24/30/48/60) and Stevie's rows are read from the name table even where the
+  count (24/30/60) and Stevie's rows are read from the name table even where the
   emulated VDP reports fewer text rows, which is what the tall modes need.
 * **What the screen says.** The name table is read straight from VDP RAM, so text
   appears in Stevie's own font encoding — upper case ASCII for normal text, and box

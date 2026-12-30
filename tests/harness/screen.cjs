@@ -13,7 +13,8 @@ const MODE_NAMES = {0: 'GRAPHICS', 1: 'TEXT', 2: 'TEXT_80', 3: 'BITMAP', 4: 'MUL
 function screenInfo(vdp) {
     const mode = vdp.screenMode;                     // F18A / TMS9918A internal
     const textRows = vdp.row30Enabled ? 30 : 24;
-    // PICO9918 half-height characters double the rows: 48x80 and 60x80.
+    // PICO9918 half-height characters double the rows (60x80; the 48x80
+    // mode was dropped - see docs/devs/building.md).
     const doubled = vdp.halfHeightCharactersEnabled ? 2 : 1;
     return {
         type: vdp.getType(),

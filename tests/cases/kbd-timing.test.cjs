@@ -14,7 +14,7 @@
 //     patterns per VDP mode (DROP_REFERENCES table; determinism verified by
 //     repeated runs in the same emulator/harness version - hardware phase
 //     differs, see §7.4). On 3080: tap 18/21, fast 16/21; heavier modes drop
-//     more (4880/6080 lose roughly half); rolls (overlapping holds) ~14/21
+//     more (6080 loses roughly half); rolls (overlapping holds) ~14/21
 //     and are pinned as a class invariant instead of an exact string.
 //   * single-key latency: 4 frames press-to-screen on 3080 (doc: ~4/67ms).
 // Under an engine build (rom0_kscan_on=2) the drop cases are EXPECTED TO FAIL
@@ -71,7 +71,6 @@ function isrWs(machine) {
 const DROP_REFERENCES = {
     '2480': {tap: 'TEUCBOFOXJUMPS',      fast: 'THEUICKBRWNFOXUMPS'},
     '3080': {tap: 'THUICKBROWNFOXJUMS',  fast: 'THEQICKRONFOJUMS'},
-    '4880': {tap: 'TEUKRWFXUP',          fast: 'TEQIKRONOXUP'},
     '6080': {tap: 'TEUCBONOJMS',         fast: 'TEUCBONOJMS'},
 };
 

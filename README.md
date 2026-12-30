@@ -57,7 +57,7 @@ tracked); hold the space bar down while Stevie boots to skip it.
 editor at the cursor (`SPACE`, or automatically on return with Auto-Unpack), and type `END` to go
 back. Tokenized programs are decoded through the full token table.
 
-**Display** — 24×80 and 30×80 on F18a or PICO9918, 48×80 and 60×80 on PICO9918. Per-character
+**Display** — 24×80 and 30×80 on F18a or PICO9918, 60×80 on PICO9918. Per-character
 color from F18a position attributes, switchable color schemes (`^z`), selectable fonts, column
 ruler, and a clock when a `PI.CLOCK` device is present.
 
