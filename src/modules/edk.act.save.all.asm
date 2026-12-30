@@ -10,6 +10,13 @@
 * Extracted verbatim from edb.file.asm on branch
 * multifile-buffer-refactor (WIP-multi-file-buffer.md §34): pure
 * move, no logic changes; routine banners kept as-is.
+*
+* Moved from bank 8 to bank 9 (bank 8 sits at its headroom ceiling;
+* same precedent as edk.act.quit.enter, seq 33c). The result message
+* goes to the info pane: info.display lives in bank 6 with the rest of
+* the message-pane machinery (which homes vdp.colors.line), reached
+* through a bank-9 stub; edb.file.saveall rides the pre-existing
+* bank-9 lean stub (vectorized for the quit-dialog ENTER body).
 
 ***************************************************************
 * edk.act.save.all
@@ -18,17 +25,17 @@
 * dialog's ENTER reaches the same core (edb.file.saveall).
 ***************************************************************
 *  b   @edk.act.save.all        (keyboard action, via vector;
-*                               bank 8, slot 28 - the rebalancing
-*                               playbook: bank 1 sits at the
-*                               ceiling, the action lives with
-*                               the file machinery)
+*                               bank 9, slot 12 - moved from bank 8
+*                               with the message machinery; the keymap
+*                               reaches it through the bank-1 stub)
 *--------------------------------------------------------------
 * INPUT
 * none
 *--------------------------------------------------------------
 * OUTPUT
 * none - the message "<saved> saved[, <skipped> skipped]"
-* reports the outcome on the error line
+* reports the outcome on the INFO pane (theme colour, padded
+* header) via info.display (bank 6, through a stub)
 *--------------------------------------------------------------
 * Register usage
 * tmp0,tmp1 (.pushregs 2); the counts ride the outparm words
@@ -37,7 +44,7 @@
 ********|*****|*********************|**************************
 edk.act.save.all:
         .pushregs 2
-        bl    @edb.file.saveall         ; same module
+        bl    @edb.file.saveall         ; bank-9 lean stub (bulk-save core)
         ;---- message at rambuf+24 (length byte +24, chars
         ; +25.. - rambuf[0..23] stays the mknum scratch) ----
         li    tmp1,rambuf+25            ; wp
@@ -58,13 +65,15 @@ edk.act.save.all:
         li    tmp2,8
         bl    @xpym2m
 _sa.msg.done:
-        ;---- length byte = chars + 1: error.display copies len
-        ; bytes total (the length byte + len-1 chars, WIP §11.17
-        ; trap 1) ----
+        ;---- length byte = chars: error.display reads the prefix as the
+        ; character count and copies len+1 bytes total (the length byte +
+        ; the chars, WIP §22.3/§26 history in the consumer). Storing
+        ; chars+1 here - per a stale reading of §11.17 trap 1 - used to
+        ; over-copy one byte past the message: the trailing garbage glyph
+        ; ("2 savedX") the owner reported. ----
         mov   tmp1,tmp0
         li    tmp2,rambuf+25
         s     tmp2,tmp0                 ; chars (diff -> op2)
-        inc   tmp0
         sla   tmp0,8
         li    tmp1,rambuf+24
         movb  tmp0,*tmp1
@@ -75,8 +84,8 @@ _sa.msg.done:
         andi  config,>7fff
         li    tmp0,rambuf+24
         mov   tmp0,@parm1
-        bl    @error.display            ; bank-8 stub (trmp form)
-        .popregs 2
+        bl    @info.display             ; bank-6 stub: themed info pane, NOT the red error pane
+        .popregs 2                      ; NOT the red error pane (owner intent)
 
 ***************************************************************
 * _sa.num
@@ -112,7 +121,7 @@ _sa.num.one:
         b     *r11
 
 ***************************************************************
-* Save All message fragments - the module's own data in bank 8
+* Save All message fragments - the module's own data in bank 9
 * (the resident string segment has no headroom, WIP §11.20)
 ***************************************************************
 txt.saveall.saved   stri ' saved'

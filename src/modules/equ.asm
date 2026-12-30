@@ -345,7 +345,16 @@ tv.skip.browser   equ  tv.struct + 66  ; Skip file browser >ffff yes, >0 no
 tv.error.msg      equ  tv.struct + 68  ; Error message (max 80 bytes)
 tv.devpath        equ  tv.struct + 148 ; Device path (max 80 bytes)
 tv.linenum.visible equ tv.struct + 228 ; Show line numbers in editor pane
-tv.free           equ  tv.struct + 230 ; End of structure
+tv.pane.type     equ  tv.struct + 230 ; Message-pane type: 0 = error pane (red),
+                                       ; 1 = info pane (theme colour). Armed by
+                                       ; the error.display / info.display entries;
+                                       ; reset to the error default by errpane.init
+                                       ; (boot + every hide) for the direct
+                                       ; pane.errline.show callers.
+tv.free           equ  tv.struct + 232 ; End of structure
+
+; Pane-type values (@tv.pane.type)
+pane.type.info   equ  1                ; Info pane: theme colour + info header
 
 ;-------------------------------------------------------------------------------
 ; Frame buffer structure               @>a300-a3ff                   (256 bytes)

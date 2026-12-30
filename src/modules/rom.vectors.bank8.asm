@@ -32,7 +32,7 @@ vec.24  data  edb.file.dirty.list   ; Compose the multi-buffer unsaved-changes m
 vec.25  data  edk.act.buf.jump      ; Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 vec.26  data  edb.file.saveall      ; Bulk-save core: every dirty named buffer to disk (WIP §17); vectorized so the quit-dialog ENTER body in bank 9 can reach it (previously module-internal to bank 8)
 vec.27  data  edb.file.showfooter   ; Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
-vec.28  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
+vec.28  data  0                     ;
 vec.29  data  edk.act.quit.key      ; Quit dialog keys: ENTER save-all+quit, F6 discard+quit, F9 back; SPACE swallowed (WIP §17.5 + quit-dialog UX round), bank 8
 vec.30  data  edb.file.syncactive   ; Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
 vec.31  data  edb.file.tablefresh   ; Force the FCB table back to lazy-init state at boot (WIP §24), bank 8

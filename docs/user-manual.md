@@ -397,7 +397,8 @@ Switching never asks to save: a dirty buffer simply waits for you. From the
 editor you can also jump straight to a buffer with the chord keys **`^1` –
 `^9`** (buffer 1 – 9) and **`^0`** (buffer 10). **FCTN M** saves every dirty
 buffer in one go — it works in the editor and inside the Save dialog; the
-message pane reports the tally:
+tally comes back on the info pane (themed colour, under an
+`--- Info message ---` header) instead of the red error pane:
 
 ![Save All: FCTN M saves every dirty buffer](images/manual/21-save-all.png)
 

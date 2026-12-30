@@ -106,8 +106,12 @@ main:
         copy  "pane.botline.busy.asm" ; Bottom line busy indicator        
         copy  "pane.botline.keycolor.asm" 
                                       ; Colorize key markers for bottom line
-        copy  "pane.errline.asm"      ; Error line
-        copy  "error.display.asm"     ; Show error message                        
+        ;-----------------------------------------------------------------------
+        ; The message-pane renderer (pane.errline.asm + error.display.asm) moved
+        ; to bank 9 with edk.act.save.all - bank 4 sits at its ceiling (the
+        ; rebalancing playbook). pane.colorscheme.load reaches the recolour hook
+        ; through its bank-9 stub; external callers keep their existing stubs.
+        ;-----------------------------------------------------------------------
         ;-----------------------------------------------------------------------
         ; Screen pane utilities
         ;-----------------------------------------------------------------------

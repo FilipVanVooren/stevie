@@ -9,6 +9,16 @@
 * stays hand-written: rom.stubs.bankx.asm (conditional SAMS stubs).
 
 ***************************************************************
+* Stub for "info.display"
+* bank6 vec.37
+********|*****|*********************|**************************
+info.display:
+        mov   @info.display.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; FCTN+M save-all result -> info pane (renderer lives in bank 6 with vdp.colors.line)
+info.display.vector:
+        data  bankx.exttab+8
+
+***************************************************************
 * Trampoline bank 3 with return
 ********|*****|*********************|**************************
 _trampoline.bank3.ret:

@@ -220,13 +220,23 @@ pane.botline.keycolor.vector:
 
 ***************************************************************
 * Stub for "error.display"
-* bank4 vec.35
+* bank6 vec.36
 ********|*****|*********************|**************************
 error.display:
-        mov   @error.display.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
-error.display.vector:
-        data  bankx.exttab+4
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data bankx.exttab+6   ; | i  p1 = Vector in bankx.exttab (slot 36)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
 
 ***************************************************************
 * Stub for "pane.cmdb.hide"

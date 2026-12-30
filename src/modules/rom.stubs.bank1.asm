@@ -126,6 +126,26 @@ _trampoline.bank8.ret:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* Trampoline bank 9 with return
+********|*****|*********************|**************************
+_trampoline.bank9.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 9
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
 * Stub for "fm.delfile.guard"
 * bank8 vec.13
 ********|*****|*********************|**************************
@@ -217,13 +237,13 @@ edk.act.buf.jump.vector:
 
 ***************************************************************
 * Stub for "edk.act.save.all"
-* bank8 vec.28
+* bank9 vec.12
 ********|*****|*********************|**************************
 edk.act.save.all:
         mov   @edk.act.save.all.vector,@trmpvector
-        jmp   _trampoline.bank8.ret ; keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)
+        b     @_trampoline.bank9.ret ; keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17) - moved to bank 9 with the message machinery (rebalancing playbook)
 edk.act.save.all.vector:
-        data  vec.28
+        data  vec.12
 
 ***************************************************************
 * Stub for "edk.act.quit.key"
@@ -879,13 +899,13 @@ edk.act.cmdb.case.toggle.vector:
 
 ***************************************************************
 * Stub for "error.display"
-* bank4 vec.35
+* bank6 vec.36
 ********|*****|*********************|**************************
 error.display:
         mov   @error.display.vector,@trmpvector
-        b     @_trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank6.ret ; edk.cmdb.file.save/print, edk.fb.file.load: message-pane renderer moved to bank 6 (from ceiling-bound bank 4)
 error.display.vector:
-        data  bankx.exttab+4
+        data  bankx.exttab+6
 
 ***************************************************************
 * Trampoline bank 3 with return
@@ -1179,33 +1199,33 @@ pane.botline.vector:
 
 ***************************************************************
 * Stub for "pane.errline.show"
-* bank4 vec.25
+* bank6 vec.38
 ********|*****|*********************|**************************
 pane.errline.show:
         mov   @pane.errline.show.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank6.ret ; bank-1 mirror (vec.11) relay - message pane moved to bank 6
 pane.errline.show.vector:
-        data  vec.25
+        data  bankx.exttab+10
 
 ***************************************************************
 * Stub for "pane.errline.hide"
-* bank4 vec.26
+* bank6 vec.39
 ********|*****|*********************|**************************
 pane.errline.hide:
         mov   @pane.errline.hide.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank6.ret ; bank-1 mirror (vec.8) relay - message pane moved to bank 6
 pane.errline.hide.vector:
-        data  vec.26
+        data  bankx.exttab+12
 
 ***************************************************************
 * Stub for "pane.errline.drawcolor"
-* bank4 vec.27
+* bank6 vec.40
 ********|*****|*********************|**************************
 pane.errline.drawcolor:
         mov   @pane.errline.drawcolor.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank6.ret ; message pane moved to bank 6
 pane.errline.drawcolor.vector:
-        data  vec.27
+        data  bankx.exttab+14
 
 ***************************************************************
 * Stub for "pane.colorscheme.cycle"

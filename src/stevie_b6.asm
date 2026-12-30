@@ -80,6 +80,16 @@ main:
         copy  "edb.line.merge.asm"         ; Prefix-merge pack of scrolled rows
         copy  "tv.set.font.asm"              ; Set current font
         ;-----------------------------------------------------------------------
+        ; Message-pane cluster - moved here from ceiling-bound bank 4 (and
+        ; briefly bank 9) under the rebalancing playbook: the renderer needs
+        ; headroom for the info/error pane types + header rows, and bank 6
+        ; homes vdp.colors.line so the colour pass stays local - extra bank
+        ; switches inside the TMGR key hook proved fatal while the renderer
+        ; lived further away (see WIP lore on hook context).
+        ;-----------------------------------------------------------------------
+        copy  "pane.errline.asm"       ; Message pane show/hide (error + info)
+        copy  "error.display.asm"      ; Message-pane entries: error.display / info.display
+        ;-----------------------------------------------------------------------
         ; Catalog (filebrowser) navigation
         ;-----------------------------------------------------------------------
         copy  "edk.cmdb.filebrowser.prevcol.asm"
@@ -111,7 +121,6 @@ main:
         ; Top status line slot tag (M2.1) - bank 6 for the bank-4
         ; stub budget, see the module header
         ;-----------------------------------------------------------------------
-        copy  "edb.file.slottag.asm" ; Slot tag "#N", bank 6
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
