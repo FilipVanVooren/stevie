@@ -189,14 +189,34 @@ fm.clock.read.vector:
         data  vec.11
 
 ***************************************************************
+* Trampoline bank 9 with return
+********|*****|*********************|**************************
+_trampoline.bank9.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 9
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
 * Stub for "fb.scan.fname"
-* bank4 vec.4
+* bank9 vec.11
 ********|*****|*********************|**************************
 fb.scan.fname:
         mov   @fb.scan.fname.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        jmp   _trampoline.bank9.ret ; file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim; slot bumped 10->11 when #147 took vec.10
 fb.scan.fname.vector:
-        data  vec.4
+        data  vec.11
 
 ***************************************************************
 * Stub for "pane.colorscheme.load"
