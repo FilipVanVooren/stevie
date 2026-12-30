@@ -16,7 +16,7 @@
 * tmp0
 *--------------------------------------------------------------
 * Remarks
-* The picker's drop (FCTN/1 in "File history") used to write the
+* The picker's drop (FCTN/1 in "Recent files") used to write the
 * file synchronously, inside the keyboard hook - which runs
 * inside TMGR. The write blocks TMGR for its duration (~30
 * frames), and a key still held when the block ends is

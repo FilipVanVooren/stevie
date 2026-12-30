@@ -65,7 +65,7 @@ dialog.help.data.page1:
         stri 'ctrl j   ^j   Run EA5 program image'
         stri 'ctrl s   ^s   Save file'
         stri 'fctn m        Save all modified files'
-        stri 'ctrl y   ^y   File history'
+        stri 'ctrl y   ^y   Recent files'
 
 dialog.help.data.page2:
         ;------------------------------------------------------

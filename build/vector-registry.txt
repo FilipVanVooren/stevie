@@ -6,6 +6,7 @@
 # Single source of truth for:
 #   vector slots -> src/modules/rom.vectors.bank[1-f].asm
 #   stub blocks  -> src/modules/rom.stubs.bank[1-9].asm
+#
 # Block order within a @stubs section is significant: it fixes the
 # address of every stub and trampoline helper in the ROM image.
 #

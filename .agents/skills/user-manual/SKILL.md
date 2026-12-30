@@ -158,7 +158,7 @@ moved:
   feature. Do not reintroduce the "unavailable" caveat from that string.
 - The generic *Unsaved changes* guard (ENTER saves, F6/SPACE proceeds, F9
   backs out) survives only for the destructive operations — New, Run, and
-  loading a FinalGROM cartridge image. Opening, switching, and the history and
+  loading a FinalGROM cartridge image. Opening, switching, and the recent-files and
   favorites pickers snapshot the dirty buffer and switch without a prompt
   (commit 8049a962, "picker dirty gates gone"). Closing a dirty buffer and
   quitting have their own confirmations with different key meanings. Do not

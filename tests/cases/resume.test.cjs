@@ -30,7 +30,7 @@ function saved(machine, name = 'STEVHIST') {
 }
 
 /** A history file with the remark records Stevie writes on top of it. */
-const HISTORY_FILE = ['# STEVIE FILE HISTORY - THE LAST FILES LOADED OR SAVED',
+const HISTORY_FILE = ['# STEVIE RECENT FILES - THE LAST FILES LOADED OR SAVED',
                       '# MOST RECENT FIRST; A HASH SIGN STARTS A REMARK LINE'];
 
 test('RESUME = ON loads the most recent file at startup', () => {
