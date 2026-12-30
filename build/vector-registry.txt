@@ -144,11 +144,11 @@ slot 50 TRAP
 slot 51 dialog.bufs  Dialog "File Buffers" - the buffer-list switcher
 slot 52 dialog.bufs.key  Dialog key dispatch: FCTN E/X select, digits jump
 
-@vectors bank4   # 44/52 slots used  [extension island]
+@vectors bank4   # 43/52 slots used  [extension island]
 slot  1 fb.ruler.init  Setup ruler with tab positions in memory
 slot  2 fb.colorlines  Colorize frame buffer content
 slot  3 fb.vdpdump  Dump frame buffer to VDP SIT
-slot  4 fb.scan.fname  Scan current line for possible filename
+slot  4 TRAP
 slot  5 TRAP
 slot  6 fb.restore  Restore frame buffer to normal operations
 slot  7 fb.refresh  Refresh frame buffer
@@ -338,7 +338,7 @@ slot 31 edb.file.tablefresh  Force the FCB table back to lazy-init state at boot
 slot 32 edk.act.loadbuf.probe  Boot-pristine skip-rule probe for the open-into-buffer gate (WIP stage-2b); stays in bank 8 for the _edb.table window labels
 slot 33 TRAP
 
-@vectors bank9   # 9/52 slots used
+@vectors bank9   # 10/52 slots used
 slot  1 dialog.hist  Dialog "File history"
 slot  2 dialog.hist.prev  Select the more recent file
 slot  3 dialog.hist.next  Select the less recent file
@@ -348,7 +348,7 @@ slot  6 dialog.fav.to.open  Hand a directory catalog over to the file dialog
 slot  7 dialog.loadbuf.fields  Wire the open-into-buffer prompt's pane fields to the SAMS-page strings (WIP stage-2b; reuses a TRAP-padding slot per the cfg.hist.save precedent)
 slot  8 edk.act.cmdb.load.buf  Open-into-buffer prompt machinery (WIP stage-2b): raise/parse/occupied-gate/confirm/proceed via fm.loadfile.slot - moved from bank 8 (ruling seq 33c)
 slot  9 edk.act.loadbuf.key  Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
-slot 10 TRAP
+slot 10 fb.scan.fname  Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim)
 slot 11 TRAP
 slot 12 TRAP
 slot 13 TRAP
@@ -795,7 +795,8 @@ stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank2
 stub fm.directory bank2 vec.6 lean form=jmp
 stub fm.clock.read bank2 vec.11 lean form=jmp
-stub fb.scan.fname bank4 vec.4 lean form=jmp
+helper bank9
+stub fb.scan.fname bank9 vec.10 lean form=jmp comment="file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim"
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.botline.keycolor bank4 vec.34 lean form=jmp
 stub error.display bank4 vec.35 lean form=jmp
