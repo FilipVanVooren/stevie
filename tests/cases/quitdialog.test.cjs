@@ -120,3 +120,95 @@ test('the quit dialog renders the shortcut row on the bottom content row with th
     // The old SPACE binding is gone from the display.
     assertions.screenLacks(machine, 'F6/SPACE Discard');
 });
+// ---------------------------------------------------------------------------
+// Item 2 regression: the info-line sentence must render EXACTLY -
+// 'Unsaved changes in slot #N[, #M...]' at the normal info-line column
+// (X=2). Pre-fix the composed copy in tv.unsaved.msg came out shifted
+// one byte ('lUnsaved changes in slot#1, #2': a stray character from
+// before the wrapper template and its trailing space lost) because the
+// hand-rolled pair-copy loop word-loaded tpl.quit.wrapper from an ODD
+// address - the template sat one byte off the alignment the loop's
+// `mov *tmp0,tmp3` needs. These pins lock the rendered text, the
+// column and the odd fixture sizes (1 / 2 / 10 dirty slots).
+// ---------------------------------------------------------------------------
+
+/** Assert the quit dialog's info line holds `sentence` verbatim at X=2. */
+function assertInfoLine(machine, sentence) {
+    const rows = machine.screen() || [];
+    const r = rows.findIndex(row => (row || '').includes('Unsaved changes in slot'));
+    assert.ok(r >= 0, `info line missing (screen:\n${machine.text()})`);
+    const line = rows[r];
+    // Pane box: side bars at col 0 / 79, content starts at X=2.
+    assert.equal(line[0], '\u00b7', `info line must sit inside the pane box, got ${JSON.stringify(line)}`);
+    assert.equal(line[1], ' ', 'one space between the bar and the content column');
+    assert.equal(line.slice(2, 2 + sentence.length), sentence,
+                 `info line text drifted at X=2 (got ${JSON.stringify(line)})`);
+    // Nothing but padding between the sentence end and the right bar.
+    assert.equal(line.slice(2 + sentence.length, 79).trim(), '',
+                 `trailing garbage past the sentence (got ${JSON.stringify(line)})`);
+    assert.equal(line[79], '\u00b7', 'the right pane bar must close the line');
+}
+
+test('the quit dialog info line reads exactly "Unsaved changes in slot #1" for one dirty slot', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(20);   // sole dirty slot (#1, active)
+
+    raiseQuit(machine);
+    assertInfoLine(machine, 'Unsaved changes in slot #1');
+});
+
+test('the quit dialog info line lists several dirty slots comma-separated', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(20);   // #1 dirty
+    machine.openFile('DSK1.BETA');
+    machine.alphaLock(true).type('MARKER-B').run(20);   // #2 dirty (active)
+
+    raiseQuit(machine);
+    assertInfoLine(machine, 'Unsaved changes in slot #1, #2');
+});
+
+test('the quit dialog info line survives the ten-dirty-slot worst case', () => {
+    // edb.table.max = 10: every slot dirty. Entries "#1, #2, ..., #10"
+    // = 39 chars + the 24-char wrapper = 63, inside the 76-char budget -
+    // the composer's structural bound (qstart banner) made visible.
+    const names = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'];
+    const files = {};
+    for (const n of names) files[n] = [`${n} LINE ONE`, `${n} LINE TWO`];
+    const machine = boot(files);
+    for (const n of names) {
+        machine.openFile(`DSK1.${n}`);
+        machine.alphaLock(true).type('M').run(10);      // dirty each as it becomes active
+    }
+
+    raiseQuit(machine);
+    const want = 'Unsaved changes in slot #1, #2, #3, #4, #5, #6, #7, #8, #9, #10';
+    assertInfoLine(machine, want);
+});
+
+// The NON-quit path shares the composer (edb.file.dirty.list) and the
+// tv.unsaved.msg reservation: dialog.unsaved (id 101, raised by the
+// new-file/load/run/cart flows) appends its own verb suffix to the
+// name-bearing form. Cheap guard that the quit-dialog string work does
+// not disturb it (same module, adjacent templates).
+test('the unsaved-changes dialog still composes the name-bearing singular message', () => {
+    const machine = boot({ALPHA});
+    machine.openFile('DSK1.ALPHA');
+    machine.alphaLock(true).type('MARKER-A').run(30);   // #1 dirty, sole entry
+
+    // The real raise chain: F9 (main menu) -> File menu -> New file,
+    // whose dirty gate composes BEFORE any drawing (multifile.test.cjs
+    // cracked this route; key.uc.* entries are plain character codes).
+    machine.press('esc').run(150);
+    machine.type('f').run(200);
+    machine.type('n').run(250);
+    assertions.screenContains(machine, 'Unsaved changes');
+
+    const base = symbolAddress('tv.unsaved.msg');
+    const len = machine.peek8(base);
+    let s = '';
+    for (let i = 1; i <= len; i++) s += String.fromCharCode(machine.peek8(base + i));
+    assert.equal(s, '#1 DSK1.ALPHA has unsaved changes',
+                 `id-101 message drifted (len=${len}, got ${JSON.stringify(s)})`);
+});

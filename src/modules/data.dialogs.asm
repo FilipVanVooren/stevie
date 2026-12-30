@@ -341,6 +341,15 @@ txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all
 ; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
 ; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
 ; xpym2m and never touches a stria label-alignment assumption.
+; EVEN alignment is load-bearing: dialog.bufs' quit branch pair-copies
+; this template with word loads (mov *tmp0,tmp3), and an ODD source
+; address makes that read come back one byte shifted (the same hazard
+; class xpym2m's cpyodd path exists for): the rendered sentence then
+; carried the byte before the template ('l' off the neighbouring keys
+; text) and lost the wrapper's trailing space - 'lUnsaved changes in
+; slot#1' instead of 'Unsaved changes in slot #1'. Do not rely on the
+; neighbours' lengths to keep this even - pin it.
+even
 tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
                    byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
                    byte >6c,>6f,>74,>20

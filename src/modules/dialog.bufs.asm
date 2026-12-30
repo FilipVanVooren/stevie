@@ -134,7 +134,10 @@ dialog.bufs:
         ; Wrapper via the parity-proof pair-copy loop (xpym2m's mixed
         ; even->odd path proved unreliable here: source even template
         ; to odd destination). Same idiom as the unsaved-dialog suffix
-        ; append: word load, MOVB high-half stores, ai stepping.
+        ; append: word load, MOVB high-half stores, ai stepping. The
+        ; WORD LOADS need an even SOURCE - tpl.quit.wrapper pins its
+        ; alignment with an `even` directive (an odd source reads back
+        ; one byte shifted: the 'lUnsaved changes in slot#1' report).
         li    tmp0,tpl.quit.wrapper     ; 24 raw chars
         li    tmp1,tv.unsaved.msg + 1   ; dst cursor
         li    tmp2,12                   ; 12 words
