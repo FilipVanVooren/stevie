@@ -85,6 +85,9 @@ main:
         copy  "dialog.loadbuf.fields.asm" ; Open-into-buffer prompt fields (WIP stage-2b)
         copy  "edk.act.cmdb.load.buf.asm" ; open-into-buffer prompt machinery (stage-2b WIP §6;
                                            ; moved from bank 8, ruling seq 33c)
+        copy  "edk.act.quit.enter.asm"   ; quit-confirm dialog ENTER body (save-all/rescan/
+                                           ; restore/retry re-raise; moved out of ceiling-bound
+                                           ; bank 8, seq 33c precedent)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

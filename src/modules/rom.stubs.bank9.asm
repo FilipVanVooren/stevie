@@ -346,3 +346,43 @@ edb.file.activate:
         jmp   _trampoline.bank8.ret ; open-into-buffer proceed: activate+redraw the freshly loaded slot - nested callers miss the classic post-action redraw (WIP stage-2b)
 edb.file.activate.vector:
         data  vec.6
+
+***************************************************************
+* Stub for "edb.file.saveall"
+* bank8 vec.26
+********|*****|*********************|**************************
+edb.file.saveall:
+        mov   @edb.file.saveall.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; quit-dialog ENTER: bulk-save core (vectorized for this caller - previously module-internal to bank 8)
+edb.file.saveall.vector:
+        data  vec.26
+
+***************************************************************
+* Stub for "dialog.bufs"
+* bank3 vec.51
+********|*****|*********************|**************************
+dialog.bufs:
+        mov   @dialog.bufs.vector,@trmpvector
+        b     @_trampoline.bank3.ret ; quit-dialog ENTER retry re-raise: plain call+return form (NOT the bank1 show-stub - its tail edk.act.cmdb.show hook-exits without returning; dialog.bufs draws everything itself and consumes dialog.quitmode on the way)
+dialog.bufs.vector:
+        data  bankx.exttab+36
+
+***************************************************************
+* Stub for "edb.file.dirty.list"
+* bank8 vec.24
+********|*****|*********************|**************************
+edb.file.dirty.list:
+        mov   @edb.file.dirty.list.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; quit-dialog ENTER: dirty-slot count after the save-all walk
+edb.file.dirty.list.vector:
+        data  vec.24
+
+***************************************************************
+* Stub for "edb.file.winrestore"
+* bank8 vec.10
+********|*****|*********************|**************************
+edb.file.winrestore:
+        mov   @edb.file.winrestore.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; quit-dialog ENTER quit tail: windows to the active file mapping before tv.quit
+edb.file.winrestore.vector:
+        data  vec.10

@@ -76,7 +76,8 @@ edk.act.quit:
         ; draw it - the same ten slot rows (dirty ones marked),
         ; but with the "Unsaved changes" header and the quit
         ; keys. ENTER saves all and quits when none remain,
-        ; F6/SPACE discard and quit, F9 back. The old info-line
+        ; F6 discards and quits (SPACE is swallowed), F9 back.
+        ; The old info-line
         ; overwrite of dialog.unsaved is gone: no 76-char
         ; truncation. The dialog-page strings stay in bank 3 -
         ; bank 8 cannot address them (WIP §17.5).

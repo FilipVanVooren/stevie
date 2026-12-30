@@ -39,10 +39,6 @@ rom.program1:
             stri 'STEVIE 2.4.1-30'
         .endif
 
-        .ifeq vdpmode, 4880         ; PICO9918 48x80 character cursor
-            stri 'STEVIE 2.4.1-48'                   
-        .endif
-
         .ifeq vdpmode, 6080         ; PICO9918 60x80 character cursor
             stri 'STEVIE 2.4.1-60'                   
         .endif        

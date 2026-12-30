@@ -56,7 +56,7 @@ function loadEmulator(js99er) {
  * Create an emulated console.
  *
  * @param {object} [options]
- * @param {string} [options.mode]     Stevie VDP mode (2480/3080/4880/6080)
+ * @param {string} [options.mode]     Stevie VDP mode (2480/3080/6080)
  * @param {string} [options.vdp]      'F18A' | 'PICO9918' | 'TMS9918A' | 'V9938'
  * @param {string} [options.ram]      'SAMS1M' (Stevie needs SAMS) | '32K' | ...
  * @param {string} [options.disk]     'NONE' | 'GENERIC' | 'TIFDC' | 'MYARC'

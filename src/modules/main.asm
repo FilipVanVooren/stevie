@@ -206,10 +206,6 @@ txt.nof18a stri 'NO F18A OR PICO9918 FOUND. CANNOT RUN.'
 txt.nof18a stri 'NO F18A OR PICO9918 FOUND. CANNOT RUN.'
  .endif
 
- .ifeq vdpmode, 4880
-txt.nof18a stri 'NO PICO9918 FOUND. CANNOT RUN.'
- .endif
-
  .ifeq vdpmode, 6080
 txt.nof18a stri 'NO PICO9918 FOUND. CANNOT RUN.'
  .endif

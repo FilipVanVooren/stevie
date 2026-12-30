@@ -31,12 +31,12 @@ function picker(files) {
     machine.run(10);
     machine.combo('ctrl+o').run(70);          // file picker
     machine.combo('ctrl+1').run(160);         // and load DSK1
-    // The 48- and 60-row modes are still digesting the catalog when
-    // run(160) ends and swallow the first key press - a pre-existing
-    // quirk of the tall modes (picker.test.cjs skips its column case
+    // The 60-row mode is still digesting the catalog when
+    // run(160) ends and swallows the first key press - a pre-existing
+    // quirk of the tall mode (picker.test.cjs skips its column case
     // there for the same reason). Let the load settle before the
     // case starts pressing keys.
-    if (mode === '4880' || mode === '6080') machine.run(400);
+    if (mode === '6080') machine.run(400);
     return machine;
 }
 

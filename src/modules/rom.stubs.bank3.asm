@@ -210,13 +210,13 @@ _trampoline.bank9.ret:
 
 ***************************************************************
 * Stub for "fb.scan.fname"
-* bank9 vec.10
+* bank9 vec.11
 ********|*****|*********************|**************************
 fb.scan.fname:
         mov   @fb.scan.fname.vector,@trmpvector
-        jmp   _trampoline.bank9.ret ; file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim
+        jmp   _trampoline.bank9.ret ; file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim; slot bumped 10->11 when #147 took vec.10
 fb.scan.fname.vector:
-        data  vec.10
+        data  vec.11
 
 ***************************************************************
 * Stub for "pane.colorscheme.load"
