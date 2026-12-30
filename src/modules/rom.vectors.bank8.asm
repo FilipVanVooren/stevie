@@ -33,7 +33,7 @@ vec.25  data  edk.act.buf.jump      ; Jump to the numbered buffer (Ctrl+digit ch
 vec.26  data  0                     ;
 vec.27  data  edb.file.showfooter   ; Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
 vec.28  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
-vec.29  data  edk.act.quit.key      ; Quit dialog keys: ENTER save-all+quit, F6/SPACE discard+quit, F9 back (WIP §17.5), bank 8
+vec.29  data  edk.act.quit.key      ; Quit dialog keys: ENTER save-all+quit, F6 discard+quit, F9 back; SPACE swallowed (WIP §17.5 + quit-dialog UX round), bank 8
 vec.30  data  edb.file.syncactive   ; Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
 vec.31  data  edb.file.tablefresh   ; Force the FCB table back to lazy-init state at boot (WIP §24), bank 8
 vec.32  data  edk.act.loadbuf.probe ; Boot-pristine skip-rule probe for the open-into-buffer gate (WIP stage-2b); stays in bank 8 for the _edb.table window labels

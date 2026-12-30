@@ -173,12 +173,17 @@ dialog.bufs.quit.noinfo:
         ; the "Unsaved changes" header (the exact bug class Item B kills).
         clr   @cmdb.paninfo
 dialog.bufs.quit.common:
-        clr   @cmdb.panhint         ; No hint - the shortcut row carries it
-        ;---- Item B2: shortcut row in the hint2 slot (single source of
-        ; truth; replaces the stale id-101 hint2 leak class on THIS
-        ; dialog). Binding-faithful wording per keymap reality: fctn.9
-        ; renders as F9 (house convention), there is NO F0 binding.
-        li    tmp0,txt.hint2.quit
+        ;---- Item B2 / quit-dialog UX round: the shortcut row sits on
+        ; the BOTTOM content row (@cmdb.panhint, botrow-2) - closest to
+        ; the status line the keys act in - and the explainer sentence
+        ; one row above it (@cmdb.panhint2). Single source of truth for
+        ; the bindings; replaces the stale id-101 hint2 leak class on
+        ; THIS dialog. Binding-faithful wording per keymap reality:
+        ; fctn.9 renders as F9 (house convention), there is NO F0
+        ; binding, and discard takes FCTN/6 only (SPACE is swallowed).
+        li    tmp0,txt.quit.shortcuts
+        mov   tmp0,@cmdb.panhint
+        li    tmp0,txt.quit.explain
         mov   tmp0,@cmdb.panhint2
         clr   @cmdb.panmarkers
         ; txt.keys.quit is intentionally EMPTY now (data.dialogs):

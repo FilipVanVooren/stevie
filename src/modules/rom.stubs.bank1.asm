@@ -231,7 +231,7 @@ edk.act.save.all.vector:
 ********|*****|*********************|**************************
 edk.act.quit.key:
         mov   @edk.act.quit.key.vector,@trmpvector
-        jmp   _trampoline.bank8.ret ; keymap: quit dialog keys - ENTER/F6/SPACE/F9 (WIP §17.5)
+        jmp   _trampoline.bank8.ret ; keymap: quit dialog keys - ENTER/F6/F9 (SPACE bound only to be swallowed) (WIP §17.5)
 edk.act.quit.key.vector:
         data  vec.29
 

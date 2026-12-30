@@ -31,11 +31,15 @@
 * ENTER: save all dirty buffers, then re-scan - none dirty ->
 * quit (winrestore + tv.quit, the quit.final body); any remain
 * (a nameless New file, a special file) -> re-raise with the
-* updated list. F6/SPACE: discard and quit - straight to
+* updated list. F6: discard and quit - straight to
 * winrestore + tv.quit, no proceed re-execution (SAMS is
 * volatile; §11.20's resident-dirty-clear trap does not apply).
-* F9: back to the editor (cmdb.dialog.close restores the view
-* over the rows, the buffer dialog's F9 proves the mechanism).
+* SPACE stays bound in the keymap ONLY to be swallowed here:
+* discarding is destructive, so it takes the deliberate FCTN/6
+* chord (the ID >= 100 range fallback would otherwise close
+* the dialog on a stray SPACE). F9: back to the editor
+* (cmdb.dialog.close restores the view over the rows, the
+* buffer dialog's F9 proves the mechanism).
 * Everything else is swallowed.
 ********|*****|*********************|**************************
 edk.act.quit.key:
@@ -44,8 +48,6 @@ edk.act.quit.key:
         ci    tmp0,key.enter
         jeq   edk.act.quit.key.enter
         ci    tmp0,key.fctn.6
-        jeq   edk.act.quit.key.discard
-        ci    tmp0,key.space
         jeq   edk.act.quit.key.discard
         ci    tmp0,key.fctn.9
         jeq   edk.act.quit.key.back
@@ -71,7 +73,7 @@ edk.act.quit.key.raise:
         ; buffers' marks; that is deferred (it needs a
         ; bank-8 -> bank-3 stub for dialog.bufs, and the
         ; bank-8 stub area is range-tight - WIP §17.5). The
-        ; dialog stays as it is - F6/SPACE discard and quit,
+        ; dialog stays as it is - F6 discards and quits,
         ; F9 goes back - and the saved buffers are saved
         ; either way; only their marks are stale.
 edk.act.quit.key.exit:
