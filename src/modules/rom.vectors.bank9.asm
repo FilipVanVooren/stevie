@@ -16,7 +16,7 @@ vec.8   data  edk.act.cmdb.load.buf ; Open-into-buffer prompt machinery (WIP sta
 vec.9   data  edk.act.loadbuf.key   ; Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
 vec.10  data  edk.act.quit.enter    ; ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
 vec.11  data  fb.scan.fname         ; Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
-vec.12  data  cpu.crash             ;
+vec.12  data  sams.gc.compact       ; SAMS pool compaction: move every live slot's text+index runs into contiguous blocks, rebuild bitmap/free.cnt/block.end (GC Phase 2)
 vec.13  data  cpu.crash             ;
 vec.14  data  cpu.crash             ;
 vec.15  data  cpu.crash             ;

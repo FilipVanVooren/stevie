@@ -351,7 +351,7 @@ slot  8 edk.act.cmdb.load.buf  Open-into-buffer prompt machinery (WIP stage-2b):
 slot  9 edk.act.loadbuf.key  Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
 slot 10 edk.act.quit.enter  ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
 slot 11 fb.scan.fname  Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
-slot 12 TRAP
+slot 12 sams.gc.compact  SAMS pool compaction: move every live slot's text+index runs into contiguous blocks, rebuild bitmap/free.cnt/block.end (GC Phase 2)
 slot 13 TRAP
 slot 14 TRAP
 slot 15 TRAP
@@ -976,6 +976,9 @@ helper bank6
 stub cfg.fav.drop bank6 vec.13 trmp helper=_trampoline.bank6.ret form=jmp comment="Drop favorite entry"
 stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=jmp comment="open-into-buffer cancel action: dismiss the dialog stack of the prompt (WIP stage-2b)"
 stub pane.cursor.blink bank6 vec.17 lean form=jmp
+stub sams.pool.alloc bank6 vec.26 trmp helper=_trampoline.bank6.ret form=jmp comment="GC: allocate a contiguous text block (first-fit ascending)"
+stub sams.pool.free bank6 vec.27 trmp helper=_trampoline.bank6.ret form=jmp comment="GC: return a moved run's old extent"
+stub sams.pool.allocg bank6 vec.32 trmp helper=_trampoline.bank6.ret form=jmp comment="GC: allocate a guarded index block (top-down, free page below)"
 helper banke
 stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp
