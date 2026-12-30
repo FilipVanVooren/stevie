@@ -1,10 +1,13 @@
 'use strict';
 // The "File" menu after the standalone Catalog dialog was removed: every
 // choice keeps a working letter marker, "History/Favorites" spells both
-// labels out in full and carries the H and F markers the way "Ins/App"
-// carries I and A, and the retired "Cat" entry leaves no trace - 'C' is
-// inert and the legend never offers it. With the editor buffer locked the
-// menu trims to the read-only choices, which carry their own markers.
+// labels out in full and carries the H and F markers the way
+// "Insert/Append" marks I and A, the retired "Cat" entry leaves no trace
+// ('C' is inert and the legend never offers it), and the retired
+// "Buffers" entry leaves no trace either ('B' is inert; buffers live on
+// the ^K chord now - editor bottom row and main menu). With the editor
+// buffer locked the menu trims to the read-only choices, which carry
+// their own markers.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,8 +21,9 @@ const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 /** How the harness renders VDP codes below 32, which is what a marker is. */
 const MARKER = '\u00b7';
 /** Unlocked-menu words and the character of each that carries a marker. */
-const MENU = [['New', 'N'], ['Open', 'O'], ['Save', 'S'], ['Buffers', 'B'],
-              ['Ins/App', 'I'], ['Ins/App', 'A'], ['Delete', 'D'], ['Print', 'P'],
+const MENU = [['New', 'N'], ['Open', 'O'], ['Save', 'S'],
+              ['Insert/Append', 'I'], ['Insert/Append', 'A'],
+              ['Delete', 'D'], ['Print', 'P'],
               ['Run', 'R'], ['History/Favorites', 'H'], ['History/Favorites', 'F']];
 /** Locked-menu words - the read-only subset, same marker convention. */
 const MENU_LOCKED = [['New', 'N'], ['Open', 'O'], ['Save', 'S'],
@@ -73,8 +77,12 @@ test('the file menu spells out History/Favorites and marks every entry', () => {
     const {info, markers} = menuRows(machine);
     assert.match(info, /History\/Favorites/,
                  assertions.describe(machine, 'Expected the full History/Favorites label.'));
+    assert.match(info, /Insert\/Append/,
+                 assertions.describe(machine, 'Expected the spelled-out Insert/Append label.'));
     assert.doesNotMatch(info, /\bCat\b/,
                         assertions.describe(machine, 'The removed Cat entry must not be offered.'));
+    assert.doesNotMatch(info, /\bBuffers\b/,
+                        assertions.describe(machine, 'The moved Buffers entry must not be offered.'));
     assertMarkers(machine, info, markers, MENU);
     closeFileMenu(machine);
 });
@@ -94,6 +102,24 @@ test('C no longer raises anything from the file menu', () => {
     closeFileMenu(machine);
 });
 
+test('B no longer raises anything from the file menu', () => {
+    const machine = prepare();
+    openFileMenu(machine);
+
+    // Same inert-letter precedent as 'C': the buffers binding moved to
+    // the ^K chord, so B falls on the floor - no buffer dialog, no
+    // crash, and the menu stays up for the next letter.
+    machine.type('b').run(30);
+    assert.ok(!/crash/i.test(machine.text()),
+              `pressing B crashed the CPU:\n${machine.text().split('\n').slice(0, 4).join('\n')}`);
+    assert.ok(!/·\s*File Buffers/.test(machine.text()),
+              assertions.describe(machine, 'B must not raise the buffer dialog.'));
+    const {info} = menuRows(machine);
+    assert.match(info, /History\/Favorites/,
+                 assertions.describe(machine, 'The menu must survive an unbound letter.'));
+    closeFileMenu(machine);
+});
+
 test('the locked file menu trims to the read-only choices', () => {
     const machine = prepare({locked: true});
     machine.openFile('DSK1.AAA');
@@ -102,7 +128,7 @@ test('the locked file menu trims to the read-only choices', () => {
     const {info, markers} = menuRows(machine);
     assert.match(info, /History\/Favorites/,
                  assertions.describe(machine, 'The locked menu must spell out History/Favorites.'));
-    assert.doesNotMatch(info, /Buffers|Ins\/App|\bCat\b/,
+    assert.doesNotMatch(info, /Buffers|Insert\/Append|\bCat\b/,
                         assertions.describe(machine, 'The locked menu must trim the write operations.'));
     assertMarkers(machine, info, markers, MENU_LOCKED);
     closeFileMenu(machine);
