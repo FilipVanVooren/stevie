@@ -15,11 +15,6 @@ txt.stevie:
             even
         .endif
 
-        .ifeq vdpmode, 4880         ; PICO9918 48x80
-            text '  Stevie 2.4.1    '  
-            even
-        .endif
-
         .ifeq vdpmode, 6080         ; PICO9918 60x80
             text '  Stevie 2.4.1    '  
             even

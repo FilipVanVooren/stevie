@@ -49,10 +49,16 @@ setbin() {
           return          
           ;;
 
-        # PICO9918 48x80
+        # PICO9918 48x80 - DROPPED (user directive, 2026-12-30): the
+        # mode-conditional source is gone (equ.vdp.4880.asm,
+        # data.help.4880.asm and the .ifeq vdpmode,4880 blocks), so a
+        # 4880 image cannot be assembled. The branch stays as the
+        # documented re-entry point: restore per
+        # docs/devs/building.md#restoring-vdp-mode-4880 first.
         4880)
-          binary="stevie48_8.bin"
-          return          
+          echo "**** Error **** VDP mode 4880 was dropped from the source tree." >&2
+          echo '**** Error **** Restore procedure: docs/devs/building.md ("Restoring VDP mode 4880"). Aborting!' >&2
+          exit 1
           ;;
 
         # F18a 60x80

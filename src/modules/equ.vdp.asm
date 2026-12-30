@@ -11,11 +11,6 @@
     copy 'equ.vdp.3080.asm' ; Character cursor
   .endif
 
-******************************* PICO9918 48x80 *********************************
-  .ifeq vdpmode, 4880
-    copy 'equ.vdp.4880.asm' ; Character cursor
-  .endif
-
 ******************************* PICO9918 60x80 *********************************
   .ifeq vdpmode, 6080
     copy 'equ.vdp.6080.asm' ; Character cursor
