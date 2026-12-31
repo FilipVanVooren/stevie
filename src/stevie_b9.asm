@@ -134,6 +134,19 @@ main:
         ;-----------------------------------------------------------------------
         copy  "sams.gc.asm"             ; Full text+index compaction pass
         ;-----------------------------------------------------------------------
+        ; Split-view engine (WIP-split-view.md S1) — bank 9 hosts it per the S0
+        ; residency plan (§15.8): the only roomy stub-capable bank. The budget
+        ; calculator FIRST tried the ram.resident chain (callable from any bank
+        ; for free) and CRASHED THE BOOT there — mid-list AND tail-append alike
+        ; (rom.farjump assert near >3148, measured twice at S1 stage 1): the
+        ; resident window is frozen against new code tonight, so everything
+        ; split-owned lives here instead. No vector slot / caller stub yet —
+        ; registry wiring rides with the first external caller (stage 2,
+        ; registry-last-commit strategy). Until then the module assembles local
+        ; only; nothing calls it.
+        ;-----------------------------------------------------------------------
+        copy  "split.calc.budget.asm"   ; Per-pane text budgets (P1 derivation)
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank9.asm" ; Bank specific stubs

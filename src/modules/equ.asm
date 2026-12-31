@@ -363,7 +363,40 @@ tv.pane.type     equ  tv.struct + 230 ; Message-pane type: 0 = error pane (red),
                                        ; reset to the error default by errpane.init
                                        ; (boot + every hide) for the direct
                                        ; pane.errline.show callers.
-tv.free           equ  tv.struct + 232 ; End of structure
+;-------------------------------------------------------------------------------
+; Split-view state (WIP-split-view.md §4, S0 audit §15.3 — allocation consumed)
+;
+; The region >a2e8..>a2ff was audited unused at S0 (src literal/equate sweep +
+; build/list label-address sweep, both clean except the old tv.free marker).
+; HARD CONSTRAINT (measured, WIP-dirtyrow-redraw §7): all of >a000->afff is
+; SAMS page #04 and byte-sized CPU stores (MOVB) into it silently drop —
+; every field below is a WORD at an even offset, read-modify-written whole.
+; That forces five words (10 bytes), not the five packed bytes the S0 plan
+; first sketched; 14 bytes still spare above posA.
+;
+; Initialisation: tv.reset seeds these next to the rowdirty clear (same
+; power-on-garbage rationale); nothing else writes mode/active outside the
+; split engine (S1+ stages).
+;-------------------------------------------------------------------------------
+tv.split.mode    equ  tv.struct + 232 ; 0 = off (today's behaviour, byte-compatible),
+                                       ; 1 = stacked-h split (THE only orientation —
+                                       ; vertical discarded by owner ruling 2026-12-31)
+tv.split.active  equ  tv.struct + 234 ; Keyboard/cursor focus owner: 0 = pane A,
+                                       ; 1 = pane B
+tv.split.aslot   equ  tv.struct + 236 ; Slot index into edb.table (>ffff = unbound);
+                                       ; word-stored, value range 0..edb.table.max-1
+tv.split.bslot   equ  tv.struct + 238 ; Slot index into edb.table (>ffff = unbound)
+tv.split.posa    equ  tv.struct + 240 ; Pane-A text-row budget — THE single source
+                                       ; of truth for the splitter (§9); v1 writes
+                                       ; the nominal half at engage time
+tv.free           equ  tv.struct + 242 ; End of structure
+
+; Split-view values (@tv.split.*)
+split.mode.off   equ  0                ; No split — today's single-pane behaviour
+split.mode.stack equ  1                ; Stacked horizontal split (only orientation)
+split.unbound    equ  >ffff            ; aSlot/bSlot sentinel: pane has no slot
+split.floor      equ  4                ; Minimum TEXT rows per pane (D5, strips excluded)
+split.strips     equ  2                ; Identity-strip rows the layout consumes
 
 ; Pane-type values (@tv.pane.type)
 pane.type.info   equ  1                ; Info pane: theme colour + info header

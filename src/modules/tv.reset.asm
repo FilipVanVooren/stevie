@@ -47,6 +47,22 @@ tv.reset.clearflags:
         bl    @errpane.init         ; Initialize error pane
         clr   @edb.locked           ; Clear editor locked flag
         ;------------------------------------------------------
+        ; Seed the split-view state words (WIP-split-view §4).
+        ; Same power-on-garbage rationale as the flag block above:
+        ; mode must read 0 (byte-compatible single-pane behaviour)
+        ; and the slot sentinels must read unbound on every reset,
+        ; boot included (tv.reset also runs on the file-lifecycle
+        ; paths — idempotent seeding, no consumer exists yet at S1
+        ; stage 1, so mid-session resets cannot corrupt a split).
+        ; Word stores only — the region is SAMS page #04 (MOVB drops).
+        ;------------------------------------------------------
+        clr   @tv.split.mode        ; Off: today's behaviour
+        clr   @tv.split.active      ; Pane A owns focus when split engages
+        li    tmp0,split.unbound    ; >ffff sentinel
+        mov   tmp0,@tv.split.aslot
+        mov   tmp0,@tv.split.bslot
+        clr   @tv.split.posa        ; Budget written at engage time (§9)
+        ;------------------------------------------------------
         ; Remove markers and shortcuts
         ;------------------------------------------------------
         bl    @hchar
