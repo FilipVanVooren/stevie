@@ -908,6 +908,98 @@ SWITCH arrival pin is splitview.stage3.test.cjs test 1 (behavioural; hardware sm
 recommended); (g) the FIX-slot curiosity resolved INTO finding L2 (it was the phantom-bind crash
 source; native scan excludes it by the list's own predicate — no open-ended chase remained).
 
+### §16.6 Stage 3b/4 DESIGN CARRY-FORWARD (analysis bank; not yet implemented)
+
+Everything below was derived from source measurement this session so the next dispatch does not
+re-walk it. Banks/spare figures are at stage-3a head (6b3e264b).
+
+**3b — mirror-image band pipeline (makes pane B genuinely usable).** Core insight chain:
+1. fb.refresh renders the editor buffer into the FRAME BUFFER image (@fb.top.ptr base, pitch
+   @fb.colsline=80, height fb.scrrows.max=22/28/58); the VDP screen gets content ONLY through
+   dump paths whose mapping is image-row r -> physical row r+1 via the EQU constant
+   vdp.fb.toprow.sit (= sit.base+>50, compiled into many modules — NOT runtime-reconfigurable).
+2. Therefore the layout must live IN the image: **image = permanent layout mirror** — rows
+   0..budgetA-1 = pane A text; row posa = strip-B SIT-byte row OR flag-excluded row; rows
+   posa+1..posa+budgetB = pane B text; fits exactly at every mode (2480: 10+1+11<=22; 6080:
+   28+1+29... verify budgetB slack arithmetic per §15.2 when implementing). Full dumps then
+   repaint the correct layout for free; dumpdirty needs ZERO edits (scans flags 0..scrrows-1,
+   copies flagged rows through @fb.top.ptr — both consistent with shifted bases).
+3. Offset mechanics chosen: keep ONE image and shift **@fb.top.ptr** (single writer = fb.init in
+   tv.reset path — audited: resets self-heal both shift and split words) PLUS a resident
+   `tv.split.imgoff` (row offset of the active window inside the image: 0 for A, posa+1 for B)
+   consumed by the two machinery hunks:
+   - fb.markrow (bank 6, 38 B spare): flag index must equal IMAGE row (dumpdirty maps flag r ->
+     image row r -> physical r+1). Hunk = unconditional `a @tv.split.imgoff,tmp0` after the
+     @fb.row load (~3-4 B; imgoff=0 when off => byte-compatible, no gate needed).
+   - vdp.cursor.tat.fb (bank 6): its hide/show paths each apply `ai tmp0,>0100 ; Topline
+     adjustment` before yx2pnt; add `a @tv.split.wxyoff,tmp0` after EACH (~4 B each; wxyoff =
+     imgoff<<8 resident word, 0 when off). Both hunks together ~12-16 B vs 38 spare — MEASURE
+     the guard, bank 6 is unforgiving (tool spare vs guard discrepancy already burned bank 1).
+   - fb.calc.pointer / edb.line.unpack.fb / dumpdirty / linenum / vdpdump.full: NO EDITS —
+     they all derive from @fb.top.ptr at runtime (verified: unpack dst = top.ptr+parm2*pitch;
+     calc.pointer formula reads the word). Cursor-move family verified RELATIVE (wyx inc/dec/a-
+     deltas; down/up helpers = @hb$01-style row-field adds) — only the two b6 conversion hunks
+     above touch absolute coordinates.
+4. fb.refresh (bank 4, 342 B spare) split-mode hunk: when mode!=0 render the ACTIVE window into
+   image rows [imgoff .. imgoff+budget-1] instead of [0..scrrows): loop bound + erase_eob bound
+   gated; scroll fast-path DISABLED under split (force full rebuild — the shift loops would drag
+   the inactive pane's mirror rows); budget words tv.split.budA/.budB staged by the engine on
+   every engage/switch/paint (calc.budget derivation runs there; refresh reads the cached words,
+   no cross-bank call per refresh).
+5. Engine tasks: band-render = for each row: colors.line(normal)+xpym2v(image row -> SIT band row)
+   using the strip.one addressing idiom (NEVER `@<numeric-equ>` in `a` operands — reads RAM at the
+   constant's value address; measured trap). Strip-B ownership decision pending measurement:
+   (a) flag-exclude image row posa in every split flag-raising path (simplest; strips never dumped)
+   vs (b) mirror strip-B SIT bytes into image row posa (survives full-dump storms; needs CPU-side
+   row construction since xutst0 writes VDP directly). Recommend (a) for 3b, revisit if full-dump
+   frequency proves problematic.
+6. Paint tail cursor: split.paint sets wyx from the parked YX (window-relative invariant holds);
+   with wxyoff live, hardware placement rides the b6 hunks automatically — verify empirically.
+7. Test plan (splitview.stage3b.test.cjs or extend stage3 file): band-B content pins (distinct
+   fixture names visible under each strip), B-active typing lands in B's band (coordinate-correct),
+   cursor visibility band checks via TAT reads if harness supports, scroll-in-either-pane pins,
+   dialog-dismiss both-halves repaint pin (§7), full-dump-after-edit pin (the 'BBB 12' resurrection
+   case becomes CONTENT-CORRECT once mirror lands — flip the disclosed-interim comment in
+   splitview.stage2.test.cjs accordingly).
+8. Known traps carried: conditional branches short-range (B-relay law); ci takes register
+   operands (abs idiom for memory); gen_vectors scanner eats literal 'vec.N'/'bankN vec.M' tokens
+   in COMMENTS (sanitise prose); build.sh exits 0 on assembly failure (always grep logs);
+   bank guards stricter than tool spare numbers (b1 lesson); stash/pop discipline around
+   build artifacts (restore bin/list/.buildinfo explicitly BEFORE pop; never blanket build/).
+
+**4a — open-B flow:** reuse dialog.bufs/^K + edk.act.cmdb.load.buf machinery as-is where possible
+(fenced surfaces: read/run only). Targeting rule per §6: loads target the ACTIVE pane's slot;
+occupied targets route through the #179-era confirm path AS IT EXISTS on this base (dialog.bufs
+key.enter slotsDirty branch + confirm cluster — do not fork). Expected integration shape: when
+engaged, the activate-gate foreign-fallback becomes REBIND-active-pane semantics instead of plain
+fb.restore (split.paint's mismatch branch is the seam). VERIFY against data.dialogs fences: any
+new wording = module-local stria pattern (split.msg.*) until owner ratification.
+
+**4b — FCTN+Q detach (§8a):** same intercept shape as FCTN+N (framed hop + dedup; chord >c5 per
+§15.5). Semantics: mode->0, clear imgoff/wxyoff/budA/budB, restore top.ptr shift (fb.init reruns
+only on reset — engine must undo the shift itself: subtract or reload base constant), activate the
+SURVIVING pane's slot through the normal path (full single-view redraw happens naturally because
+the activate gate goes quiet at mode=0), other buffer stays alive in its slot (no close calls).
+Remaining-pane choice: the ACTIVE one at detach time (user's current focus) — provisional, flag
+for owner. Strips vanish with the last paint's... verify no residue rows (blank band area returns
+to normal topline/fb flow via the gate going quiet + one forced full repaint).
+
+**4c — §7 coexistence:** calc.budget already derives deductions (ruler/special/error) from
+scrrows.max (P1); extend policy per D5: shrink eats pane B first down to floor 4; refuse-to-engage
+threshold pool-2 < 8 already enforced (need2/room hints exist); lazy-recompute on visibility
+transitions happens naturally IF refresh/paint re-run calc.budget per use (engine caches into
+budA/budB — recompute at every paint/switch, which cover all transitions observed so far; audit
+pane.errline show/hide flows for any transition that bypasses them). Special-file auto-collapse (P4):
+G3 refuses engage while special file displays; AUTO-collapse hook site = wherever edb.special.file
+gets set/shown — locate before committing to an approach; if the hook site is fence-bound, ship
+refusal-only + disclose. Error-pane-visible switch skip already implemented in G1' (silent).
+
+**Sequencing note:** 3b is the highest-value next unit (without it pane B is display-only);
+4b/4c are independent of 3b internals and can interleave; 4a touches the most fenced surface —
+schedule it with the widest review margin. The :125@2480 disclosure (§16.5 L5) does NOT block 3b/4
+(engine/b4/b6/b9 bytes only) but DOES warrant an orchestrator ruling before more key-context work
+stacks on the current trigger placement.
+
 — End of WIP plan (v5, post-S1-stage-3a). S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
 indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–2 landed
