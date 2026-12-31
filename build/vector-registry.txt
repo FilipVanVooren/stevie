@@ -344,7 +344,7 @@ slot 31 edb.file.tablefresh  Force the FCB table back to lazy-init state at boot
 slot 32 edk.act.loadbuf.probe  Boot-pristine skip-rule probe for the open-into-buffer gate (WIP stage-2b); stays in bank 8 for the _edb.table window labels
 slot 33 TRAP
 
-@vectors bank9   # 16/52 slots used
+@vectors bank9   # 22/52 slots used
 slot  1 dialog.hist  Dialog "File history"
 slot  2 dialog.hist.prev  Select the more recent file
 slot  3 dialog.hist.next  Select the less recent file
@@ -365,7 +365,7 @@ slot 17 fb.get.nonblank  Get column of first non-blank character - moved from ba
 slot 18 split.engage  Split-view: engage the stacked split from FCTN+N (WIP S1 stage 2; prescan-gated on mode=0)
 slot 19 split.paint  Split-view: activate-gate body painting the freshly activated lens into its pane region (WIP S1 stage 2)
 slot 20 split.strip.task  Split-view: slim per-event dual-strip refresher — pane.topline mode-gate target (WIP S1 stage 3)
-slot 21 TRAP
+slot 21 split.collapse  Split-view: auto-collapse an engaged split to a clean single view while a special file displays (WIP S1 stage 4d/PKG-3; tib.uncrunch flow hook — mode-gated, idempotent)
 slot 22 split.refresh.task  Split-view: whole-frame refresh owner while engaged and dialog-free (WIP S1 stage 2; pane.vdpdump handoff-gate target)
 slot 23 TRAP
 slot 24 TRAP
@@ -941,6 +941,8 @@ stub fb.refresh bank4 vec.7 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.colorscheme.botline bank4 vec.32 lean form=jmp
 helper bank6
+helper bank9
+stub split.collapse bank9 vec.21 trmp helper=_trampoline.bank9.ret form=bindirect comment="S1 stage 4d/PKG-3: the tib.uncrunch flow (TI BASIC auto-unpack) collapses an engaged split before its special-file redraw — plain call+return form (dialog.bufs precedent); WIP §16.9.3"
 
 @stubs bank8
 helper bank4

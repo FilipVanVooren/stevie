@@ -1627,17 +1627,110 @@ Hardware-smoke checklist additions (join the §16.8 six-item list):
    overlay window + strip heal timing at human rates; confirm the pinned
    active/lens divergence feels acceptable or want it fixed via 4a.
 
-Headroom ledger continuation (post-4c, measured tool tables):
-b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) ·
-b7 138 · b8 **10** (untouched — end >7F7E) · b9 1396→**1346** · a–d 7998 ·
-bE 3474 · bF 5776. Version stays 2.4.7. Zero artifact commits.
-
 Headroom ledger continuation (measured tool tables, clean stage-3c builds):
 b1 38 · b2 6 · b3 70 · b4 222→**170** · b5 266 · b6 14 (CRITICAL, untouched
 this stage) · b7 138 · b8 **10** (untouched — end >7F7E identical) ·
 b9 1426→**1396** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7.
 Zero artifact commits (working-tree bin/list/.buildinfo churn again left
 for the orchestrator's realign chore).
+
+Headroom ledger continuation (post-4c, measured tool tables):
+b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) ·
+b7 138 · b8 **10** (untouched — end >7F7E) · b9 1396→**1346** · a–d 7998 ·
+bE 3474 · bF 5776. Version stays 2.4.7. Zero artifact commits.
+
+**§16.9.3 Stage-4d — special-file auto-collapse (PKG-3, this package).**
+
+Shipped: `split.collapse` (bank 9, vector slot 21 re-minted from TRAP
+padding per the cfg.hist.save precedent; −36 B → b9 **1310**) = mode:=0 +
+full mirror unstage via the LOCAL split.paint.unstage — idempotent-safe
+(mode==0 returns immediately), no activate (see deviation below), bindings
+deliberately left committed (mode gates every reader; the next engage
+overwrites — no speculative clearing). Hook: tib.uncrunch.asm right after
+`bl @cmdb.dialog.close`, same bindirect call+return shape as the dialog.close
+stub two lines up (dialog.bufs precedent; the adjacency PROVES the form at
+this exact context). Registry: bank-9 slot assignment + a new `helper bank9`
+and stub record in @stubs bank7 (tail-appended — existing b7 stub addresses
+stable); gen_vectors generate/check round-trip clean.
+
+DESIGN DEVIATION D-3 (vs §16.8's recommended option (i) "hook at the SET
+site"): the hook sits at the flow's CONVERGENCE point — post-dialog-close,
+in tib.uncrunch itself — not at the SET site (tib.uncrunch.prg.done). 
+Measured derivation: §16.8 said "measure option (i)'s context first"; the
+measurement shows the SET site runs with the TI-BASIC dialog STILL MAPPED
+(§3.2 caution class) and machinery between it and the flow's authoritative
+redraw (SAMS f000 remap, dialog close + beneath-repaint). Coverage is
+IDENTICAL because tib.uncrunch.prg has exactly ONE caller (grep-verified:
+tib.uncrunch.asm only) and the SET→consume span crosses zero user-visible
+frames (one cooperative call chain) — while the exposure window shrinks to
+zero: unstage lands two lines before the flow's own fb.refresh rebuilds
+the window CLASSIC through the unstaged geometry. The SET site itself stays
+UNTOUCHED (the edb.special.file writer census is unchanged).
+Survivor semantics — second disclosed deviation from §16.6-4b's provisional
+"active pane" choice: NO activate at all. The load flow's subject IS the
+buffer that just received the program; activating another slot would yank
+the view away from it (and brush §3.2 should the hook ever move). The
+survivor is therefore whatever buffer the load targeted — forced by flow
+mechanics, recorded for owner awareness alongside 4b's frozen chord question.
+"Honest hint if space-degenerate": collapsed-to-single-view is never
+degenerate; the degenerate-space voice for special files remains G3's
+refusal hint (split.msg.spec, mechanics pinned in the family since stage 2;
+wording PROVISIONAL per §16.8). An extra "split collapsed" toast would be a
+new product-semantics surface → owner-signature item → report-don't-implement.
+
+PRODUCER REACHABILITY (disclosure — why no committed pin tonight): the full
+chain is mapped — dialog.basic digits (key.num.N, id.dialog.basic) → raw
+ TibasicN stubs (rom.stubs.bank1.asm) set tib.session → session run →
+autounpk gate → tibasic.uncrunch stub → farjump bank7 vec.5 → prepare/prg
+(SET) → close → HOOK → classic refresh. tib.session originates ONLY from
+the TI BASIC console environment: boot.test.cjs pokes it directly (probe
+class, resets after) — that poke IS the evidence the chord path needs real
+TI BASIC state no Stevie-only harness fixture can produce (§16.8's
+BASIC-token-fixture check stands). House rule (user-producible states only)
+forbids a committed pin; verification instead rides the safety net: build
+gates ×3 zero-hit, gen_vectors round-trip, family **81/81**, FULL battery
+INCLUDING the load-family/#181 suites (fileio + loadbuf added to the standard
+A+B list for this package's blast radius): **145/145/143 applicable, 0 fail**,
+golden **IDENTICAL** (structural mode=0 proof: the hook is abs+jeq-no-op on
+every existing flow; collapse is unreachable without a special file),
+kbd-timing membership IDENTICAL to the floor record, linenum disclosed-red
+only. Freshness attested: bins-post-stage4d.md5, find -newer empty,
+no main-checkout leakage. Morning options if emulated coverage is wanted:
+(i) harness capability for a Tibasic-session fixture (disk-format research —
+multi-night scope, NOT attempted blind); (ii) scratch probe-class exercise
+with poked session+special-file (forensic only, never committed); (iii)
+real-metal acceptance via smoke item 9.
+
+FINDING — BANK-7 HEADROOM SEMANTICS (measurement hygiene; travels to the
+morning ledger + bank-refactor material): the build table's "b7 spare 138 /
+end >7EFE" is FIXED-TAIL DOMINATED — stevie_b7.asm code+stubs+data run
+contiguously, then `aorg >7d00` anchors data.scrpad.asm and the `.ifge $,
+>7f88` guard measures POST-anchor positions. Consequences, both measured
+tonight: (a) b7 CODE growth is invisible to the table number until it
+collides with the anchor — the true code→anchor gap is ≈3 KB (this
+package's ~60 B of stubs+hook moved the pre-anchor terminus to >70FE vs
+the >7d00 anchor), so b7 is NOT actually tight-class for additions and the
+ledger's 138 has been over-restrictive since S0; (b) OPEN QUESTION: what
+xas99 does if code grows INTO >7d00 (backward-aorg error vs silent overlap)
+— the guard cannot catch a gap collision. NOT resolved tonight (tooling/
+semantics changes need orchestration visibility); recorded here so the
+morning headroom ledger for b7 carries both numbers.
+
+Hardware-smoke checklist addition:
+9. SPECIAL-FILE AUTO-COLLAPSE on metal (the only acceptance route tonight):
+   with AutoUnpack enabled and a split engaged, load a tokenized TI BASIC
+   program through the session path — the split must collapse to a clean
+   single view showing the program (strips gone, no residue rows, cursor at
+   1:1); FCTN+N afterwards must refuse honestly with the spec hint while
+   the special file displays, and re-engage normally once a normal file is
+   back in the buffer.
+
+Headroom ledger continuation (post-4d, measured tool tables):
+b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) ·
+b7 table-138 UNCHANGED but see the semantics finding above (true code gap
+≈3 KB; pre-anchor terminus >70FE) · b8 **10** (untouched — end >7F7E) ·
+b9 1346→**1310** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7.
+Zero artifact commits.
 
  S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),

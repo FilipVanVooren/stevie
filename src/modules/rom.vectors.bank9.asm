@@ -25,7 +25,7 @@ vec.17  data  fb.get.nonblank       ; Get column of first non-blank character - 
 vec.18  data  split.engage          ; Split-view: engage the stacked split from FCTN+N (WIP S1 stage 2; prescan-gated on mode=0)
 vec.19  data  split.paint           ; Split-view: activate-gate body painting the freshly activated lens into its pane region (WIP S1 stage 2)
 vec.20  data  split.strip.task      ; Split-view: slim per-event dual-strip refresher — pane.topline mode-gate target (WIP S1 stage 3)
-vec.21  data  cpu.crash             ;
+vec.21  data  split.collapse        ; Split-view: auto-collapse an engaged split to a clean single view while a special file displays (WIP S1 stage 4d/PKG-3; tib.uncrunch flow hook — mode-gated, idempotent)
 vec.22  data  split.refresh.task    ; Split-view: whole-frame refresh owner while engaged and dialog-free (WIP S1 stage 2; pane.vdpdump handoff-gate target)
 vec.23  data  cpu.crash             ;
 vec.24  data  cpu.crash             ;

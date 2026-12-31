@@ -598,6 +598,53 @@ split.paint.unstage:
         .popregs 1
 
 ***************************************************************
+* split.collapse
+* Auto-collapse entry: tear the layout down to a clean single view
+* WITHOUT touching the resident buffer (stage 4d/PKG-3).
+***************************************************************
+* bl @split.collapse          (bank-9 vector slot 21; the ONLY
+*                            caller today is the tib.uncrunch flow
+*                            via its bank-7 stub record — a TI
+*                            BASIC program arriving mid-split)
+*--------------------------------------------------------------
+* INPUT
+* none — resident state only. Idempotent-safe: mode==0 returns
+* immediately (the caller gates too; the guard keeps any future
+* caller honest without a second wiring review).
+* OUTPUT
+* tv.split.mode := 0 and the mirror staging fully unstaged (image
+* base restored, both offset words zeroed, budlim = fb.scrrows) via
+* split.paint.unstage — every consumer then behaves exactly like
+* mode=0 until the next engage re-stages. The bindings
+* (aslot/bslot/active/posa) stay committed deliberately: mode=0
+* gates every reader today and the next engage overwrites them —
+* no speculative clearing.
+*--------------------------------------------------------------
+* Remarks
+* NO activate call here, deliberately (§16.6-4b's detach sketch
+* activated the surviving pane): the uncrunch flow redraws through
+* its OWN fb.refresh two lines after the hook point, CLASSIC
+* (single view) through the now-unstaged geometry — activating
+* another slot would yank the view away from the program that just
+* loaded (the flow's subject) and brush §3.2's no-activate-
+* beneath-a-dialog discipline should the hook ever move. The
+* survivor is therefore whatever buffer the load targeted —
+* disclosed deviation from 4b's provisional "active pane" choice,
+* forced by flow mechanics (WIP §16.9.3).
+* Register usage: tmp0 (.pushregs 1); the local unstage call keeps
+* its own frame. No parm word touched (the trampoline contract
+* clobbers tmp0-2 only; nothing live crosses the hop).
+********|*****|*********************|**************************
+split.collapse:
+        .pushregs 1
+        abs   @tv.split.mode
+        jeq   split.collapse.exit
+        clr   @tv.split.mode          ; Off: strict 0
+        bl    @split.paint.unstage    ; LOCAL: full-window degradation staging
+split.collapse.exit:
+        .popregs 1
+
+***************************************************************
 * split.copy.pane
 * Copy the current fb image into a pane's SIT region, optionally
 * initializing each row's attributes to the framebuffer colour.
