@@ -109,6 +109,16 @@ dialog.fav.to.open.vector:
         data  vec.6
 
 ***************************************************************
+* Stub for "sams.gc.compact"
+* bank9 vec.16
+********|*****|*********************|**************************
+sams.gc.compact:
+        mov   @sams.gc.compact.vector,@trmpvector
+        jmp   _trampoline.bank9.ret ; GC Phase-2 trigger: one compaction pass on a pool-side load failure (repair-and-retry)
+sams.gc.compact.vector:
+        data  vec.16
+
+***************************************************************
 * Trampoline bank 4 with return
 ********|*****|*********************|**************************
 _trampoline.bank4.ret:
