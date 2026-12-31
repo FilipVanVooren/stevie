@@ -364,6 +364,8 @@ cancels. When the slot you picked still holds a buffer, Stevie asks first
 (*Buffer in use*); confirming moves the new file in beside it and closes
 the old one afterwards, so nothing is lost mid-switch.
 
+![The Load-into-buffer prompt and its slot panel](images/manual/22-loadbuf-panel.png)
+
 When every buffer is in use, choosing a file takes you straight to this
 prompt instead of refusing the open: digits select a slot, an occupied slot
 asks before replacing it in place, and **F9** backs out. A bare ENTER inside
