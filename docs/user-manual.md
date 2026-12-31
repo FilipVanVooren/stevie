@@ -497,6 +497,11 @@ Press **`^K`** to flag or unflag the selected file or directory as a favorite
 snapshots the outgoing buffer into its slot, so the edits survive the switch
 and simply wait for you (§8.2).
 
+Loading a large file takes a moment, and **FCTN 4** aborts it: Stevie
+closes the file, hands back the pages the load consumed and reports
+*File operation aborted by user (break)* — the buffer stays exactly as it
+was before the open (§8.8).
+
 ### 8.2 Several files at once
 
 Opening another file does not throw the first one away: Stevie keeps up to
@@ -558,6 +563,10 @@ default no terminator is appended; when one is, its ASCII code comes from the
 `LINETERM` setting (13, carriage return, is the usual choice). FCTN H and
 FCTN L move to the start and end of the input line within the dialog.
 
+A save writes the buffer record by record, and **FCTN 4** aborts it mid-write:
+Stevie closes the file and reports *File operation aborted by user (break)*
+(§8.8).
+
 ### 8.4 Insert, append and delete
 
 - **`^I`** — insert a file at the cursor line
@@ -567,6 +576,8 @@ FCTN L move to the start and end of the input line within the dialog.
 
 Insert, append and delete all offer the catalog browser inside their dialog
 (§8.5); none of them switches to another buffer, so unsaved edits stay put.
+Insert and append read the chosen file record by record, just like Open
+(§8.1), so **FCTN 4** aborts them mid-read as well (§8.8).
 
 ### 8.5 The catalog browser
 
@@ -689,9 +700,11 @@ elsewhere; menu **Options → Save settings** writes it back.
 - **`^J`** — run a program image (EA5): type a file or pick it from the
   catalog; Stevie loads the image into memory and runs it.
 
-During any long operation, press **FCTN 4** to abort it — this is the
-console's BREAK key, and Stevie reports *File operation aborted by user
-(break)*. (FCTN 4 is the page-down key during ordinary editing; it acts as
+While Stevie reads or writes a file record by record — opening (§8.1),
+inserting and appending (§8.4), saving (§8.3) — press **FCTN 4** to abort
+the operation: Stevie closes the file, releases whatever the interrupted
+transfer had taken, and reports *File operation aborted by user (break)*.
+(FCTN 4 is the page-down key during ordinary editing (§7.2); it acts as
 BREAK only while a file operation is running.) Failures report the DSR status
 code so you can tell what went wrong (§14).
 
