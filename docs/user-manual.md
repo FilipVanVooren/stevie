@@ -462,6 +462,7 @@ devices and directories:
 | SPACE | Parent directory |
 | `^V` | File preview on / off |
 | `^K` | Flag or unflag the selected file or directory (in the Open dialog) |
+| FCTN B | Choose the buffer slot for the file being opened — raises the *Load into buffer* prompt with its slot panel (Open dialog, §8.1) |
 | `^0` | TIPI |
 | `^1` – `^9` | DSK1 – DSK9 |
 | `^A` – `^C` | SCS1 – SCS3 |
@@ -471,6 +472,15 @@ The on-screen hint abbreviates the IDE keys as `^I-G`; they are in fact
 `^I`, `^F` and `^G`. The header shows the volume name, file count and
 free/used space. Selecting a file copies its path into the input line, so you
 can edit it before opening.
+
+**FCTN B** works while the browser is up in the Open dialog: it raises the
+*Load into buffer* prompt (§8.1) with its slot panel, so you can choose the
+buffer slot the selected file will occupy instead of letting Stevie pick one.
+The dialog advertises the chord on its hint line — *Enter filename, or FCTN B
+choose buffer.* — and the favorites flow reuses the Open dialog's bindings,
+so it carries the chord too. The Insert and Append dialogs deliberately do
+not bind FCTN B; theirs keeps the plain *Enter filename or pick file from
+catalog.* wording.
 
 **`^V`** swaps the browser for a single-column list with a preview pane on
 the right: the selected DIS/VAR or DIS/FIX 80 file's first lines appear there
