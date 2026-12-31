@@ -28,7 +28,9 @@ Commands:
   extract    parse src -> rewrite registry + raw blocks
   generate   parse registry -> write src files (--out DIR for dry run)
   compact    pack slot numbers per bank (--reap also frees unreferenced slots)
-  check      regenerate into temp dir, diff vs src; exit 1 on drift
+  check      regenerate into temp dir, diff vs src; also validate
+             cross-section slot semantics (stub targets vs the target
+             bank's ladder, header counts); exit 1 on drift/errors
 
 Round-trip contract: generate(extract(src)) emits the same code in the same
 order as src; only comment/whitespace cosmetics may differ. Proof of any
@@ -675,7 +677,10 @@ def cmd_extract(_args):
 LEGACY_SLOT_MAX = 64
 
 
-def load_registry(slot_limit=SLOT_MAX, normalize=True):
+def load_registry(slot_limit=SLOT_MAX, normalize=True, declared_counts=None):
+    """Parse the registry. declared_counts (optional dict) receives each
+    '@vectors bankN' header's '# X/Y slots used' claim as
+    (used, total, lineno) for the drift report - header_count_warnings()."""
     vectors, stubs = {}, {}
     section = None
     with open(REGISTRY, encoding="latin-1") as fh:
@@ -688,6 +693,11 @@ def load_registry(slot_limit=SLOT_MAX, normalize=True):
                     bank = re.match(r"@vectors bank(\w+)", line).group(1)
                     vectors[bank] = {}
                     section = "v"
+                    if declared_counts is not None:
+                        hm = re.search(r"#\s*(\d+)/(\d+)\s+slots used", line)
+                        if hm:
+                            declared_counts[bank] = (
+                                int(hm.group(1)), int(hm.group(2)), lineno)
                 elif line.startswith("@stubs "):
                     bank = re.match(r"@stubs bank(\w+)", line).group(1)
                     stubs[bank] = []
@@ -740,6 +750,7 @@ def load_registry(slot_limit=SLOT_MAX, normalize=True):
                                               else "Longjump")
                         else:
                             blk["variant"] = kv["variant"]
+                    blk["line"] = lineno
                     stubs[list(stubs)[-1]].append(blk)
                 else:
                     sys.exit(f"registry:{lineno}: unrecognized line: {line}")
@@ -1108,6 +1119,50 @@ def external_ref_errors(vectors):
     return errs
 
 
+def stub_target_errors(vectors, stubs):
+    """Registry stub records targeting an empty or missing slot.
+
+    Cross-section semantics the generate/diff loop cannot see on its own: a
+    generated stub bakes 'data vec.N' for whatever slot its record names, so
+    a record retargeted at a TRAP - or absent - slot of the destination bank
+    assembles cleanly and traps at run time. Registry-side sibling of
+    external_ref_errors(), which covers the hand-written sites outside the
+    registry (compact --reap mints exactly this class of staleness)."""
+    errs = []
+    for bank, blocks in stubs.items():
+        for blk in blocks:
+            dest, vec = blk.get("dest"), blk.get("vec")
+            if vec is None or not dest:
+                continue                      # shared helpers carry no slot
+            target = vectors.get(dest, {}).get(vec)
+            if target is not None and target[0] != "TRAP":
+                continue
+            name = blk.get("label") or blk.get("file", "?")
+            state = ("empty (TRAP)" if target is not None
+                     else "not recorded in that bank's ladder")
+            errs.append(f"registry:{blk.get('line', '?')}: stub '{name}' "
+                        f"targets bank{dest} vec.{vec}, which is {state}")
+    return errs
+
+
+def header_count_warnings(declared, vectors):
+    """Report '@vectors bankN' header counts that disagree with the slots.
+
+    Detection only: the header comment itself is deliberately not rewritten
+    here (the registry is hand-editable, and a lane mid-flight may still be
+    adding slots), but a reported drift keeps future lanes honest instead of
+    letting '# x/52 slots used' rot silently next to the recorded labels."""
+    warns = []
+    for bank, (used, total, _lineno) in sorted(declared.items()):
+        actual = sum(1 for t, _ in vectors.get(bank, {}).values()
+                     if t != "TRAP")
+        if used != actual or total != SLOT_MAX:
+            warns.append(f"@vectors bank{bank} header declares "
+                         f"{used}/{total} slots used but {actual}/{SLOT_MAX} "
+                         f"non-TRAP slots are recorded below it")
+    return warns
+
+
 def _swap_token(line, bank, mapping, comment=False):
     """Rewrite the slot reference in one line; returns (line, changed).
 
@@ -1320,15 +1375,21 @@ def drift_files(vectors, stubs):
 
 
 def cmd_check(_args):
-    vectors, stubs = load_registry()
+    declared = {}
+    vectors, stubs = load_registry(declared_counts=declared)
     problems = list(ceiling_errors(vectors)) + external_ref_errors(vectors)
     for p in problems:
         print(f"LAYOUT: {p}")
+    target_errs = stub_target_errors(vectors, stubs)
+    for p in target_errs:
+        print(f"REGISTRY: {p}")
     drift = drift_files(vectors, stubs)
     if drift:
         print(f"\nDRIFT in {len(drift)} file(s): {', '.join(drift)}")
         print("fix: python3 build/tools/gen_vectors.py generate   (then commit)")
-    if drift or problems:
+    for w in header_count_warnings(declared, vectors):
+        print(f"WARN: {w}")
+    if drift or problems or target_errs:
         sys.exit(1)
     print("gen_vectors check: src matches registry (vectors + stubs up to date)")
 
