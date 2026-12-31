@@ -30,8 +30,10 @@ This manual describes version **2.4.4**.
   - [6.1 Find](#61-find)
   - [6.2 Replace](#62-replace)
 - [7. Moving around](#7-moving-around)
-  - [7.1 Goto line](#71-goto-line)
-  - [7.2 Horizontal scroll and tabs](#72-horizontal-scroll-and-tabs)
+  - [7.1 Cursor movement](#71-cursor-movement)
+  - [7.2 Screen and view movement](#72-screen-and-view-movement)
+  - [7.3 Through the file](#73-through-the-file)
+  - [7.4 Horizontal scroll and tabs](#74-horizontal-scroll-and-tabs)
 - [8. Working with files](#8-working-with-files)
   - [8.1 Open](#81-open)
   - [8.2 Several files at once](#82-several-files-at-once)
@@ -162,8 +164,8 @@ bottom line shows `INS+` beside the mode. Turn it on in the Options menu
 | FCTN 4 (`^X`) | Page down |
 | FCTN V / B | Top / bottom of the visible screen |
 | `^V` / `^B` | Top / bottom of the whole file |
-| FCTN 5 / `^W` | Scroll the view window right / left (§7.2) |
-| FCTN 7 / `^T` | Next / previous tab stop (§7.2) |
+| FCTN 5 / `^W` | Scroll the view window right / left (§7.4) |
+| FCTN 7 / `^T` | Next / previous tab stop (§7.4) |
 
 ### 4.2 Deleting and inserting
 
@@ -292,7 +294,7 @@ one-key toggle panel for the things you switch often:
 |---|---|---|
 | **C**olors | C | Cycle the colour scheme (same as `^Z`, §10.3) |
 | **F**ind / **R**eplace | F, R | Open the Find or Replace dialog (§6) |
-| **G**oto | G | Open the Goto-line dialog (§7.1) |
+| **G**oto | G | Open the Goto-line dialog (§7.3) |
 | **U**ser ruler | U | Show or hide the column ruler (§10.1) |
 | Gu**t**ter | T | Show or hide the line-number gutter (§10.2) |
 | **M1** / **M2** | 1, 2 | Set the block start / end marker (§9) |
@@ -378,14 +380,74 @@ answers with:
 
 ## 7. Moving around
 
-### 7.1 Goto line
+Moving around in Stevie means three different things: stepping the caret
+through the text, moving the view window — the screenful of lines you see —
+and jumping through the file itself. The chords all live in the editor; the
+table gathers them in one place:
 
-Press **`^G`** to open the Goto dialog, type a line number — or `0` for the
-end of the file — and press ENTER.
+| Key | Action | Detail |
+|---|---|---|
+| FCTN E / X | Caret up / down | §7.1 |
+| FCTN S / D | Caret left / right | §7.1 |
+| FCTN H / L | Start / end of line | §7.1 |
+| FCTN J / K | Previous / next word (within the line) | §7.1 |
+| FCTN 6 (`^E`) / FCTN 4 (`^X`) | Page up / down | §7.2 |
+| FCTN V / B | Caret to top / bottom of the visible screen | §7.2 |
+| `^V` / `^B` | Top / bottom of the whole file | §7.3 |
+| `^G` | Goto line | §7.3 |
+| FCTN 5 / `^W` | Scroll the view window right / left | §7.4 |
+| FCTN 7 / `^T` | Next / previous tab stop | §7.4 |
+
+These are the same chords §4.1 lists in its cursor table; they are repeated
+here so this chapter can be used on its own.
+
+### 7.1 Cursor movement
+
+The caret chords are the everyday ones:
+
+| Key | Action |
+|---|---|
+| FCTN E / X | Up / Down |
+| FCTN S / D | Left / Right |
+| FCTN H / L | Home (start of line) / End (end of line) |
+| FCTN J / K | Previous word / Next word |
+
+Word jumps stay inside the line: FCTN J at the first column does nothing,
+and FCTN K stops at the last character of the line. Home and End refer to
+the *line*, not the file — for the whole file see §7.3. With the
+line-number gutter visible (§10.2), End stops at the last visible column,
+so the cursor never lands in the hidden right part of a long line.
+
+### 7.2 Screen and view movement
+
+**FCTN 6** (`^E`) and **FCTN 4** (`^X`) page up and down: each press moves
+the view one screenful and puts the caret on the top line of the new page.
+Paging respects the file ends: FCTN 6 on the first page leaves the view
+where it is, and FCTN 4 stops as soon as a page holds the last line —
+`^B` (§7.3) reaches the true end of the file.
+
+**FCTN V** and **FCTN B** move the caret to the top and bottom of the
+*visible* screen without scrolling anything: FCTN V jumps the caret up to
+the first line now on screen, FCTN B down to the last one. To move the view
+itself to the ends of the file, use `^V` / `^B` (§7.3).
+
+### 7.3 Through the file
+
+**`^V`** jumps the caret — and the view — to the first line of the file.
+**`^B`** jumps to the end: Stevie scrolls so the last screenful fills the
+view and puts the caret on the last line. When the whole file already fits
+on screen, `^B` has nothing to do.
+
+For a known destination, press **`^G`** to open the Goto dialog, type a
+line number — or `0` for the end of the file — and press ENTER:
 
 ![The Goto dialog](images/manual/08-goto.png)
 
-### 7.2 Horizontal scroll and tabs
+While a search has matches, **`^,`** and **`^.`** walk to the previous and
+next match (§6.1); those chords belong to the search, not to plain
+navigation.
+
+### 7.4 Horizontal scroll and tabs
 
 When a line is wider than the screen, slide the view window with:
 
