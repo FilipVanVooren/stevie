@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261231-1233000
+0002               * BUILD: 261231-1353470
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -142,33 +142,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0004               ***************************** F18a/PICO9918 24x80 ******************************
 0008               
 0009               ***************************** F18a/PICO9918 30x80 ******************************
-0011                   copy 'equ.vdp.3080.asm' ; Character cursor
-     **** ****     > equ.vdp.3080.asm
-0001               * FILE......: equ.vdp.3080.asm
-0002               * Purpose...: F18a/PICO9918 30x80 mode
+0013               
+0014               ******************************* PICO9918 60x80 *********************************
+0016                   copy 'equ.vdp.6080.asm' ; Character cursor
+     **** ****     > equ.vdp.6080.asm
+0001               * FILE......: equ.vdp.6080.asm
+0002               * Purpose...: PICO9918 60x80 mode
 0003               
 0005               
 0006               *--------------------------------------------------------------
-0007               * Video mode configuration (stevie)
+0007               * Video mode configuration (stevie) - Graphics mode 48x80
 0008               *--------------------------------------------------------------
-0009      0007     cmdb.rows                 equ  7       ; Number of rows in command buffer
-0010      001D     pane.botrow               equ  29      ; Bottom row on screen
-0011      0050     colrow                    equ  80      ; Columns per row
-0012      0001     device.f18a               equ  1       ; F18a/PICO9918 on
-0013               
-0014               *--------------------------------------------------------------
-0015               * Video mode configuration (stevie) - Graphics mode 30x80
-0016               *--------------------------------------------------------------
-0017      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
-0018      0960     vdp.sit.size              equ  30*80   ; VDP SIT size 80 columns, 30 rows
-0019      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
-0020      0960     vdp.tat.size              equ  30*80   ; VDP TAT size 80 columns, 30 rows
-0021      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0009      0000     vdp.sit.base              equ  >0000   ; VDP SIT base address
+0010      12C0     vdp.sit.size              equ  60*80   ; VDP SIT size 80 columns, 60 rows
+0011      12C0     vdp.tat.base              equ  >12c0   ; VDP TAT base address
+0012      12C0     vdp.tat.size              equ  60*80   ; VDP TAT size 80 columns, 60 rows
+0013      2800     vdp.pdt.base              equ  >2800   ; VDP PDT base address
+0014               
+0015               *--------------------------------------------------------------
+0016               * Video mode configuration (stevie)
+0017               *--------------------------------------------------------------
+0018      000C     cmdb.rows                 equ  12      ; Number of rows in command buffer
+0019      003B     pane.botrow               equ  59      ; Bottom row on screen
+0020      0050     colrow                    equ  80      ; Columns per row
+0021      0001     device.f18a               equ  1       ; F18a/PICO9918 on
 0022               
 0023      0050     vdp.fb.toprow.sit         equ  vdp.sit.base + >50   ; VDP SIT 1st Framebuf row
 0024      1310     vdp.fb.toprow.tat         equ  vdp.tat.base + >50   ; VDP TAT 1st Framebuf row
-0025      0910     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
-0026      1BD0     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
+0025      1270     vdp.botrow.sit            equ  vdp.sit.base + vdp.sit.size - colrow ; Bottom row TAT position
+0026      2530     vdp.botrow.tat            equ  vdp.tat.base + vdp.tat.size - colrow ; Bottom row TAT position
 0027               
 0028               *--------------------------------------------------------------
 0029               * VDP memory setup for file handling
@@ -194,8 +196,6 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0049      2800     sprpdt  equ   >2800                 ; VDP sprite pattern table
 0050               
                    < equ.vdp.asm
-0013               
-0014               ******************************* PICO9918 60x80 *********************************
                    < stevie_b8.asm
 0031                       copy  "equ.asm"             ; Stevie main configuration
      **** ****     > equ.asm
@@ -7271,7 +7271,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      31C6 A310     
 0033               
 0034 31C8 0204  20         li    tmp0,pane.botrow-1    ; \ Framebuffer
-     31CA 001C     
+     31CA 003A     
 0035 31CC C804  38         mov   tmp0,@fb.scrrows.max  ; / Maximum number of physical rows for fb
      31CE A320     
 0036               
@@ -7839,7 +7839,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0029 3366 04E0  34         clr   @cmdb.visible         ; Hide command buffer
      3368 A702     
 0030 336A 0204  20         li    tmp0,cmdb.rows
-     336C 0007     
+     336C 000C     
 0031 336E C804  38         mov   tmp0,@cmdb.scrrows    ; Set current command buffer size
      3370 A706     
 0032 3372 C804  38         mov   tmp0,@cmdb.default    ; Set default command buffer size
@@ -7857,7 +7857,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ; Calculate VDP address of CMDB top row (TAT!)
 0040                       ;------------------------------------------------------
 0041 3386 0204  20         li    tmp0,pane.botrow      ; \
-     3388 001D     
+     3388 003B     
 0042 338A 6120  34         s     @cmdb.scrrows,tmp0    ; | pos = Y * (columns per row)
      338C A706     
 0043 338E 3920  70         mpy   @wcolmn,tmp0          ; | result is in tmp1
@@ -16600,51 +16600,59 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      78F4 3000     
 0093 78F6 A184  18         a       tmp0,tmp2               ; tmp2 <- '0' + N
 0094 78F8 D546  30         movb    tmp2,*tmp1
-0095 78FA 0206  20         li      tmp2,>1A00              ; Length 26 = 25 chars + 1
-     78FC 1A00     
-0096                                                       ; (error.display copies len bytes
-0097                                                       ;  total: the length byte + len-1
-0098                                                       ;  chars - the digit is the 26th)
-0099 78FE 0204  20         li      tmp0,rambuf
+0095 78FA 0206  20         li      tmp2,>1900              ; Length byte = chars (25 = prefix 24 +
+     78FC 1900     
+0096                                                       ; digit). error.display reads the prefix
+0097                                                       ; as the character count and copies len+1
+0098                                                       ; bytes total (the length byte + the
+0099                                                       ; chars, WIP §22.3/§26 history); storing
+0100                                                       ; chars+1 here over-copied one byte past
+0101                                                       ; the digit and rendered it as a trailing
+0102                                                       ; garbage glyph - the sibling defect #160
+0103                                                       ; fixed producer-side in edk.act.save.all
+0104                                                       ; (commit 7428a825).
+0105 78FE 0204  20         li      tmp0,rambuf
      7900 A100     
-0100 7902 D506  30         movb    tmp2,*tmp0
-0101 7904 1010  14         jmp     fm.delfile.guard.messaged
-0102               fm.delfile.guard.two:
-0103 7906 0206  20         li      tmp2,>3100              ; '1'
+0106 7902 D506  30         movb    tmp2,*tmp0
+0107 7904 1010  14         jmp     fm.delfile.guard.messaged
+0108               fm.delfile.guard.two:
+0109 7906 0206  20         li      tmp2,>3100              ; '1'
      7908 3100     
-0104 790A D546  30         movb    tmp2,*tmp1
-0105 790C 0585  14         inc     tmp1
-0106 790E 0224  22         ai      tmp0,-10                ; Unit digit 0
+0110 790A D546  30         movb    tmp2,*tmp1
+0111 790C 0585  14         inc     tmp1
+0112 790E 0224  22         ai      tmp0,-10                ; Unit digit 0
      7910 FFF6     
-0107 7912 0A84  32         sla     tmp0,8
-0108 7914 0206  20         li      tmp2,>3000              ; '0'
+0113 7912 0A84  32         sla     tmp0,8
+0114 7914 0206  20         li      tmp2,>3000              ; '0'
      7916 3000     
-0109 7918 A184  18         a       tmp0,tmp2               ; tmp2 <- '0' + unit
-0110 791A D546  30         movb    tmp2,*tmp1
-0111 791C 0206  20         li      tmp2,>1B00              ; Length 27 = 26 chars + 1
-     791E 1B00     
-0112 7920 0204  20         li      tmp0,rambuf
+0115 7918 A184  18         a       tmp0,tmp2               ; tmp2 <- '0' + unit
+0116 791A D546  30         movb    tmp2,*tmp1
+0117 791C 0206  20         li      tmp2,>1A00              ; Length byte = chars (26 = prefix 24 +
+     791E 1A00     
+0118                                                       ; two digits); see the one-digit case for
+0119                                                       ; the chars-not-chars+1 convention (#160)
+0120 7920 0204  20         li      tmp0,rambuf
      7922 A100     
-0113 7924 D506  30         movb    tmp2,*tmp0
-0114               fm.delfile.guard.messaged:
-0115 7926 0205  20         li      tmp1,rambuf
+0121 7924 D506  30         movb    tmp2,*tmp0
+0122               fm.delfile.guard.messaged:
+0123 7926 0205  20         li      tmp1,rambuf
      7928 A100     
-0116 792A C805  38         mov     tmp1,@parm1
+0124 792A C805  38         mov     tmp1,@parm1
      792C A016     
-0117 792E 06A0  32         bl      @error.display              ; bank-4 stub: to the error line
+0125 792E 06A0  32         bl      @error.display              ; bank-4 stub: to the error line
      7930 7DAA     
-0118 7932 0204  20         li      tmp0,>ffff
+0126 7932 0204  20         li      tmp0,>ffff
      7934 FFFF     
-0119 7936 C804  38         mov     tmp0,@outparm1              ; Refused = delete failed
+0127 7936 C804  38         mov     tmp0,@outparm1              ; Refused = delete failed
      7938 A018     
-0120 793A 1004  14         jmp     fm.delfile.guard.exit
-0121               fm.delfile.guard.proceed:
-0122 793C C839  50         mov     *stack+,@parm1              ; Restore the descriptor
+0128 793A 1004  14         jmp     fm.delfile.guard.exit
+0129               fm.delfile.guard.proceed:
+0130 793C C839  50         mov     *stack+,@parm1              ; Restore the descriptor
      793E A016     
-0123 7940 06A0  32         bl      @fm.delfile                 ; bank-2 stub: parm1 passes through
+0131 7940 06A0  32         bl      @fm.delfile                 ; bank-2 stub: parm1 passes through
      7942 7DEC     
-0124               fm.delfile.guard.exit:
-0125                       .popregs 2
+0132               fm.delfile.guard.exit:
+0133                       .popregs 2
      **** ****     > POPREGS
 0008 7944 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 7946 C179  30         mov   *stack+,tmp1          ; Pop tmp1
@@ -18261,7 +18269,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0038               ***************************************************************
 0039               stevie.80x30:
 0040                      ; VDP#0
-0045 7FC8 04              byte   >04
+0048 7FC8 0C              byte   >0c
 0050                      ; VDP#1 - VDP#7
 0051 7FC9   F0            byte   >f0,>00,>4b,>05,>4b,>05,SPFCLR,0,80
      7FCA 004B     
@@ -18603,7 +18611,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.pankeys........ >a72c :     
     cmdb.panmarkers..... >a72a :     
     cmdb.prevcursor..... >a70e :     
-    cmdb.rows........... >0007 :     
+    cmdb.rows........... >000c :     
     cmdb.scrrows........ >a706 :     
     cmdb.size........... >0100 :     
     cmdb.struct......... >a700 :     
@@ -19536,7 +19544,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     p2.form1............ >7242 :     
     p2.form2............ >71b8 :     
     palon............... >201c :     
-    pane.botrow......... >001d :     
+    pane.botrow......... >003b :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.topline.oneshot.clearmsg >3854 :     
@@ -20009,23 +20017,23 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar1.............. >2860 :     
     vchar2.............. >286e :     
     vchar3.............. >2886 :     
-    vdp.botrow.sit...... >0910 :     
-    vdp.botrow.tat...... >1bd0 :     
+    vdp.botrow.sit...... >1270 :     
+    vdp.botrow.tat...... >2530 :     
     vdp.cursor.tat...... >7e52 :     
     vdp.cursor.tat.vector >7e5c :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
     vdp.sit.base........ >0000 :     
-    vdp.sit.size........ >0960 :     
+    vdp.sit.size........ >12c0 :     
     vdp.tat.base........ >12c0 :     
-    vdp.tat.size........ >0960 :     
+    vdp.tat.size........ >12c0 :     
     vdpa................ >8c02 :     
     vdpla1.............. >2910 :     
     vdpla2.............. >2916 :     
     vdpla3.............. >2926 :     
     vdplay.............. >28f8 :     
-    vdpmode............. >0c08 :     
+    vdpmode............. >17c0 :     
     vdpr................ >8800 :     
     vdpr0............... >831c :     
     vdpr01.............. >000e :     
