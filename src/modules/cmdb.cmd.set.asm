@@ -31,13 +31,22 @@ cmdb.cmd.set:
         ;------------------------------------------------------
         mov   @parm1,tmp0           
         movb  *tmp0+,tmp2           ; Get length byte
-        movb  tmp2,@cmdb.cmdlen     ; Set length byte
+        movb  tmp2,@cmdb.cmdlen     ; Set length byte (before the shift below:
+                                    ; the write consumes the raw byte form)
         srl   tmp2,8                ; Right align
-        jgt   !
+        jgt   cmdb.cmd.set.bounds   ; Positive length: bound-check below
+                                    ; (the jgt consumes the SRL's flags)
         ;------------------------------------------------------
         ; Assert: invalid length, we just exit here
         ;------------------------------------------------------
         jmp   cmdb.cmd.set.exit     ; No harm done
+cmdb.cmd.set.bounds:
+        ci    tmp2,81               ; Source longer than the 80-byte buffer?
+        jhe   cmdb.cmd.set.exit     ; Yes, refuse - a truncated path would
+                                    ; load the wrong file; the line stays
+                                    ; cleared (the length prefix written above
+                                    ; is unreachable for good data: legit
+                                    ; sources cap at 61 bytes)
         ;------------------------------------------------------
         ; Copy string to command
         ;------------------------------------------------------

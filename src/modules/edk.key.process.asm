@@ -189,6 +189,12 @@ edkey.key.process.addbuffer:
         ; Don't add character if dialog has ID >= 100
         ;-------------------------------------------------------
         mov   @cmdb.dialog,tmp0
+        li    tmp1,id.dialog.fav    ; Both pickers are pure pickers -
+        c     tmp0,tmp1             ; swallow unbound keys whole, they
+        jeq   edkey.key.process.exit  ; never reach any buffer
+        li    tmp1,id.dialog.hist
+        c     tmp0,tmp1
+        jeq   edkey.key.process.exit
         ci    tmp0,99
         jgt   edkey.key.process.enter
         ;-------------------------------------------------------

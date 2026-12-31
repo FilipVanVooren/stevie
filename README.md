@@ -50,7 +50,7 @@ those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a f
 the front instead of listing it twice; the file is read back at startup, so the list grows
 across sessions. `^Y` in the editor, or menu **File → Recent/Favorites** (E), picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
-the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
+the picker carries no input field of its own; ENTER opens the highlighted path. `RESUME = ON` opens the
 most recent file of the list automatically at startup (off by default, and only while history is
 tracked); hold the space bar down while Stevie boots to skip it.
 

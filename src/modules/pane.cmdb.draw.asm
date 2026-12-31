@@ -86,8 +86,15 @@ pane.cmdb.draw:
         ;------------------------------------------------------
         clr   @waux1                ; Default is show prompt
         mov   @cmdb.dialog,tmp0
+        li    tmp1,id.dialog.fav    ; Both pickers are pure pickers -
+        c     tmp0,tmp1             ; no prompt field, list empty or
+        jeq   pane.cmdb.draw.noprompt ; not (owner directive)
+        li    tmp1,id.dialog.hist
+        c     tmp0,tmp1
+        jeq   pane.cmdb.draw.noprompt
         ci    tmp0,99                  ; \ Hide prompt and no keyboard
         jle   pane.cmdb.draw.nomarkers ; | buffer input if dialog ID > 99
+pane.cmdb.draw.noprompt:
         seto  @waux1                   ; /
         ;------------------------------------------------------
         ; Show menu entries (@cmdb.paninfo)
@@ -296,7 +303,39 @@ pane.cmdb.draw.alpha.down:
         ;------------------------------------------------------
 pane.cmdb.draw.promptcmd:
         mov   @waux1,tmp0           ; Flag set?
-        jne   pane.cmdb.draw.exit   ; Yes, skip command line
+        jeq   pane.cmdb.draw.cmdline ; No - draw the command line
+        ;-------------------------------------------------------
+        ; Pickers: blank the suppressed prompt row instead of
+        ; leaving it as it was. Opening a picker from the file menu
+        ; used to paint over the menu's item row with the prompt;
+        ; with the field gone the stale row would stay visible.
+        ; Menus (ID > 99) keep the plain skip - untouched.
+        ;-------------------------------------------------------
+        mov   @cmdb.dialog,tmp0
+        li    tmp1,id.dialog.fav
+        c     tmp0,tmp1
+        jeq   pane.cmdb.draw.blankprompt
+        li    tmp1,id.dialog.hist
+        c     tmp0,tmp1
+        jeq   pane.cmdb.draw.blankprompt
+        jmp   pane.cmdb.draw.exit
+pane.cmdb.draw.blankprompt:
+        ; Build a 76-space PNT row in rambuf - the marker-row film+prefix
+        ; idiom above - and paint it over the row with xutst0, the header
+        ; row's primitive. No SAMS-mapped label reads here: everything is
+        ; CPU RAM and VDP, like the rest of this routine.
+        bl    @film
+              data rambuf,32,77     ; Prefix slot + 76 spaces
+        li    tmp1,>4C00            ; \ Decimal 76 in MSB
+        movb  tmp1,@rambuf          ; / Set length byte prefix for PNT string
+        dect  stack
+        mov   @wyx,*stack           ; Save - xutst0 rides @wyx
+        mov   @cmdb.yxprompt,@wyx   ; The hidden prompt row
+        li    tmp1,rambuf
+        bl    @xutst0               ; Spaces over any leftover
+        mov   *stack+,@wyx          ; Restore the caller's cursor position
+        jmp   pane.cmdb.draw.exit
+pane.cmdb.draw.cmdline:
         bl    @cmdb.refresh_prompt  ; Refresh command line
         ;------------------------------------------------------
         ; Restore current SAMS pages

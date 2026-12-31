@@ -17,6 +17,19 @@ const {cellColors} = require('../harness/screen.cjs');
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 const HEADER = 2;                       // Remark records on top of the file
 
+// cmdb.dialog (cmdb.struct >a700 + 30) and cmdb.dialog.var (+32) - the
+// picker's dialog ID and selected row. Both pickers are pure pickers now
+// (owner directive: no input prompt field), so the selection is observed
+// through the RAM word instead of through a command line on screen.
+const CMDB_DIALOG = 0xa71e;
+const CMDB_DIALOG_VAR = 0xa720;
+const ID_DIALOG_HIST = 35;    // id.dialog.hist
+
+// cmdb.cmd (cmdb.struct >a700 + 51) - the command-line buffer. The pickers
+// still populate it internally so ENTER can load the selection; peeked to
+// prove hammered keys never reach it and dropped paths never linger.
+const CMDB_CMD = 0xa733;
+
 /** Boot with DSK1 holding a settings file plus the files a case can open. */
 function boot(options) {
     const {settings = [], files = {}, ...rest} = options;
@@ -214,8 +227,8 @@ test('menu Recent files lists the recorded files, most recent first', () => {
               assertions.describe(machine, 'The dialog header should read "Recent files".'));
     assert.deepEqual(listed(machine), ['DSK1.CCC', 'DSK1.BBB', 'DSK1.AAA'],
                      assertions.describe(machine, 'The list should be most recent first.'));
-    assert.equal(commandLine(machine), 'DSK1.CCC',
-                 assertions.describe(machine, 'The most recent file should be offered in the command line.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
+                 assertions.describe(machine, 'The most recent file should be the selected row.'));
 });
 
 test('^y in the editor opens the history picker', () => {
@@ -229,8 +242,8 @@ test('^y in the editor opens the history picker', () => {
               assertions.describe(machine, '^Y should open the "Recent files" dialog.'));
     assert.deepEqual(listed(machine), ['DSK1.CCC', 'DSK1.BBB', 'DSK1.AAA'],
                      assertions.describe(machine, 'The list should be most recent first.'));
-    assert.equal(commandLine(machine), 'DSK1.CCC',
-                 assertions.describe(machine, 'The most recent file should be offered in the command line.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
+                 assertions.describe(machine, 'The most recent file should be the selected row.'));
 
     // The dialog closes back into the editor like any other dialog.
     machine.press('f9').run(60);
@@ -254,7 +267,7 @@ test('the history picker opens straight away from a dirty buffer', () => {
                  assertions.describe(machine, 'The picker should be up.'));
 });
 
-test('FE/X moves the selection and offers that path', () => {
+test('FE/X moves the selection', () => {
     const machine = boot({settings: ['history = on'],
                           files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
     for (const name of ['DSK1.AAA', 'DSK1.BBB', 'DSK1.CCC']) machine.openFile(name);
@@ -265,14 +278,14 @@ test('FE/X moves the selection and offers that path', () => {
                         assertions.describe(machine, 'The selected path should be highlighted.'));
 
     machine.press('down').run(60);
-    assert.equal(commandLine(machine), 'DSK1.BBB',
-                 assertions.describe(machine, 'One row down should offer the second file.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 1,
+                 assertions.describe(machine, 'One row down should select the second file.'));
     assert.notDeepEqual(bar(3), bar(2), 'The highlight should follow the selection.');
     assert.deepEqual(bar(2), cellColors(machine, 4, 4),
                      'The row left behind should look like an unselected row again.');
 
     machine.press('up').run(60).press('up').run(60);
-    assert.equal(commandLine(machine), 'DSK1.AAA',
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 2,
                  assertions.describe(machine, 'Above the first entry the list should wrap to the last one.'));
 });
 
@@ -341,7 +354,7 @@ test('FCTN/1 drops the selected file from the list and from the file', () => {
                      assertions.describe(machine, 'FCTN/1 should drop the selected (most recent) file.'));
     assert.deepEqual(listed(machine), ['DSK1.BBB', 'DSK1.AAA'],
                      assertions.describe(machine, 'The list should be redrawn without the dropped file.'));
-    assert.equal(commandLine(machine), 'DSK1.BBB',
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
                  assertions.describe(machine, 'The selection should move to the file below.'));
 
     // The file write is deferred to task.hist.save and lands after the key
@@ -383,12 +396,12 @@ test('dropping the last row keeps a valid selection', () => {
 
     picker(machine);
     machine.press('down').run(60).press('down').run(60);   // Select the least recent file
-    assert.equal(commandLine(machine), 'DSK1.AAA');
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 2);
     machine.press('del').run(60);
 
     assert.deepEqual(machine.history(), ['DSK1.CCC', 'DSK1.BBB'],
                      assertions.describe(machine, 'The selected (least recent) file should be gone.'));
-    assert.equal(commandLine(machine), 'DSK1.BBB',
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 1,
                  assertions.describe(machine, 'With the last row dropped the selection should move up.'));
 });
 
@@ -405,8 +418,10 @@ test('the picker survives dropping every entry', () => {
                      assertions.describe(machine, 'Both entries should be dropped.'));
     assert.match(machine.screen()[2], /Nothing recorded yet/,
                  assertions.describe(machine, 'An emptied list should explain itself.'));
-    assert.ok(commandLine(machine) === '' || commandLine(machine) === null,
-              assertions.describe(machine, 'The command line should not still offer a dropped path.'));
+    assert.equal(commandLine(machine), null,
+                 assertions.describe(machine, 'The picker renders no prompt field at all.'));
+    assert.equal(machine.peek8(CMDB_CMD), 0,
+                 assertions.describe(machine, 'The command buffer must not still hold a dropped path.'));
 
     machine.press('enter').run(60);
     const screen = machine.screen().join('\n');
@@ -434,4 +449,55 @@ test('the picker says so when nothing was recorded', () => {
                  assertions.describe(machine, 'ENTER on an empty list should keep the dialog open.'));
     assert.doesNotMatch(screen, /crashed/i,
                         assertions.describe(machine, 'ENTER on an empty list must not crash.'));
+});
+
+test('the Recent files picker shows no input prompt field', () => {
+    // Owner directive: the prompt field comes off both pickers. The
+    // selection stays internal (ENTER still loads it) but the pane never
+    // renders a command line, list empty or populated.
+    const machine = boot({settings: ['history = on'],
+                          files: {STEVHIST: ['# remark', 'DSK1.AAA', 'DSK1.BBB'],
+                                  AAA: ['FIRST'], BBB: ['SECOND']}});
+
+    picker(machine);
+
+    assert.ok(machine.screen().join('\n').includes('Recent files'),
+              assertions.describe(machine, 'The dialog header should read "Recent files".'));
+    assert.deepEqual(listed(machine), ['DSK1.AAA', 'DSK1.BBB'],
+                     assertions.describe(machine, 'The seeded list should still render.'));
+    assert.equal(commandLine(machine), null,
+                 assertions.describe(machine, 'The picker must not render an input prompt field.'));
+    assert.doesNotMatch(machine.screen().join('\n'), /^\S\s>/m,
+                 assertions.describe(machine, 'No ">" prompt glyph anywhere on screen.'));
+    assert.equal(machine.peek16(CMDB_DIALOG_VAR), 0,
+                 assertions.describe(machine, 'The first entry should be the selected row.'));
+});
+
+test('key hammering in the Recent files picker leaves the machine alive and the line untouched', () => {
+    // The picker swallows unbound keys whole (the dialog-ID gate in
+    // edkey.key.process): printable keys must not reach the command-line
+    // buffer while it is up. The selection still populates cmdb.cmd
+    // internally so ENTER can load it - that internal copy is the
+    // invariant pinned here: snapshot it, hammer, compare. Only printable
+    // keys are hammered: FE/X, F1 and ENTER have real jobs on a populated
+    // list and would legitimately change the selection or the buffer.
+    const machine = boot({settings: ['history = on'],
+                          files: {STEVHIST: ['# remark', 'DSK1.AAA', 'DSK1.BBB'],
+                                  AAA: ['FIRST'], BBB: ['SECOND']}});
+
+    picker(machine);
+
+    const snapshot = Array.from({length: 16}, (_, i) => machine.peek8(CMDB_CMD + i));
+    machine.type('ABCDEFGHIJ'.repeat(12)).run(120);   // 120 printable keys
+
+    assert.equal(machine.peek16(CMDB_DIALOG), ID_DIALOG_HIST,
+                 assertions.describe(machine, 'The picker should still be up after the hammering.'));
+    assert.deepEqual(Array.from({length: 16}, (_, i) => machine.peek8(CMDB_CMD + i)), snapshot,
+                     assertions.describe(machine, 'Hammered keys must not reach the command buffer.'));
+    assert.equal(commandLine(machine), null,
+                 assertions.describe(machine, 'Still no prompt field after the hammering.'));
+    assert.match(machine.screen()[2], /DSK1\.AAA/,
+                 assertions.describe(machine, 'The list should be untouched.'));
+    assert.doesNotMatch(machine.text(), /crashed/i,
+                 assertions.describe(machine, 'Key hammering must not crash Stevie.'));
 });
