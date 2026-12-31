@@ -7,7 +7,7 @@ files' dialogs. So you can make it a combined fix."*
 
 Lane worktree: `/Users/filipvv/github/ti994a/wip-bufdiag/stevie`, branch
 `fix-dialog-list-position` off `origin/dev` @ `1c06cf84`. Version stamps untouched
-(2.4.4 everywhere). Nothing pushed; no PRs; local commits only.
+(2.4.5 everywhere). Nothing pushed; no PRs; local commits only.
 
 ---
 

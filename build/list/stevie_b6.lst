@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261231-1548460
+0002               * BUILD: 261231-1554200
 0003               ***************************************************************
                    < stevie_b6.asm
 0025                       ;-----------------------------------------------------------------------
@@ -12565,44 +12565,51 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0003               *
 0004               * The pane is the fixed 3-row region above the status line (@tv.error.rows).
 0005               * Row 1 (pane.botrow-3) carries a title-bar header drawn with the dialog
-0006               * chrome glyphs - the >01 single-line run plus the >04/>01/' Title ' prefix
-0007               * the dialog headers (txt.head.* in data.dialogs.asm) use; the message itself
-0008               * renders on row 2 (pane.botrow-2) padded to 160 cells, so rows 2-3 are fully
-0009               * painted and the frame buffer below never moves beyond the pane's usual
-0010               * fb.calc.scrrows shrink.
-0011               *
-0012               * Pane type (@tv.pane.type, armed by the error.display / info.display
-0013               * entries): 0 = error pane - hardcoded white on dark red (>00f6), as always;
-0014               * 1 = info pane - the theme's standard colour (@tv.cmdb.color, the same scheme
-0015               * variable the CMDB/dialog body renders with), so the pane follows the active
-0016               * color scheme. errpane.init (resident; boot + every pane.errline.hide) resets
-0017               * the type to the error default, and every dialog/block route that can follow
-0018               * an info render hides the pane first - a direct pane.errline.show caller
-0019               * therefore always sees the default unless an info.display call armed it.
-0020               * The renderer moved from ceiling-bound bank 4 to bank 6 with error.display
-0021               * (rebalancing playbook, docs/devs/function-bank-overview.md); bank 6 homes
-0022               * vdp.colors.line, so the colour pass stays local.
-0023               
-0024               ***************************************************************
-0025               * pane.errline.drawcolor
-0026               * Draw color on rows in error pane
-0027               ***************************************************************
-0028               * bl @pane.errline.drawcolor
-0029               *--------------------------------------------------------------
-0030               * INPUT
-0031               * @tv.error.rows = Number of rows in error pane
-0032               * @parm1         = Color combination
-0033               *--------------------------------------------------------------
-0034               * OUTPUT
-0035               * none
+0006               * chrome glyph - the >01 single-line run leading TWO cells (owner decision
+0007               * 2026-12-31: "the 1st character of the header line should be a line
+0008               * character (same as 2nd character)"; #165 led with the txt.head.* >04
+0009               * corner glyph, but the pane rule is a floating header without box sides, so
+0010               * a top-left corner reads broken there) plus the ' Title ' literal overlay;
+0011               * the message itself renders on row 2 (pane.botrow-2) padded to 160 cells,
+0012               * so rows 2-3 are fully painted and the frame buffer below never moves
+0013               * beyond the pane's usual fb.calc.scrrows shrink.
+0014               *
+0015               * Pane type (@tv.pane.type, armed by the error.display / info.display
+0016               * entries): 0 = error pane - hardcoded white on dark red (>00f6), as always;
+0017               * 1 = info pane - @tv.cmdb.hcolor, the SAME scheme variable pane.colorscheme.
+0018               * load paints the dialog title-bar/header line with (owner decision
+0019               * 2026-12-31: "the foreground color of the header line in the Info message
+0020               * pane should be the same as for all dialogs"; #165 used @tv.cmdb.color -
+0021               * the dialog BODY colour - which made the header ink differ from the
+0022               * dialogs'). pane.errline.hide restores the CMDB colours with hcolor too.
+0023               * errpane.init (resident; boot + every pane.errline.hide) resets the type
+0024               * to the error default, and every dialog/block route that can follow
+0025               * an info render hides the pane first - a direct pane.errline.show caller
+0026               * therefore always sees the default unless an info.display call armed it.
+0027               * The renderer moved from ceiling-bound bank 4 to bank 6 with error.display
+0028               * (rebalancing playbook, docs/devs/function-bank-overview.md); bank 6 homes
+0029               * vdp.colors.line, so the colour pass stays local.
+0030               
+0031               ***************************************************************
+0032               * pane.errline.drawcolor
+0033               * Draw color on rows in error pane
+0034               ***************************************************************
+0035               * bl @pane.errline.drawcolor
 0036               *--------------------------------------------------------------
-0037               * Register usage
-0038               * tmp0,tmp1,tmp2
-0039               *--------------------------------------------------------------
-0040               * Notes
-0041               ********|*****|*********************|**************************
-0042               pane.errline.drawcolor:
-0043                       .pushregs 2                 ; Push return address and registers on stack
+0037               * INPUT
+0038               * @tv.error.rows = Number of rows in error pane
+0039               * @parm1         = Color combination
+0040               *--------------------------------------------------------------
+0041               * OUTPUT
+0042               * none
+0043               *--------------------------------------------------------------
+0044               * Register usage
+0045               * tmp0,tmp1,tmp2
+0046               *--------------------------------------------------------------
+0047               * Notes
+0048               ********|*****|*********************|**************************
+0049               pane.errline.drawcolor:
+0050                       .pushregs 2                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
 0001 6676 0229  22         ai    stack,-(2 * 2 + 4)   ; Make room on stack for registers
      6678 FFF8     
@@ -12613,35 +12620,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 6682 0229  22         ai    stack,-(2 * 2 + 2)   ; Set stack pointer back to original position
      6684 FFFA     
                    < pane.errline.asm
-0044                       ;-------------------------------------------------------
-0045                       ; Determine 1st row in error pane
-0046                       ;-------------------------------------------------------
-0047 6686 0204  20         li    tmp0,pane.botrow      ; Get rows on screen
+0051                       ;-------------------------------------------------------
+0052                       ; Determine 1st row in error pane
+0053                       ;-------------------------------------------------------
+0054 6686 0204  20         li    tmp0,pane.botrow      ; Get rows on screen
      6688 003B     
-0048 668A C144  18         mov   tmp0,tmp1             ; \ Get first row in error pane
-0049 668C 6160  34         s     @tv.error.rows,tmp1   ; /
+0055 668A C144  18         mov   tmp0,tmp1             ; \ Get first row in error pane
+0056 668C 6160  34         s     @tv.error.rows,tmp1   ; /
      668E A232     
-0050                       ;-------------------------------------------------------
-0051                       ; Dump colors for row
-0052                       ;-------------------------------------------------------
-0053               pane.errline.drawcolor.loop:
-0054 6690 C805  38         mov   tmp1,@parm2           ; Row on physical screen
+0057                       ;-------------------------------------------------------
+0058                       ; Dump colors for row
+0059                       ;-------------------------------------------------------
+0060               pane.errline.drawcolor.loop:
+0061 6690 C805  38         mov   tmp1,@parm2           ; Row on physical screen
      6692 A014     
-0055               
-0056 6694 06A0  32         bl    @vdp.colors.line      ; Load color combination for line
+0062               
+0063 6694 06A0  32         bl    @vdp.colors.line      ; Load color combination for line
      6696 6044     
-0057                                                   ; \ i  @parm1 = Color combination
-0058                                                   ; / i  @parm2 = Row on physical screen
-0059               
-0060 6698 0585  14         inc   tmp1                  ; Next row
-0061 669A 8105  18         c     tmp1,tmp0             ; Last row reached?
-0062 669C 11F9  14         jlt   pane.errline.drawcolor.loop
-0063                                                   ; Not yet, next iteration
-0064                       ;-------------------------------------------------------
-0065                       ; Exit
-0066                       ;-------------------------------------------------------
-0067               pane.errline.drawcolor.exit:
-0068                       .popregs 2                  ; Pop registers and return to caller
+0064                                                   ; \ i  @parm1 = Color combination
+0065                                                   ; / i  @parm2 = Row on physical screen
+0066               
+0067 6698 0585  14         inc   tmp1                  ; Next row
+0068 669A 8105  18         c     tmp1,tmp0             ; Last row reached?
+0069 669C 11F9  14         jlt   pane.errline.drawcolor.loop
+0070                                                   ; Not yet, next iteration
+0071                       ;-------------------------------------------------------
+0072                       ; Exit
+0073                       ;-------------------------------------------------------
+0074               pane.errline.drawcolor.exit:
+0075                       .popregs 2                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0008 669E C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 66A0 C179  30         mov   *stack+,tmp1          ; Pop tmp1
@@ -12649,28 +12656,28 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 66A4 C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 66A6 045B  20         b     *r11                  ; Return
                    < pane.errline.asm
-0069               
-0070               
-0071               ***************************************************************
-0072               * pane.errline.show
-0073               * Show message pane (error or info per @tv.pane.type)
-0074               ***************************************************************
-0075               * bl @pane.errline.show
-0076               *--------------------------------------------------------------
-0077               * INPUT
-0078               * @tv.error.msg = Error message to display
-0079               * @tv.pane.type = 0 error (red) / 1 info (theme colour)
-0080               *--------------------------------------------------------------
-0081               * OUTPUT
-0082               * none
+0076               
+0077               
+0078               ***************************************************************
+0079               * pane.errline.show
+0080               * Show message pane (error or info per @tv.pane.type)
+0081               ***************************************************************
+0082               * bl @pane.errline.show
 0083               *--------------------------------------------------------------
-0084               * Register usage
-0085               * tmp0,tmp1
-0086               *--------------------------------------------------------------
-0087               * Notes
-0088               ********|*****|*********************|**************************
-0089               pane.errline.show:
-0090                       .pushregs 1                 ; Push return address and registers on stack
+0084               * INPUT
+0085               * @tv.error.msg = Error message to display
+0086               * @tv.pane.type = 0 error (red) / 1 info (@tv.cmdb.hcolor)
+0087               *--------------------------------------------------------------
+0088               * OUTPUT
+0089               * none
+0090               *--------------------------------------------------------------
+0091               * Register usage
+0092               * tmp0,tmp1
+0093               *--------------------------------------------------------------
+0094               * Notes
+0095               ********|*****|*********************|**************************
+0096               pane.errline.show:
+0097                       .pushregs 1                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
 0001 66A8 0229  22         ai    stack,-(1 * 2 + 4)   ; Make room on stack for registers
      66AA FFFA     
@@ -12680,132 +12687,139 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 66B2 0229  22         ai    stack,-(1 * 2 + 2)   ; Set stack pointer back to original position
      66B4 FFFC     
                    < pane.errline.asm
-0091                       ;------------------------------------------------------
-0092                       ; Draw color on rows in the pane
-0093                       ;------------------------------------------------------
-0094 66B6 C120  34         mov   @tv.pane.type,tmp0    ; Info pane or error pane?
+0098                       ;------------------------------------------------------
+0099                       ; Draw color on rows in the pane
+0100                       ;------------------------------------------------------
+0101 66B6 C120  34         mov   @tv.pane.type,tmp0    ; Info pane or error pane?
      66B8 A2E6     
-0095 66BA 1303  14         jeq   pane.errline.show.red ; Error: the classic red
-0096 66BC C160  34         mov   @tv.cmdb.color,tmp1   ; Info: theme standard colour
-     66BE A224     
-0097 66C0 1002  14         jmp   pane.errline.show.color
-0098               pane.errline.show.red:
-0099 66C2 0205  20         li    tmp1,>00f6            ; White on dark red
+0102 66BA 1303  14         jeq   pane.errline.show.red ; Error: the classic red
+0103 66BC C160  34         mov   @tv.cmdb.hcolor,tmp1  ; Info: dialog title-bar colour
+     66BE A226     
+0104                                                   ; (owner directive 2026-12-31: parity
+0105                                                   ;  with the dialog headers)
+0106 66C0 1002  14         jmp   pane.errline.show.color
+0107               pane.errline.show.red:
+0108 66C2 0205  20         li    tmp1,>00f6            ; White on dark red
      66C4 00F6     
-0100               pane.errline.show.color:
-0101 66C6 C805  38         mov   tmp1,@parm1
+0109               pane.errline.show.color:
+0110 66C6 C805  38         mov   tmp1,@parm1
      66C8 A016     
-0102               
-0103 66CA 06A0  32         bl    @pane.errline.drawcolor
+0111               
+0112 66CA 06A0  32         bl    @pane.errline.drawcolor
      66CC 6676     
-0104                                                   ; Draw color on rows in the pane
-0105                                                   ; \ i  @tv.error.rows = Number of rows
-0106                                                   ; / i  @parm1         = Color combination
-0107                       ;------------------------------------------------------
-0108                       ; Header row: paint the dialog-chrome single-line glyph (>01,
-0109                       ; patterns.box "single line") across the row, then overlay the
-0110                       ; type-specific title literal on top - the same fill-then-title
-0111                       ; mechanism the dialog title bars render with (the txt.head.*
-0112                       ; strings carry the >04 >01 ' Title ' prefix and the CMDB drawer
-0113                       ; pads its header with fill char >01). Decoration is symmetric by
-0114                       ; construction: corner + line glyphs lead, line-glyph run trails -
-0115                       ; no ASCII dashes anywhere (owner directive: the header must read
-0116                       ; as the normal horizontal line the dialogs use).
-0117                       ;------------------------------------------------------
-0118 66CE 06A0  32         bl    @hchar
+0113                                                   ; Draw color on rows in the pane
+0114                                                   ; \ i  @tv.error.rows = Number of rows
+0115                                                   ; / i  @parm1         = Color combination
+0116                       ;------------------------------------------------------
+0117                       ; Header row: paint the dialog-chrome single-line glyph (>01,
+0118                       ; patterns.box "single line") across the row, then overlay the
+0119                       ; type-specific title literal on top - the same fill-then-title
+0120                       ; mechanism the dialog title bars render with (the CMDB drawer
+0121                       ; pads its header with fill char >01). Since owner decision
+0122                       ; 2026-12-31 the literal leads with TWO fill glyphs instead of the
+0123                       ; >04 corner: the pane rule floats without box sides, so a
+0124                       ; top-left corner glyph reads broken (the dialogs keep their
+0125                       ; corners - txt.head.* is untouched). No ASCII dashes anywhere.
+0126                       ;------------------------------------------------------
+0127 66CE 06A0  32         bl    @hchar
      66D0 2832     
-0119 66D2 3800                   byte pane.botrow-3,0,>01,80 ; Single-line glyph fill, cols 0..79
+0128 66D2 3800                   byte pane.botrow-3,0,>01,80 ; Single-line glyph fill, cols 0..79
      66D4 0150     
-0120 66D6 FFFF                   data EOL
-0121 66D8 C120  34         mov   @tv.pane.type,tmp0
+0129 66D6 FFFF                   data EOL
+0130 66D8 C120  34         mov   @tv.pane.type,tmp0
      66DA A2E6     
-0122 66DC 1305  14         jeq   pane.errline.show.hdr.error
-0123 66DE 06A0  32         bl    @putat
+0131 66DC 1305  14         jeq   pane.errline.show.hdr.error
+0132 66DE 06A0  32         bl    @putat
      66E0 2442     
-0124 66E2 3800                   byte pane.botrow-3,0
-0125 66E4 6732                   data txt.pane.header.info
-0126 66E6 1004  14         jmp   pane.errline.show.hdr.done
-0127               pane.errline.show.hdr.error:
-0128 66E8 06A0  32         bl    @putat
+0133 66E2 3800                   byte pane.botrow-3,0
+0134 66E4 6732                   data txt.pane.header.info
+0135 66E6 1004  14         jmp   pane.errline.show.hdr.done
+0136               pane.errline.show.hdr.error:
+0137 66E8 06A0  32         bl    @putat
      66EA 2442     
-0129 66EC 3800                   byte pane.botrow-3,0
-0130 66EE 6744                   data txt.pane.header.error
-0131               pane.errline.show.hdr.done:
-0132                       ;------------------------------------------------------
-0133                       ; Pad the message up to 160 characters - rows 2-3 of the pane,
-0134                       ; directly under the header (was 240 over all three rows before
-0135                       ; the header row existed)
-0136                       ;------------------------------------------------------
-0137 66F0 0204  20         li    tmp0,tv.error.msg
+0138 66EC 3800                   byte pane.botrow-3,0
+0139 66EE 6744                   data txt.pane.header.error
+0140               pane.errline.show.hdr.done:
+0141                       ;------------------------------------------------------
+0142                       ; Pad the message up to 160 characters - rows 2-3 of the pane,
+0143                       ; directly under the header (was 240 over all three rows before
+0144                       ; the header row existed)
+0145                       ;------------------------------------------------------
+0146 66F0 0204  20         li    tmp0,tv.error.msg
      66F2 A244     
-0138 66F4 C804  38         mov   tmp0,@parm1           ; Get pointer to string
+0147 66F4 C804  38         mov   tmp0,@parm1           ; Get pointer to string
      66F6 A016     
-0139               
-0140 66F8 0204  20         li    tmp0,160
-     66FA 00A0     
-0141 66FC C804  38         mov   tmp0,@parm2           ; Set requested length
-     66FE A014     
-0142               
-0143 6700 0204  20         li    tmp0,32
-     6702 0020     
-0144 6704 C804  38         mov   tmp0,@parm3           ; Set character to fill
-     6706 A012     
-0145               
-0146 6708 0204  20         li    tmp0,rambuf
-     670A A100     
-0147 670C C804  38         mov   tmp0,@parm4           ; Set pointer to buffer for output string
-     670E A010     
 0148               
-0149 6710 06A0  32         bl    @tv.pad.string        ; Pad string to specified length
+0149 66F8 0204  20         li    tmp0,160
+     66FA 00A0     
+0150 66FC C804  38         mov   tmp0,@parm2           ; Set requested length
+     66FE A014     
+0151               
+0152 6700 0204  20         li    tmp0,32
+     6702 0020     
+0153 6704 C804  38         mov   tmp0,@parm3           ; Set character to fill
+     6706 A012     
+0154               
+0155 6708 0204  20         li    tmp0,rambuf
+     670A A100     
+0156 670C C804  38         mov   tmp0,@parm4           ; Set pointer to buffer for output string
+     670E A010     
+0157               
+0158 6710 06A0  32         bl    @tv.pad.string        ; Pad string to specified length
      6712 3532     
-0150                                                   ; \ i  @parm1 = Pointer to string
-0151                                                   ; | i  @parm2 = Requested length
-0152                                                   ; | i  @parm3 = Fill character
-0153                                                   ; | i  @parm4 = Pointer to buffer with
-0154                                                   ; /             output string
-0155                       ;------------------------------------------------------
-0156                       ; Show message
-0157                       ;------------------------------------------------------
-0158 6714 06A0  32         bl    @at
+0159                                                   ; \ i  @parm1 = Pointer to string
+0160                                                   ; | i  @parm2 = Requested length
+0161                                                   ; | i  @parm3 = Fill character
+0162                                                   ; | i  @parm4 = Pointer to buffer with
+0163                                                   ; /             output string
+0164                       ;------------------------------------------------------
+0165                       ; Show message
+0166                       ;------------------------------------------------------
+0167 6714 06A0  32         bl    @at
      6716 2726     
-0159 6718 3900                   byte pane.botrow-2,0  ; Set cursor (message row, under the header)
-0160               
-0161 671A C160  34         mov   @outparm1,tmp1        ; \ Display message
+0168 6718 3900                   byte pane.botrow-2,0  ; Set cursor (message row, under the header)
+0169               
+0170 671A C160  34         mov   @outparm1,tmp1        ; \ Display message
      671C A018     
-0162 671E 06A0  32         bl    @xutst0               ; /
+0171 671E 06A0  32         bl    @xutst0               ; /
      6720 2420     
-0163               
-0164 6722 06A0  32         bl    @fb.calc.scrrows      ; Calculate number of rows
+0172               
+0173 6722 06A0  32         bl    @fb.calc.scrrows      ; Calculate number of rows
      6724 323E     
-0165                                                   ; \ i  @tv.ruler.visible = Ruler visible
-0166                                                   ; | i  @edb.special.file = Special file flag
-0167                                                   ; / i  @tv.error.visible = Error visible
-0168               
-0169 6726 0720  34         seto  @tv.error.visible     ; Message pane is visible
+0174                                                   ; \ i  @tv.ruler.visible = Ruler visible
+0175                                                   ; | i  @edb.special.file = Special file flag
+0176                                                   ; / i  @tv.error.visible = Error visible
+0177               
+0178 6726 0720  34         seto  @tv.error.visible     ; Message pane is visible
      6728 A230     
-0170                       ;------------------------------------------------------
-0171                       ; Exit
-0172                       ;------------------------------------------------------
-0173               pane.errline.show.exit:
-0174                       .popregs 1                 ; Pop registers and return to caller
+0179                       ;------------------------------------------------------
+0180                       ; Exit
+0181                       ;------------------------------------------------------
+0182               pane.errline.show.exit:
+0183                       .popregs 1                 ; Pop registers and return to caller
      **** ****     > POPREGS
 0011 672A C179  30         mov   *stack+,tmp1          ; Pop tmp1
 0014 672C C139  30         mov   *stack+,tmp0          ; Pop tmp0
 0016 672E C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 6730 045B  20         b     *r11                  ; Return
                    < pane.errline.asm
-0175               
-0176               ***************************************************************
-0177               * Message-pane header literals - the module's own data in the
-0178               * renderer's bank, in the dialog-header string format used by the
-0179               * txt.head.* family in data.dialogs.asm: a length byte counting
-0180               * the >04 (top-left corner) and >01 (single line) prefix glyphs,
-0181               * then ' Title ' with flanking spaces. The renderer's >01 glyph
-0182               * fill pads the row behind them; the drawer overlays nothing else.
-0183               ***************************************************************
-0184 6732 1004     txt.pane.header.info   byte 16,4,1
+0184               
+0185               ***************************************************************
+0186               * Message-pane header literals - the module's own data in the
+0187               * renderer's bank, in the dialog-header string format used by the
+0188               * txt.head.* family in data.dialogs.asm: a length byte counting
+0189               * the two >01 (single line) prefix glyphs, then ' Title ' with
+0190               * flanking spaces. Owner decision 2026-12-31 replaced #165's
+0191               * >04 >01 corner+line lead with >01 >01: the pane header is a
+0192               * floating rule without box sides, so the corner glyph read
+0193               * broken; column 0 now matches column 1 like the owner asked.
+0194               * Length bytes unchanged -> size-neutral, title placement
+0195               * unchanged. The renderer's >01 glyph fill pads the row behind
+0196               * them; the drawer overlays nothing else.
+0197               ***************************************************************
+0198 6732 1001     txt.pane.header.info   byte 16,1,1
      6734 01       
-0185 6735   20                            text ' Info message '
+0199 6735   20                            text ' Info message '
      6736 496E     
      6738 666F     
      673A 206D     
@@ -12813,10 +12827,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      673E 7361     
      6740 6765     
      6742 20       
-0186                                      even
-0187 6744 1104     txt.pane.header.error  byte 17,4,1
+0200                                      even
+0201 6744 1101     txt.pane.header.error  byte 17,1,1
      6746 01       
-0188 6747   20                            text ' Error message '
+0202 6747   20                            text ' Error message '
      6748 4572     
      674A 726F     
      674C 7220     
@@ -12824,27 +12838,27 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6750 7373     
      6752 6167     
      6754 6520     
-0189                                      even
-0190               
-0191               ***************************************************************
-0192               * pane.errline.hide
-0193               * Hide error line
-0194               ***************************************************************
-0195               * bl @pane.errline.hide
-0196               *--------------------------------------------------------------
-0197               * INPUT
-0198               * none
-0199               *--------------------------------------------------------------
-0200               * OUTPUT
-0201               * none
-0202               *--------------------------------------------------------------
-0203               * Register usage
-0204               * tmp0
-0205               *--------------------------------------------------------------
-0206               * Hiding the error line passes pane focus to frame buffer.
-0207               ********|*****|*********************|**************************
-0208               pane.errline.hide:
-0209                       .pushregs 0                 ; Push return address and registers on stack
+0203                                      even
+0204               
+0205               ***************************************************************
+0206               * pane.errline.hide
+0207               * Hide error line
+0208               ***************************************************************
+0209               * bl @pane.errline.hide
+0210               *--------------------------------------------------------------
+0211               * INPUT
+0212               * none
+0213               *--------------------------------------------------------------
+0214               * OUTPUT
+0215               * none
+0216               *--------------------------------------------------------------
+0217               * Register usage
+0218               * tmp0
+0219               *--------------------------------------------------------------
+0220               * Hiding the error line passes pane focus to frame buffer.
+0221               ********|*****|*********************|**************************
+0222               pane.errline.hide:
+0223                       .pushregs 0                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
 0001 6756 0229  22         ai    stack,-(0 * 2 + 4)   ; Make room on stack for registers
      6758 FFFC     
@@ -12853,52 +12867,52 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 675E 0229  22         ai    stack,-(0 * 2 + 2)   ; Set stack pointer back to original position
      6760 FFFE     
                    < pane.errline.asm
-0210                       ;------------------------------------------------------
-0211                       ; Get color combination
-0212                       ;------------------------------------------------------
-0213 6762 06A0  32         bl    @errpane.init         ; Clear error line string in RAM
+0224                       ;------------------------------------------------------
+0225                       ; Get color combination
+0226                       ;------------------------------------------------------
+0227 6762 06A0  32         bl    @errpane.init         ; Clear error line string in RAM
      6764 33AE     
-0214 6766 C120  34         mov   @cmdb.visible,tmp0
+0228 6766 C120  34         mov   @cmdb.visible,tmp0
      6768 A702     
-0215 676A 1303  14         jeq   pane.errline.hide.fbcolor
-0216                       ;------------------------------------------------------
-0217                       ; CMDB pane color
-0218                       ;------------------------------------------------------
-0219 676C C120  34         mov   @tv.cmdb.hcolor,tmp0  ; Get colors of CMDB header line
+0229 676A 1303  14         jeq   pane.errline.hide.fbcolor
+0230                       ;------------------------------------------------------
+0231                       ; CMDB pane color
+0232                       ;------------------------------------------------------
+0233 676C C120  34         mov   @tv.cmdb.hcolor,tmp0  ; Get colors of CMDB header line
      676E A226     
-0220 6770 1003  14         jmp   !
-0221                       ;------------------------------------------------------
-0222                       ; Frame buffer color
-0223                       ;------------------------------------------------------
-0224               pane.errline.hide.fbcolor:
-0225 6772 C120  34         mov   @tv.color,tmp0        ; Get colors
+0234 6770 1003  14         jmp   !
+0235                       ;------------------------------------------------------
+0236                       ; Frame buffer color
+0237                       ;------------------------------------------------------
+0238               pane.errline.hide.fbcolor:
+0239 6772 C120  34         mov   @tv.color,tmp0        ; Get colors
      6774 A218     
-0226 6776 0984  32         srl   tmp0,8                ; Get rid of status line colors
-0227                       ;------------------------------------------------------
-0228                       ; Dump colors
-0229                       ;------------------------------------------------------
-0230 6778 C804  38 !       mov   tmp0,@parm1           ; set foreground/background color
-     677A A016     
-0231               
-0232 677C 06A0  32         bl    @pane.errline.drawcolor
-     677E 6676     
-0233                                                   ; Draw color on rows in error pane
-0234                                                   ; \ i  @tv.error.rows = Number of rows
-0235                                                   ; / i  @parm1         = Color combination
-0236               
-0237 6780 04E0  34         clr   @tv.error.visible     ; Error line no longer visible
-     6782 A230     
-0238               
-0239 6784 06A0  32         bl    @fb.calc.scrrows      ; Calculate number of rows
-     6786 323E     
-0240                                                   ; \ i  @tv.ruler.visible = Ruler visible
-0241                                                   ; | i  @edb.special.file = Special file flag
-0242                                                   ; / i  @tv.error.visible = Error visible
+0240 6776 0984  32         srl   tmp0,8                ; Get rid of status line colors
+0241                       ;------------------------------------------------------
+0242                       ; Dump colors
 0243                       ;------------------------------------------------------
-0244                       ; Exit
-0245                       ;------------------------------------------------------
-0246               pane.errline.hide.exit:
-0247                       .popregs 0                  ; Pop registers and return to caller
+0244 6778 C804  38 !       mov   tmp0,@parm1           ; set foreground/background color
+     677A A016     
+0245               
+0246 677C 06A0  32         bl    @pane.errline.drawcolor
+     677E 6676     
+0247                                                   ; Draw color on rows in error pane
+0248                                                   ; \ i  @tv.error.rows = Number of rows
+0249                                                   ; / i  @parm1         = Color combination
+0250               
+0251 6780 04E0  34         clr   @tv.error.visible     ; Error line no longer visible
+     6782 A230     
+0252               
+0253 6784 06A0  32         bl    @fb.calc.scrrows      ; Calculate number of rows
+     6786 323E     
+0254                                                   ; \ i  @tv.ruler.visible = Ruler visible
+0255                                                   ; | i  @edb.special.file = Special file flag
+0256                                                   ; / i  @tv.error.visible = Error visible
+0257                       ;------------------------------------------------------
+0258                       ; Exit
+0259                       ;------------------------------------------------------
+0260               pane.errline.hide.exit:
+0261                       .popregs 0                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0014 6788 C139  30         mov   *stack+,tmp0          ; Pop tmp0
 0016 678A C2F9  30         mov   *stack+,r11           ; Pop r11
@@ -12912,46 +12926,48 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0003               * Display a message on the message pane (error or info)
 0004               ***************************************************************
 0005               * bl  @error.display     ; error pane: white on dark red, as always
-0006               * bl  @info.display      ; info pane: theme colour (@tv.cmdb.color)
-0007               *                        ; + dialog-style title-bar header (see
-0008               *                        ;   txt.pane.header.* in pane.errline.asm)
-0009               *--------------------------------------------------------------
-0010               * INPUT
-0011               * @parm1 = Pointer to message ([len][chars], len = char count -
-0012               *          the copy below adds the length byte back, WIP §22.3/§26
-0013               *          history; storing chars+1 over-copies one byte past the
-0014               *          text - the trailing-garbage glyph bug this branch fixes)
-0015               *--------------------------------------------------------------
-0016               * OUTPUT
-0017               * none
-0018               *--------------------------------------------------------------
-0019               * Register usage
-0020               * tmp0,tmp1,tmp2
-0021               *--------------------------------------------------------------
-0022               * Remarks
-0023               * Both entries arm @tv.pane.type explicitly on every call, so a
-0024               * stale info type can never leak into a later error render (the
-0025               * scheme-cycle recolour in pane.colorscheme.load reads the same
-0026               * word while the pane is visible; errpane.init - resident, boot +
-0027               * every hide - restores the error default for the direct
-0028               * pane.errline.show callers, which never arm it).
-0029               *
-0030               * The two bodies are deliberately duplicated and FLAT: xpym2m's
-0031               * aligned-copy path returns through scratchpad machine code that
-0032               * does not preserve the live r11 (measured), so nothing may sit
-0033               * between a bl @xpym2m and the caller's .popregs relying on r11 -
-0034               * the house pattern is one frame per public entry (the baseline
-0035               * shape). Do not refactor the bodies into a shared subroutine
-0036               * reached by bl: that broke the keyboard hook exactly this way
-0037               * once already (render worked, later keystrokes were swallowed).
-0038               *
-0039               * The pair moved from ceiling-bound bank 4 to bank 6 under the
-0040               * rebalancing playbook (docs/devs/function-bank-overview.md);
-0041               * bank 6 homes vdp.colors.line, so pane.errline's colour pass
-0042               * stays local inside the TMGR key-hook window.
-0043               ********|*****|*********************|**************************
-0044               error.display:
-0045                       .pushregs 2                 ; Push return address and registers on stack
+0006               * bl  @info.display      ; info pane: dialog title-bar colour
+0007               *                        ; (@tv.cmdb.hcolor - owner directive
+0008               *                        ;  2026-12-31: parity with dialogs)
+0009               *                        ; + dialog-style title-bar header (see
+0010               *                        ;   txt.pane.header.* in pane.errline.asm)
+0011               *--------------------------------------------------------------
+0012               * INPUT
+0013               * @parm1 = Pointer to message ([len][chars], len = char count -
+0014               *          the copy below adds the length byte back, WIP §22.3/§26
+0015               *          history; storing chars+1 over-copies one byte past the
+0016               *          text - the trailing-garbage glyph bug this branch fixes)
+0017               *--------------------------------------------------------------
+0018               * OUTPUT
+0019               * none
+0020               *--------------------------------------------------------------
+0021               * Register usage
+0022               * tmp0,tmp1,tmp2
+0023               *--------------------------------------------------------------
+0024               * Remarks
+0025               * Both entries arm @tv.pane.type explicitly on every call, so a
+0026               * stale info type can never leak into a later error render (the
+0027               * scheme-cycle recolour in pane.colorscheme.load reads the same
+0028               * word while the pane is visible; errpane.init - resident, boot +
+0029               * every hide - restores the error default for the direct
+0030               * pane.errline.show callers, which never arm it).
+0031               *
+0032               * The two bodies are deliberately duplicated and FLAT: xpym2m's
+0033               * aligned-copy path returns through scratchpad machine code that
+0034               * does not preserve the live r11 (measured), so nothing may sit
+0035               * between a bl @xpym2m and the caller's .popregs relying on r11 -
+0036               * the house pattern is one frame per public entry (the baseline
+0037               * shape). Do not refactor the bodies into a shared subroutine
+0038               * reached by bl: that broke the keyboard hook exactly this way
+0039               * once already (render worked, later keystrokes were swallowed).
+0040               *
+0041               * The pair moved from ceiling-bound bank 4 to bank 6 under the
+0042               * rebalancing playbook (docs/devs/function-bank-overview.md);
+0043               * bank 6 homes vdp.colors.line, so pane.errline's colour pass
+0044               * stays local inside the TMGR key-hook window.
+0045               ********|*****|*********************|**************************
+0046               error.display:
+0047                       .pushregs 2                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
 0001 678E 0229  22         ai    stack,-(2 * 2 + 4)   ; Make room on stack for registers
      6790 FFF8     
@@ -12962,37 +12978,37 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 679A 0229  22         ai    stack,-(2 * 2 + 2)   ; Set stack pointer back to original position
      679C FFFA     
                    < error.display.asm
-0046 679E 04E0  34         clr   @tv.pane.type         ; Error pane: the classic red default
+0048 679E 04E0  34         clr   @tv.pane.type         ; Error pane: the classic red default
      67A0 A2E6     
-0047                       ;------------------------------------------------------
-0048                       ; Display message
 0049                       ;------------------------------------------------------
-0050 67A2 C120  34         mov   @parm1,tmp0           ; \ Get length of string
+0050                       ; Display message
+0051                       ;------------------------------------------------------
+0052 67A2 C120  34         mov   @parm1,tmp0           ; \ Get length of string
      67A4 A016     
-0051 67A6 D194  26         movb  *tmp0,tmp2            ; |
-0052 67A8 0986  32         srl   tmp2,8                ; / Right align
-0053 67AA 0586  14         inc   tmp2                  ; xpym2m copies exactly N bytes and the
-0054                                                   ; copy includes the length prefix: N = chars+1,
-0055                                                   ; else the LAST char of every message dropped (§26)
-0056               
-0057 67AC C120  34         mov   @parm1,tmp0           ; Get error message
+0053 67A6 D194  26         movb  *tmp0,tmp2            ; |
+0054 67A8 0986  32         srl   tmp2,8                ; / Right align
+0055 67AA 0586  14         inc   tmp2                  ; xpym2m copies exactly N bytes and the
+0056                                                   ; copy includes the length prefix: N = chars+1,
+0057                                                   ; else the LAST char of every message dropped (§26)
+0058               
+0059 67AC C120  34         mov   @parm1,tmp0           ; Get error message
      67AE A016     
-0058 67B0 0205  20         li    tmp1,tv.error.msg     ; Set error message
+0060 67B0 0205  20         li    tmp1,tv.error.msg     ; Set error message
      67B2 A244     
-0059               
-0060 67B4 06A0  32         bl    @xpym2m               ; Copy length-prefix string to buffer
+0061               
+0062 67B4 06A0  32         bl    @xpym2m               ; Copy length-prefix string to buffer
      67B6 2540     
-0061                                                   ; \ i  tmp0 = Source CPU memory address
-0062                                                   ; | i  tmp1 = Target CPU memory address
-0063                                                   ; / i  tmp2 = Number of bytes to copy
-0064               
-0065 67B8 06A0  32         bl    @pane.errline.show    ; Display message (local: same bank)
+0063                                                   ; \ i  tmp0 = Source CPU memory address
+0064                                                   ; | i  tmp1 = Target CPU memory address
+0065                                                   ; / i  tmp2 = Number of bytes to copy
+0066               
+0067 67B8 06A0  32         bl    @pane.errline.show    ; Display message (local: same bank)
      67BA 66A8     
-0066                       ;------------------------------------------------------
-0067                       ; Exit
 0068                       ;------------------------------------------------------
-0069               error.display.exit:
-0070                       .popregs 2                  ; Pop registers and return to caller
+0069                       ; Exit
+0070                       ;------------------------------------------------------
+0071               error.display.exit:
+0072                       .popregs 2                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0008 67BC C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 67BE C179  30         mov   *stack+,tmp1          ; Pop tmp1
@@ -13000,18 +13016,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0016 67C2 C2F9  30         mov   *stack+,r11           ; Pop r11
 0017 67C4 045B  20         b     *r11                  ; Return
                    < error.display.asm
-0071               
-0072               ***************************************************************
-0073               * info.display
-0074               * Info-pane entry: theme colour + info header
-0075               ***************************************************************
-0076               * bl  @info.display      (see error.display for the INPUT block)
-0077               *--------------------------------------------------------------
-0078               * Register usage
-0079               * tmp0,tmp1,tmp2
-0080               ********|*****|*********************|**************************
-0081               info.display:
-0082                       .pushregs 2                 ; Push return address and registers on stack
+0073               
+0074               ***************************************************************
+0075               * info.display
+0076               * Info-pane entry: theme colour + info header
+0077               ***************************************************************
+0078               * bl  @info.display      (see error.display for the INPUT block)
+0079               *--------------------------------------------------------------
+0080               * Register usage
+0081               * tmp0,tmp1,tmp2
+0082               ********|*****|*********************|**************************
+0083               info.display:
+0084                       .pushregs 2                 ; Push return address and registers on stack
      **** ****     > PUSHREGS
 0001 67C6 0229  22         ai    stack,-(2 * 2 + 4)   ; Make room on stack for registers
      67C8 FFF8     
@@ -13022,35 +13038,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0018 67D2 0229  22         ai    stack,-(2 * 2 + 2)   ; Set stack pointer back to original position
      67D4 FFFA     
                    < error.display.asm
-0083 67D6 0204  20         li    tmp0,pane.type.info
+0085 67D6 0204  20         li    tmp0,pane.type.info
      67D8 0001     
-0084 67DA C804  38         mov   tmp0,@tv.pane.type    ; Info pane: follows the active color scheme
+0086 67DA C804  38         mov   tmp0,@tv.pane.type    ; Info pane: follows the active color scheme
      67DC A2E6     
-0085                       ;------------------------------------------------------
-0086                       ; Display message (flat duplicate of the error.display body -
-0087                       ; see the Remarks above before "merging" these)
-0088                       ;------------------------------------------------------
-0089 67DE C120  34         mov   @parm1,tmp0           ; \ Get length of string
+0087                       ;------------------------------------------------------
+0088                       ; Display message (flat duplicate of the error.display body -
+0089                       ; see the Remarks above before "merging" these)
+0090                       ;------------------------------------------------------
+0091 67DE C120  34         mov   @parm1,tmp0           ; \ Get length of string
      67E0 A016     
-0090 67E2 D194  26         movb  *tmp0,tmp2            ; |
-0091 67E4 0986  32         srl   tmp2,8                ; / Right align
-0092 67E6 0586  14         inc   tmp2
-0093               
-0094 67E8 C120  34         mov   @parm1,tmp0           ; Get error message
+0092 67E2 D194  26         movb  *tmp0,tmp2            ; |
+0093 67E4 0986  32         srl   tmp2,8                ; / Right align
+0094 67E6 0586  14         inc   tmp2
+0095               
+0096 67E8 C120  34         mov   @parm1,tmp0           ; Get error message
      67EA A016     
-0095 67EC 0205  20         li    tmp1,tv.error.msg     ; Set error message
+0097 67EC 0205  20         li    tmp1,tv.error.msg     ; Set error message
      67EE A244     
-0096               
-0097 67F0 06A0  32         bl    @xpym2m               ; Copy length-prefix string to buffer
-     67F2 2540     
 0098               
-0099 67F4 06A0  32         bl    @pane.errline.show    ; Display message (local: same bank)
+0099 67F0 06A0  32         bl    @xpym2m               ; Copy length-prefix string to buffer
+     67F2 2540     
+0100               
+0101 67F4 06A0  32         bl    @pane.errline.show    ; Display message (local: same bank)
      67F6 66A8     
-0100                       ;------------------------------------------------------
-0101                       ; Exit
 0102                       ;------------------------------------------------------
-0103               info.display.exit:
-0104                       .popregs 2                  ; Pop registers and return to caller
+0103                       ; Exit
+0104                       ;------------------------------------------------------
+0105               info.display.exit:
+0106                       .popregs 2                  ; Pop registers and return to caller
      **** ****     > POPREGS
 0008 67F8 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 67FA C179  30         mov   *stack+,tmp1          ; Pop tmp1
@@ -18434,7 +18450,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0046 7F62 629E     extvec.34 data  fb.markrow          ; Mark frame buffer row dirty for the partial VDP dump
 0047 7F64 6534     extvec.35 data  edb.line.merge      ; Prefix-merge pack of a scrolled frame-buffer row (WIP-hscroll P1-a; slots 33/34 belong to dirtyrow-redraw)
 0048 7F66 678E     extvec.36 data  error.display       ; Message-pane entry: error pane (white on dark red, as always) - moved from ceiling-bound bank 4 via bank 9; bank 6 homes vdp.colors.line, so the renderer's colour pass stays local inside the TMGR key hook
-0049 7F68 67C6     extvec.37 data  info.display        ; Message-pane entry: info pane (theme colour @tv.cmdb.color + padded header) - the FCTN+M save-all result routes here
+0049 7F68 67C6     extvec.37 data  info.display        ; Message-pane entry: info pane (dialog title-bar colour @tv.cmdb.hcolor + padded header; owner directive 2026-12-31) - the FCTN+M save-all result routes here
 0050 7F6A 66A8     extvec.38 data  pane.errline.show   ; Show message pane (header row + message rows) - moved with error.display
 0051 7F6C 6756     extvec.39 data  pane.errline.hide   ; Hide message pane - moved with error.display
 0052 7F6E 6676     extvec.40 data  pane.errline.drawcolor ; Draw message-pane colours - moved with error.display (pane.colorscheme.load recolours a visible pane through its bank-4 stub)
