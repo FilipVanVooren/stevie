@@ -440,6 +440,16 @@ fh.file.read.edb.exit:
 * fall-through reaches prexit untouched. It saves r11 on entry
 * because the winrestore call below would otherwise overwrite
 * the caller's return address (bl always reloads r11).
+*
+* ORPHAN ROLLBACK (GC Phase 2): on a failed LOAD-PHASE attempt
+* the prepared slot goes back to its PRE-OPEN state - the carve
+* banner's contract ("fail handlers release whatever was taken").
+* The partial free below returns the pages grown above the base;
+* the rollback then hands the abandoned slot to edb.file.close
+* (case B: activate the successor FIRST, free the runs over the
+* FCB union extents, release the slot). Gates and the @fh.temp3
+* caller marker are documented at the site. Without the gates
+* firing, today's behavior stands byte-for-byte.
 ********|*****|*********************|**************************
 _fh.file.read.edb.abort:
         dect  stack
@@ -458,6 +468,66 @@ _fh.file.read.edb.abort:
         bl    @sams.pool.free       ; \ i  @parm1 = start page
                                     ; /    i  @parm2 = page count
 _fh.file.read.edb.abort.nofree:
+        ;------------------------------------------------------
+        ; Orphan rollback: each exclusion below degrades to the
+        ; historical leak, never to a wrong free:
+        ;   @fh.temp1 == >ffff      new-file load only - insert/
+        ;                           append must never release the
+        ;                           host buffer's runs;
+        ;   workmode loadfile       the memfull (producer-2 text
+        ;                           wall / producer-3 ixensure) and
+        ;                           I/O-error loads; the FCTN-4
+        ;                           interrupt keeps today's exact
+        ;                           behavior by scope ruling;
+        ;   lopage != pool base     a Q4/boot-seed slot's pre-open
+        ;                           state IS the boot runs - they
+        ;                           are preserved (a fresh carve
+        ;                           lands on the boot ix base only
+        ;                           in a near-full pool, where
+        ;                           preserving is the safe misread);
+        ;   slot.num valid          the resident mirror is cur+1
+        ;                           whenever a slot is active
+        ;                           (edb.table.load keeps it); NB
+        ;                           edb.tbl.cur itself is WINDOW-
+        ;                           RELATIVE (edb.table.win+4) -
+        ;                           reading it unmapped samples
+        ;                           whatever page >b000 shows,
+        ;                           and an unused index entry is
+        ;                           exactly >ffff (measured: the
+        ;                           guard misfired to the legacy
+        ;                           path on a live index page).
+        ;                           prepare activates before the
+        ;                           load and nothing in the load
+        ;                           deactivates, so the mirror is
+        ;                           sound here.
+        ; @fh.temp3 = >ffff marks the rollback for the caller:
+        ; fm.loadfile's post-load block stamps the resident as the
+        ; just-loaded file - after a rollback the resident belongs
+        ; to the SUCCESSOR and must not be stamped.
+        ;------------------------------------------------------
+        mov   @fh.temp1,tmp0
+        ci    tmp0,>ffff
+        jne   _fh.file.read.edb.abort.name   ; insert/append: legacy path
+        mov   @fh.workmode,tmp0
+        ci    tmp0,id.file.loadfile
+        jne   _fh.file.read.edb.abort.name   ; interrupt: legacy path
+        mov   @idx.sams.lopage,tmp0
+        ci    tmp0,sams.pool.base
+        jeq   _fh.file.read.edb.abort.name   ; boot-seed slot: preserve
+        mov   @edb.slot.num,tmp0
+        dec   tmp0                         ; slot index = mirror - 1
+        mov   tmp0,@parm1                   ; the abandoned slot
+        seto  @fh.temp3                     ; caller marker: rolled back
+        bl    @edb.file.close               ; i @parm1 = slot; case B frees
+                                            ; the runs + releases the slot and
+                                            ; activates the successor (its
+                                            ; activate-step rebuild re-derives
+                                            ; bitmap/free.cnt/block.end)
+        mov   @edb.sams.hipage,tmp0
+        mov   tmp0,@fh.sams.hipage          ; make prexit's hipage copy an
+                                            ; identity on the successor
+        b     @_fh.file.read.edb.abort.winrest
+_fh.file.read.edb.abort.name:
         clr   @edb.filename         ; Undo the name fm.loadfile staged with
         li    tmp0,txt.newfile      ; "Change filename" before the load: the
         mov   tmp0,@edb.filename.ptr ; target was never read, so the buffer
@@ -465,10 +535,12 @@ _fh.file.read.edb.abort.nofree:
                                     ; next open's save(cur) re-snapshots it
                                     ; and dedupe switches to this aborted
                                     ; slot instead of retrying the load.
+_fh.file.read.edb.abort.winrest:
         bl    @edb.file.winrestore  ; Windows to the active slot's
                                     ; mapping (the per-file
                                     ; replacement for the boot-layout
                                     ; restore; no save - the aborted
-                                    ; slot keeps its prepare-time FCB)
+                                    ; slot keeps its prepare-time FCB,
+                                    ; unless the rollback released it)
         mov   *stack+,r11           ; Restore the caller's return address
         b     *r11                                       

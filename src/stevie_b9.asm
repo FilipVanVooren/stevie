@@ -112,6 +112,15 @@ main:
         copy  "pane.cursor.blink.asm"      ; Cursor blink
         copy  "pane.cursor.hide.asm"       ; Cursor hide
         ;-----------------------------------------------------------------------
+        ; SAMS pool compaction (GC Phase 2) - bank 9 hosts it because banks 6/8
+        ; are at/near their ceilings; pool primitives are reached through the
+        ; bank-6 stubs minted for this module (registry: helper bank6 + alloc/
+        ; free/allocg records), entered via bank-9 entry slot 16 (re-minted
+        ; from slot 12 in the dev sync: the post-#160/#154-era canon claimed
+        ; slots 12-15).
+        ;-----------------------------------------------------------------------
+        copy  "sams.gc.asm"             ; Full text+index compaction pass
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank9.asm" ; Bank specific stubs

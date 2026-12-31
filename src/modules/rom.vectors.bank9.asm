@@ -20,7 +20,7 @@ vec.12  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 fi
 vec.13  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord (WIP §17); moved from ceiling-bound bank 8 with the message machinery it reports through (seq 33c precedent), reuses a TRAP-padding slot (renumbered 12->13 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision)
 vec.14  data  pane.cursor.blink     ; Blink cursor - moved from bank 6 vec.17 to fund headroom for the message-pane cluster (#160 sync bank-6 overflow); reuses a TRAP-padding slot per the cfg.hist.save precedent
 vec.15  data  pane.cursor.hide      ; Hide cursor - moved with pane.cursor.blink (bank 6 vec.18 -> bank 9), same reason
-vec.16  data  cpu.crash             ;
+vec.16  data  sams.gc.compact       ; SAMS pool compaction: move every live slot's text+index runs into contiguous blocks, rebuild bitmap/free.cnt/block.end (GC Phase 2) - re-minted from old slot 12 during dev sync: the post-#160/#154-era canon claimed slots 12-15 (edb.file.slottag / edk.act.save.all / pane.cursor.blink / pane.cursor.hide); slot 16 verified the first free main-table slot
 vec.17  data  cpu.crash             ;
 vec.18  data  cpu.crash             ;
 vec.19  data  cpu.crash             ;

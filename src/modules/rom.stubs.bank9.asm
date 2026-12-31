@@ -209,6 +209,36 @@ cmdb.dialog.close.vector:
         data  vec.19
 
 ***************************************************************
+* Stub for "sams.pool.alloc"
+* bank6 vec.26
+********|*****|*********************|**************************
+sams.pool.alloc:
+        mov   @sams.pool.alloc.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; GC: allocate a contiguous text block (first-fit ascending)
+sams.pool.alloc.vector:
+        data  vec.26
+
+***************************************************************
+* Stub for "sams.pool.free"
+* bank6 vec.27
+********|*****|*********************|**************************
+sams.pool.free:
+        mov   @sams.pool.free.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; GC: return a moved run's old extent
+sams.pool.free.vector:
+        data  vec.27
+
+***************************************************************
+* Stub for "sams.pool.allocg"
+* bank6 vec.32
+********|*****|*********************|**************************
+sams.pool.allocg:
+        mov   @sams.pool.allocg.vector,@trmpvector
+        jmp   _trampoline.bank6.ret ; GC: allocate a guarded index block (top-down, free page below)
+sams.pool.allocg.vector:
+        data  vec.32
+
+***************************************************************
 * Trampoline bank E with return
 ********|*****|*********************|**************************
 _trampoline.banke.ret:

@@ -513,6 +513,16 @@ fm.loadsave.cb.fioerr.addmsg:
         jne   fm.loadsave.cb.fioerr.errmsg
                                     ; Only when reading full file
 
+        ; GC Phase-2: when the loader ROLLED BACK the failed attempt
+        ; (@fh.temp3 = >ffff, set by the abort helper before this
+        ; callback runs), the resident buffer is the SUCCESSOR, not
+        ; the failed one - resetting ITS filename would mislabel a
+        ; live buffer. The rollback owns identity restoration there.
+        mov   @fh.temp3,tmp0
+        ci    tmp0,>ffff
+        jeq   fm.loadsave.cb.fioerr.errmsg
+                                    ; rolled back: leave the name alone
+
         li    tmp0,txt.newfile      ; New file
         mov   tmp0,@edb.filename.ptr
 
