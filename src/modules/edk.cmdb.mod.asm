@@ -108,6 +108,20 @@ edk.act.cmdb.char:
         sla   tmp1,8                ; / Move keycode to MSB
         mov   tmp1,@parm1           ; Pass character through @parm1
         ;-------------------------------------------------------
+        ; Command buffer full? Refuse further characters. The
+        ; append path below writes raw at @cmdb.column and the
+        ; insert path guards only its own ==80 case; without this
+        ; bound, typing past a full prompt field kept writing one
+        ; byte per key past the 80-byte buffer into the adjacent
+        ; structures (the crash behind the favorites report).
+        ; The check comes after the conversion above because tmp0
+        ; carries the keycode until then.
+        ;-------------------------------------------------------
+        li    tmp0,80
+        c     @cmdb.column,tmp0
+        jhe   edk.act.cmdb.char.exit
+
+        ;-------------------------------------------------------
         ; Insert or append character at cursor position
         ;-------------------------------------------------------
         bl    @cmdb.cmd.getlength   ; Get line length

@@ -76,12 +76,32 @@ edk.act.cmdb.load.buf:
         .pushregs 3
                 
                 ;===========================================================
+                ; TABLE-FULL REROUTE DISCRIMINATOR (owner decision, option A):
+                ; the bank-8 prepare fail.noslot branches ALWAYS land here via
+                ; the slot-8 farjump (the same hand-off edk.act.cmdb.load.pick
+                ; uses). loadbuf.inflight=1 means the failure happened INSIDE a
+                ; loadbuf-routed load: error-stay - the prompt SURVIVES with an
+                ; honest message, because a bare re-raise would loop silently.
+                ; inflight=0 (a plain open - cleared at edk.act.cmdb.load entry
+                ; - or the FCTN/B chord) is the fresh raise below: its staged
+                ; filename rides heap.top exactly like the chord's, so ONE
+                ; central reroute covers Open ENTER + Recent + Favorites.
+                ;===========================================================
+                mov     @loadbuf.inflight,tmp0
+                ci      tmp0,0
+                jeq     edy_loadbuf_init           ; Fresh raise: fall into init
+                b       @edy_loadbuf_fail_full     ; In-session failure: the tail
+                                           ; handler (the long b @ form - the
+                                           ; short Jcc cannot reach past the file)
+edy_loadbuf_init:
+                ;===========================================================
                 ; INIT-ON-ENTRY: Reset all pending-state words unconditionally
                 ; This prevents stale values from previous abandoned sessions
                 ;===========================================================
                 clr     @loadbuf.pending.desc      ; Descriptor pointer will be set fresh below
                 clr     @loadbuf.pending.slot      ; Target slot parsed during this invocation only  
                 clr     @loadbuf.confirm           ; Clear any prior confirm-pending state
+                clr     @loadbuf.inflight          ; No load in flight until proceed starts one
                 seto    @loadbuf.outgoing        ; >ffff = no outgoing slot pending
                                            ; (0 is a VALID slot index - the
                                            ; digit-'1'-at-slot-0 case!)
@@ -272,6 +292,10 @@ edy_loadbuf_cancel_action:
                 clr     @loadbuf.pending.desc      ; Clear descriptor
                 clr     @loadbuf.pending.slot      ; Clear target
                 clr     @loadbuf.confirm           ; Clear confirm flag
+                clr     @loadbuf.inflight          ; Kill a stale marker (a failed
+                                           ; auto retry left it set while the
+                                           ; prompt was up; the plain-open entry
+                                           ; and init-on-entry also clear it)
                 seto    @loadbuf.outgoing          ; Re-arm: no outgoing slot
                 
                 bl      @cmdb.dialog.close         ; Dismiss entire dialog stack
@@ -295,13 +319,40 @@ edy_loadbuf_proceed:
                 ci      tmp0,0
                 jeq     edy_loadbuf_proceed.load    ; Not a replace -> plain proceed
                 clr     @loadbuf.confirm            ; Confirm consumed
-                ; Defer the close until after the load (postclose):
-                ; close-before-load is dead in every nested shape
-                ; (prepare activates-without-loading over the
-                ; post-close table state - measured across four
-                ; variants). Park the outgoing slot as the marker;
-                ; switch the load to the auto target so it lands
-                ; beside the outgoing buffer.
+                ; Beside-loading coexists with the outgoing buffer ONLY
+                ; while a free slot remains (the deferred postclose frees
+                ; the target afterwards). Scan the cap for any free slot:
+                ;   free somewhere -> park the outgoing slot and load to
+                ;     the AUTO target beside it (the unchanged V-LTC
+                ;     shape: close-before-load is dead in every nested
+                ;     shape there - measured across four variants);
+                ;   table FULL -> SAME-SLOT TAKEOVER: release the
+                ;     outgoing slot FIRST through the M2.4 teardown
+                ;     (edb.file.close frees its runs and, when it was the
+                ;     active buffer, activates another in its place), then
+                ;     load INTO the freed slot itself. Under a full table
+                ;     the beside shape cannot allocate at all - the auto
+                ;     load died in prepare's fail.noslot and the deferred
+                ;     postclose still destroyed the outgoing buffer with
+                ;     nothing loaded (measured, crux probe) - so the
+                ;     takeover is the honest completion of the confirmed
+                ;     replace. The outgoing buffer dies either way once
+                ;     the user confirmed (today's postclose closes even
+                ;     after a failed load), so the takeover widens no
+                ;     data-loss window.
+                bl      @edy_loadbuf_table_full     ; >ffff full / 0 a slot is free
+                mov     @outparm1,tmp0
+                ci      tmp0,0
+                jeq     edy_loadbuf_proceed.beside
+                mov     @loadbuf.pending.slot,@parm1 ; the digit-targeted slot
+                bl      @edb.file.close              ; M2.4 teardown: runs + slot
+                seto    @loadbuf.outgoing            ; re-arm: nothing to defer
+                b       @edy_loadbuf_proceed.load    ; pending.slot KEEPS the target
+edy_loadbuf_proceed.beside:
+                ; Defer the close until after the load (postclose).
+                ; Park the outgoing slot as the marker; switch the
+                ; load to the auto target so it lands beside the
+                ; outgoing buffer.
                 mov     @loadbuf.pending.slot,@loadbuf.outgoing ; outgoing slot marker
                 seto    @loadbuf.pending.slot       ; auto target for the load
 edy_loadbuf_proceed.load:
@@ -313,6 +364,10 @@ edy_loadbuf_proceed.load:
                 ; captured at raise (heap.top word, verified stable).
                 mov     @loadbuf.pending.desc,@parm1 ; Descriptor pointer
                 mov     @loadbuf.pending.slot,@parm7 ; Target slot
+                seto    @loadbuf.inflight           ; In-flight marker: a failing
+                                           ; load from here error-stays instead
+                                           ; of re-raising (bank-8 reroute reads
+                                           ; it at the prompt entry)
                 
                 bl      @fm.loadfile.slot           ; Generated inline-variant stub
 
@@ -362,3 +417,87 @@ edy_loadbuf_invalid_error:
                 ; Don't change pending state — allow user to correct typing
                 ; Natural return lets them try again without restarting flow
                 .popregs 2
+
+***************************************************************
+* edy_loadbuf_table_full
+* Full-table probe for the confirm-replace takeover decision
+***************************************************************
+*  bl  @edy_loadbuf_table_full      (same bank 9; private)
+*--------------------------------------------------------------
+* OUTPUT
+* @outparm1 = 0     - at least one slot below the cap is free:
+*                    a beside-load can coexist (unchanged D2 shape)
+*            >ffff  - EVERY slot below the cap is occupied: the
+*                    table is full and the replace must take over
+*                    the target slot instead.
+*--------------------------------------------------------------
+* Register usage
+* .pushregs 0 frame + one stack word (the counter).
+*--------------------------------------------------------------
+* Remarks
+* There is no resident count mirror (edb.tbl.count lives behind the
+* table window), so fullness is walked through the public per-slot
+* query - edb.file.slotsDirty (>fffe = free, the same call the
+* occupied gate uses) - stopping at the first free slot. The walk
+* runs once per user action (confirm-proceed), never per keystroke.
+* The counter rides the stack across the farcalls (the driver
+* contract clobbers tmp0-tmp3); both exits pop it balanced.
+********|*****|*********************|**************************
+edy_loadbuf_table_full:
+                .pushregs 0
+                dect    stack
+                li      tmp0,0
+                mov     tmp0,*stack                ; [i] = 0
+edy_lbf_scan:
+                mov     *stack,@parm2              ; peek i (slotsDirty's channel)
+                bl      @edb.file.slotsDirty
+                mov     @outparm1,tmp0
+                ci      tmp0,>fffe
+                jeq     edy_lbf_free               ; Free slot -> not full
+                mov     *stack,tmp0               ; ++i
+                inc     tmp0
+                mov     tmp0,*stack
+                c       @edb.table.limit,tmp0      ; i past the cap? (the
+                jle     edy_lbf_full               ; cfg.fav.drop idiom)
+                b       @edy_lbf_scan
+edy_lbf_free:
+                clr     @outparm1
+                b       @edy_lbf_exit
+edy_lbf_full:
+                seto    @outparm1
+edy_lbf_exit:
+                mov     *stack+,tmp0               ; pop i (balanced)
+                .popregs 0                         ; restores + returns
+
+***************************************************************
+* edy_loadbuf_fail_full
+* In-session table-full failure: error-stay (owner option A)
+***************************************************************
+*  Reached from the bank-8 prepare fail.noslot reroute (the slot-8
+* farjump) while loadbuf.inflight proves a loadbuf-routed load was
+* in flight - in practice the bare-ENTER AUTO attempt under a full
+* table (a digit target either finds a free slot or takes over, and
+* the dedupe switch never allocates). The prompt SURVIVES: restore
+* its scope and pane and swap the hint for the honest full-table
+* message. Nothing was allocated and the pending state stays valid
+* for a digit retry or F9. Never re-inits/re-raises: a silent
+* re-route loop is exactly what the ruling forbids. Each retry is
+* user-driven, so the cycle cannot run away on its own.
+********|*****|*********************|**************************
+edy_loadbuf_fail_full:
+                seto    @loadbuf.pending.slot      ; back to auto (the retry shape)
+                seto    @loadbuf.outgoing          ; re-arm: no deferred close
+                clr     @loadbuf.confirm           ; any confirm was consumed
+                li      tmp0,id.dialog.loadbuf
+                mov     tmp0,@cmdb.dialog          ; keys route back to the prompt
+                clr     @cmdb.paninfo
+                clr     @cmdb.panmarkers
+                li      tmp0,>fffe
+                mov     tmp0,@parm1                ; fields: full-table hint variant
+                bl      @dialog.loadbuf.fields     ; Same-bank helper: swap the hint
+                bl      @pane.cmdb.show            ; Re-show: proceed hid the pane
+                bl      @pane.cmdb.draw            ; before the load attempt
+                bl      @pane.cursor.blink
+                .popregs 3                         ; Return to the bank-8 continuation
+                                                  ; (symmetric with the entry frame;
+                                                  ; popregs ends in b *r11)

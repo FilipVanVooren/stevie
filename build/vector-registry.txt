@@ -170,9 +170,9 @@ slot 21 fb.goto.prevmatch  Goto previous search match
 slot 22 fb.goto.nextmatch  Goto next search match
 slot 23 pane.topline  Draw topline
 slot 24 pane.botline  Draw bottom line
-slot 25 pane.errline.show  Show error line
-slot 26 pane.errline.hide  Hide error line
-slot 27 pane.errline.drawcolor  Draw error line
+slot 25 TRAP
+slot 26 TRAP
+slot 27 TRAP
 slot 28 pane.botline.busy.on  Turn on busy indicator on bottom line
 slot 29 pane.botline.busy.off  Turn off busy indicator on bottom line
 slot 30 pane.colorscheme.cycle  Cycle through color schemes
@@ -180,7 +180,7 @@ slot 31 pane.colorscheme.load  Load color scheme
 slot 32 pane.colorscheme.botline
 slot 33 pane.colorscheme.index  Get address of color scheme
 slot 34 pane.botline.keycolor  Colorize key markers
-slot 35 error.display
+slot 35 TRAP
 slot 36 pane.cmdb.hide
 slot 37 pane.filebrowser  File browser
 slot 38 pane.filebrowser.hilight
@@ -233,7 +233,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank6   # 34/52 slots used
+@vectors bank6   # 39/52 slots used
 slot  1 vdp.dump.patterns  Dump character patterns to VDP
 slot  2 vdp.dump.font  Dump font to VDP
 slot  3 vdp.colors.line  Set colors for specified line
@@ -250,8 +250,8 @@ slot 13 cfg.fav.drop  Drop the entry selected in the favorites picker
 slot 14 cfg.fav.init  Install the default favorites filename
 slot 15 cfg.fav.load  Read the favorites file into RAM
 slot 16 cfg.fav.save  Write the favorites list to its file
-slot 17 pane.cursor.blink  Blink cursor (moved from bank 1 for headroom)
-slot 18 pane.cursor.hide  Hide cursor (moved from bank 1 for headroom)
+slot 17 TRAP  pane.cursor.blink moved to bank 9 vec.14 (#160 sync bank-6 overflow; TRAP-padding kept for ladder stability)
+slot 18 TRAP  pane.cursor.hide moved to bank 9 vec.15 (with pane.cursor.blink)
 slot 19 cmdb.dialog.close  Close dialog (moved from bank 1 for headroom)
 slot 20 fm.browse.preview  Preview the selected catalog file
 slot 21 edk.act.filebrowser.preview  Toggle file preview mode
@@ -264,11 +264,16 @@ slot 27 sams.pool.free  Return SAMS pool pages to the free bitmap, bank 6
 slot 28 sams.pool.freecnt  Free SAMS pool page count, bank 6
 slot 29 sams.pool.extend  Grow a run by one page if the page above is free, bank 6
 slot 30 sams.pool.allocix  Allocate one SAMS page from the pool top (index runs), bank 6
-slot 31 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10), bank 6
+slot 31 TRAP
 slot 32 sams.pool.allocg  Allocate N pages with a free page below the run (guarded relocation block, WIP §23), bank 6
 slot 33 fb.dumpdirty  Partial VDP dump: copy the flagged frame buffer rows
 slot 34 fb.markrow  Mark frame buffer row dirty for the partial VDP dump
 slot 35 edb.line.merge  Prefix-merge pack of a scrolled frame-buffer row (WIP-hscroll P1-a; slots 33/34 belong to dirtyrow-redraw)
+slot 36 error.display  Message-pane entry: error pane (white on dark red, as always) - moved from ceiling-bound bank 4 via bank 9; bank 6 homes vdp.colors.line, so the renderer's colour pass stays local inside the TMGR key hook
+slot 37 info.display  Message-pane entry: info pane (theme colour @tv.cmdb.color + padded header) - the FCTN+M save-all result routes here
+slot 38 pane.errline.show  Show message pane (header row + message rows) - moved with error.display
+slot 39 pane.errline.hide  Hide message pane - moved with error.display
+slot 40 pane.errline.drawcolor  Draw message-pane colours - moved with error.display (pane.colorscheme.load recolours a visible pane through its bank-4 stub)
 
 @vectors bank7   # 8/52 slots used
 slot  1 mem.sams.set.legacy
@@ -332,14 +337,14 @@ slot 24 edb.file.dirty.list  Compose the multi-buffer unsaved-changes message (M
 slot 25 edk.act.buf.jump  Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 slot 26 edb.file.saveall  Bulk-save core: every dirty named buffer to disk (WIP §17); vectorized so the quit-dialog ENTER body in bank 9 can reach it (previously module-internal to bank 8)
 slot 27 edb.file.showfooter  Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
-slot 28 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17), bank 8
+slot 28 TRAP
 slot 29 edk.act.quit.key  Quit dialog keys: ENTER save-all+quit, F6 discard+quit, F9 back; SPACE swallowed (WIP §17.5 + quit-dialog UX round), bank 8
 slot 30 edb.file.syncactive  Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
 slot 31 edb.file.tablefresh  Force the FCB table back to lazy-init state at boot (WIP §24), bank 8
 slot 32 edk.act.loadbuf.probe  Boot-pristine skip-rule probe for the open-into-buffer gate (WIP stage-2b); stays in bank 8 for the _edb.table window labels
 slot 33 TRAP
 
-@vectors bank9   # 10/52 slots used
+@vectors bank9   # 11/52 slots used
 slot  1 dialog.hist  Dialog "File history"
 slot  2 dialog.hist.prev  Select the more recent file
 slot  3 dialog.hist.next  Select the less recent file
@@ -351,10 +356,10 @@ slot  8 edk.act.cmdb.load.buf  Open-into-buffer prompt machinery (WIP stage-2b):
 slot  9 edk.act.loadbuf.key  Open-into-buffer prompt key dispatch: ENTER parses the buffered target and proceeds, F9 cancels (WIP stage-2b)
 slot 10 edk.act.quit.enter  ENTER body of the quit-confirm dialog: save-all + rescan + pre-save view restore + retry re-raise (quit-dialog UX round; moved out of ceiling-bound bank 8 per the seq 33c precedent, reuses a TRAP-padding slot per the cfg.hist.save precedent)
 slot 11 fb.scan.fname  Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
-slot 12 sams.gc.compact  SAMS pool compaction: move every live slot's text+index runs into contiguous blocks, rebuild bitmap/free.cnt/block.end (GC Phase 2)
-slot 13 TRAP
-slot 14 TRAP
-slot 15 TRAP
+slot 12 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10) - moved from bank 6 island slot 31 to fund headroom for the message-pane cluster; reuses a TRAP-padding slot (renumbered 11->12 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision; dev claims stay canon)
+slot 13 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17); moved from ceiling-bound bank 8 with the message machinery it reports through (seq 33c precedent), reuses a TRAP-padding slot (renumbered 12->13 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision)
+slot 14 pane.cursor.blink  Blink cursor - moved from bank 6 vec.17 to fund headroom for the message-pane cluster (#160 sync bank-6 overflow); reuses a TRAP-padding slot per the cfg.hist.save precedent
+slot 15 pane.cursor.hide  Hide cursor - moved with pane.cursor.blink (bank 6 vec.18 -> bank 9), same reason
 slot 16 TRAP
 slot 17 TRAP
 slot 18 TRAP
@@ -586,6 +591,7 @@ stub fm.savefile bank2 vec.4 lean form=jmp
 stub fm.newfile bank2 vec.5 lean form=jmp
 stub fm.directory bank2 vec.6 lean form=jmp
 helper bank8
+helper bank9
 stub fm.delfile.guard bank8 vec.13 trmp helper=_trampoline.bank8.ret form=jmp comment="edk.act.cmdb.file.delete: refuse when the file is open in a buffer (Q3)"
 stub edk.act.del_char bank8 vec.14 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: delete character (moved to bank 8)"
 stub edk.act.del_eol bank8 vec.15 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: delete to end of line (moved to bank 8)"
@@ -595,7 +601,7 @@ stub edk.act.nword bank8 vec.18 trmp helper=_trampoline.bank8.ret form=jmp comme
 stub edb.file.dirty.list bank8 vec.24 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate M2.5: walk the FCB table, compose the confirmation message listing every dirty buffer by slot number"
 stub edb.file.winrestore bank8 vec.10 trmp helper=_trampoline.bank8.ret form=jmp comment="Quit gate: re-sync the windows to the active file's mapping before tv.quit hands the machine over"
 stub edk.act.buf.jump bank8 vec.25 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: Ctrl+digit buffer jump (§3.8 refinement)"
-stub edk.act.save.all bank8 vec.28 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17)"
+stub edk.act.save.all bank9 vec.13 trmp helper=_trampoline.bank9.ret form=bindirect comment="keymap: FCTN+M Save all buffers (editor + Save dialog, WIP §17) - moved to bank 9 with the message machinery (rebalancing playbook)"
 stub edk.act.quit.key bank8 vec.29 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: quit dialog keys - ENTER/F6/F9 (SPACE bound only to be swallowed) (WIP §17.5)"
 stub edb.file.tablefresh bank8 vec.31 trmp helper=_trampoline.bank8.ret form=jmp comment="boot: power-on-parity buffer tracking - drop the FCB table magic (WIP §24)"
 stub edk.act.loadbuf.key bank9 vec.9 inline variant=plain comment="keymap: open-into-buffer prompt keys - ENTER parse+proceed, F9 cancel - self-contained farjump stub, plain form (rom.farjump preserves tmp0-3 itself): bank 1 runs at single-digit headroom (WIP stage-2b)"
@@ -656,7 +662,7 @@ stub edk.act.cmdb.replace.one bank3 vec.45 lean form=jmp
 stub edk.act.cmdb.replace.skip bank3 vec.46 lean form=jmp
 stub edk.act.cmdb.replace.all bank3 vec.47 lean form=jmp
 stub edk.act.cmdb.case.toggle bank3 vec.48 lean form=jmp
-stub error.display bank4 vec.35 lean form=bindirect
+stub error.display bank6 vec.36 trmp helper=_trampoline.bank6.ret form=bindirect comment="edk.cmdb.file.save/print, edk.fb.file.load: message-pane renderer moved to bank 6 (from ceiling-bound bank 4)"
 helper bank3
 stub fm.browse.fname.prev bank3 vec.40 lean form=jmp
 stub fm.browse.fname.next bank3 vec.41 lean form=jmp
@@ -685,9 +691,9 @@ stub fb.goto.prevmatch bank4 vec.21 lean form=jmp
 stub fb.goto.nextmatch bank4 vec.22 lean form=jmp
 stub pane.topline bank4 vec.23 lean form=jmp
 stub pane.botline bank4 vec.24 lean form=jmp
-stub pane.errline.show bank4 vec.25 lean form=jmp
-stub pane.errline.hide bank4 vec.26 lean form=jmp
-stub pane.errline.drawcolor bank4 vec.27 lean form=jmp
+stub pane.errline.show bank6 vec.38 trmp helper=_trampoline.bank6.ret form=bindirect comment="bank-1 mirror (vec.11) relay - message pane moved to bank 6"
+stub pane.errline.hide bank6 vec.39 trmp helper=_trampoline.bank6.ret form=bindirect comment="bank-1 mirror (vec.8) relay - message pane moved to bank 6"
+stub pane.errline.drawcolor bank6 vec.40 trmp helper=_trampoline.bank6.ret form=bindirect comment="message pane moved to bank 6"
 stub pane.colorscheme.cycle bank4 vec.30 lean form=jmp
 stub pane.colorscheme.load bank4 vec.31 lean form=jmp
 stub pane.botline.keycolor bank4 vec.34 lean form=jmp
@@ -721,8 +727,8 @@ stub edk.act.filebrowser.prevcol bank6 vec.8 lean form=jmp
 stub edk.act.filebrowser.nextcol bank6 vec.9 lean form=jmp
 stub edk.act.filebrowser.prevpage bank6 vec.10 lean form=jmp
 stub edk.act.filebrowser.nextpage bank6 vec.11 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=jmp
-stub pane.cursor.hide bank6 vec.18 inline variant=plain
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 inline variant=plain
 stub cmdb.dialog.close bank6 vec.19 lean form=jmp
 stub edk.act.filebrowser.preview bank6 vec.21 lean form=jmp
 helper bank6
@@ -738,8 +744,8 @@ stub fb.dumpdirty bank6 vec.33 lean form=bindirect comment="pane.vdpdump: try a 
 helper bank1
 stub edb.line.unpack bank1 vec.4 lean form=jmp
 stub fb.vdpdump bank1 vec.7 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=bindirect
-stub pane.cursor.hide bank6 vec.18 lean form=bindirect
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank9
 stub dialog.fav.to.open bank9 vec.6 trmp helper=_trampoline.bank9.ret form=jmp comment="Hand a directory catalog over to the file dialog"
@@ -791,25 +797,25 @@ helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=jmp
 stub pane.errline.hide bank1 vec.8 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=bindirect
-stub pane.cursor.hide bank6 vec.18 lean form=bindirect
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank2
 stub fm.directory bank2 vec.6 lean form=jmp
 stub fm.clock.read bank2 vec.11 lean form=jmp
 helper bank9
 stub fb.scan.fname bank9 vec.11 lean form=jmp comment="file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim; slot bumped 10->11 when #147 took vec.10"
-stub pane.colorscheme.load bank4 vec.31 lean form=jmp
-stub pane.botline.keycolor bank4 vec.34 lean form=jmp
-stub error.display bank4 vec.35 lean form=jmp
-stub pane.cmdb.hide bank4 vec.36 lean form=jmp
-stub pane.filebrowser bank4 vec.37 lean form=jmp
-stub pane.filebrowser.hilight bank4 vec.38 lean form=jmp
-stub pane.filebrowser.colbar bank4 vec.39 lean form=jmp
-stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=jmp
-stub edb.find.replace.start bank4 vec.43 lean form=jmp
-stub edb.find.replace.one bank4 vec.44 lean form=jmp
-stub edb.find.replace.skip bank4 vec.45 lean form=jmp
+stub pane.colorscheme.load bank4 vec.31 lean form=bindirect
+stub pane.botline.keycolor bank4 vec.34 lean form=bindirect
+stub error.display bank6 vec.36 inline variant=plain comment="cmdb.cfg.fname: message-pane renderer moved to bank 6"
+stub pane.cmdb.hide bank4 vec.36 lean form=bindirect
+stub pane.filebrowser bank4 vec.37 lean form=bindirect
+stub pane.filebrowser.hilight bank4 vec.38 lean form=bindirect
+stub pane.filebrowser.colbar bank4 vec.39 lean form=bindirect
+stub pane.filebrowser.colbar.remove bank4 vec.40 lean form=bindirect
+stub edb.find.replace.start bank4 vec.43 lean form=bindirect
+stub edb.find.replace.one bank4 vec.44 lean form=bindirect
+stub edb.find.replace.skip bank4 vec.45 lean form=bindirect
 stub edb.find.replace.all bank4 vec.46 lean form=bindirect
 helper bank5
 stub pane.clock.time bank5 vec.15 lean form=jmp
@@ -836,19 +842,22 @@ stub fb.restore bank4 vec.6 trmp helper=_trampoline.bank4.ret form=bindirect com
 helper bank1
 stub edb.line.pack.fb bank1 vec.3 lean form=jmp
 stub edb.line.unpack.fb bank1 vec.4 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=bindirect
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
 stub edb.line.unpack bank1 vec.4 lean form=jmp
-stub pane.cursor.hide bank6 vec.18 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 lean form=bindirect
+helper bank9
 helper bank3
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp
 stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
 stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
 helper bank6
+stub pane.errline.drawcolor bank6 vec.40 inline variant=plain comment="pane.colorscheme.load: recolour a visible message pane after a scheme cycle - the renderer moved to bank 6 (ceiling-bound bank 4, rebalancing playbook)"
+stub pane.errline.hide bank6 vec.39 inline variant=plain comment="pane.cmdb.show: hiding the message pane whenever the command pane/dialog shows - renderer moved to bank 6"
 stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.fb bank6 vec.4 lean form=jmp
 stub vdp.cursor.tat bank6 vec.5 lean form=jmp
 stub pane.filebrowser.preview bank6 vec.22 lean form=jmp
-stub edb.file.slottag bank6 vec.31 lean form=jmp comment="pane.topline: slot tag #N in the column-0 field (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom"
+stub edb.file.slottag bank9 vec.12 inline variant=plain comment="pane.topline: slot tag #N in the column-0 field (M2.1) - self-contained plain form; driver moved bank 6 -> bank 9 under the rebalancing playbook"
 stub fb.dumpdirty bank6 vec.33 lean form=bindirect comment="fb.vdpdump: try a partial dump of the flagged rows first (WIP-dirtyrow-redraw)"
 stub fb.markrow bank6 vec.34 lean form=bindirect comment="fb.insert.char/fb.replace.char: flag the edited row for the partial VDP dump (WIP-dirtyrow-redraw)"
 helper banke
@@ -942,7 +951,7 @@ stub sams.pool.extend bank6 vec.29 trmp helper=_trampoline.bank6.ret form=bindir
 stub sams.pool.allocix bank6 vec.30 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.prepare: index run from the pool top"
 stub sams.pool.allocg bank6 vec.32 trmp helper=_trampoline.bank6.ret form=bindirect comment="edb.file.ixreloc: guarded block for a relocated index run (WIP §23)"
 stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=bindirect comment="quit dialog F9: back to the editor (WIP §17.5)"
-stub error.display bank4 vec.35 trmp helper=_trampoline.bank4.ret form=bindirect comment="edb.file.prepare: resource-full message"
+stub error.display bank6 vec.36 inline variant=plain comment="fm.delfile.guard / edb.file.prepare: message-pane renderer moved to bank 6"
 helper bank1
 stub edb.line.pack.fb bank1 vec.3 trmp helper=_trampoline.bank1.ret form=bindirect comment="edb.file.flushrow: pack the uncommitted framebuffer row before the FCB snapshot"
 helper bank2
@@ -960,6 +969,7 @@ helper bank9
 stub edk.act.quit.enter bank9 vec.10 trmp helper=_trampoline.bank9.ret form=jmp comment="quit-dialog ENTER body (save-all/rescan/restore/retry re-raise) - bank 8 sits at its headroom ceiling, the flow lives in bank 9 (seq 33c precedent)"
 
 @stubs bank9
+stub info.display bank6 vec.37 trmp helper=_trampoline.bank6.ret form=bindirect comment="FCTN+M save-all result -> info pane (renderer lives in bank 6 with vdp.colors.line)"
 helper bank3
 stub cmdb.cmd.set bank3 vec.25 lean form=jmp
 stub cmdb.cmd.cursor_eol bank3 vec.26 lean form=jmp
@@ -975,7 +985,6 @@ stub cfg.hist.drop bank5 vec.21 trmp helper=_trampoline.bank5.ret form=jmp comme
 helper bank6
 stub cfg.fav.drop bank6 vec.13 trmp helper=_trampoline.bank6.ret form=jmp comment="Drop favorite entry"
 stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=jmp comment="open-into-buffer cancel action: dismiss the dialog stack of the prompt (WIP stage-2b)"
-stub pane.cursor.blink bank6 vec.17 lean form=jmp
 stub sams.pool.alloc bank6 vec.26 trmp helper=_trampoline.bank6.ret form=jmp comment="GC: allocate a contiguous text block (first-fit ascending)"
 stub sams.pool.free bank6 vec.27 trmp helper=_trampoline.bank6.ret form=jmp comment="GC: return a moved run's old extent"
 stub sams.pool.allocg bank6 vec.32 trmp helper=_trampoline.bank6.ret form=jmp comment="GC: allocate a guarded index block (top-down, free page below)"

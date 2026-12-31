@@ -25,9 +25,14 @@
 * @parm1 = 0        normal raise (standard hint)
 * @parm1 = >ffff    confirm-swap mode (re-point @cmdb.panhint at
 *                   the confirm variant; everything else identical)
+* @parm1 = >fffe    full-table error-stay variant (owner decision,
+*                   option A: edy_loadbuf_fail_full re-points the
+*                   hint at txt.hint.loadbuf3 while the prompt
+*                   survives)
 *---------------------------------------------------------------
 * OUTPUT
-* @cmdb.panhead / .panhint / .panhint2 / .pankeys / .keycolors set
+* @cmdb.panhead / .panhint / .panhint2 / .pankeys / .keycolors set;
+* the slot panel above the pane rendered (dialog.loadbuf.panel)
 *---------------------------------------------------------------
 * Register usage
 * tmp0 only (.pushregs 0)
@@ -52,12 +57,27 @@ dialog.loadbuf.fields:
         mov     @parm1,tmp0
         ci      tmp0,0
         jeq     dialog.loadbuf.fields.hint
+        ci      tmp0,>ffff
+        jeq     dialog.loadbuf.fields.confirm
+        li      tmp0,txt.hint.loadbuf3     ; Full-table error-stay variant
+        jmp     dialog.loadbuf.fields.set
+dialog.loadbuf.fields.confirm:
         li      tmp0,txt.hint.loadbuf2     ; Confirm variant
         jmp     dialog.loadbuf.fields.set
 dialog.loadbuf.fields.hint:
         li      tmp0,txt.hint.loadbuf
 dialog.loadbuf.fields.set:
         mov     tmp0,@cmdb.panhint
+        ;-------------------------------------------------------
+        ; Slot panel (slot-panel lane): render the per-slot rows
+        ; above the pane. Same-bank call; tmp0 is dead here, and
+        ; the renderer preserves everything through its own frame.
+        ; Runs on BOTH invoke paths (raise + confirm repaint), so
+        ; the snapshot re-renders identically - slots cannot mutate
+        ; while this dialog is modal (see dialog.loadbuf.panel's
+        ; banner for the modality proof).
+        ;-------------------------------------------------------
+        bl      @dialog.loadbuf.panel
         ;-------------------------------------------------------
         ; Exit
         ;-------------------------------------------------------

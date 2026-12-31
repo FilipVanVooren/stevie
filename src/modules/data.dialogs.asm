@@ -6,17 +6,17 @@
 ***************************************************************
 txt.stevie:
         .ifeq vdpmode, 2480         ; F18a/PICO9918 24x80
-            text '  Stevie 2.4.1    '
+            text '  Stevie 2.4.2    '
             even
         .endif
 
         .ifeq vdpmode, 3080         ; F18a/PICO9918 30x80
-            text '  Stevie 2.4.1    '
+            text '  Stevie 2.4.2    '
             even
         .endif
 
         .ifeq vdpmode, 6080         ; PICO9918 60x80
-            text '  Stevie 2.4.1    '  
+            text '  Stevie 2.4.2    '  
             even
         .endif
 
@@ -50,7 +50,18 @@ txt.hint.filepicker:
 txt.head.open      byte 13,4,1
                    text ' Open file '
 txt.hint.open      equ  txt.hint.filepicker
-txt.hint.open2     stri 'Enter filename or pick file from catalog.'
+; Slot-panel lane: the Open dialog advertises the FCTN B chord that raises
+; the "Load into buffer" slot panel (edk.act.cmdb.load.pick, bound only
+; under id.dialog.open in data.keymap.actions - 40 chars, inside the 76-char
+; hint2 budget from X=2).
+txt.hint.open2     stri 'Enter filename, or FCTN B choose buffer.'
+                   even
+; The pre-slot-panel catalog wording. Append/Insert keep it: the FCTN B
+; chord is NOT bound under those dialog IDs, so advertising it there would
+; be dishonest. (dialog.fav.to.open re-points at id.dialog.open first, so
+; it legitimately rides txt.hint.open2 above.)
+txt.hint.catalog   stri 'Enter filename or pick file from catalog.'
+                   even
 ; The keys of txt.keys.default1 plus ^K, which flags the selected
 ; file or directory in the favorites list. Not F1 - that is the
 ; delete-character key of the filename field.
@@ -80,7 +91,7 @@ col.keys.save2     byte 0,2,9,2,19,3,37,2,46,2,>ff
 txt.head.append    byte 15,4,1
                    text ' Append file '
 txt.hint.append    equ txt.hint.filepicker                   
-txt.hint.append2   equ txt.hint.open2
+txt.hint.append2   equ txt.hint.catalog
 txt.keys.append    equ txt.keys.default1
 col.keys.append    equ col.keys.default1
                    even
@@ -100,6 +111,12 @@ txt.hint.loadbuf     stri 'ENTER=#1(auto) 1-9,0=slot F9=cancel'
                      even
 txt.hint.loadbuf2    stri 'Buffer in use - ENTER replace F9 cancel'
                      even
+; Full-table error-stay hint (owner decision, option A): shown when the
+; bare-ENTER auto target cannot allocate because every buffer is in use;
+; the prompt survives and steers toward a digit target or F9. WORDING
+; FLAGGED FOR OWNER REVIEW. Wired by dialog.loadbuf.fields' >fffe mode.
+txt.hint.loadbuf3    stri 'No free buffers - digit chooses a slot'
+                     even
 txt.keys.loadbuf     stri 'ENTER Go  F9 Cancel'
                      even
 col.keys.loadbuf     byte 0,2,>ff
@@ -111,7 +128,7 @@ col.keys.loadbuf     byte 0,2,>ff
 txt.head.insert    byte 23,4,1
                    text ' Insert file at line '
 txt.hint.insert    equ txt.hint.filepicker
-txt.hint.insert2   equ txt.hint.open2
+txt.hint.insert2   equ txt.hint.catalog
 txt.keys.insert    equ txt.keys.default1
 col.keys.insert    equ col.keys.default1
                    even
@@ -242,7 +259,7 @@ col.keys.about     byte 0,2,10,5,24,5,>ff
 txt.about.build    byte 69
                    text 'Build: '
                    copy "buildstr.asm"
-                   text ' - Stevie 2.4.1 - (c)2018-2026 Filip Van Vooren '
+                   text ' - Stevie 2.4.2 - (c)2018-2026 Filip Van Vooren '
                    even
 
 ;--------------------------------------------------------------
@@ -270,19 +287,21 @@ col.keys.menu2     equ  col.keys.menu
 txt.head.file      byte 8,4,1
                    text ' File '
 ; 'Recent/Favorites' (owner directive after the "Recent files" rename):
-; E is the MARKED trigger - it routes to the recent-files picker, the
-; row's FIRST-NAMED feature (data.keymap.actions.asm uc.e -> dialog.hist).
-; H and F stay bound and functional but UNMARKED (Option-A precedent: one
-; promoted marked letter per owner call; legacy letters ride the manual,
-; ^Y and the dialog keys line for discoverability). Offsets: everything
+; the row carries TWO marked triggers - E routes to the recent-files
+; picker (data.keymap.actions.asm uc.e -> dialog.hist) and F opens the
+; favorites list (uc.f); both letters are bound per the keymap, so both
+; show a marker. H stays bound to the same picker as a legacy trigger,
+; unmarked (discoverability rides the manual and ^Y). Offsets: everything
 ; up to the last entry is unchanged; 'Recent' starts at 52, so E sits at
-; 52+1=53. Length 68 <= the 76-char pad budget from X=2, eight columns of
-; slack before the right bar (locked variant: 59 <= 76, E@43+1=44).
+; 52+1=53, and 'Favorites' starts at
+; 59, so F sits at 59 - its word's first char. Length 68 <= the 76-char
+; pad budget from X=2, eight columns of slack before the right bar
+; (locked variant: 59 <= 76, 'Recent'@43 -> E@44, 'Favorites'@50 -> F@50).
 txt.info.file      stri 'New  Open  Save  Insert/Append  Delete  Print  Run  Recent/Favorites'
-pos.info.file      byte 0,5,11,17,24,32,40,47,53,>ff
+pos.info.file      byte 0,5,11,17,24,32,40,47,53,59,>ff
                    even
 txt.info.filelock  stri 'New   Open   Save   Delete   Print   Run   Recent/Favorites'
-pos.info.filelock  byte 0,6,13,20,29,37,44,>ff
+pos.info.filelock  byte 0,6,13,20,29,37,44,50,>ff
                    even
 txt.keys.file      stri 'F9 Back  SPACE Close menu'
 col.keys.file      byte 0,2,9,5,>ff
@@ -320,31 +339,39 @@ col.keys.bufs      byte 0,5,14,4,27,3,37,2,40,5,47,2,>ff
 txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
                    even
 ;--------------------------------------------------------------
-; Dialog "Unsaved changes" - the quit confirm (WIP §17.5). The
-; header names the dialog; the shortcut/explainer rows name the
-; actions (no colored markers - @cmdb.keycolors is cleared for
-; this dialog). The header is the shared txt.head.unsaved
-; (defined above - dialog.unsaved uses it too), so there is no
-; second definition here.
+; Dialog "Unsaved changes" - the quit confirm (WIP §17.5). The header
+; names the dialog; the house-composed rows name the actions: the key
+; list rides the BOTTOM STATUS LINE (@cmdb.pankeys + col.keys.quit
+; markers, drawn at X=0 by pane.cmdb.draw) exactly like the buffer
+; list and the id-101 unsaved dialog, and the explainer sentence takes
+; the single hint row (@cmdb.panhint, botrow-2). The header is the
+; shared txt.head.unsaved (defined above - dialog.unsaved uses it
+; too), so there is no second definition here.
 ;--------------------------------------------------------------
-; Item B2 (user fix round 2026-12-29): emptied on purpose - the quit
-; dialog's single binding display is txt.quit.shortcuts below (the
-; bottom content row, @cmdb.panhint), so this status-line copy must
-; not double-render the same keys.
-txt.keys.quit      stri ''
-; Shortcut row (bottom content row, botrow-2): SPACE dropped from the
-; discard binding - discarding is destructive and takes the deliberate
-; FCTN/6 chord only (edk.act.quit.key swallows a stray SPACE).
-txt.quit.shortcuts stri 'F9 Back  F6 Discard & Quit  ENTER Save all'
-; Explainer sentence (one row above the shortcuts, @cmdb.panhint2):
-; what each key achieves, for deliberation. Budget: the hint lines pad
-; at 76 chars from X=2 - the user-spec draft ('... F6 to discards all
-; file changes and quit', ~79 chars) does not fit; grammar fixed and
-; 'file' dropped from 'file changes' to stay inside the budget while
-; keeping meaning and key names (74 chars).
+; Quit-dialog polish round (owner test of the merged build): the owner
+; asked for "the shortcuts ... in the bottom row, where the normal
+; shortcuts are" - the string VERBATIM moved out of the retired
+; txt.quit.shortcuts label into the house keys-row slot. SPACE stays
+; dropped from the discard binding (deliberate FCTN/6 chord only;
+; edk.act.quit.key swallows a stray SPACE).
+; Marker columns (owner sign-off optional - house-pattern choice):
+; pane.botline.keycolor pairs are (X column, repeat) ABSOLUTE bottom-
+; row columns because the keys draw at X=0 - same convention as
+; col.keys.bufs/col.keys.unsaved. Offsets within the 42-char string:
+; 'F9'@0..1, 'F6'@9..10, 'ENTER'@28..32 (key tokens only, mirroring
+; col.keys.unsaved which marks F9/F6-space/ENTER and no verbs).
+txt.keys.quit      stri 'F9 Back  F6 Discard & Quit  ENTER Save all'
+col.keys.quit      byte 0,2,9,2,28,5,>ff
+                   even
+; Explainer sentence (hint row, @cmdb.panhint, botrow-2): what each
+; key achieves, for deliberation. Budget: the hint lines pad at 76
+; chars from X=2 - the user-spec draft ('... F6 to discards all file
+; changes and quit', ~79 chars) does not fit; grammar fixed and 'file'
+; dropped from 'file changes' to stay inside the budget while keeping
+; meaning and key names (74 chars).
 txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all changes and quits.'
-; Retry-raise explainer (quit-dialog UX round): shown instead of the one
-; above when edk.act.quit.enter re-raises after save-all could not save
+; Retry-raise explainer (quit-dialog UX round): swapped into the SAME
+; hint row when edk.act.quit.enter re-raises after save-all could not save
 ; everything (@dialog.quitmode = dialog.quitretry). The leftovers are by
 ; definition the slots saveall SKIPS - nameless New files and special
 ; files, whose name/device is unknowable for an automatic save - so the
@@ -370,8 +397,6 @@ txt.quit.explain.manual stri 'Nameless files cannot be saved - F9 to save manual
 tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
                    byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
                    byte >6c,>6f,>74,>20
-                   even
-col.keys.quit      byte 0,5,19,2,22,5,37,2,>ff
                    even
 
 ;--------------------------------------------------------------

@@ -9,10 +9,12 @@
 * below - and the keymap reuses the history picker's actions for FE/X
 * and F1.
 *
-* The selected path is copied into the command line, so ENTER can be
-* the regular "load the file named in the command line" action - which
-* also enters a directory whose path ends with a period - and typing
-* still replaces the selection with a path of your own.
+* The selected path is copied into the command line - which is never
+* drawn: the picker shows no input prompt field at all (user directive,
+* "make sure there is no prompt field") - so ENTER can be the regular
+* "load the file named in the command line" action, which also enters a
+* directory whose path ends with a period. Unbound keys are swallowed
+* whole: the picker is a pure selection interface, empty list or not.
 *
 * ENTER on a directory favorite reads the catalog and shows the
 * browser, but the picker would keep the dialog ID, so FE/X and F1
@@ -62,7 +64,7 @@ dialog.fav.setup:
         li    tmp0,txt.head.fav
         mov   tmp0,@cmdb.panhead    ; Header for dialog
 
-        clr   @cmdb.paninfo         ; No info message, do input prompt
+        clr   @cmdb.paninfo         ; No info message (the picker shows none)
 
         li    tmp0,txt.hint.fav
         mov   tmp0,@cmdb.panhint    ; Hint in bottom line
@@ -85,7 +87,16 @@ dialog.fav.setup:
         bl    @dialog.hist.mark     ; Color bar on the selected path
         bl    @dialog.hist.command  ; Path in the command line
 
-        bl    @pane.cursor.blink    ; Show cursor
+        ;-------------------------------------------------------
+        ; Hide the cursor: no prompt line to carry it. Same effect
+        ; as pane.cursor.hide (bank 6, terminates task.vdp.cursor
+        ; slot 2) - inlined because bank 9 carries no stub for it
+        ; and adding one would move the vector registry for a
+        ; cosmetic detail. The quit confirm (dialog.unsaved) hides
+        ; its cursor the same way.
+        ;-------------------------------------------------------
+        bl    @clslot
+              data 2                ; Terminate task.vdp.cursor
         ;------------------------------------------------------
         ; Restore current SAMS pages
         ;------------------------------------------------------

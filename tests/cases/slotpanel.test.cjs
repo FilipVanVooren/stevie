@@ -1,0 +1,310 @@
+'use strict';
+// Slot panel enrichment of the "Load into buffer" prompt (slot-panel lane).
+//
+// Contract under test:
+//   - Raising the picker (FCTN/B inside id.dialog.open) renders a live
+//     SLOT PANEL above the command pane: one row per slot up to the
+//     FILES cap (@edb.table.limit, config-driven - never hardcoded),
+//     each row "#N" + filename (clamped) + ' *' when dirty + '(free)'
+//     on an empty slot + '(here)' on the active slot. The stage-2b
+//     prompt composition below the pane is byte-for-byte unchanged:
+//     digit parsing via tv.uint16.pack, #10='0', bare ENTER=auto,
+//     occupied-target D2 confirm gate, F9 cancel, invalid-char
+//     error-stay.
+//   - The panel is a raise-time snapshot: slots cannot mutate while
+//     the dialog is modal, and the rows sit outside every cell
+//     pane.cmdb.draw writes, so they persist through the confirm
+//     repaint and are wiped by the close machinery's editor repaint.
+//   - The Open dialog's second hint line advertises the FCTN B chord
+//     ('Enter filename, or FCTN B choose buffer.' wording flagged for
+//     owner sign-off - assert structure, not verbatim). The Append /
+//     Insert dialogs keep the old catalog wording (the FCTN B chord
+//     is bound only under id.dialog.open - the shared txt.hint.open2
+//     alias was split for honesty).
+// Observables: per-row screen scans above the pane (quit-polish
+// screenRows idiom), the resident mirror edb.slot.num / edb.table.limit,
+// and the absence of the CPU crash screen. Geometry map (all modes are
+// 80 columns wide; they differ in rows and pane height):
+//   2480: pane top 16, hint2 20, hint 21, keys 23
+//   3080: pane top 22, hint2 26, hint 27, keys 29
+//   6080: pane top 47, hint2 55, hint 57, keys 59
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {bootStevie, topLineContent} = require('../harness/stevie.cjs');
+const disk = require('../harness/disk.cjs');
+const config = require('../harness/config.cjs');
+const {screenRows} = require('../harness/screen.cjs');
+const {symbolAddress} = require('../harness/symbols.cjs');
+
+const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
+
+// Per-geometry constants (equ.vdp.<mode>.asm): pane header row, hint row
+// (pane.botrow - 2), hint2 row (botrow-3 except 6080's botrow-4), bottom.
+const GEOM = {
+    '2480': {rows: 24, paneTop: 16, hint2: 20, hint: 21},
+    '3080': {rows: 30, paneTop: 22, hint2: 26, hint: 27},
+    '6080': {rows: 60, paneTop: 47, hint2: 55, hint: 57},
+}[mode];
+assert.ok(GEOM, `unknown STEVIE_TEST_MODE ${mode}`);
+
+const ALPHA = ['ALPHA LINE ONE', 'ALPHA LINE TWO'];
+const BETA = ['BETA LINE ONE', 'BETA LINE TWO'];
+const GAMMA = ['GAMMA LINE ONE', 'GAMMA LINE TWO'];
+
+/** Boot with DSK1 holding the given files. */
+function boot(files) {
+    return bootStevie({mode, disk: 'TIFDC', disks: {DSK1: disk.diskFiles(files)}});
+}
+
+/** Resident word peek (edb.slot.num >ada4 family). */
+function residentWord(machine, symbol) {
+    const address = symbolAddress(symbol);
+    assert.notEqual(address, null, `${symbol} is not in build/list.`);
+    return machine.peek16(address);
+}
+
+/** The FILES cap the panel must honour (config-driven row count). */
+function filesCap(machine) {
+    return residentWord(machine, 'edb.table.limit');
+}
+
+/** White-box: number of in-use FCB slots (loadbuf.test idiom). */
+function slotsInUse(machine) {
+    const ram = machine.memory().sams.ram;
+    let n = 0;
+    for (let i = 0; i < 10; i++) {
+        const b = 0x1f000 + 8 + i * 256;
+        if (((ram[b + 248] << 8) | ram[b + 249]) === 0xffff) n++;
+    }
+    return n;
+}
+
+/** The catalog navigation must not leave the CPU crash screen. */
+function noCrash(machine, label) {
+    assert.ok(!/crash/i.test(machine.text()),
+                `${label} crashed the CPU:\n${machine.text().split('\n').slice(0, 4).join('\n')}`);
+}
+
+function promptUp(machine) {
+    return /Load into buffer/.test(machine.text());
+}
+
+function confirmUp(machine) {
+    return /Buffer in use/.test(machine.text());
+}
+
+/** All screen rows above the command pane - the slot panel's home. */
+function panelRows(machine) {
+    return screenRows(machine, {trim: false}).slice(0, GEOM.paneTop);
+}
+
+/** Type a filename into the Open dialog and submit with ENTER (straight-load). */
+function openAuto(machine, name) {
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.type(name).run(5);
+    machine.press('enter');
+    machine.run(60);
+    return machine;
+}
+
+/** Poll until the top status line starts with the loaded file's name. */
+function waitLoaded(machine, name, {timeout = 6000} = {}) {
+    const wanted = String(name).toUpperCase();
+    const deadline = Date.now() + timeout;
+    for (;;) {
+        if (topLineContent(machine).toUpperCase().startsWith(wanted)) return machine;
+        assert.ok(Date.now() < deadline,
+                  `loading ${name} timed out; screen:\n${machine.text().split('\n').slice(0, 8).join('\n')}`);
+        machine.run(10);
+    }
+}
+
+/** Type a filename, then raise the picker EXPLICITLY with the FCTN/B chord. */
+function raisePicker(machine, name) {
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.type(name).run(5);
+    machine.combo('fctn+b').run(60);
+    return machine;
+}
+
+// ----------------------------------------------------------------------------
+// (1) Mixed-state panel accuracy + (2) per-geometry legibility
+// ----------------------------------------------------------------------------
+
+test('the raised panel renders one accurate row per slot (clean, dirty*, free, active)', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+
+    // #1 = ALPHA, then dirty it (active stays #1); #2 = BETA via digit 2
+    // (active moves to #2, clean). Raise over GAMMA: the panel must show
+    // #1 dirty+inactive, #2 active+clean, #3..#cap free.
+    openAuto(machine, 'DSK1.ALPHA');
+    machine.waitForText('ALPHA LINE ONE', {timeout: 1000});
+    machine.alphaLock(true).type('MARKER').run(20);      // #1 dirty
+    machine.alphaLock(false);
+    assert.equal(residentWord(machine, 'edb.dirty'), 0xffff, 'setup: ALPHA must be dirty');
+
+    raisePicker(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine), 'the explicit chord must raise the prompt');
+    machine.type('2').run(5);
+    machine.press('enter').run(30);   // free slot -> straight proceed, no confirm
+    // Both buffers now live (#1 ALPHA dirty, #2 BETA active-clean).
+    // Re-raise over GAMMA for the panel inspection.
+    waitLoaded(machine, 'DSK1.BETA');
+    raisePicker(machine, 'DSK1.GAMMA');
+    assert.ok(promptUp(machine), 'second raise must work (init-on-entry hygiene)');
+
+    const cap = filesCap(machine);
+    assert.ok(cap >= 2 && cap <= 10, `FILES cap out of range: ${cap}`);
+    const rows = panelRows(machine);
+
+    // Row count follows the cap, never a hardcoded ten.
+    assert.match(rows[cap - 1], new RegExp(`^\\s*#${cap}\\s`),
+                 `last panel row must be slot #${cap}: ${JSON.stringify(rows[cap - 1])}`);
+    if (cap < GEOM.paneTop) {
+        assert.doesNotMatch(rows[cap] || '', /#\d/,
+                            'no panel row may render past the FILES cap');
+    }
+
+    // #1: ALPHA, dirty star, NOT active (slot #2 holds the focus now).
+    assert.match(rows[0], /^\s*#1\s+\S*ALPHA/, `row #1 wrong: ${JSON.stringify(rows[0])}`);
+    assert.ok(rows[0].includes('*'), `dirty slot must show '*': ${JSON.stringify(rows[0])}`);
+    assert.ok(!rows[0].includes('(here)'), 'inactive slot must not carry the marker');
+
+    // #2: BETA, clean (no star), active marker.
+    assert.match(rows[1], /^\s*#2\s+\S*BETA/, `row #2 wrong: ${JSON.stringify(rows[1])}`);
+    assert.ok(!rows[1].includes('*'),
+                `clean slot must not show '*': ${JSON.stringify(rows[1])}`);
+    assert.ok(rows[1].includes('(here)'), `active slot must be marked: ${JSON.stringify(rows[1])}`);
+
+    // #3 and the tail: free slots.
+    assert.match(rows[2], /^\s*#3\s+\(free\)/, `row #3 wrong: ${JSON.stringify(rows[2])}`);
+    for (let i = 3; i < cap; i++) {
+        assert.match(rows[i], new RegExp(`^\\s*#${i + 1}\\s+\\(free\\)`),
+                     `row #${i + 1} wrong: ${JSON.stringify(rows[i])}`);
+    }
+
+    // The pane composition below is untouched: header on its geometry row.
+    const all = screenRows(machine, {trim: false});
+    assert.ok(all[GEOM.paneTop].includes('Load into buffer'),
+              `pane header must sit at row ${GEOM.paneTop}: ${JSON.stringify(all[GEOM.paneTop])}`);
+    assert.equal(slotsInUse(machine), 2, 'both buffers stay allocated (white-box)');
+    noCrash(machine, 'mixed-state panel');
+});
+
+test('every geometry hosts the full panel above the pane without scrolling', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    openAuto(machine, 'DSK1.ALPHA');
+    raisePicker(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine));
+
+    const cap = filesCap(machine);
+    const rows = panelRows(machine);
+    // Full grid visible at once: first and last slot rows both rendered,
+    // nothing scrolled or glyph-compacted away.
+    assert.match(rows[0], /^\s*#1\s/, `first slot row missing in mode ${mode}`);
+    assert.match(rows[cap - 1], new RegExp(`^\\s*#${cap}\\s`),
+                 `last slot row missing in mode ${mode} (compact fallback would fail here)`);
+    // Pane chrome intact at the mode's fixed rows.
+    const all = screenRows(machine, {trim: false});
+    assert.ok(all[GEOM.paneTop].includes('Load into buffer'));
+    assert.ok(all[GEOM.hint].includes('ENTER=#1(auto)'),
+              `stage-2b hint must survive at row ${GEOM.hint}: ${JSON.stringify(all[GEOM.hint])}`);
+    noCrash(machine, `geometry ${mode}`);
+});
+
+// ----------------------------------------------------------------------------
+// (3) D2 confirm-replace flow intact through the enriched dialog
+// ----------------------------------------------------------------------------
+
+test('digit at an occupied slot still confirms; the panel persists into the confirm', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    openAuto(machine, 'DSK1.ALPHA');
+
+    raisePicker(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine));
+    machine.type('1').run(5);            // #1 = where ALPHA sits (dirty? no - clean load)
+    machine.press('enter').run(30);
+    assert.ok(confirmUp(machine), 'an occupied target must raise the confirm (D2 stays)');
+
+    // The confirm variant hint shows on the pane's hint row ...
+    const all = screenRows(machine, {trim: false});
+    assert.ok(all[GEOM.hint].includes('Buffer in use'),
+              `confirm hint must render at row ${GEOM.hint}: ${JSON.stringify(all[GEOM.hint])}`);
+    // ... and the slot panel survived the confirm repaint (snapshot cells).
+    const rows = panelRows(machine);
+    assert.match(rows[0], /^\s*#1\s+\S*ALPHA/, `panel must persist through confirm: ${JSON.stringify(rows[0])}`);
+
+    machine.press('enter').run(30);      // discard-and-proceed
+    waitLoaded(machine, 'DSK1.BETA');
+    machine.waitForText('BETA LINE ONE', {timeout: 1000});
+    assert.ok(!/ALPHA LINE/.test(machine.text()),
+              'the confirmed outgoing buffer must be gone (deferred close)');
+    assert.match(topLineContent(machine), /BETA/, 'the view must show the incoming buffer');
+    noCrash(machine, 'confirm-replace through the enriched dialog');
+});
+
+// ----------------------------------------------------------------------------
+// (4) F9 clean cancel + residue + invalid-char error-stay regressions
+// ----------------------------------------------------------------------------
+
+test('F9 cancels cleanly and the close machinery wipes the panel (no residue)', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    openAuto(machine, 'DSK1.ALPHA');
+    const heldSlot = residentWord(machine, 'edb.slot.num');
+
+    raisePicker(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine));
+    machine.press('f9').run(30);
+    assert.ok(!promptUp(machine), 'F9 must dismiss the prompt');
+    assert.ok(!confirmUp(machine));
+    assert.match(topLineContent(machine), /ALPHA/, 'the cancel must leave the editor untouched');
+    assert.equal(residentWord(machine, 'edb.slot.num'), heldSlot);
+
+    // Residue guard: the panel's distinctive glyphs are gone once the
+    // editor repaints over the area (the post-cancel status line itself
+    // reads '#1 DSK1.ALPHA ...', so match the panel-only markers).
+    machine.run(60);
+    const text = machine.text();
+    assert.ok(!text.includes('(here)'), 'no (here) residue after cancel');
+    assert.ok(!/#\d{1,2}\s+\(free\)/.test(text), 'no free-slot residue after cancel');
+    noCrash(machine, 'F9 cancel + residue');
+});
+
+test('invalid input keeps the prompt alive AND the panel intact (error-stay)', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    openAuto(machine, 'DSK1.ALPHA');
+
+    raisePicker(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine));
+    machine.type('x').run(5);
+    machine.press('enter').run(30);
+    assert.ok(promptUp(machine), 'an invalid character must not dismiss the prompt');
+    assert.ok(!/loaded|BETA LINE/i.test(topLineContent(machine)),
+              'invalid input must not load anything');
+    // Error-stay must not disturb the snapshot either.
+    const rows = panelRows(machine);
+    assert.match(rows[0], /^\s*#1\s+\S*ALPHA/, `panel must survive error-stay: ${JSON.stringify(rows[0])}`);
+    assert.ok(rows[0].includes('(here)'), 'active marker must survive error-stay');
+    noCrash(machine, 'invalid-input error-stay with panel');
+});
+
+// ----------------------------------------------------------------------------
+// (5) Open-dialog hint2 wording (structure asserted; verbatim flagged)
+// ----------------------------------------------------------------------------
+
+test('the Open dialog hint2 advertises the FCTN B chord', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.run(10);
+
+    const all = screenRows(machine, {trim: false});
+    const hint2 = all[GEOM.hint2] || '';
+    // Structure, not verbatim: the owner may reword (flagged strings).
+    assert.ok(/FCTN/.test(hint2) && /\bB\b/.test(hint2),
+              `hint2 must mention FCTN B in mode ${mode}: ${JSON.stringify(hint2)}`);
+    assert.ok(!/catalog/i.test(hint2),
+              'the stale catalog phrase should give way to the FCTN B advertisement');
+    noCrash(machine, 'open-dialog hint2');
+});

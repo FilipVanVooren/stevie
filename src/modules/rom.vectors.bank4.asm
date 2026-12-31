@@ -29,9 +29,9 @@ vec.21  data  fb.goto.prevmatch     ; Goto previous search match
 vec.22  data  fb.goto.nextmatch     ; Goto next search match
 vec.23  data  pane.topline          ; Draw topline
 vec.24  data  pane.botline          ; Draw bottom line
-vec.25  data  pane.errline.show     ; Show error line
-vec.26  data  pane.errline.hide     ; Hide error line
-vec.27  data  pane.errline.drawcolor ; Draw error line
+vec.25  data  cpu.crash             ;
+vec.26  data  cpu.crash             ;
+vec.27  data  cpu.crash             ;
 vec.28  data  pane.botline.busy.on  ; Turn on busy indicator on bottom line
 vec.29  data  pane.botline.busy.off ; Turn off busy indicator on bottom line
 vec.30  data  pane.colorscheme.cycle ; Cycle through color schemes
@@ -44,7 +44,7 @@ vec.32  data  pane.colorscheme.botline
         aorg  bankx.exttab
 extvec.33 data  pane.colorscheme.index ; Get address of color scheme
 extvec.34 data  pane.botline.keycolor ; Colorize key markers
-extvec.35 data  error.display       ;
+extvec.35 data  cpu.crash           ;
 extvec.36 data  pane.cmdb.hide      ;
 extvec.37 data  pane.filebrowser    ; File browser
 extvec.38 data  pane.filebrowser.hilight

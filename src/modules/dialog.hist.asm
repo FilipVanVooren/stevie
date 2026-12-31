@@ -8,9 +8,11 @@
 * device with subdirectories ("HDIR.SUBDIR.SOURCE") easily reaches 40
 * characters and would not fit the three columns of the catalog browser.
 *
-* The selected path is copied into the command line, so ENTER can be the
-* regular "load the file named in the command line" action and typing still
-* replaces the selection with a path of your own.
+* The selected path is copied into the command line - which is never
+* drawn: like the Favorites picker, this one shows no input prompt field
+* at all (owner directive), so ENTER can be the regular "load the file
+* named in the command line" action and nothing more. Unbound keys are
+* swallowed whole; the type-over workflow is retired.
 *
 * The dialog "Favorites" (dialog.fav.asm) reuses this code: its routines
 * dispatch on @cmdb.dialog and work on the favorites list (cfg.fav) when
@@ -89,7 +91,17 @@ dialog.hist.setup:
         bl    @dialog.hist.mark     ; Color bar on the selected path
         bl    @dialog.hist.command  ; Path in the command line
 
-        bl    @pane.cursor.blink    ; Show cursor
+        ;-------------------------------------------------------
+        ; Hide the cursor: no prompt line to carry it. Same effect
+        ; as pane.cursor.hide (bank 6, terminates task.vdp.cursor
+        ; slot 2) - inlined because bank 9 carries no stub for it
+        ; and adding one would move the vector registry for a
+        ; cosmetic detail. Identical to dialog.fav's setup; the
+        ; quit confirm (dialog.unsaved, bank 3) hides its cursor
+        ; through the stub.
+        ;-------------------------------------------------------
+        bl    @clslot
+              data 2                ; Terminate task.vdp.cursor
         ;------------------------------------------------------
         ; Restore current SAMS pages
         ;------------------------------------------------------
@@ -389,6 +401,8 @@ dialog.hist.show.exit:
 ********|*****|*********************|**************************
 dialog.hist.command:
         .pushregs 2                 ; Push return address and registers on stack
+        bl    @dialog.list.count    ; Entries in the list (active dialog)
+        jeq   dialog.hist.command.empty ; Nothing to offer - clear the line
         bl    @dialog.list.base     ; \ Walk the list to the selected entry.
         clr   tmp1                  ; / cfg.hist.entry is not called because a
                                     ; trampoline jump brings no registers back.
@@ -405,6 +419,21 @@ dialog.hist.command.set:
                                     ; \ i  @parm1 = Pointer to string
                                     ; /
         bl    @cmdb.cmd.cursor_eol  ; Cursor at end of input
+        jmp   dialog.hist.command.exit
+dialog.hist.command.empty:
+        ;-------------------------------------------------------
+        ; Empty list: nothing to offer. Clear the command line
+        ; explicitly (txt.hist.none, the drop path's precedent) so
+        ; ENTER cannot load a stale path: cfg.fav.remove and
+        ; cfg.hist.remove shift the list down without zeroing the
+        ; freed slots, so reading slot 0 with count 0 would copy
+        ; leftover bytes into the command line - the garbage an
+        ; empty picker used to show.
+        ;-------------------------------------------------------
+        li    tmp0,txt.hist.none    ; Empty string
+        mov   tmp0,@parm1           ; Pass the pointer
+        bl    @cmdb.cmd.set         ; Clear the command line
+        bl    @cmdb.cmd.cursor_eol  ; Cursor at the (empty) input
 dialog.hist.command.exit:
         .popregs 2                  ; Pop registers and return to caller
 

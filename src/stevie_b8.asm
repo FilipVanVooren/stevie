@@ -79,7 +79,9 @@ main:
         copy  "edb.file.dirty.asm"   ; slotsDirty + dirty.list message builder
         copy  "edb.file.bufinfo.asm" ; bufrow/showfooter/name dialog formatting
         copy  "edb.file.saveall.asm" ; bulk-save core (FCTN+M)
-        copy  "edk.act.save.all.asm" ; FCTN+M key action + result message
+        ; edk.act.save.all moved to bank 9 with the message-pane machinery it
+        ; reports through (rebalancing playbook; seq 33c precedent) - the keymap
+        ; reaches it through the retargeted bank-1 stub.
         copy  "edk.act.quit.key.asm" ; quit-confirm key routing
         copy  "edk.act.loadbuf.probe.asm" ; open-into-buffer pristine probe (stage-2b WIP §6)
         copy  "fm.delfile.guard.asm" ; refuse deleting an open file (Q3)

@@ -152,6 +152,8 @@ chunk anchored one page higher maps #21->#25 instead. See
 [sams.md](sams.md) *Index reorganisation* for the chunking details.
 
 Note: Other memory ranges are the same as the regular memory map.
+For how the SAMS page pool behind these windows hands pages to open
+files, see [buffer-memory.md](buffer-memory.md).
 
 | Address    |  SAMS  | Size | Purpose                                         |
 |------------|--------|------|-------------------------------------------------|

@@ -2,7 +2,8 @@
 
 Where code lives, how the pieces call each other, and what a change usually touches.
 For what lives in which ROM bank see [function-bank-overview.md](./function-bank-overview.md);
-for addresses see [memory-map.md](./memory-map.md) and [sams.md](./sams.md).
+for addresses see [memory-map.md](./memory-map.md) and [sams.md](./sams.md);
+for SAMS buffer/page allocation see [buffer-memory.md](./buffer-memory.md).
 
 ## Layout
 
@@ -111,6 +112,7 @@ The UI is data-driven: dialog text, positions and key-marker colors are tables i
 | Add, remove or rename a key | `data.keymap.actions.asm` (`keymap_actions.editor` / `.cmdb`; add to `keymap_repeat.actions` if it should auto-repeat) → handler `edk.act.*` in `edk.fb.*.asm` or `edk.cmdb.*.asm` |
 | Update what the user sees for that key | `data.help.<mode>.asm` (all four modes) and `txt.keys.*` in `data.dialogs.asm` |
 | Line, block or buffer semantics | `edb.*.asm`, `idx.*.asm`; the chunked slot shift itself lives in `sams.idx.reorg.asm` (bank 6) |
+| SAMS page pool, FCB table, index-run relocation | [buffer-memory.md](./buffer-memory.md); `sams.pool.asm`, `edb.table.asm`, `edb.file.*.asm` |
 | Cursor, scrolling, redraw | `fb.*.asm`, `pane.*.asm`, `task.vdp.panes.asm` |
 | Colors, fonts, ruler | `data.colorscheme.asm`, `pane.colorscheme.load.asm`, `tv.set.font.asm`, `src/assets/FONT*`, `data.patterns*.asm` |
 | File I/O, catalog, devices | `fm.*.asm`, `fh.*.asm`, `data.devices.asm`; UI in `dialog.file.*.asm` + `edk.cmdb.file.*.asm` |

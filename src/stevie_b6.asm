@@ -80,6 +80,16 @@ main:
         copy  "edb.line.merge.asm"         ; Prefix-merge pack of scrolled rows
         copy  "tv.set.font.asm"              ; Set current font
         ;-----------------------------------------------------------------------
+        ; Message-pane cluster - moved here from ceiling-bound bank 4 (and
+        ; briefly bank 9) under the rebalancing playbook: the renderer needs
+        ; headroom for the info/error pane types + header rows, and bank 6
+        ; homes vdp.colors.line so the colour pass stays local - extra bank
+        ; switches inside the TMGR key hook proved fatal while the renderer
+        ; lived further away (see WIP lore on hook context).
+        ;-----------------------------------------------------------------------
+        copy  "pane.errline.asm"       ; Message pane show/hide (error + info)
+        copy  "error.display.asm"      ; Message-pane entries: error.display / info.display
+        ;-----------------------------------------------------------------------
         ; Catalog (filebrowser) navigation
         ;-----------------------------------------------------------------------
         copy  "edk.cmdb.filebrowser.prevcol.asm"
@@ -90,10 +100,16 @@ main:
         copy  "pane.filebrowser.preview.asm" ; Preview pane chrome
         copy  "fm.browse.preview.asm"      ; Preview the selected file
         ;-----------------------------------------------------------------------
-        ; Cursor and dialog utilities (moved from bank 1 for headroom)
+        ; Dialog utility (moved from bank 1 for headroom)
         ;-----------------------------------------------------------------------
-        copy  "pane.cursor.blink.asm"      ; Cursor blink
-        copy  "pane.cursor.hide.asm"       ; Cursor hide
+        ; pane.cursor.blink/hide re-homed to bank 9 (#160 sync overflow): after
+        ; the dev-side growth since the branch point (sams.pool.allocg guard,
+        ; filebrowser-preview +12 B), this bank's program end landed exactly on
+        ; the >7f60 extension-island guard. The pair only calls RAM-resident
+        ; mkslot/clslot/task.vdp.cursor and no module here calls it locally,
+        ; so it moves via the bank-9 main table (slots 14/15, TRAP-padding
+        ; reuse per the cfg.hist.save precedent) - see build/vector-registry.txt.
+        ;-----------------------------------------------------------------------
         copy  "cmdb.dialog.close.asm"      ; Close dialog
         ;-----------------------------------------------------------------------
         ; Favorites - files and directories flagged by the user
@@ -111,7 +127,6 @@ main:
         ; Top status line slot tag (M2.1) - bank 6 for the bank-4
         ; stub budget, see the module header
         ;-----------------------------------------------------------------------
-        copy  "edb.file.slottag.asm" ; Slot tag "#N", bank 6
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

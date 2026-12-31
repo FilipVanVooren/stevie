@@ -9,7 +9,7 @@ files — on the order of 65 000 indexable lines — without you having to think
 about memory management. Stevie is free software, licensed under the GPLv3 or
 later.
 
-This manual describes version **2.4.1**.
+This manual describes version **2.4.2**.
 
 ## Contents
 
@@ -102,7 +102,7 @@ load:
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
 console. After the console title screen, the cartridge menu appears; choose the
 **STEVIE** entry — its name carries the version and the screen format, for
-example `STEVIE 2.4.1-30` (usually by typing its number, or by pressing SPACE
+example `STEVIE 2.4.2-30` (usually by typing its number, or by pressing SPACE
 on it). Stevie clears the screen, initialises, and drops you into the editor
 with an empty buffer:
 
@@ -238,14 +238,13 @@ It gathers the file operations that are also available as control keys:
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
 | **R**un | R | Run a program image, EA5 (§8.8) |
-| Recent/Favorites | E, H, F | Recent files / favorites list (§8.6, §8.7) |
+| Recent/Favorites | E, F | Recent files / favorites list (§8.6, §8.7) |
 
 Insert/Append is one label carrying two markers, marked on the respective
-letters (I and A). The Recent/Favorites entry carries the **E** marker — E
-opens the recent-files list. **H** and **F** still work (H opens the same
-recent-files list, F the favorites) but stay unmarked under the
-one-promoted-letter rule; no marker sits on the entry's R, because R runs
-programs. When the editor buffer is locked (§10.5) the menu trims to what a
+letters (I and A). The Recent/Favorites entry likewise carries two
+markers: **E** opens the recent-files list and **F** the favorites list.
+**H** still opens the recent-files list but stays unmarked; no marker sits
+on the entry's R, because R runs programs. When the editor buffer is locked (§10.5) the menu trims to what a
 read-only file allows: New, Open, Save, Delete, Print, Run and
 Recent/Favorites — no insert operations. The buffer list
 lives on the **`^K`** chord now, not on a menu letter (§8.2).
@@ -365,6 +364,14 @@ cancels. When the slot you picked still holds a buffer, Stevie asks first
 (*Buffer in use*); confirming moves the new file in beside it and closes
 the old one afterwards, so nothing is lost mid-switch.
 
+![The Load-into-buffer prompt and its slot panel](images/manual/22-loadbuf-panel.png)
+
+When every buffer is in use, choosing a file takes you straight to this
+prompt instead of refusing the open: digits select a slot, an occupied slot
+asks before replacing it in place, and **F9** backs out. A bare ENTER inside
+the prompt then reports *No free buffers - digit chooses a slot* until you
+pick one or cancel.
+
 Press **`^K`** to flag or unflag the selected file or directory as a favorite
 (§8.7). Opening from a dirty buffer switches without a prompt: Stevie
 snapshots the outgoing buffer into its slot, so the edits survive the switch
@@ -375,8 +382,13 @@ and simply wait for you (§8.2).
 Opening another file does not throw the first one away: Stevie keeps up to
 **FILES** buffers in memory side by side (setting `FILES`, 1 – 10, default
 10), each with its own text, its own cursor position and its own unsaved
-changes. Opening past the limit is refused with *Too many files.* rather than
-eating into memory something else owns.
+changes. A search travels with its buffer too: when you switch away and come
+back, the match count and the position within the results are restored, so
+**`^,`** / **`^.`** keep walking the original matches (§6.1). Opening past the
+limit is no longer a refusal: with every buffer in use, choosing a file takes
+you straight to the *Load into buffer* prompt (§8.1) — digits select a slot,
+and an occupied slot asks (*Buffer in use*) before replacing it, so Stevie
+never eats into memory something else owns without your confirmation.
 
 The **`^K`** chord opens the buffer list — in the editor, where the bottom
 shortcut row advertises it, and in the Main Menu as well.
@@ -398,9 +410,18 @@ Switching never asks to save: a dirty buffer simply waits for you. From the
 editor you can also jump straight to a buffer with the chord keys **`^1` –
 `^9`** (buffer 1 – 9) and **`^0`** (buffer 10). **FCTN M** saves every dirty
 buffer in one go — it works in the editor and inside the Save dialog; the
-message pane reports the tally:
+tally comes back on the info pane (themed colour, under an
+`--- Info message ---` header) instead of the red error pane:
 
 ![Save All: FCTN M saves every dirty buffer](images/manual/21-save-all.png)
+
+While the *Load into buffer* prompt (§8.1) is open, the same picture
+appears above the input line as a slot panel: one row per buffer, showing
+the slot number, the filename, a `*` when that buffer has unsaved changes,
+`(free)` for an empty slot, and `(here)` for the one you are editing. It is
+a snapshot taken as the prompt opens — nothing can change underneath it
+while the prompt is up — and it disappears with the prompt. Typing, ENTER
+and F9 keep working exactly as described in §8.1.
 
 ### 8.3 Save
 
@@ -441,6 +462,7 @@ devices and directories:
 | SPACE | Parent directory |
 | `^V` | File preview on / off |
 | `^K` | Flag or unflag the selected file or directory (in the Open dialog) |
+| FCTN B | Choose the buffer slot for the file being opened — raises the *Load into buffer* prompt with its slot panel (Open dialog, §8.1) |
 | `^0` | TIPI |
 | `^1` – `^9` | DSK1 – DSK9 |
 | `^A` – `^C` | SCS1 – SCS3 |
@@ -450,6 +472,15 @@ The on-screen hint abbreviates the IDE keys as `^I-G`; they are in fact
 `^I`, `^F` and `^G`. The header shows the volume name, file count and
 free/used space. Selecting a file copies its path into the input line, so you
 can edit it before opening.
+
+**FCTN B** works while the browser is up in the Open dialog: it raises the
+*Load into buffer* prompt (§8.1) with its slot panel, so you can choose the
+buffer slot the selected file will occupy instead of letting Stevie pick one.
+The dialog advertises the chord on its hint line — *Enter filename, or FCTN B
+choose buffer.* — and the favorites flow reuses the Open dialog's bindings,
+so it carries the chord too. The Insert and Append dialogs deliberately do
+not bind FCTN B; theirs keeps the plain *Enter filename or pick file from
+catalog.* wording.
 
 **`^V`** swaps the browser for a single-column list with a preview pane on
 the right: the selected DIS/VAR or DIS/FIX 80 file's first lines appear there
@@ -478,8 +509,9 @@ Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
 
 The picker opens straight away, dirty buffer or not — your edits are
 snapshotted and survive (§8.1). Choosing a file that is already open activates
-its slot instead of duplicating it. An empty list says *Nothing recorded yet -
-load or save a file first*.
+its slot instead of duplicating it. With every buffer in use, picking a file
+that is not open takes you straight to the *Load into buffer* prompt (§8.1).
+An empty list says *Nothing recorded yet - load or save a file first*.
 
 Recording is on by default and gated by the `HISTORY` setting; the list is
 kept in `DSK1.STEVHIST` (the `HISTFILE` setting stores it elsewhere) and read
@@ -508,12 +540,14 @@ editor, or menu **File → Recent/Favorites → F**, opens the picker:
 | FCTN 1 | Remove the selected entry |
 | F9 | Main Menu |
 
-The highlighted path is copied into the input line, so you can edit it before
-opening; a path that ends with a period is a directory, and ENTER enters it —
-the catalog is shown in the Open dialog, so its keys browse the directory from
-there. An empty list says *No favorites yet - flag one with ^K in the Open
-dialog*. As with the Open dialog, the picker opens straight away and a dirty
-buffer is snapshotted, never discarded (§8.1).
+ENTER opens the highlighted path; the picker carries no command line of its
+own — the selection is made from the list alone. A path that ends with a
+period is a directory, and ENTER enters it — the catalog is shown in the Open
+dialog, so its keys browse the directory from there. An empty list says *No
+favorites yet - flag one with ^K in the Open dialog*. As with the Open dialog,
+the picker opens straight away and a dirty buffer is snapshotted, never
+discarded (§8.1); with every buffer in use, a pick that is not open routes to
+the *Load into buffer* prompt (§8.1).
 
 The list holds up to 20 paths of up to 60 characters and is mirrored in
 `DSK1.STEVFAVS`, read back at startup. Blank lines and remarks (a line that
@@ -770,6 +804,7 @@ different panes, the table says which.
 | `^Y` | Recent files |
 | FCTN Y | Favorites |
 | `^K` | Buffer list (same chord in the Main Menu; in the Open dialog: flag/unflag favorite) |
+| FCTN B | Choose the buffer slot for the file being opened (Open dialog — raises the *Load into buffer* prompt with its slot panel, §8.1) |
 | `^C` | Copy clipboard to line (with a block marked: copy the block) |
 | FCTN M | Save all dirty buffers |
 | FCTN + / `^Q` | Quit (§8.9) |
@@ -888,4 +923,4 @@ reference is §13 and the built-in help (F9 → Help).
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.4.1.*
+describes version 2.4.2.*

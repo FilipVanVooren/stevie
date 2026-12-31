@@ -4,7 +4,7 @@ A source code editor for the Texas Instruments TI-99/4A, written in TMS9900 asse
 built around 80-column text on an F18a or PICO9918 VDP. It ships as a 128 KB bank-switched
 cartridge (16 banks), so nearly all RAM is available to the file you are editing.
 
-Version 2.4.1 · GPLv3 · [User manual](./docs/user-manual.md) · [Issues](https://github.com/FilipVanVooren/stevie/issues)
+Version 2.4.2 · GPLv3 · [User manual](./docs/user-manual.md) · [Issues](https://github.com/FilipVanVooren/stevie/issues)
 
 ## Features
 
@@ -18,6 +18,7 @@ autorepeat: cursor motion is fast, catalog browsing repeats gently enough to sto
 on the marked range. Copy and move refuse a destination inside it.
 
 **Search** — Find scans the whole buffer into a match index; `^,` and `^.` walk the matches.
+Results stay with their buffer across buffer switches.
 `^C` toggles case sensitivity in Find and Replace. Replace (`^R`) reuses the same match index
 and the M1/M2 range: replace one match, skip it, or replace all that follow.
 
@@ -49,7 +50,7 @@ those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a f
 the front instead of listing it twice; the file is read back at startup, so the list grows
 across sessions. `^Y` in the editor, or menu **File → Recent/Favorites** (E), picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
-the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
+the picker carries no input field of its own; ENTER opens the highlighted path. `RESUME = ON` opens the
 most recent file of the list automatically at startup (off by default, and only while history is
 tracked); hold the space bar down while Stevie boots to skip it.
 
