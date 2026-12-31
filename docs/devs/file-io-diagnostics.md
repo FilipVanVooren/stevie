@@ -174,7 +174,8 @@ One caveat when building disk images for these tests: js99er loses
 end-of-file on DIS/VAR files whose records exactly fill a sector (record
 lengths 31 and 63, where length + count byte divides 256). The emulated DSR
 then keeps handing back records and Stevie reads until "Index full." — there is
-no other signal to stop on. `tests/cases/fileio.test.cjs` therefore uses a
+no other signal to stop on. What raises "Index full." and why it can appear
+while SAMS pages are still free: [buffer-memory.md](buffer-memory.md). `tests/cases/fileio.test.cjs` therefore uses a
 record width that never fills a sector.
 
 ---
