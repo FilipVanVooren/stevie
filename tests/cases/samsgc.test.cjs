@@ -1,15 +1,47 @@
 'use strict';
-// SAMS GC Phase 2, commit 4 - the test matrix for the DORMANT compaction
-// engine (feat-sams-gc: aa002d7b orphan rollback + 4b68f301 companion gate
-// + 41ee5a43 bank-9 engine, no caller yet).
+// SAMS GC Phase 2 commit 4 + C3 - the test matrix, EVOLVED for the wired
+// repair-and-retry trigger (feat-sams-gc lineage + c3-honest-terminal).
 //
-// Scope ruling (overnight mission): EVERYTHING except trigger behavior.
-// The C3 trigger integration is HELD - auto-retry surfaces the pre-existing
-// reopen-after-failed-load DSR defect (io.err.file_error(7), diagnosed on
-// pure base ccbd40f5; see scratch/gc/REPORT-reopen-defect.md). Resume
-// checklist for the trigger layer: scratch/gc/c3-held/README. NO
-// trigger-behavior assertions live here; the one place the future trigger
-// would change an expectation is marked TODO(C3) in the E1 case below.
+// Scope ruling (C3/O3, owner-adjudicated): the engine is NO LONGER DORMANT.
+// fm.loadfile carries the trigger: a pool-side load death (@fh.temp3 marker
+// + @fh.pabstat == 0) runs ONE sams.gc.compact pass (bank 9 vec.16) and, on
+// success, ONE re-prepare + re-load with re-registered callbacks; termination
+// is STRUCTURAL (no loop, no latch). The reopen-after-failed-load firmware
+// defect (io.err.file_error 7 at fh.file.open, reproduced on pure base -
+// scratch/gc/REPORT-reopen-defect.md) makes the in-machine retry die, so the
+// adjudicated terminal outcome (R1, orchestrator ruling under the owner's
+// honesty mandate) is: compact ran, retry attempted, the loader's OWN honest
+// fioerr report on screen (filename + true DSR code). Full reasoning, the
+// truth-table flip vs "Index full.", and the R1-vs-R2 comparison live in
+// scratch/c3/REPORT.md (uncommitted lane artifact).
+//
+// PIN EVOLUTION (dormancy pins -> trigger-discipline pins; every change is
+// deliberate, coverage is NOT weakened - it is re-pointed):
+//   OLD "MED must fail (compaction unreachable)"  -> NEW: MED still fails,
+//     but the failure now PROVES the trigger fired: episode timeline pins
+//     attempt-1's "Index full." THEN the terminal fioerr pair, the live-slot
+//     run extents MOVE (compaction ran - the old pin froze geometry that C3
+//     legitimately relocates), and the ledger diffs exact against the records
+//     (compaction's rebuild agrees with the FCB-derived truth).
+//   OLD "table bit-identical after the failed load" -> NEW: identity-level
+//     table equality (slot/name/lines/dirty) + assertLedgerExact. Raw extent
+//     equality is dropped BECAUSE compaction moved the runs; the movedness
+//     itself is now the positive compact-ran proof. The orphan contract
+//     (zero stack-up) survives exactly: freecnt restores to the pre-attempt
+//     value, no phantom occupants, refused attempts stack nothing.
+//   OLD manual-retry leg (TODO(C3)) -> REMOVED, subsumed: the IN-MACHINE
+//     retry is now exactly that refused open-after-poisoning event; its
+//     stacks-nothing contract is pinned on the auto-retry aftermath, and the
+//     defect fingerprint (pabstat 7 + code-7 line) moved into the terminal
+//     assertion. When O4/hardware heals the defect, these pins fail LOUDLY
+//     and the retry-success behavior gets re-pinned (req: no latches -
+//     retries must start succeeding with zero code change).
+//   NEW trigger-discipline pins: healthy flows never relocate a resident
+//     slot (churn anchor + integrity sibling signatures); the pabstat gate
+//     is proven by the E1/NOSUCH A/B (pool-side death -> compact ran;
+//     I/O-error death -> extents identical, compact did NOT run); single
+//     attempt per failure (state-freeze window after the terminal message);
+//     no latch residue (@fh.temp3 consumed at every exit).
 //
 // RED reference (archived, uncommitted diagnostic-lane tooling):
 //   scratch/gc/red-e1.cjs + scratch/gc/logs/snapshots.jsonl - on the stacked
@@ -17,11 +49,10 @@
 //   prepared slot stayed IN USE holding its carve with the identity cleared
 //   ('' / displayed '[New file]', Phase-0 report §3.6 lineage), freecnt
 //   stayed drained by the leaked pages, and each retry stacked another
-//   orphan toward "Too many files.". GREEN (this tree, aa002d7b contract,
-//   re-measured for this file by scratch/gc/probe-commit4*.cjs):
-//   freecnt restores EXACTLY to the pre-open value, no phantom occupants,
-//   the ledger diffs clean against the FCB-derived expectation, and a
-//   refused retry stacks nothing.
+//   orphan toward "Too many files." GREEN lineage: aa002d7b rollback
+//   contract (freecnt restores EXACTLY, no phantom occupants, ledger diffs
+//   clean, refused retry stacks nothing) + 4b68f301 companion gate + the
+//   C3 held package (scratch/gc/c3-held/) restored minus its probes.
 //
 // Geometry notes (measured live, 3080; pool-side facts are VDP-mode
 // independent - the suite runs in all three modes):
@@ -29,12 +60,12 @@
 //   E1 stage:  BIGA 400x78 Q4-reuses #1 on the boot runs, TINY carves #2,
 //              BIGB 400x78 carves #3 (ix relocated top-down near >ee)
 //   MED 300x78 dies at the producer wall ("Index full.", ~f464) with the
-//              pool at freecnt 189 - compaction NEVER FIRES on this tree
-//              (the engine is dormant), so the death itself is EXPECTED and
-//              pinned as such below; do not mistake it for a regression.
-//   retry:     refused at fh.file.open by the DSR with code 7 (~f24) - the
-//              adjudicated-hold defect; the pin is that the refusal leaves
-//              the pool and table bit-identical (zero stack-up).
+//              pool at freecnt 189 - the trigger then runs ONE compaction
+//              pass (extents move, freecnt preserved) and ONE retry whose
+//              fh.file.open the firmware refuses (~f592 terminal message).
+//   retry:     the AUTO retry is the refused shape (code 7); the pin is that
+//              the refusal leaves the pool and table consistent (zero
+//              stack-up) and the terminal text honest (R1).
 //
 // Inherited coverage: the allocg guard-reject resume regression lives in
 // tests/cases/allocg-reject.test.cjs and runs green in all three modes in
@@ -59,7 +90,7 @@ const ADDR = {};
 for (const [key, sym] of Object.entries({
     freecnt: 'sams.pool.free.cnt', bitmap: 'sams.pool.bitmap',
     slotNum: 'edb.slot.num', dirty: 'edb.dirty', lines: 'edb.lines',
-    pabstat: 'fh.pabstat', dialog: 'cmdb.dialog', confirm: 'dialog.bufs.confirm',
+    pabstat: 'fh.pabstat', temp3: 'fh.temp3', dialog: 'cmdb.dialog', confirm: 'dialog.bufs.confirm',
 })) {
     const a = symbolAddress(sym);
     assert.ok(a !== null, `${sym} must be in build/list`);
@@ -228,6 +259,75 @@ function tryLoad(m, name, timeout = 4500) {
 }
 
 /**
+ * tryLoad variant that KEEPS POLLING past the first error line and records
+ * every distinct error-line episode ({frame, lines}) until either the file
+ * loads, the terminal 'Failed loading file' signal lands, or the budget runs
+ * out. The C3 repair-and-retry paints TWO messages in sequence (attempt-1's
+ * producer-wall text, then attempt-2's fioerr report ~128 frames later at
+ * 3080), so a first-sighting return would miss the order - and the order IS
+ * the evidence of which producer fired when. Returns {ok, reason, frames,
+ * episodes, errLines} (errLines = the final screen state).
+ */
+function tryLoadTraced(m, name, timeout = 9000) {
+    clearErrText(m);
+    const wanted = String(name).toUpperCase();
+    m.combo('ctrl+o').run(20).press('f3').run(5);
+    m.type(name).run(5);
+    m.press('enter');
+    for (let round = 0; round < 5; round++) {
+        const t = m.text();
+        if (/Load into buffer|Buffer in use/.test(t)) { m.press('enter').run(15); continue; }
+        break;
+    }
+    const episodes = [];
+    let lastKey = '';
+    for (let f = 0; f < timeout; f++) {
+        m.run(1);
+        if ((f & 3) === 0) {
+            const errs = errLines(m);
+            const key = JSON.stringify(errs);
+            if (key !== lastKey) { episodes.push({frame: f, lines: errs}); lastKey = key; }
+            if (errs.some((l) => /Failed loading file/i.test(l))) {
+                m.run(60); // let the terminal message finish drawing
+                return {ok: false, reason: 'terminal-error', frames: f, episodes, errLines: errLines(m)};
+            }
+            if (topContent(m).toUpperCase().startsWith(wanted)) {
+                m.run(40);
+                return {ok: true, frames: f, episodes, errLines: errLines(m)};
+            }
+        }
+    }
+    return {ok: false, reason: 'timeout', frames: timeout, episodes, errLines: errLines(m)};
+}
+
+/** Identity-level table signature: WHO holds buffers and their STATE -
+ *  deliberately WITHOUT the raw run extents, which compaction legitimately
+ *  relocates (the extent movement itself is pinned separately as the
+ *  compact-ran proof). Extent-carrying comparison lives in liveSlots. */
+function identitySig(m) {
+    return JSON.stringify(liveSlots(m).map(({slot, name, lines, dirty}) => ({slot, name, lines, dirty})));
+}
+
+/** Full run-extent signature of every live slot - moves IFF compaction ran
+ *  (or a slot was genuinely re-carved); identical across a healthy session. */
+function runSig(m) {
+    return JSON.stringify(liveSlots(m).map(({slot, name, txstart, txlen, txend, ixstart, ixlen, idxhi}) =>
+        ({slot, name, txstart, txlen, txend, ixstart, ixlen, idxhi})));
+}
+
+/** Single-attempt / settle pin: record the observable machine state, run a
+ *  bounded window, require it unchanged. A retry LOOP would keep moving the
+ *  pool counters or the marker word inside any such window; the frozen state
+ *  proves the structural termination (no backward edge, no latch re-arm). */
+function assertStateFrozen(m, what, windowFrames = 600) {
+    const snap = () => [freecnt(m), m.peek16(ADDR.pabstat), m.peek16(ADDR.temp3), markedCount(m)];
+    const before = snap();
+    m.run(windowFrames);
+    assert.deepStrictEqual(snap(), before,
+        `${what}: machine state must be frozen after the terminal message (single attempt, no loop, no latch)`);
+}
+
+/**
  * Close buffer #(slotNo, 1-based) through the ^K buffer dialog. Detection
  * rides the resident dialog-ID word (cmdb.dialog == id.dialog.bufs = 109),
  * not screen text: under load the pane renders progressively and a text match
@@ -261,9 +361,11 @@ function closeSlotByNumber(m, slotNo) {
 const jumpTo = (m, n) => m.combo(n === 10 ? 'ctrl+0' : `ctrl+${n}`).run(80);
 
 // ---------------------------------------------------------------------------
-// (a) E1 recipe - the orphan-rollback contract on the dormant tree.
+// (a) E1 recipe - the orphan-rollback contract PLUS the C3 trigger
+// discipline on the producer-wall death: compact runs once, the retry is
+// attempted once, the terminal report is honest, nothing stacks up.
 // ---------------------------------------------------------------------------
-test('E1 rollback contract: a producer-death load restores the pool exactly and stacks nothing on retry', () => {
+test('E1 rollback + C3 trigger: a producer death compacts once, retries once, ends honest and stacks nothing', () => {
     const BIGA = mkLines(400, 78, 'A');
     const TINY = ['T0001', 'T0002', 'T0003'];
     const BIGB = mkLines(400, 78, 'B');
@@ -281,38 +383,78 @@ test('E1 rollback contract: a producer-death load restores the pool exactly and 
 
     const baseFreecnt = freecnt(m);
     const baseSlots = liveSlots(m);
+    const baseRuns = runSig(m); // pre-repair geometry: its MOVEMENT below is the compact-ran proof
     assert.equal(baseSlots.length, 2, `E1 baseline must hold exactly two buffers, got ${JSON.stringify(baseSlots.map((s) => s.name))}`);
     for (const s of baseSlots) assert.match(s.name, /^DSK1\./, `baseline slots must carry real names: ${s.name}`);
     assertLedgerExact(m, 'pre-MED-attempt');
 
-    // -- THE DEATH (expected on a dormant tree - see header). MED's carve
-    // hits the producer wall; compaction never fires because the engine has
-    // no caller on this tree (C3 trigger held). The RED baseline showed the
-    // same death PLUS an orphan aftermath; the death itself is not the bug.
-    const rMed = tryLoad(m, 'DSK1.MED', 6000);
-    assert.ok(!rMed.ok, 'MED must fail on the dormant tree (compaction is unreachable)');
-    assert.ok(rMed.errLines.some((l) => /Index full/i.test(l)),
-              `MED must die at the producer wall with "Index full.": ${JSON.stringify(rMed)}`);
-    m.run(120);
+    // -- THE DEATH + REPAIR-AND-RETRY (C3/O3 ruling R1). MED's carve hits
+    // the producer wall; the marker+pabstat gate admits it (pool-side death):
+    // ONE compaction pass, then ONE re-prepare/re-load whose fh.file.open the
+    // firmware refuses with code 7 (the known reopen-after-failed-load
+    // defect). The EPISODE ORDER is the evidence: attempt-1's "Index full."
+    // first, then the loader's own fioerr report - which producer fired when
+    // is proven, not assumed. On the defect-present tree MED still fails;
+    // when O4/hardware heals the defect this pin fails LOUDLY and the
+    // retry-success path gets re-pinned (requirement: no latch may exist to
+    // suppress that day - the trigger must simply start working).
+    const rMed = tryLoadTraced(m, 'DSK1.MED', 9000);
+    assert.ok(!rMed.ok,
+              `MED must still fail while the reopen defect stands: ${JSON.stringify(rMed.episodes)}`);
+    assert.ok(rMed.episodes.some((e) => e.lines.some((l) => /Index full/i.test(l))),
+              `attempt-1 must die at the producer wall with "Index full.": ${JSON.stringify(rMed.episodes)}`);
+    assert.ok(rMed.errLines.some((l) => /Failed loading file: DSK1\.MED/i.test(l)),
+              `terminal state must carry the fioerr producer's honest report (R1): ${JSON.stringify(rMed.errLines)}`);
+    assert.ok(rMed.errLines.some((l) => /I\/O error code: 7/i.test(l)),
+              `the true DSR code must surface in the terminal message: ${JSON.stringify(rMed.errLines)}`);
+    assert.equal(m.peek16(ADDR.pabstat), 7,
+                 "fh.pabstat must carry io.err.file_error(7) from the AUTO retry's refused open (the defect fingerprint - replaces the old manual-retry leg, which tested the same refused-open event one UI round later)");
 
-    // -- ROLLBACK CONTRACT: the prepared slot went back to its pre-open
-    // state. freecnt restores EXACTLY (RED: stayed drained by the leak),
-    // the table shows no phantom occupant (RED: slot #2 ''/'[New file]'
-    // holding the carve), and the ledger diffs clean against the records.
+    // -- SINGLE ATTEMPT / structural termination: after the terminal message
+    // the observable machine state must be FROZEN - no retry loop, no
+    // re-arm. The episode trace shows exactly one transition pair; this pins
+    // the aftermath (a loop would keep moving counters inside any window).
+    assertStateFrozen(m, 'post-terminal E1');
+
+    // -- NO LATCH RESIDUE: the rollback marker was consumed at the verdict
+    // (fm.loadfile clears @fh.temp3 before giveup); nothing one-way persists
+    // that could suppress a future successful retry.
+    assert.equal(m.peek16(ADDR.temp3), 0, '@fh.temp3 must be consumed at settle - no latch state may persist');
+
+    // -- COMPACT RAN (positive proof, R1 condition a): the resident slots'
+    // runs MOVED - wholesale relocation is compaction's signature and nothing
+    // else in this affair moves them - and the rebuilt ledger agrees with the
+    // FCB-derived records EXACTLY (stray=[] missing=[], measured clean).
+    assert.notEqual(runSig(m), baseRuns,
+                    'compaction must have relocated the live runs (marker+pabstat gate passed: pool-side death)');
+    assertLedgerExact(m, 'post-compaction');
+
+    // -- ORPHAN / STACK-UP CONTRACT across the whole repair cycle:
+    // compaction preserves the page count and attempt-2's rollback returns
+    // its carve exactly, so freecnt lands back on the pre-attempt value
+    // (measured 189/189 at 3080), the table shows no phantom occupant, and
+    // identity-level state matches. Raw-extent equality against baseSlots is
+    // deliberately NOT pinned anymore - compaction legitimately moved the
+    // runs; identitySig-style comparison + ledger exactness carry the
+    // integrity claim, runSig-movedness carries the compact-ran claim.
     assert.equal(freecnt(m), baseFreecnt,
-                 'the failed load must restore freecnt exactly (orphan-rollback contract, aa002d7b)');
-    assert.deepStrictEqual(liveSlots(m), baseSlots,
-                         'the failed load must leave the table bit-identical (no orphan, no lost buffer)');
-    for (const s of liveSlots(m)) {
+                 'the failed load + repair cycle must restore freecnt exactly (orphan-rollback contract aa002d7b + count-preserving compaction)');
+    const finalSlots = liveSlots(m);
+    assert.equal(finalSlots.length, baseSlots.length, 'no slot may stack up or vanish across the repair cycle');
+    assert.deepStrictEqual(
+        finalSlots.map(({slot, name, lines, dirty}) => ({slot, name, lines, dirty})),
+        baseSlots.map(({slot, name, lines, dirty}) => ({slot, name, lines, dirty})),
+        'identity-level table state must survive the repair cycle (no orphan, no lost buffer)');
+    for (const s of finalSlots) {
         assert.notEqual(s.name, '', 'no in-use slot may carry a cleared identity (phantom orphan)');
         assert.match(s.name, /^DSK1\./, `every survivor keeps its real name: got '${s.name}'`);
     }
-    assertLedgerExact(m, 'post-MED-death');
 
     // -- CALLER-CONTEXT PIN (condition 4, formally committed): every live
-    // buffer's state - identity, line count, dirty flag, run extents - is
-    // bit-identical across the whole affair, INCLUDING the buffer that was
-    // active before the attempt. The active-slot NUMBER may land elsewhere
+    // buffer's identity/state - name, line count, dirty flag - survives the
+    // whole affair, INCLUDING the buffer that was active before the attempt
+    // (run extents are covered by the ledger-exact + compact-ran pins above;
+    // they legitimately moved). The active-slot NUMBER may land elsewhere
     // (measured: #3 -> #1, the table predecessor of the released carve):
     // the load necessarily activates the prepared slot, and the rollback
     // lands on a live successor - the pin is state integrity plus a sane,
@@ -325,25 +467,6 @@ test('E1 rollback contract: a producer-death load restores the pool exactly and 
               `the top line must show the landed buffer's real name: ${JSON.stringify(topRaw(m))}`);
     assert.doesNotMatch(topRaw(m), /\[New file\]/, 'a rolled-back load must not paint [New file] over a live buffer');
     assert.equal(m.peek16(ADDR.dirty), 0, 'the landed buffer must be clean after the affair');
-
-    // -- RETRY LEG. TODO(C3): with the trigger wired AND the reopen defect
-    // fixed, this retry would reach the loader (and compaction would fire);
-    // until then the retry is refused at fh.file.open by the pre-existing
-    // DSR defect - fingerprint pinned below so the day it changes, the test
-    // says so loudly. Resume checklist: scratch/gc/c3-held/README.
-    // What MUST hold today either way: the refused attempt STACKS NOTHING.
-    clearErrText(m);
-    const rRetry = tryLoad(m, 'DSK1.MED', 6000);
-    assert.ok(!rRetry.ok, 'the retry must not silently succeed on a dormant tree');
-    assert.ok(rRetry.errLines.some((l) => /Failed loading file: DSK1\.MED/i.test(l)),
-              `retry terminal signal expected: ${JSON.stringify(rRetry)}`);
-    assert.ok(rRetry.errLines.some((l) => /I\/O error code: 7/i.test(l)),
-              `the reopen defect's code-7 fingerprint must show: ${JSON.stringify(rRetry)}`);
-    assert.equal(m.peek16(ADDR.pabstat), 7, 'fh.pabstat must carry io.err.file_error(7) from the refused open');
-    m.run(120);
-    assert.equal(freecnt(m), baseFreecnt, 'the refused retry must stack nothing (freecnt unchanged)');
-    assert.deepStrictEqual(liveSlots(m), baseSlots, 'the refused retry must stack nothing (table unchanged)');
-    assertLedgerExact(m, 'post-retry');
     assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash anywhere in the E1 affair');
     m.press('esc').run(30);
 });
@@ -366,6 +489,7 @@ test('companion gate: an I/O-error load leaves the successor filename intact (4b
     assertLedger(m, 'pre-NOSUCH');
     const baseFreecnt = freecnt(m);
     const baseSlots = liveSlots(m);
+    const baseRuns = runSig(m); // C3 A/B: this signature must NOT move (no compact on I/O-error deaths)
     assertLedgerExact(m, 'pre-NOSUCH-exact');
 
     // DSK1.NOSUCH exists nowhere on DSK1: the open fails inside the loader,
@@ -389,6 +513,17 @@ test('companion gate: an I/O-error load leaves the successor filename intact (4b
     assert.deepStrictEqual(liveSlots(m), baseSlots, 'the failed open must leave the table bit-identical');
     assertLedgerExact(m, 'post-NOSUCH');
 
+    // -- C3 PABSTAT-GATE PIN (the A/B half against E1): the I/O-error death
+    // carries pabstat 2 != 0, so fm.loadfile's trigger routes to giveup
+    // WITHOUT compacting - the resident runs must not move one byte. E1 pins
+    // the positive half (pool-side death -> extents move); together they pin
+    // the gate itself, and the raw-extent equality above stays sound HERE
+    // precisely because no relocation machinery ran.
+    assert.equal(runSig(m), baseRuns,
+                 'an I/O-error death must NOT invoke compaction (pabstat gate: only pool-side deaths are repaired)');
+    // -- NO LATCH RESIDUE on the giveup exit either (marker consumed at the gate).
+    assert.equal(m.peek16(ADDR.temp3), 0, '@fh.temp3 must be consumed at the gate/giveup exit - no latch residue');
+
     // ...and the COMPANION GATE held: the error callback skipped its
     // '[New file]' name reset because @fh.temp3 marked the rollback, so the
     // resident successor keeps its identity. RED reference (pre-4b68f301):
@@ -403,6 +538,52 @@ test('companion gate: an I/O-error load leaves the successor filename intact (4b
     assert.doesNotMatch(topRaw(m), /\[New file\]/,
                         'the fioerr name-reset must not hit the successor (4b68f301 gate)');
     assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the NOSUCH affair');
+    m.press('esc').run(30);
+});
+
+// ---------------------------------------------------------------------------
+// (f) C3 dedupe-reopen discipline: re-opening an ALREADY-OPEN file activates
+// its slot without invoking the repair trigger. The noLoad tail MUST exit
+// before rollback - the held package's fall-through made every dedupe re-open
+// run a spurious compact pass and reload whatever @fh.fname.ptr last named
+// (cfg.hist.add's internals repoint it at the history file itself), painting
+// a phantom DSK1.STEVHIST buffer over the activated slot. multifile's re-open
+// suite caught that live first; this case is the direct regression lock.
+// ---------------------------------------------------------------------------
+test('C3 dedupe re-open: activates the slot and never invokes compaction', () => {
+    const ALPHA = ['ALPHA LINE ONE', 'ALPHA LINE TWO'];
+    const BETA = ['BETA LINE ONE', 'BETA LINE TWO'];
+    const m = boot({ALPHA, BETA});
+
+    assert.ok(tryLoad(m, 'DSK1.ALPHA').ok, 'ALPHA must load');
+    const alphaSlot = m.peek16(ADDR.slotNum);
+    assert.ok(tryLoad(m, 'DSK1.BETA').ok, 'BETA must load');
+    const betaSlot = m.peek16(ADDR.slotNum);
+    assert.notEqual(alphaSlot, betaSlot, 'ALPHA and BETA must occupy different slots');
+
+    const baseRuns = runSig(m);
+    const baseSlots = liveSlots(m);
+    const baseFreecnt = freecnt(m);
+    assertLedgerExact(m, 'pre-dedupe');
+
+    // ALPHA is already open: prepare returns >ffff (dedupe hit) -> the file
+    // is activated, history records it, and fm.loadfile exits via noLoad.
+    clearErrText(m);
+    const r = tryLoad(m, 'DSK1.ALPHA', 6000);
+    assert.ok(r.ok, `the dedupe re-open must reach the loaded state: ${JSON.stringify(r)}`);
+    assert.equal(m.peek16(ADDR.slotNum), alphaSlot, "the re-open must activate ALPHA's original slot");
+    m.run(120);
+
+    // No repair machinery may have run: runs unmoved (compact absent), table
+    // identities AND extents unchanged, pool counter untouched, no error.
+    assert.equal(runSig(m), baseRuns, 'a dedupe re-open must NOT invoke compaction (no relocation)');
+    assert.deepStrictEqual(liveSlots(m), baseSlots, 'a dedupe re-open must leave the table bit-identical');
+    assert.equal(freecnt(m), baseFreecnt, 'a dedupe re-open must not move the pool counter');
+    assertLedgerExact(m, 'post-dedupe');
+    assert.equal(errLines(m).length, 0, 'no error line may appear during a healthy dedupe re-open');
+    assert.doesNotMatch(topRaw(m), /\[New file\]/, 'the activated slot keeps its real identity');
+    assert.ok(topRaw(m).includes('DSK1.ALPHA'), `top line shows the activated buffer: ${JSON.stringify(topRaw(m))}`);
+    assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the dedupe affair');
     m.press('esc').run(30);
 });
 
@@ -455,9 +636,13 @@ test('P2 churn: repeated open/close cycles accumulate zero orphans', () => {
         assertLedgerExact(m, `cycle ${i} closed`);
     }
 
-    // The anchor survived five carves-and-releases untouched.
+    // The anchor survived five carves-and-releases untouched. This deep
+    // comparison CARRIES RUN EXTENTS - it doubles as the C3 healthy-flow pin:
+    // five healthy open/close cycles never invoked compaction, because the
+    // anchor's runs never moved (the trigger rides the marker gate alone;
+    // healthy loads exit via the loaded block without ever setting it).
     const anchorNow = liveSlots(m).find((s) => s.name === 'DSK1.ANCHOR');
-    assert.deepStrictEqual(anchorNow, baseLive[0], 'the anchor buffer must be bit-identical after the churn');
+    assert.deepStrictEqual(anchorNow, baseLive[0], 'the anchor buffer must be bit-identical after the churn (also proves: healthy flows never invoke compaction)');
     assert.equal(errLines(m).length, 0, 'no error line may survive a healthy churn session');
     assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the churn');
     m.press('esc').run(30);
@@ -479,6 +664,12 @@ test('integrity matrix: bytes, views, dirty flags and the save/reopen cycle surv
     const otherSlot = m.peek16(ADDR.slotNum) - 1;
     assert.notEqual(srcSlot, otherSlot, 'SRC and OTHER must occupy different slots');
     assertLedger(m, 'integrity-staging');
+    // -- C3 HEALTHY-FLOW PIN baseline: OTHER stays resident through every
+    // leg below (views, saves, dirty-confirm close of SRC, reopen) and must
+    // NEVER be relocated - compaction is marker-gated and no healthy flow
+    // sets the marker, so any movement of OTHER here would mean the trigger
+    // fired outside its contract.
+    const otherStaged = liveSlots(m).find((s) => s.name === 'DSK1.OTHER');
 
     // -- View round-trip across activates (pristine buffer).
     jumpTo(m, srcSlot + 1);
@@ -610,6 +801,8 @@ test('integrity matrix: bytes, views, dirty flags and the save/reopen cycle surv
     assertions.screenContains(m, 'S0002', 'the original content must survive the reopen');
     assertions.screenLacks(m, /ZQS0001/, 'the DISCARDED edit must not come back from disk');
     assertLedgerExact(m, 'integrity-final');
+    assert.deepStrictEqual(liveSlots(m).find((s) => s.name === 'DSK1.OTHER'), otherStaged,
+                           'the resident sibling must stay bit-identical across the whole healthy matrix (compaction never fires without the marker gate)');
     assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the integrity matrix');
     m.press('esc').run(30);
 });
