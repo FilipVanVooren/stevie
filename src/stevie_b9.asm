@@ -112,6 +112,19 @@ main:
         copy  "pane.cursor.blink.asm"      ; Cursor blink
         copy  "pane.cursor.hide.asm"       ; Cursor hide
         ;-----------------------------------------------------------------------
+        ; fb.get.nonblank - moved here from bank 8 (table-exhaustion reclaim lane):
+        ; the orphan-reclaim scan overflowed bank 8's >7f88 guard by 20 B and the
+        ; house rule relocates a small neighbor rather than overflows. The mover
+        ; is the cheapest cohesive candidate: self-contained (only calls the
+        ; RAM-resident fb.calc.pointer / edb.line.getlength2), no bank-8 module
+        ; calls it locally, and its single consumer (the bank-1 keymap action
+        ; edk.fb.mod) reaches it through the retargeted generated bank-1 stub.
+        ; Re-homes via main-table slot 17 (TRAP-padding reuse per the
+        ; cfg.hist.save precedent); bank-8 slot 23 stays TRAP for ladder
+        ; stability (pane.cursor.blink/hide precedent).
+        ;-----------------------------------------------------------------------
+        copy  "fb.get.nonblank.asm"       ; Get column of first non-blank char (vec.17)
+        ;-----------------------------------------------------------------------
         ; SAMS pool compaction (GC Phase 2) - bank 9 hosts it because banks 6/8
         ; are at/near their ceilings; pool primitives are reached through the
         ; bank-6 stubs minted for this module (registry: helper bank6 + alloc/

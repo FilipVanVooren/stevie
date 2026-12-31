@@ -332,7 +332,7 @@ slot 19 edb.file.bufrow  Format one buffer-list row (fixed columns, M2.2), bank 
 slot 20 edb.file.name  Copy a slot's full filename out of the FCB table (M2.2), bank 8
 slot 21 edb.file.close  Close a buffer slot: free its runs, release it, activate the next (M2.4), bank 8
 slot 22 edb.file.slotsDirty  Report a slot's state/dirty for the close prompt (M2.4), bank 8
-slot 23 fb.get.nonblank  Get column of first non-blank character (moved from bank 4)
+slot 23 TRAP  fb.get.nonblank moved to bank 9 vec.17 (table-exhaustion reclaim lane bank-8 overflow; TRAP-padding kept for ladder stability)
 slot 24 edb.file.dirty.list  Compose the multi-buffer unsaved-changes message (M2.5), bank 8
 slot 25 edk.act.buf.jump  Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 slot 26 edb.file.saveall  Bulk-save core: every dirty named buffer to disk (WIP §17); vectorized so the quit-dialog ENTER body in bank 9 can reach it (previously module-internal to bank 8)
@@ -361,7 +361,7 @@ slot 13 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17);
 slot 14 pane.cursor.blink  Blink cursor - moved from bank 6 vec.17 to fund headroom for the message-pane cluster (#160 sync bank-6 overflow); reuses a TRAP-padding slot per the cfg.hist.save precedent
 slot 15 pane.cursor.hide  Hide cursor - moved with pane.cursor.blink (bank 6 vec.18 -> bank 9), same reason
 slot 16 sams.gc.compact  SAMS pool compaction: move every live slot's text+index runs into contiguous blocks, rebuild bitmap/free.cnt/block.end (GC Phase 2) - re-minted from old slot 12 during dev sync: the post-#160/#154-era canon claimed slots 12-15 (edb.file.slottag / edk.act.save.all / pane.cursor.blink / pane.cursor.hide); slot 16 verified the first free main-table slot
-slot 17 TRAP
+slot 17 fb.get.nonblank  Get column of first non-blank character - moved from bank 8 vec.23 to fund headroom for the table-exhaustion orphan reclaim (bank-8 >7f88 overflow by 20 B); reuses a TRAP-padding slot per the cfg.hist.save precedent
 slot 18 TRAP
 slot 19 TRAP
 slot 20 TRAP
@@ -674,7 +674,7 @@ stub fb.vdpdump bank4 vec.3 lean form=bindirect
 stub fb.restore bank4 vec.6 lean form=bindirect
 stub fb.refresh bank4 vec.7 lean form=bindirect
 stub fb.keep.cursor bank4 vec.42 lean form=bindirect
-stub fb.get.nonblank bank8 vec.23 lean form=bindirect
+stub fb.get.nonblank bank9 vec.17 lean form=bindirect
 stub fb.tab.prev bank4 vec.9 lean form=jmp
 stub fb.tab.next bank4 vec.10 lean form=jmp
 stub fb.cursor.up bank4 vec.11 lean form=jmp

@@ -1029,13 +1029,13 @@ fb.keep.cursor.vector:
 
 ***************************************************************
 * Stub for "fb.get.nonblank"
-* bank8 vec.23
+* bank9 vec.17
 ********|*****|*********************|**************************
 fb.get.nonblank:
         mov   @fb.get.nonblank.vector,@trmpvector
-        b     @_trampoline.bank8.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 fb.get.nonblank.vector:
-        data  vec.23
+        data  vec.17
 
 ***************************************************************
 * Stub for "fb.tab.prev"

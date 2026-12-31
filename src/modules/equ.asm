@@ -563,21 +563,23 @@ idx.booted        equ  idx.struct + 6  ; Index cleared in full at least once
 ; M1 consistency model: the struct is authoritative from boot -
 ; sams.pool.init (called from the first-call-after-power-on branch
 ; of sams.idx.clear, bank 6) seeds the bitmap with the boot state:
-; everything free except the statically reserved index range
-; >20->3f (32 pages, M0 semantics) and slot 0's text base page
-; >40, free.cnt = 178 (the M0 POOL_FULL). There is no resync and
-; no magic. Run-level growth goes through sams.pool.extend (the
-; loader) and edb.clear.sams returns whole text runs through
-; sams.pool.free, which counts only marked pages - the resident
-; bump consumes pages without marking them (4A single-file model:
-; nothing else allocates them), and counting marked pages only
-; keeps free.cnt exact across the load/clear cycle instead of
-; inflating it. Consecutive loads accumulate pages (only
-; edb.clear.sams frees them) - the documented M0 behaviour,
-; preserved. Per-file runs and bitmap marking of bumped/index
-; pages arrive with 4B, where the bitmap is rebuilt from the FCB
-; run table on activate (bank 8/9 code - the resident segment is
-; at its 8K bank-0 bin limit and cannot grow in 4A).
+; the whole bitmap starts clear and exactly two pages are marked -
+; slot 0's index base >20 (bitmap[0]) and text base >40 (bitmap
+; [32]); free.cnt = count - 2 = 209. The statically reserved index
+; range (>20->3f) and the M0 POOL_FULL=178 are gone: each file's
+; runs start at one page and grow through extend. init also seeds
+; the resident bounds (edb.block.end = pool end, idx.run.end = >21),
+; edb.table.limit and edb.slot.num, and clears idx.clear.skip.
+; There is no resync and no magic. Run-level growth goes through
+; sams.pool.extend (the loader) and edb.clear.sams returns whole
+; text runs through sams.pool.free, which counts only marked pages
+; - the resident bump consumes pages without marking them, and
+; counting marked pages only keeps free.cnt exact across the
+; load/clear cycle instead of inflating it. The per-file model is
+; live, not planned: _edb.file.rebuild re-derives the bitmap from
+; the FCB run table on activate (bank 8/9 code - edb.file.open and
+; edb.file.carve call it), and sams.gc.compact re-marks the ledger
+; from the committed records after a compaction pass.
 ;
 ; Struct layout, word-aligned:
 ;   +0   free.cnt   free pages (maintained; O(1) for the display)
