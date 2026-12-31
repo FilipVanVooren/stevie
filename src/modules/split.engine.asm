@@ -504,6 +504,31 @@ split.stage.b:
         mov   tmp0,@tv.split.budlim
 split.stage.done:
         ;------------------------------------------------------
+        ; Stage-3c ENTRY CLAMP (WIP §16.8 inventory, "cursor/band bound
+        ; clamping"): the activated lens restores fb.row from its FCB
+        ; snapshot, which can predate the split geometry — an escaped row
+        ; walks further out on the first move key (and with lens B staged
+        ; it addresses past the image end entirely). Clamp into the band
+        ; here so NO consumer ever observes an out-of-band cursor row.
+        ; The caller-built YX (@parm1) is re-staged to match when the clamp
+        ; bites: activate rebuilt it from the UNCLAMPED fb.row before the
+        ; farjump and fb.restore's tail places the hardware cursor from
+        ; @parm1 — a stale YX would put the TAT cell outside the band while
+        ; fb.row sits inside. The stack-parked copy is pop-and-discard
+        ; downstream, so only the parm word needs the correction.
+        ;------------------------------------------------------
+        mov   @tv.split.budlim,tmp0
+        c     @fb.row,tmp0           ; row vs the EXCLUSIVE band bound
+        jlt   split.stage.inbounds   ; In bounds: untouched (short forward)
+        mov   tmp0,tmp1
+        dec   tmp1                   ; Last band row
+        mov   tmp1,@fb.row           ; Clamp into the band
+        mov   tmp1,tmp0
+        sla   tmp0,8
+        a     @fb.column,tmp0        ; YX = row<<8 | column (sum lands in op2)
+        mov   tmp0,@parm1            ; Re-stage for fb.restore's cursor tail
+split.stage.inbounds:
+        ;------------------------------------------------------
         ; Consume stale partial-dump state BEFORE the refresh: the
         ; rowdirty block describes OLD-lens rows (word stores only —
         ; the block lives in SAMS page #04 where MOVB drops), fb.scroll

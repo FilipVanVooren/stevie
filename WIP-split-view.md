@@ -1378,7 +1378,152 @@ rebuild + staging + hint fix − blank.b removal) · a–d 7998 · bE 3474 ·
 bF 5776. Version stays 2.4.7. Zero artifact commits (working-tree bin/list/
 .buildinfo churn left for the orchestrator's realign chore per fence #6).
 
-— End of WIP plan (v6, post-S1-stage-3b). S0 complete: locked geometry (§15.2), allocation
+### §16.9 Stage-4 night package — execution log + analysis bank (this lane)
+
+Anchoring certified before any edit: branch feat-split-view, HEAD eaa7ef59,
+origin/dev unmoved at 4b07f4d9, sources clean. Disclosed anchor nuance:
+build/{bin,list,.buildinfo} carried MODIFIED tracked files at handoff —
+md5-verified byte-identical to bins-post-stage3b-final.md5, i.e. the prior
+lane's certified final composites deliberately left uncommitted under
+hard-law-5 ("zero artifact commits … left for the orchestrator's realign
+chore", §16.8). Nothing staged; treated as expected residue.
+Environment note for the morning: the repo-root js99er (/Users/filipvv/
+github/ti994a/js99er) is the DECOY layout the shipping skill warns about
+(no src/app/emulator/classes/); the harness-correct checkout is
+JS99ER_HOME=/Users/filipvv/github/js99er (classes/ layout + ts-node deps).
+
+**§16.9.1 Stage-3c — the band-clamp cluster (PKG-1, this commit).**
+
+Scope delivered: arrow-key and jump-key movement can NO LONGER walk fb.row
+out of the active pane's band — the §16.8 carry-forward hazard class
+(type-at-escaped-position wrote the WRONG band's mirror rows; with lens B
+staged an escaped row addressed past the image end into resident RAM) is
+closed with red-green pins per behavior class. Five hunks shipped, all
+gated on tv.split.mode with values identical when off (the gate-zero
+discipline that has protected the golden invariant since stage 2):
+- b9 split.paint ENTRY CLAMP (~30 B, split.stage.done): the activated
+  lens's FCB-restored fb.row is clamped into [0, budlim-1] and the
+  caller-built cursor YX (@parm1) is RE-STAGED when the clamp bites —
+  activate rebuilds the YX from the UNCLAMPED row before the farjump and
+  fb.restore's tail places the hardware cursor from @parm1; leaving it
+  stale would park the TAT cell outside the band while fb.row sits inside.
+  Covers EVERY entry path into an out-of-band state (engage dance, switch,
+  any future rebind) in one place, zero hot-path cost.
+- b4 fb.cursor.down scroll threshold (~14 B): trigger becomes the cached
+  band bound (budlim-1) instead of fb.scrrows-1 while engaged; the band
+  SCROLLS at the floor instead of the cursor escaping. HOT-PATH DISCLOSURE:
+  +2 instructions per down-key EVENT frame when off (abs+jeq); zero
+  idle-frame cost — the kbd-timing sweep below confirms no membership change.
+- b4 fb.goto.toprow offset assert (~16 B): parm2 asserts against the
+  EFFECTIVE window height. All current callers pass parm2=0 (in-band
+  trivially) — this hunk is CONTRACT-COMPLETION for the named site (and
+  covers nextmatch/prevmatch/paging/topscr landings structurally), not a
+  user-producible-red fix; disclosed as such.
+- b4 fb.cursor.botscr bottom row (~12 B): "bottom of screen" = band floor
+  while engaged (pre-clamp min(scrrows,lines)-1 escaped the band at every
+  mode: 21/27/29 vs 9/12/27).
+- b4 fb.cursor.bot page math (~22 B): the whole-buffer-fits guard and the
+  last-page derivation use the effective height (pre-clamp 6080 skipped the
+  jump outright — lines 30 ≤ scrrows 58 — and elsewhere the "last page"
+  overshot band content). Double-gated subtract (tmp0-only register
+  contract; event-driven chord path).
+Measured bank deltas (build tool tables, clean builds): b4 222→**170**
+(−52 aggregate across the four hunks), b9 1426→**1396** (−30). b1/b2/b3/b5/
+b6/b7/b8/a–d/e/f program-end positions IDENTICAL (b8 end >7F7E unchanged —
+guardrail-2 compliance provable from the table AND the diff: zero b8 bytes).
+Guards held everywhere; no relocation conversation needed.
+
+Named-site dispositions (§16.8 inventory, complete):
+- fb.cursor.up: **NO HUNK NEEDED** — its guards (signed row>0 test +
+  topline==0 stop) floor fb.row at 0, and the band-local refresh keeps the
+  scroll inside the band. Pinned empirically anyway (T3 regression net, both
+  panes, green pre- AND post-clamp by design).
+- edk.fb.mov.paging (FCTN+4/6, ^E/^X): **BANK-BLOCKED — measured in BANK 1**
+  (stevie_b1.asm include), correcting §16.8's "all bank 4" assumption.
+  Bank 1 is off-limits for additions tonight (§16.7 ledger) and outside
+  this lane's hunk-site set → NOT edited. Hazard class analyzed and found
+  NON-corrupting: both page actions land through fb.goto.toprow(parm2=0)
+  => row 0, in-band by construction; only the page-height SEMANTICS
+  overshoot (topline steps by fb.scrrows instead of the band budget — UX
+  class, pages skip/drag relative to the window). Morning design recorded
+  here so the fix needs no re-walk: same gated-height pattern as
+  fb.cursor.bot — ppage sanity compare + subtract, npage guard-add +
+  adjust-add, four @fb.scrrows reads total, est. +20–28 B… which BANK 1
+  (38 B spare) cannot afford anyway → relocation-or-cut conversation FIRST
+  if the owner wants band-height paging semantics.
+- fb.goto.nextmatch/prevmatch (^./^,): route through goto.toprow(parm2=0)
+  → covered structurally by the toprow hunk; no search fixture precedent
+  exists in the harness (§16.8 checked) → no producer-side pin tonight
+  (source-review + hardware-smoke disposition, house precedent).
+- fb.keep.cursor: **NO HUNK NEEDED** — snapshots are window-relative and
+  stay consistent once the walkers clamp (§16.8's own read); its producers
+  (save/print/clip command flows) have no cheap emulation fixture →
+  disclosed, pinned candidate for the fixture library's future.
+- Cursor resting ON the strip-B exclusion row (§16.8's "unpolished" note):
+  unreachable from pane walks post-clamp (flags never index it; rows clamp
+  below it); the FULL-dump smear+self-heal closure of §16.8 stands.
+
+RED→GREEN evidence (splitview.stage3c.test.cjs, 6 tests × 3 modes):
+- RED phase ran against the CERTIFIED PRE-CHANGE composites (the handoff
+  binaries, md5-matched): @2480 five classes failed with values matching
+  the derivations exactly — T1 row=15≠9, T2 ZZ landed in pane B's mirror
+  (bandA assertion false), T4 row=16≠10, T5 row=21≠9, T6 topline=8≠20;
+  T3 (up-ceiling net) green as designed. Every walked state is produced by
+  real chords on the standard ONE/TWO 30-line fixtures (house rule intact;
+  peeks observe, never fabricate).
+- GREEN phase on the stage-3c composite: **18/18** (6×{2480,3080,6080});
+  full family **24/24 ×3 = 72/72** (stage1 4 · stage2 4 · stage3 5 ·
+  stage3b 6 · stage3c 6 — the stage3b KNOWN CARRY-FORWARD header flipped
+  for the closed class in this commit).
+- Golden capture: **IDENTICAL ×3 modes** vs scratch/splitview-s1/
+  golden-baseline.txt (mode=0 byte-compat holds through all five hunks).
+- Regression batteries batch A+B (boot/editing/multifile/replace/quitdialog
+  + dirtyrow/gutterdump/errpane/pool/hscroll): 117/117/115 applicable,
+  **0 fail** all modes — exact match with the §16.8 combined-run record.
+  linenum: 11/11/10 — the single @6080 '^N cursor row' red is the
+  DISCLOSED PRE-EXISTING member (branch-origin stage-2|3a, §16.8 Reds item
+  2), signature unchanged, not caused by this stage.
+- kbd-timing membership sweep (final composite): 2480 = 5/3 {:125,:196,
+  :213} ✓ record · 3080 = 6/2 {:196,:213} ✓ record · 6080 = 6/2 {:196,
+  :213} ✓ record. **NO new timing-class reds** — the +2-instr/event-frame
+  additions did not flip any further pins (the :196 draw-load class was
+  not extended: zero idle-frame cost by construction).
+- Freshness attestation: composites rebuilt AFTER the last source touch
+  (find src -newer build/bin/stevie24_8.bin → empty); md5 manifest
+  scratch/splitview-s1/bins-post-stage3c.md5 (template: the stage-3b
+  final manifest); battery numbers above all cite THIS composite; build
+  gates zero error-signature hits ×3, gen_vectors "src matches registry",
+  check_structs OK (218 fields), main-checkout build/ leakage empty.
+  The two failed intermediate builds (assembler errors, logs
+  build-stage3c-impl*.log) left STALE composites that were NOT tested
+  against — the gate sweep caught both, as designed.
+
+Skills-append material (NOT edited here — .agents/** fence #182; for the
+morning): TWO fresh xas99 traps measured this session — (1) a label-only
+line followed by another label line (including a '!' numeric label) fails
+with "Invalid continuation for label" + cascading unknown-symbol errors in
+LATER files of the same bank translation unit; keep label-only lines
+immediately followed by their instruction (comments do not reliably break
+the adjacency class). (2) Bare `b <label>` is NOT a house idiom — every
+`b` in the tree takes an @ indirect operand or *register; direct branches
+are `jmp <label>` / conditionals. Inventing `b label` costs a confusing
+"Invalid register: <LABEL>" diagnostic.
+
+Hardware-smoke checklist addition (joins the §16.8 six-item list):
+7. BAND-CLAMP acceptance on metal: hammer arrows/pages/jumps at both
+   bands' edges in BOTH panes (incl. hold-repeat at the floor), type at
+   the band floor, CTRL+B/FCTN+B jumps mid-split — no escape, no mirror
+   corruption, strips intact; confirm the emulated pins feel right at
+   real-human repeat rates.
+
+Headroom ledger continuation (measured tool tables, clean stage-3c builds):
+b1 38 · b2 6 · b3 70 · b4 222→**170** · b5 266 · b6 14 (CRITICAL, untouched
+this stage) · b7 138 · b8 **10** (untouched — end >7F7E identical) ·
+b9 1426→**1396** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7.
+Zero artifact commits (working-tree bin/list/.buildinfo churn again left
+for the orchestrator's realign chore).
+
+ S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
 indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–3b landed
 (§16): engage wiring, dual strips, lens round-trip, FCTN+N switch, mirror-image band pipeline

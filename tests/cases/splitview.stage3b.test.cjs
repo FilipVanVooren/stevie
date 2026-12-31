@@ -17,10 +17,13 @@
 //     while the mirror offset exists; ruler precedent D4; owner ratification
 //     pending — flagged in the stage report).
 //
-// KNOWN CARRY-FORWARD (disclosed, not pinned here): cursor/band bound
-// clamping (move keys can walk fb.row past the active band until the S1
-// stage-3c clamping cluster lands) and the errpane/special-file coexistence
-// transitions (§7/§16.6 4c). Pins below keep the cursor mid-band.
+// CARRY-FORWARD STATUS (updated at the stage-3c landing): the cursor/band
+// bound clamping class is CLOSED by splitview.stage3c.test.cjs (edge-of-band
+// walks both directions, type-at-floor mirror integrity, jump-key landings,
+// page math — all three modes, red-green proven). The errpane/special-file
+// coexistence transitions remain open until the §7-proper / auto-collapse
+// packages land (WIP §16.9). Pins below keep the cursor mid-band by choice,
+// not by necessity.
 //
 // Refusal-hint coverage note: the need2 hint path gets a committed pin
 // below; the room hint is unreachable by construction at every mode (max
