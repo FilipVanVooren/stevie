@@ -516,7 +516,8 @@ shortcut row advertises it, and in the Main Menu as well.
 ![The Open buffers list](images/manual/19-buffers.png)
 
 Every row shows the slot number (`#`), the filename, a `*` when the buffer
-has unsaved changes, and its line count:
+has unsaved changes, the lock icon when that buffer is locked (§10.5), and
+its line count:
 
 | Key | Action |
 |---|---|
@@ -800,15 +801,45 @@ stored as `LINELEN`.
 
 ### 10.5 Locking a file
 
-Main Menu → **Lock** (or **`^L`**… no — see below) makes the editor
-read-only; **Unlock** reverses it. A locked file shows a lock icon on the
-bottom line and a message on the top line, and typing does nothing until you
-unlock. The `AUTOLOCK` setting (off by default) locks a file automatically
-after it is loaded.
+A locked buffer is read-only: Stevie refuses every edit until you unlock
+it. The lock belongs to the *buffer*, not to the file on disk and not to
+the whole session — each of the ten buffers (§8.2) carries its own lock
+state. Locking buffer #1 leaves buffer #2 editable, and switching away and
+back restores the buffer exactly as you left it, lock included; the buffer
+list marks a locked buffer's row (§8.2).
 
-**`^U`** unlocks the editor when a file is locked. While locked, the File
-menu, the Options menu and the block help line trim to the read-only-safe
-choices (§5.2, §5.3, §9).
+Locking and unlocking are menu actions:
+
+- Main Menu → **Lock** locks the current buffer, and the menu bar's
+  **Lock** entry becomes **Unlock** for as long as the buffer stays locked
+  (§5).
+- Main Menu → **Unlock**, or **`^U`** from the editor, unlocks it.
+  **`^U`** is harmless when the buffer is not locked.
+- There is no chord that locks: **`^L`** deletes to the end of the line
+  (§4.2), so locking starts at the menu.
+- The `AUTOLOCK` setting (§11, off by default) locks a buffer automatically
+every time a file is loaded.
+
+Stevie announces both directions with an *Editor locked* / *Editor
+unlocked* message on the top line; the lasting sign is the lock icon on the
+bottom line (§3). Locking also clears Auto-Insert for that buffer.
+
+While a buffer is locked, these actions are refused:
+
+| Refused while locked | Still available |
+|---|---|
+| Typing and inserting characters | Moving the caret and scrolling (§7) |
+| Deleting characters, lines or end-of-line | Searching (§6.1) — replacing is refused |
+| Insert / Append (§8.4) — dropped from the File menu (§5.1) | Save, Print, Run, New, Open, Delete file (§5.1) |
+| Auto-Insert — dropped from the Options menu (§5.5) | Quit (§8.9) |
+| Block copy, move and delete (§9) | Marking blocks still works; the block help line trims (§9) |
+
+The refusals are silent, except Replace: pressing it over a locked buffer
+flashes the screen and brings back the *Editor locked* message. The
+block-mode help line trims to the read-only-safe actions while locked (§9).
+
+When you are done reading, Main Menu → **Unlock** — or **`^U`** — makes the
+buffer editable again.
 
 ## 11. The settings file
 
