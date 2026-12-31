@@ -361,6 +361,74 @@ function closeSlotByNumber(m, slotNo) {
 const jumpTo = (m, n) => m.combo(n === 10 ? 'ctrl+0' : `ctrl+${n}`).run(80);
 
 // ---------------------------------------------------------------------------
+// Compaction indicator helpers (feat-compact-indicator): fm.loadfile's repair
+// block paints a transient BOTTOM-ROW message on the compact call edge (owner
+// directive from live-hardware testing - the synchronous pass froze the UI and
+// read as a hang). Final string: the owner's full phrase, which fits the
+// 80-column row with room to spare (sibling bottom-row strings in
+// data.strings.asm reach 29 chars; the literal lives as a LOCAL stri in
+// fm.loadfile.asm per the edb.lock overlay precedent - the resident string
+// segment is full by its own admission).
+// ---------------------------------------------------------------------------
+const INDICATOR = 'Compaction in progress...';
+
+/** Bottom-row text: pane.botrow is the grid's last row in every VDP mode
+ *  (equ.vdp.*: 23/24 rows, 29/30, 59/60), so the last grid row IS it. */
+function botRow(m) {
+    const rows = m.screen();
+    return rows[rows.length - 1] ?? '';
+}
+
+/**
+ * tryLoadTraced PLUS per-frame bottom-row sampling: records every distinct
+ * botrow value ({frame, text}) and every error-line episode ({frame, lines}),
+ * stopping at the same terminals as tryLoadTraced. The compaction indicator
+ * lives only for the duration of the synchronous compact pass, so ONLY a
+ * per-frame bot sample can prove it was painted between attempt-1's death and
+ * the terminal (the 4-frame err sampler alone would sail past it).
+ */
+function loadTracedBot(m, name, timeout = 9000) {
+    clearErrText(m);
+    const wanted = String(name).toUpperCase();
+    m.combo('ctrl+o').run(20).press('f3').run(5);
+    m.type(name).run(5);
+    m.press('enter');
+    for (let round = 0; round < 5; round++) {
+        const t = m.text();
+        if (/Load into buffer|Buffer in use/.test(t)) { m.press('enter').run(15); continue; }
+        break;
+    }
+    const bots = [];
+    const errEpisodes = [];
+    let lastBot = null;
+    let lastKey = '';
+    for (let f = 0; f < timeout; f++) {
+        m.run(1);
+        // BOTH channels sampled EVERY frame: the 4-frame err cadence of
+        // tryLoadTraced can lag the true paint frame (6080 measured the
+        // indicator landing 2 frames before the "Index full." episode was
+        // SIGHTED though both paint in one synchronous chain) - the ordering
+        // pin below compares exact frames, so it needs exact sighting.
+        const bot = botRow(m);
+        if (bot !== lastBot) { bots.push({frame: f, text: bot}); lastBot = bot; }
+        const errs = errLines(m);
+        const key = JSON.stringify(errs);
+        if (key !== lastKey) { errEpisodes.push({frame: f, lines: errs}); lastKey = key; }
+        if (errs.some((l) => /Failed loading file/i.test(l))) {
+            m.run(60); // let the terminal message finish drawing
+            return {ok: false, reason: 'terminal-error', frames: f, bots, errEpisodes};
+        }
+        if ((f & 3) === 0) {
+            if (topContent(m).toUpperCase().startsWith(wanted)) {
+                m.run(40);
+                return {ok: true, reason: 'loaded', frames: f, bots, errEpisodes};
+            }
+        }
+    }
+    return {ok: false, reason: 'timeout', frames: timeout, bots, errEpisodes};
+}
+
+// ---------------------------------------------------------------------------
 // (a) E1 recipe - the orphan-rollback contract PLUS the C3 trigger
 // discipline on the producer-wall death: compact runs once, the retry is
 // attempted once, the terminal report is honest, nothing stacks up.
@@ -420,6 +488,13 @@ test('E1 rollback + C3 trigger: a producer death compacts once, retries once, en
     // (fm.loadfile clears @fh.temp3 before giveup); nothing one-way persists
     // that could suppress a future successful retry.
     assert.equal(m.peek16(ADDR.temp3), 0, '@fh.temp3 must be consumed at settle - no latch state may persist');
+
+    // -- INDICATOR RESIDUE (feat-compact-indicator): the bottom-row compaction
+    // indicator painted before the sync pass must not outlive ANY terminal.
+    // Here attempt-2's fioerr terminator erases the row itself (fm.loadsave.cb.fioerr
+    // opens with the botrow hchar erase + closes with busy.off).
+    assert.ok(!botRow(m).includes(INDICATOR),
+              `no residual compaction indicator may sit on the bottom row after the terminal settles: ${JSON.stringify(botRow(m))}`);
 
     // -- COMPACT RAN (positive proof, R1 condition a): the resident slots'
     // runs MOVED - wholesale relocation is compaction's signature and nothing
@@ -804,5 +879,101 @@ test('integrity matrix: bytes, views, dirty flags and the save/reopen cycle surv
     assert.deepStrictEqual(liveSlots(m).find((s) => s.name === 'DSK1.OTHER'), otherStaged,
                            'the resident sibling must stay bit-identical across the whole healthy matrix (compaction never fires without the marker gate)');
     assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the integrity matrix');
+    m.press('esc').run(30);
+});
+// ---------------------------------------------------------------------------
+// (g) Compaction indicator (feat-compact-indicator, owner directive): the
+// synchronous sams.gc.compact pass freezes the UI for its duration; owners on
+// live hardware read that as a hang and asked for a bottom-row "Compaction in
+// progres..." message until compaction finishes, then continue loading. The
+// implementation paints 'Compaction in progress...' on pane.botrow INSIDE the
+// marker+pabstat-gated repair block, ON the compact call edge (fm.loadfile.asm
+// _rl1), so a path that skips compaction can never show it. Pins:
+//   (a) PAINTED between attempt-1's pool-death message and the terminal on the
+//       E1 fragmentation-failure scenario (per-frame bot sampling - the err
+//       sampler's 4-frame cadence would sail past a short pass);
+//   (b) NEVER painted on healthy loads (the three staging opens run through
+//       the same per-frame sampler - this ties into the trigger-discipline
+//       pins above without weakening them: no existing assertion changes);
+//   (c) CLEARED/REPLACED at every observable terminal - after settle the row
+//       carries no residual indicator (the E1 test additionally pins the
+//       terminal screen itself; the compact-reject/rpskip clear tails are
+//       code-traced guarantees: no simulator-forced shape reaches them today,
+//       see the report);
+//   (d) EXACT string, house-pin style: the rendered row contains the owner's
+//       phrase verbatim exactly once, and the literal exists as the pinned
+//       label txt.compacting in the build listing.
+// ---------------------------------------------------------------------------
+test('compaction indicator: painted across the sync pass only, exact string, no residual at terminals', () => {
+    const BIGA = mkLines(400, 78, 'A');
+    const TINY = ['T0001', 'T0002', 'T0003'];
+    const BIGB = mkLines(400, 78, 'B');
+    const MED = mkLines(300, 78, 'M');
+    const m = boot({BIGA, TINY, BIGB, MED});
+    assertLedger(m, 'boot');
+
+    // -- the literal itself: pinned label + residency sanity (bank 2 local).
+    assert.ok(symbolAddress('txt.compacting') !== null,
+              'txt.compacting must exist in the build listing (string-residency guard)');
+
+    // -- PIN (b): healthy loads NEVER paint the indicator. Three successful
+    // opens, each traced per-frame on the bottom row.
+    for (const n of ['DSK1.BIGA', 'DSK1.TINY', 'DSK1.BIGB']) {
+        const r = loadTracedBot(m, n);
+        assert.ok(r.ok, `staging load ${n} must succeed: ${JSON.stringify(r.reason)}`);
+        const hits = r.bots.filter((b) => b.text.includes(INDICATOR));
+        assert.deepStrictEqual(hits, [],
+            `a healthy load must NEVER paint the compaction indicator (${n}): ${JSON.stringify(hits)}`);
+    }
+    closeSlotByNumber(m, 2); // TINY (#2) - frees its mid-pool hole (E1 recipe)
+    assertLedger(m, 'after closing TINY');
+
+    // -- THE DEATH + REPAIR (same E1 geometry): MED dies at the producer wall,
+    // the gated repair paints the indicator before entering the synchronous
+    // compact pass, then attempt 2 runs to its honest fioerr terminal.
+    const rMed = loadTracedBot(m, 'DSK1.MED', 9000);
+    assert.ok(!rMed.ok,
+              `MED must still fail while the reopen defect stands: ${JSON.stringify(rMed.reason)}`);
+    assert.ok(rMed.errEpisodes.some((e) => e.lines.some((l) => /Index full/i.test(l))),
+              `attempt-1 must die at the producer wall with "Index full.": ${JSON.stringify(rMed.errEpisodes)}`);
+    assert.ok(rMed.errEpisodes.some((e) => e.lines.some((l) => /Failed loading file: DSK1\.MED/i.test(l))),
+              `the terminal must be the loader's honest fioerr report (R1): ${JSON.stringify(rMed.errEpisodes.slice(-3))}`);
+
+    // -- PIN (a) TIMING: indicator episodes exist, and EVERY one sits strictly
+    // between attempt-1's first "Index full." sighting and the terminal frame.
+    const idxFull = rMed.errEpisodes.find((e) => e.lines.some((l) => /Index full/i.test(l)));
+    const terminal = rMed.errEpisodes.find((e) => e.lines.some((l) => /Failed loading file/i.test(l)));
+    assert.ok(idxFull && terminal && idxFull.frame < terminal.frame,
+              `episode order must be Index-full THEN terminal: ${JSON.stringify(rMed.errEpisodes)}`);
+    const indFrames = rMed.bots.filter((b) => b.text.includes(INDICATOR)).map((b) => b.frame);
+    assert.ok(indFrames.length > 0,
+              `the indicator must be painted during the synchronous compact pass (per-frame trace): ${JSON.stringify(rMed.bots.slice(-6))}`);
+    for (const f of indFrames) {
+        // Same-frame is EXPECTED and proven, not tolerated: attempt-1's memfull
+        // callback and the repair-block paint are ONE synchronous chain inside
+        // the load call, so the death message and the indicator land in the
+        // same emulated frame (both channels sample per-frame now) - what
+        // matters is that the indicator NEVER precedes the death sighting and
+        // never outlives the terminal.
+        assert.ok(f >= idxFull.frame,
+            `indicator frame ${f} must not precede attempt-1's "Index full." (frame ${idxFull.frame})`);
+        assert.ok(f < terminal.frame,
+            `indicator frame ${f} must not outlive the terminal (frame ${terminal.frame})`);
+    }
+
+    // -- PIN (d) EXACT STRING: every indicator episode renders the owner's
+    // phrase verbatim, exactly once on the row (no variant spelling, no dup).
+    for (const b of rMed.bots.filter((x) => x.text.includes(INDICATOR))) {
+        const count = b.text.split(INDICATOR).length - 1;
+        assert.equal(count, 1,
+            `the indicator must render exactly once, verbatim '${INDICATOR}': ${JSON.stringify(b.text)}`);
+    }
+
+    // -- PIN (c): after the terminal settles, the row carries NO residual
+    // indicator - attempt-2's error terminator erased/replaced it.
+    m.run(300);
+    assert.ok(!botRow(m).includes(INDICATOR),
+              `no residual indicator after settle: ${JSON.stringify(botRow(m))}`);
+    assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the indicator affair');
     m.press('esc').run(30);
 });

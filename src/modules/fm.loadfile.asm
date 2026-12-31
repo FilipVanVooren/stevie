@@ -269,11 +269,36 @@ fm.loadfile.rollback:
         jeq   _rl1
         b     @fm.loadfile.giveup     ; I/O-error death: no repair
 _rl1:
+        ;------------------------------------------------------
+        ; Transient bottom-row indicator for the synchronous pass
+        ; (owner directive, live-hardware testing: the pass freezes
+        ; the UI for its duration and owners read that as a hang).
+        ; Paint BEFORE entering compact: VRAM holds the text while
+        ; the CPU is busy - the edb.lock overlay idiom. busy.on is
+        ; the established bottom-row busy channel (indicator1 uses
+        ; it for "Loading file...."); the memfull/fioerr terminators
+        ; erase this row and close with busy.off, so the success
+        ; path lets attempt-2's indicator1 repaint over the text
+        ; naturally, and every post-paint failure terminal either
+        ; lands on one of those erasers or takes an explicit
+        ; busy.off tail (_rlreject / rpskip). The paint lives ON
+        ; the compact call edge inside the marker+pabstat gate:
+        ; a path that skips compaction never reaches it, so the
+        ; message can neither appear nor persist without a pass.
+        ;------------------------------------------------------
+        bl    @pane.botline.busy.on   ; Busy colour + clear the row
+        dect  stack
+        mov   @wyx,*stack             ; Save cursor position
+        bl    @putat
+              byte pane.botrow,0
+              data txt.compacting     ; Display the indicator
+        mov   *stack+,@wyx            ; Restore cursor position
         bl    @sams.gc.compact        ; i none; o @outparm1 = 1 moved / 0 refused
         mov   @outparm1,tmp0
         ci    tmp0,0
-        jeq   fm.loadfile.giveup      ; compaction could not complete: honest
-                                      ; exit - attempt-1's message is on screen
+        jeq   _rlreject               ; compaction could not complete: clear
+                                      ; the indicator, then honest exit -
+                                      ; attempt-1's message is on screen
 _rl3:
         ; The descriptor comes from @fh.fname.ptr: read.edb staged it from
         ; @parm1 at attempt-1 entry, and the ROLLBACK branch of the abort
@@ -294,6 +319,15 @@ _rl3:
         jeq   fm.loadfile.rpskip
         b     @fm.loadfile.rpretry
 fm.loadfile.rpskip:
+        ; Re-prepare failed/switched AFTER a successful compact: the
+        ; indicator must not outlive the pass. busy.off restores the
+        ; row exactly like the memfull/fioerr terminators (blank +
+        ; normal colours = the pre-paint state). tmp1 (the prepare
+        ; verdict noLoad branches on) rides @parm3 across the calls -
+        ; hchar/busy clobber tmp1-tmp3.
+        mov   tmp1,@parm3
+        bl    @pane.botline.busy.off
+        mov   @parm3,tmp1
         b     @fm.loadfile.noLoad     ; switched/failed: existing handling
 fm.loadfile.rpretry:
         ;---- re-stage the name + reload ----
@@ -347,6 +381,10 @@ fm.loadfile.rpretry:
         jne   fm.loadfile.loaded
         clr   @fh.temp3               ; consume the marker
         b     @fm.loadfile.giveup
+_rlreject:
+        bl    @pane.botline.busy.off  ; Clear the indicator (the pass did
+                                      ; not run to completion)
+        b     @fm.loadfile.giveup     ; Honest exit - attempt-1's message on screen
 fm.loadfile.giveup:
         clr   @outparm1               ; keep the documented output
         b     @fm.loadfile.exit       ; failed - done (message on screen)
@@ -409,3 +447,14 @@ fm.loadfile.slot.set:
         mov   tmp0,@parm2           ; prepare's target channel
         b     @fm.loadfile.target   ; Shared body (b @ - distance
                                     ; is not known to fit)
+*--------------------------------------------------------------
+* Transient bottom-row string for the GC Phase-2 compaction pass
+* (painted at _rl1 above; the file's last instruction is an
+* unconditional branch, so this data is never executed). Local
+* stri per the edb.lock/edb.unlock overlay-message precedent:
+* the resident string segment (data.strings.asm) is full - its
+* own footer warns strings get chopped off there.
+*--------------------------------------------------------------
+txt.compacting:
+        stri "Compaction in progress..."
+        even
