@@ -1579,27 +1579,27 @@ edk.act.filebrowser.nextpage.vector:
 
 ***************************************************************
 * Stub for "pane.cursor.blink"
-* bank6 vec.17
+* bank9 vec.14
 ********|*****|*********************|**************************
 pane.cursor.blink:
         mov   @pane.cursor.blink.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 pane.cursor.blink.vector:
-        data  vec.17
+        data  vec.14
 
 ***************************************************************
 * Stub for "pane.cursor.hide"
-* bank6 vec.18
+* bank9 vec.15
 ********|*****|*********************|**************************
 pane.cursor.hide:
         dect  stack
         mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank 6
+        ; Call function in bank 9
         ;------------------------------------------------------
         bl    @rom.farjump          ; \ Trampoline jump to bank
-              data bank6.rom        ; | i  p0 = bank address
-              data vec.18           ; | i  p1 = Vector with target address
+              data bank9.rom        ; | i  p0 = bank address
+              data vec.15           ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
         ; Exit

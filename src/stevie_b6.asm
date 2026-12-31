@@ -100,10 +100,16 @@ main:
         copy  "pane.filebrowser.preview.asm" ; Preview pane chrome
         copy  "fm.browse.preview.asm"      ; Preview the selected file
         ;-----------------------------------------------------------------------
-        ; Cursor and dialog utilities (moved from bank 1 for headroom)
+        ; Dialog utility (moved from bank 1 for headroom)
         ;-----------------------------------------------------------------------
-        copy  "pane.cursor.blink.asm"      ; Cursor blink
-        copy  "pane.cursor.hide.asm"       ; Cursor hide
+        ; pane.cursor.blink/hide re-homed to bank 9 (#160 sync overflow): after
+        ; the dev-side growth since the branch point (sams.pool.allocg guard,
+        ; filebrowser-preview +12 B), this bank's program end landed exactly on
+        ; the >7f60 extension-island guard. The pair only calls RAM-resident
+        ; mkslot/clslot/task.vdp.cursor and no module here calls it locally,
+        ; so it moves via the bank-9 main table (slots 14/15, TRAP-padding
+        ; reuse per the cfg.hist.save precedent) - see build/vector-registry.txt.
+        ;-----------------------------------------------------------------------
         copy  "cmdb.dialog.close.asm"      ; Close dialog
         ;-----------------------------------------------------------------------
         ; Favorites - files and directories flagged by the user

@@ -250,8 +250,8 @@ slot 13 cfg.fav.drop  Drop the entry selected in the favorites picker
 slot 14 cfg.fav.init  Install the default favorites filename
 slot 15 cfg.fav.load  Read the favorites file into RAM
 slot 16 cfg.fav.save  Write the favorites list to its file
-slot 17 pane.cursor.blink  Blink cursor (moved from bank 1 for headroom)
-slot 18 pane.cursor.hide  Hide cursor (moved from bank 1 for headroom)
+slot 17 TRAP  pane.cursor.blink moved to bank 9 vec.14 (#160 sync bank-6 overflow; TRAP-padding kept for ladder stability)
+slot 18 TRAP  pane.cursor.hide moved to bank 9 vec.15 (with pane.cursor.blink)
 slot 19 cmdb.dialog.close  Close dialog (moved from bank 1 for headroom)
 slot 20 fm.browse.preview  Preview the selected catalog file
 slot 21 edk.act.filebrowser.preview  Toggle file preview mode
@@ -358,8 +358,8 @@ slot 10 edk.act.quit.enter  ENTER body of the quit-confirm dialog: save-all + re
 slot 11 fb.scan.fname  Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
 slot 12 edb.file.slottag  Top status line slot tag "#N", column-0 field (M2.1, Q10) - moved from bank 6 island slot 31 to fund headroom for the message-pane cluster; reuses a TRAP-padding slot (renumbered 11->12 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision; dev claims stay canon)
 slot 13 edk.act.save.all  Save every dirty buffer - the FCTN+M chord (WIP §17); moved from ceiling-bound bank 8 with the message machinery it reports through (seq 33c precedent), reuses a TRAP-padding slot (renumbered 12->13 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision)
-slot 14 TRAP
-slot 15 TRAP
+slot 14 pane.cursor.blink  Blink cursor - moved from bank 6 vec.17 to fund headroom for the message-pane cluster (#160 sync bank-6 overflow); reuses a TRAP-padding slot per the cfg.hist.save precedent
+slot 15 pane.cursor.hide  Hide cursor - moved with pane.cursor.blink (bank 6 vec.18 -> bank 9), same reason
 slot 16 TRAP
 slot 17 TRAP
 slot 18 TRAP
@@ -727,8 +727,8 @@ stub edk.act.filebrowser.prevcol bank6 vec.8 lean form=jmp
 stub edk.act.filebrowser.nextcol bank6 vec.9 lean form=jmp
 stub edk.act.filebrowser.prevpage bank6 vec.10 lean form=jmp
 stub edk.act.filebrowser.nextpage bank6 vec.11 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=jmp
-stub pane.cursor.hide bank6 vec.18 inline variant=plain
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 inline variant=plain
 stub cmdb.dialog.close bank6 vec.19 lean form=jmp
 stub edk.act.filebrowser.preview bank6 vec.21 lean form=jmp
 helper bank6
@@ -744,8 +744,8 @@ stub fb.dumpdirty bank6 vec.33 lean form=bindirect comment="pane.vdpdump: try a 
 helper bank1
 stub edb.line.unpack bank1 vec.4 lean form=jmp
 stub fb.vdpdump bank1 vec.7 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=bindirect
-stub pane.cursor.hide bank6 vec.18 lean form=bindirect
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank9
 stub dialog.fav.to.open bank9 vec.6 trmp helper=_trampoline.bank9.ret form=jmp comment="Hand a directory catalog over to the file dialog"
@@ -796,8 +796,8 @@ helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=jmp
 stub pane.errline.hide bank1 vec.8 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=bindirect
-stub pane.cursor.hide bank6 vec.18 lean form=bindirect
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
 helper bank2
 stub fm.directory bank2 vec.6 lean form=jmp
@@ -841,9 +841,10 @@ stub fb.restore bank4 vec.6 trmp helper=_trampoline.bank4.ret form=bindirect com
 helper bank1
 stub edb.line.pack.fb bank1 vec.3 lean form=jmp
 stub edb.line.unpack.fb bank1 vec.4 lean form=jmp
-stub pane.cursor.blink bank6 vec.17 lean form=bindirect
+stub pane.cursor.blink bank9 vec.14 lean form=bindirect
 stub edb.line.unpack bank1 vec.4 lean form=jmp
-stub pane.cursor.hide bank6 vec.18 lean form=bindirect
+stub pane.cursor.hide bank9 vec.15 lean form=bindirect
+helper bank9
 helper bank3
 stub pane.cmdb.draw bank3 vec.20 lean form=jmp
 stub cmdb.refresh_prompt bank3 vec.21 lean form=jmp
@@ -983,7 +984,6 @@ stub cfg.hist.drop bank5 vec.21 trmp helper=_trampoline.bank5.ret form=jmp comme
 helper bank6
 stub cfg.fav.drop bank6 vec.13 trmp helper=_trampoline.bank6.ret form=jmp comment="Drop favorite entry"
 stub cmdb.dialog.close bank6 vec.19 trmp helper=_trampoline.bank6.ret form=jmp comment="open-into-buffer cancel action: dismiss the dialog stack of the prompt (WIP stage-2b)"
-stub pane.cursor.blink bank6 vec.17 lean form=jmp
 helper banke
 stub mem.sams.dialogs.on banke vec.2 lean form=jmp
 stub mem.sams.dialogs.off banke vec.3 lean form=jmp

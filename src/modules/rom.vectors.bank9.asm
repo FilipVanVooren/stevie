@@ -18,8 +18,8 @@ vec.10  data  edk.act.quit.enter    ; ENTER body of the quit-confirm dialog: sav
 vec.11  data  fb.scan.fname         ; Scan current line for possible filename (moved from bank 4 vec.4 - dump-flag reclaim; slot bumped 10->11 during dev sync: #147 landed edk.act.quit.enter at vec.10 first)
 vec.12  data  edb.file.slottag      ; Top status line slot tag "#N", column-0 field (M2.1, Q10) - moved from bank 6 island slot 31 to fund headroom for the message-pane cluster; reuses a TRAP-padding slot (renumbered 11->12 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision; dev claims stay canon)
 vec.13  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord (WIP §17); moved from ceiling-bound bank 8 with the message machinery it reports through (seq 33c precedent), reuses a TRAP-padding slot (renumbered 12->13 resolving the feat-info-pane/#151 bank-9 TRAP-slot collision)
-vec.14  data  cpu.crash             ;
-vec.15  data  cpu.crash             ;
+vec.14  data  pane.cursor.blink     ; Blink cursor - moved from bank 6 vec.17 to fund headroom for the message-pane cluster (#160 sync bank-6 overflow); reuses a TRAP-padding slot per the cfg.hist.save precedent
+vec.15  data  pane.cursor.hide      ; Hide cursor - moved with pane.cursor.blink (bank 6 vec.18 -> bank 9), same reason
 vec.16  data  cpu.crash             ;
 vec.17  data  cpu.crash             ;
 vec.18  data  cpu.crash             ;

@@ -21,8 +21,8 @@ vec.13  data  cfg.fav.drop          ; Drop the entry selected in the favorites p
 vec.14  data  cfg.fav.init          ; Install the default favorites filename
 vec.15  data  cfg.fav.load          ; Read the favorites file into RAM
 vec.16  data  cfg.fav.save          ; Write the favorites list to its file
-vec.17  data  pane.cursor.blink     ; Blink cursor (moved from bank 1 for headroom)
-vec.18  data  pane.cursor.hide      ; Hide cursor (moved from bank 1 for headroom)
+vec.17  data  cpu.crash             ; pane.cursor.blink moved to bank 9 vec.14 (#160 sync bank-6 overflow; TRAP-padding kept for ladder stability)
+vec.18  data  cpu.crash             ; pane.cursor.hide moved to bank 9 vec.15 (with pane.cursor.blink)
 vec.19  data  cmdb.dialog.close     ; Close dialog (moved from bank 1 for headroom)
 vec.20  data  fm.browse.preview     ; Preview the selected catalog file
 vec.21  data  edk.act.filebrowser.preview ; Toggle file preview mode

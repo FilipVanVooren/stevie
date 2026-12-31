@@ -209,16 +209,6 @@ cmdb.dialog.close.vector:
         data  vec.19
 
 ***************************************************************
-* Stub for "pane.cursor.blink"
-* bank6 vec.17
-********|*****|*********************|**************************
-pane.cursor.blink:
-        mov   @pane.cursor.blink.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; Longjump
-pane.cursor.blink.vector:
-        data  vec.17
-
-***************************************************************
 * Trampoline bank E with return
 ********|*****|*********************|**************************
 _trampoline.banke.ret:
