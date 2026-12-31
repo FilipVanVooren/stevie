@@ -3,9 +3,11 @@
 //
 // Two features under test (branch feat-info-pane):
 //   - The FCTN+M save-all message ("<saved> saved[, <skipped> skipped]")
-//     renders on the INFO pane: theme colour (tv.cmdb.color, not the error
-//     pane's hardcoded white-on-dark-red) under a dialog-style title-bar
-//     header. Before the fix the message over-copied one byte past its text
+//     renders on the INFO pane: the dialog title-bar colour (@tv.cmdb.hcolor
+//     since the owner decision of 2026-12-31; #165 shipped it with the body
+//     colour @tv.cmdb.color - the ink mismatch the owner reported), not the
+//     error pane's hardcoded white-on-dark-red, under a dialog-style
+//     title-bar header. Before the fix the message over-copied one byte past its text
 //     (producer stored chars+1, consumer expects chars) and rendered a
 //     trailing garbage glyph ("2 savedX") - the exact-text assertions below
 //     are the regression.
@@ -14,11 +16,28 @@
 //
 // Header chrome (owner directive: "the normal horizontal line as in
 // dialogs"): the header row is painted with the dialog-chrome glyphs from
-// data.patterns.asm - the >04 top-left corner leads, the >01 single-line
-// glyph fills the row behind the ' Title ' literal - exactly the mechanism
-// the dialog title bars use (txt.head.* strings + the CMDB drawer's >01
-// fill). The old ASCII-dash decoration ('--- Info message ---' / '----
-// Error message ----') is gone; both headers are symmetric by construction.
+// data.patterns.asm - the >01 single-line glyph fills the row behind the
+// ' Title ' literal - exactly the fill mechanism the dialog title bars use
+// (txt.head.* strings + the CMDB drawer's >01 fill). The old ASCII-dash
+// decoration ('--- Info message ---' / '---- Error message ----') is gone.
+//
+// Owner refinement (decision 2026-12-31, after the #165 build went out),
+// two directives that supersede parts of #165's original pins:
+//   1. The pane header's FOREGROUND must match the dialog title bars'. The
+//      dialogs paint their title bar from @tv.cmdb.hcolor (see
+//      pane.colorscheme.load.asm's "Dump colors for CMDB header line" and
+//      pane.errline.hide, which restores the CMDB colours with the very same
+//      variable); #165 had pinned the rule row to @tv.cmdb.color - the BODY
+//      colour - which is why the built pane's ink differed from the dialogs'.
+//      The attribute pins below now compare the pane-header cells against a
+//      LIVE dialog title bar captured through cellColors, not against a
+//      guessed variable.
+//   2. Column 0 becomes the line-fill glyph (>01), "same as 2nd character"
+//      - the #165 top-left corner lead (>04) is gone from the PANE header.
+//      Rationale: the message pane is a floating header without box sides,
+//      so a corner glyph reads broken there. (The dialogs themselves keep
+//      their >04 lead - txt.head.* is untouched - and the reference checks
+//      below still verify that.)
 //
 // Geometry: the message pane is the fixed 3-row region above the status
 // line (tv.error.rows = 3). Row 1 (pane.botrow-3) carries the header; the
@@ -64,11 +83,14 @@ const TITLE_ERROR = 'Error message';
 const RED = {ink: 0xf, paper: 0x6};          // white on dark red (>00f6)
 
 // Dialog-chrome glyphs (numbering per the comments in data.patterns.asm):
-// >04 = top-left corner pattern that leads every dialog title bar
+// >04 = top-left corner pattern that leads every DIALOG title bar
 // (txt.head.* strings start byte len,4,1), >01 = the single-line pattern the
 // drawer pads dialog headers and separator rows with. The cross-check test
-// below re-derives both codes from a LIVE File Buffers dialog title bar, so
-// these constants cannot drift away from the real dialog chrome unnoticed.
+// below re-derives the dialog chrome from a LIVE File Buffers dialog title
+// bar, so these constants cannot drift away from the real dialog chrome
+// unnoticed. Since the owner decision of 2026-12-31 the PANE header no
+// longer copies the corner lead (floating header, no box sides - see the
+// file docblock); CHROME_LEAD survives only as the dialog-side reference.
 const CHROME_LEAD = 0x04;
 const CHROME_LINE = 0x01;
 
@@ -96,17 +118,21 @@ function nameRow(machine, row) {
 }
 
 /**
- * Assert a title-bar header row: the dialog-chrome lead glyph, the >01
- * single-line fill, then ' <title> ' punched through the fill run to the
- * very end of the row. Same shape as the dialog title bars (see
- * CHROME_LEAD/CHROME_LINE above and the live-dialog cross-check test).
+ * Assert a title-bar header row: the >01 single-line fill leading TWO cells
+ * (owner decision 2026-12-31: "the 1st character of the header line should
+ * be a line character (same as 2nd character)" - this SUPERSEDES #165's
+ * >04 corner-lead expectation; the pane rule is a floating header without
+ * box sides, so a top-left corner glyph reads broken), then ' <title> '
+ * punched through the fill run to the very end of the row. Same fill
+ * mechanism as the dialog title bars (see CHROME_LEAD/CHROME_LINE above and
+ * the live-dialog cross-check test).
  */
 function assertHeader(machine, row, title) {
     const codes = nameRow(machine, row);
     assert.equal(codes.length >= 80, true,
                  `header row must span the full 80 columns, got ${codes.length}`);
-    assert.equal(codes[0], CHROME_LEAD,
-                 `column 0 must carry the dialog title-bar lead glyph (>04), got >${codes[0].toString(16)}`);
+    assert.equal(codes[0], CHROME_LINE,
+                 `column 0 must carry the line-fill glyph (>01, same as column 1 - owner decision 2026-12-31), got >${codes[0].toString(16)}`);
     assert.equal(codes[1], CHROME_LINE,
                  'column 1 must carry the single-line fill glyph (>01)');
     assert.equal(codes[2], 0x20, 'column 2 must be the space before the title');
@@ -265,13 +291,33 @@ test('a failed load shows the Error header through the direct renderer callers',
 // ---------------------------------------------------------------------------
 // (5) Dialog-chrome parity, one level below the letters: the glyph codes are
 // re-derived from a LIVE File Buffers dialog title bar (not hardcoded), the
-// pane header must reproduce them, and the ink/paper attribute bytes of the
-// rule row must come from @tv.cmdb.color - the very theme variable the dialog
-// drawer paints its panes with. That pins "looks like dialog chrome", not
-// just "same letters".
+// pane header must reproduce them, and the pane-header attribute cells must
+// match the LIVE dialog title bar's cells (owner decision 2026-12-31:
+// "The foreground color of the header line in the Info message pane should
+// be the same as for all dialogs" - this SUPERSEDES #165's pin of the rule
+// row to @tv.cmdb.color, which pinned the dialog BODY colour and was exactly
+// the divergence the owner saw in the built build). Mechanism tie-in: the
+// dialog title-bar region is painted by pane.colorscheme.load.asm from
+// @tv.cmdb.hcolor, so the live-captured rule byte must also equal the low
+// byte of tv.cmdb.hcolor - parity is measured against the pixels, but the
+// variable that feeds them stays cited so a scheme change can't silently
+// drift the pane away from the dialogs.
+//
+// Comparison details: Stevie runs F18A position-attribute mode, so each
+// cell's colour lives as one raw byte in the VDP colour table - high nibble
+// ink, low nibble paper (screen.cjs cellColors). There are NO transparency
+// or blink bits in these bytes (that is TMS9918 name-table format, unused
+// here), so full-byte equality IS ink+paper parity; no bit masking needed.
+// The live dialog title row legitimately carries TWO attribute regions:
+// cols 0..62 in @tv.cmdb.hcolor (the rule/title run) and the right-hand
+// version-banner segment (cols 63..79, observed >17 vs hcolor >71 under the
+// default scheme - the inverted pair the logo fill in pane.colorscheme.load
+// writes). The floating pane header has no banner, so it must be UNIFORMLY
+// the rule-region byte across all 80 columns - the banner segment is dialog
+// furniture, not part of the "header line foreground" directive.
 // ---------------------------------------------------------------------------
 
-test('the pane header reproduces live dialog title-bar glyphs and theme attributes', () => {
+test('the pane header reproduces live dialog title-bar glyphs and attributes', () => {
     const machine = boot({ALPHA});
 
     // Reference chrome: raise the File Buffers dialog and capture its title bar.
@@ -284,8 +330,9 @@ test('the pane header reproduces live dialog title-bar glyphs and theme attribut
     }
     assert.ok(dlgRow >= 0, 'sanity: the File Buffers title row must exist');
     const dlgCodes = nameRow(machine, dlgRow);
-    // Sanity on the reference itself: the dialog title bar leads with the
-    // corner glyph and pads with the single-line glyph (txt.head.* convention).
+    // Sanity on the reference itself: the DIALOG title bar still leads with
+    // the corner glyph and pads with the single-line glyph (txt.head.*
+    // convention - untouched by the 2026-12-31 pane-only refinement).
     assert.equal(dlgCodes[0], CHROME_LEAD,
                  'reference: dialog title bars must lead with the >04 corner glyph');
     // Modal control code (<32, nonzero) across the filler span = the fill run.
@@ -300,6 +347,10 @@ test('the pane header reproduces live dialog title-bar glyphs and theme attribut
     assert.equal(Number(top[0]), CHROME_LINE,
                  'reference: the dialog title-bar fill must be the >01 single-line glyph');
 
+    // Capture the live title-bar attribute cells WHILE the dialog is up
+    // (null on modes without position attributes - see colorsFor).
+    const dlgTitleColors = colorsFor(machine, dlgRow);
+
     // Back to the editor, dirty the buffer, raise the info pane.
     machine.press('f9').run(40);
     machine.alphaLock(true).type('MARKER-A').run(20);
@@ -307,32 +358,47 @@ test('the pane header reproduces live dialog title-bar glyphs and theme attribut
     assertions.screenContains(machine, /saved/);
 
     // Glyph parity with the derived dialog codes (assertHeader covers the
-    // full row shape; restate the two mechanism codes here explicitly).
+    // full row shape; restate the mechanism codes here explicitly). Column 0
+    // is the fill glyph per the owner decision of 2026-12-31 - NOT the
+    // dialog corner lead (#165's old hdr[0]==dlgCodes[0] assertion is
+    // superseded by that decision: floating header, no box sides).
     const hdr = nameRow(machine, HEADER_ROW);
-    assert.equal(hdr[0], dlgCodes[0], 'pane header lead glyph must equal the dialog title-bar lead');
+    assert.equal(hdr[0], CHROME_LINE,
+                 'pane header column 0 must be the line-fill glyph (>01), same as column 1 (owner decision 2026-12-31)');
+    assert.equal(hdr[1], Number(top[0]),
+                 'pane header fill glyph must equal the dialog title-bar fill glyph');
     assert.equal(hdr[79], Number(top[0]),
                  'pane header fill glyph must equal the dialog title-bar fill glyph');
 
-    // Attribute parity: every cell of the rule row carries the theme colour
-    // word @tv.cmdb.color (the dialog-drawer's own scheme variable) - same
-    // ink AND paper nibbles, uniform across the row, and identical to the
-    // message row underneath.
-    const themeAddr = symbolAddress('tv.cmdb.color');
-    assert.notEqual(themeAddr, null, 'tv.cmdb.color is not in build/list.');
-    const themeByte = machine.peek16(themeAddr) & 0xff;
-    assert.notEqual(themeByte, 0, 'sanity: tv.cmdb.color must hold a colour combination');
+    // Attribute parity against the LIVE dialog title bar: derive the rule-
+    // region byte as the modal attribute of the captured dialog row (the
+    // banner segment is the minority), tie it to @tv.cmdb.hcolor, then
+    // require every pane-header cell to equal it - full byte = ink AND
+    // paper (no transparency bits exist in position-attribute cells).
+    const hcolorAddr = symbolAddress('tv.cmdb.hcolor');
+    assert.notEqual(hcolorAddr, null, 'tv.cmdb.hcolor is not in build/list.');
+    const hcolorByte = machine.peek16(hcolorAddr) & 0xff;
+    assert.notEqual(hcolorByte, 0, 'sanity: tv.cmdb.hcolor must hold a colour combination');
     const hdrColors = colorsFor(machine, HEADER_ROW);
     const msgColors = colorsFor(machine, MSG_ROW);
-    if (hdrColors) {
+    if (dlgTitleColors && hdrColors) {
+        const tally = {};
+        for (const b of dlgTitleColors) tally[b] = (tally[b] ?? 0) + 1;
+        const ruleByte = Number(Object.entries(tally).sort((a, b) => b[1] - a[1])[0][0]);
+        assert.equal(dlgTitleColors[0], ruleByte,
+                     'reference sanity: the dialog title bar col 0 must sit in the rule region');
+        assert.equal(ruleByte, hcolorByte,
+                     `reference sanity: the dialog title-bar rule attribute must be the tv.cmdb.hcolor low byte >${hcolorByte.toString(16)}, got >${ruleByte.toString(16)} - the mechanism feeding dialog title-bar foreground changed`);
         for (let c = 0; c < 80; c++) {
-            assert.equal(hdrColors[c], themeByte,
-                         `rule-row column ${c}: ink/paper attribute must be the theme colour >${themeByte.toString(16)}, got >${hdrColors[c].toString(16)}`);
+            assert.equal(hdrColors[c], ruleByte,
+                         `pane-header column ${c}: attribute must match the live dialog title-bar rule cell >${ruleByte.toString(16)} (ink+paper), got >${hdrColors[c].toString(16)}`);
         }
-        if (msgColors) {
-            for (let c = 0; c < 80; c++) {
-                assert.equal(hdrColors[c], msgColors[c],
-                             `rule row and message row must share one attribute (column ${c})`);
-            }
+    }
+    // #165 pin kept: the rule row and the message row share one attribute.
+    if (hdrColors && msgColors) {
+        for (let c = 0; c < 80; c++) {
+            assert.equal(hdrColors[c], msgColors[c],
+                         `rule row and message row must share one attribute (column ${c})`);
         }
     }
 });

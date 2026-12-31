@@ -3,18 +3,25 @@
 *
 * The pane is the fixed 3-row region above the status line (@tv.error.rows).
 * Row 1 (pane.botrow-3) carries a title-bar header drawn with the dialog
-* chrome glyphs - the >01 single-line run plus the >04/>01/' Title ' prefix
-* the dialog headers (txt.head.* in data.dialogs.asm) use; the message itself
-* renders on row 2 (pane.botrow-2) padded to 160 cells, so rows 2-3 are fully
-* painted and the frame buffer below never moves beyond the pane's usual
-* fb.calc.scrrows shrink.
+* chrome glyph - the >01 single-line run leading TWO cells (owner decision
+* 2026-12-31: "the 1st character of the header line should be a line
+* character (same as 2nd character)"; #165 led with the txt.head.* >04
+* corner glyph, but the pane rule is a floating header without box sides, so
+* a top-left corner reads broken there) plus the ' Title ' literal overlay;
+* the message itself renders on row 2 (pane.botrow-2) padded to 160 cells,
+* so rows 2-3 are fully painted and the frame buffer below never moves
+* beyond the pane's usual fb.calc.scrrows shrink.
 *
 * Pane type (@tv.pane.type, armed by the error.display / info.display
 * entries): 0 = error pane - hardcoded white on dark red (>00f6), as always;
-* 1 = info pane - the theme's standard colour (@tv.cmdb.color, the same scheme
-* variable the CMDB/dialog body renders with), so the pane follows the active
-* color scheme. errpane.init (resident; boot + every pane.errline.hide) resets
-* the type to the error default, and every dialog/block route that can follow
+* 1 = info pane - @tv.cmdb.hcolor, the SAME scheme variable pane.colorscheme.
+* load paints the dialog title-bar/header line with (owner decision
+* 2026-12-31: "the foreground color of the header line in the Info message
+* pane should be the same as for all dialogs"; #165 used @tv.cmdb.color -
+* the dialog BODY colour - which made the header ink differ from the
+* dialogs'). pane.errline.hide restores the CMDB colours with hcolor too.
+* errpane.init (resident; boot + every pane.errline.hide) resets the type
+* to the error default, and every dialog/block route that can follow
 * an info render hides the pane first - a direct pane.errline.show caller
 * therefore always sees the default unless an info.display call armed it.
 * The renderer moved from ceiling-bound bank 4 to bank 6 with error.display
@@ -76,7 +83,7 @@ pane.errline.drawcolor.exit:
 *--------------------------------------------------------------
 * INPUT
 * @tv.error.msg = Error message to display
-* @tv.pane.type = 0 error (red) / 1 info (theme colour)
+* @tv.pane.type = 0 error (red) / 1 info (@tv.cmdb.hcolor)
 *--------------------------------------------------------------
 * OUTPUT
 * none
@@ -93,7 +100,9 @@ pane.errline.show:
         ;------------------------------------------------------
         mov   @tv.pane.type,tmp0    ; Info pane or error pane?
         jeq   pane.errline.show.red ; Error: the classic red
-        mov   @tv.cmdb.color,tmp1   ; Info: theme standard colour
+        mov   @tv.cmdb.hcolor,tmp1  ; Info: dialog title-bar colour
+                                    ; (owner directive 2026-12-31: parity
+                                    ;  with the dialog headers)
         jmp   pane.errline.show.color
 pane.errline.show.red:
         li    tmp1,>00f6            ; White on dark red
@@ -108,12 +117,12 @@ pane.errline.show.color:
         ; Header row: paint the dialog-chrome single-line glyph (>01,
         ; patterns.box "single line") across the row, then overlay the
         ; type-specific title literal on top - the same fill-then-title
-        ; mechanism the dialog title bars render with (the txt.head.*
-        ; strings carry the >04 >01 ' Title ' prefix and the CMDB drawer
-        ; pads its header with fill char >01). Decoration is symmetric by
-        ; construction: corner + line glyphs lead, line-glyph run trails -
-        ; no ASCII dashes anywhere (owner directive: the header must read
-        ; as the normal horizontal line the dialogs use).
+        ; mechanism the dialog title bars render with (the CMDB drawer
+        ; pads its header with fill char >01). Since owner decision
+        ; 2026-12-31 the literal leads with TWO fill glyphs instead of the
+        ; >04 corner: the pane rule floats without box sides, so a
+        ; top-left corner glyph reads broken (the dialogs keep their
+        ; corners - txt.head.* is untouched). No ASCII dashes anywhere.
         ;------------------------------------------------------
         bl    @hchar
               byte pane.botrow-3,0,>01,80 ; Single-line glyph fill, cols 0..79
@@ -177,14 +186,19 @@ pane.errline.show.exit:
 * Message-pane header literals - the module's own data in the
 * renderer's bank, in the dialog-header string format used by the
 * txt.head.* family in data.dialogs.asm: a length byte counting
-* the >04 (top-left corner) and >01 (single line) prefix glyphs,
-* then ' Title ' with flanking spaces. The renderer's >01 glyph
-* fill pads the row behind them; the drawer overlays nothing else.
+* the two >01 (single line) prefix glyphs, then ' Title ' with
+* flanking spaces. Owner decision 2026-12-31 replaced #165's
+* >04 >01 corner+line lead with >01 >01: the pane header is a
+* floating rule without box sides, so the corner glyph read
+* broken; column 0 now matches column 1 like the owner asked.
+* Length bytes unchanged -> size-neutral, title placement
+* unchanged. The renderer's >01 glyph fill pads the row behind
+* them; the drawer overlays nothing else.
 ***************************************************************
-txt.pane.header.info   byte 16,4,1
+txt.pane.header.info   byte 16,1,1
                        text ' Info message '
                        even
-txt.pane.header.error  byte 17,4,1
+txt.pane.header.error  byte 17,1,1
                        text ' Error message '
                        even
 
