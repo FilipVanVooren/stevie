@@ -3,7 +3,9 @@
 * Display a message on the message pane (error or info)
 ***************************************************************
 * bl  @error.display     ; error pane: white on dark red, as always
-* bl  @info.display      ; info pane: theme colour (@tv.cmdb.color)
+* bl  @info.display      ; info pane: dialog title-bar colour
+*                        ; (@tv.cmdb.hcolor - owner directive
+*                        ;  2026-12-31: parity with dialogs)
 *                        ; + dialog-style title-bar header (see
 *                        ;   txt.pane.header.* in pane.errline.asm)
 *--------------------------------------------------------------
