@@ -24,7 +24,18 @@ pane.vdpdump:
         .pushregs 0                 ; Push return address and registers on stack
         dect  stack
         mov   @wyx,*stack           ; Push cursor position
-        ;------------------------------------------------------
+        ;-------------------------------------------------------
+        ; DEFERRED (S1 stage 2 -> stage 3): the split refresh
+        ; handoff conceptually belongs HERE — every post-event
+        ; whole-screen dump is the natural refresh point for the
+        ; identity strips. But bank 1 cannot carry the gate
+        ; tonight: measured spare fell from ~40 B to ~6 B with
+        ; the ~30 B gate in place, and mode 3080 overflows the
+        ; bank-1 guard. split.refresh.task therefore stays
+        ; exported (bank 9, slot 22) but UNWIRED until stage 3
+        ; gives the trigger a cheaper home. Do NOT re-add a gate
+        ; here without re-checking bank-1 spares in all three
+        ; modes.
         ; ALPHA-Lock key down?
         ;------------------------------------------------------
 pane.vdpdump.alpha_lock:        
@@ -143,6 +154,7 @@ pane.vdpdump.statlines:
 
         bl    @pane.topline         ; Draw top line
         bl    @pane.botline         ; Draw bottom line
+        bl    @pane.botline         ; Draw bottom line
         clr   @fb.status.dirty      ; Reset status lines dirty flag
         ;------------------------------------------------------
         ; Show ruler with tab positions
@@ -160,4 +172,4 @@ pane.vdpdump.statlines:
         ;------------------------------------------------------
 pane.vdpdump.exit:
         mov   *stack+,@wyx          ; Pop cursor position
-        .popregs 0                  ; Pop registers and return to caller        
+        .popregs 0                  ; Pop registers and return to caller

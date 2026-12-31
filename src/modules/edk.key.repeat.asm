@@ -28,6 +28,34 @@ key.repeat.list.pal    equ  3       ; 17 repeats/second (catalog browsing)
 
 edkey.key.repeat:
         clr   @kb.repeat.emit
+        ;-------------------------------------------------------
+        ; Split-view trigger (WIP-split-view S1 stage 2): FCTN+N
+        ; engages the stacked split while the EDITOR owns focus and
+        ; the split is off. Lives here — not in the bank-1 keymap
+        ; prescan — because bank 1 measures 40 B spare and the
+        ; refresh handoff gate already claims ~30 of them; this hop
+        ; runs once per frame AFTER KSCAN (the hook farjumps here
+        ; before every processed key event), so keycode1 is valid
+        ; and the intercept sees fresh presses plus holds. Engage's
+        ; G1 idempotence makes repeats silent no-ops (FCTN+N types
+        ; nothing — S0 census), and the editor-focus gate keeps
+        ; dialogs/clock out. Direct rom.farjump form, no stub
+        ; record: bank 8 pays ~30 B of its 70 B spare.
+        ;-------------------------------------------------------
+        mov   @keycode1,tmp0
+        sla   tmp0,8
+        ci    tmp0,>c400            ; FCTN+N?
+        jne   edkey.key.repeat.modifiers
+        abs   @tv.pane.focus
+        jeq   edkey.key.repeat.split     ; editor focus only
+        jmp   edkey.key.repeat.modifiers
+edkey.key.repeat.split:
+        ; No mode pre-check here: engage's G1 idempotence returns
+        ; silently while engaged (holding the chord self-limits —
+        ; stage 3 adds the switch behaviour behind that same gate).
+        bl    @rom.farjump          ; Trampoline jump to bank 9
+              data bank9.rom,vec.18,bankid  ; split.engage
+edkey.key.repeat.modifiers:
         ; Read physical modifiers. KSCAN's cached byte at >83c7 is
         ; reset by RKSCAN, so it cannot identify held modifiers.
         dect  stack

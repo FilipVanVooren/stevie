@@ -718,8 +718,115 @@ Re-run matrix if the owner revisits a provisional decision at review:
    promoted to tests/probe-*.cjs permanent homes, that is a separate decision (they are
    written to run as-is from tests/ context with relative requires adjusted).
 
-— End of WIP plan (v3, post-S0). S0 complete: locked geometry (§15.2), allocation verdict
-(§15.3/R1 closed), lens-swap GO (§15.4/R2), exhaustive census + provisional picks (§15.5/R6),
-floors (§15.6), indicator vocabulary (§15.7), residency plan + S1-S5 go (§15.8), open items
-(§15.9). D2-D7/Q4/Q5 ratified PROVISIONALLY in §12 — owner reviews at PR time. Orientation
-question CLOSED. Next lane: S1 core engine, dispatched against §15.8 prerequisites.
+## §16. S1 CORE ENGINE — EXECUTION LOG (2026-12-31 night lane, staged commits on feat-split-view)
+
+Mission: execute S1 per §10 in four bisectable stage commits (each ×3-mode build clean +
+tests green before the next). This log records stages 1–2; stages 3–4 remain.
+
+### §16.1 Stage 1 — commit 355dbd47 (state words, budget calculator, gated init)
+
+- Five WORD fields in the audited unused tail: tv.split.mode/.active/.aslot/.bslot/.posa
+  (>a2e8..>a2f1), tv.free +232→+242; constants split.mode.off/stack, split.unbound=>ffff,
+  split.floor=4 (D5), split.strips=2. Names lowercase (xas99 symbol tables are lowercase —
+  camelCase EQU names were unresolvable from the harness; real bug fixed mid-stage).
+- src/modules/split.calc.budget.asm — P1 implementation: pool derived from fb.scrrows.max
+  minus deductions (ruler / special file / error pane); NEVER reads fb.scrrows (the lazy-shrink
+  window, prerequisite P1); refuses when text pool < 2×floor; pane B absorbs the slack row.
+- tv.reset seeds the five words on every reset path (power-on-garbage rationale).
+- Tests: tests/cases/splitview.lib.cjs (shared family helper: symbol-resolved geometry +
+  equ ground-truth drift guard + peek-only + per-mode GEOM table) and
+  splitview.stage1.test.cjs (4 tests incl. the LAZY-SHRINK regression pin and mode-0 smoke).
+- Gates: build ×3 clean; boot/multifile/replace/quitdialog green ×3; golden capture
+  IDENTICAL (mode=0 byte-compat); kbd-timing reds A/B-isolated on pristine = pre-existing
+  known-red floor (2 drop-pins, tolerated per owner ruling).
+
+### §16.2 Stage 2 — this commit (FCTN+N engage, strips, lens-swap dance, paint gate)
+
+Wiring (all cross-bank hops in the proven direct `bl @rom.farjump / data bankN.rom,vec.M,bankid`
+form or generated b9 stub records; NO resident-chain additions — see below):
+- edk.key.repeat (bank 8): FCTN+N intercept at routine top — keycode1== >c4, editor-focus
+  gate, then hop to split.engage (slot 18). ~30 B of bank 8's 70 B spare... measured after:
+  bank 8 spare 22 B. The earlier edk.key.process prescan approach was reverted.
+- split.engine.asm (bank 9, new module, ~1.9 KB): split.engage (guards G1 idempotence /
+  G2 pane-up refusal / G3 special-file refusal / G4 occupancy walk via edb.file.slotsDirty
+  picking the first other occupied slot as pane B / G5 ruler-off D4 / G6 budget; bind
+  commit; blank-band; strips; two-step activate dance returning the lens to pane A through
+  the REAL FCB snapshot path — zero duplicated swap logic), split.paint (slot 19: activate-
+  gate body — strips + cursor for bound panes; foreign activates fall back to fb.restore
+  via a new bank-9 stub record, interim until stage-3 routing), split.blank.b, 
+  split.copy.pane (STAGED — see findings), split.strip.one/render.strips (D7: '#N' tag +
+  name + '(here)' col 70 active-only; inverted-video TAT on the active strip),
+  split.refresh.task (slot 22, exported but UNWIRED — see findings).
+- edb.file.switch (bank 8): activate mode gate → hop to split.paint; mode=0 keeps the plain
+  fb.restore path byte-compatible (golden proves it).
+- pane.vdpdump: refresh handoff gate DEFERRED (bank-1 guard admits no bytes tonight —
+  see findings); documented in-place so nobody re-adds it blind.
+- Registry v5: slots 18/19/22 = split.engage/paint/refresh.task; new bank-9 fb.restore
+  record (bank4 vec.6, same target as the existing bank1/3/8 records).
+
+Stage-2 tests: tests/cases/splitview.stage2.test.cjs — 3 tests ×3 modes green:
+engagement (bindings, nominal posa = floor((pool−2)/2) = 10/13/28, dual strips with names
+and '(here)', honest blank band, lens round-trip), idempotence (repeat chord: state and
+screen untouched), post-engage editing (band stays blank, strips stand). Chord ARRIVAL
+(P5) pinned behaviourally (mode-word flip; keycode1 peeks read 0 post-release in the
+emulator) — real-hardware smoke still recommended at acceptance (§15.9 item 2 stands).
+
+Full battery at stage-2 head: boot 5/5, stage1 4/4, stage2 3/3×3 modes, multifile 58/58,
+replace 10/10, quitdialog 9/9 all green; kbd-timing 6 pass + the 2 known-red drop-pins;
+golden capture IDENTICAL ×3 modes; gen_vectors check green; three fresh 131072-B composites.
+
+Bank headroom measured at this head (build tool report; guards respected everywhere):
+b1 38 · b2 6 · b3 70 · b4 374 · b5 266 · b6 38 · b7 138 · b8 22 · b9 1634 · a–d 7998 ·
+bE 3474 · bF 5776. (S0 baseline was b1≈40–42, b8≈70, b9≈3502 — deltas are this lane's.)
+
+### §16.3 Findings, corrections and disclosed gaps (honesty ledger)
+
+1. RESIDENT CHAIN IS FROZEN: adding ANY module to ram.resident.asm crashes the boot
+   (rom.farjump assert near >3148; reproduced mid-list and tail-append, twice each).
+   Entire split family hosts in bank 9 instead. Prerequisite P2 resolved accordingly.
+2. BANK-1 REFRESH HANDOFF IMPOSSIBLE TONIGHT: the pane.vdpdump gate (~30 B) dropped b1
+   spare to ~6 B and overflowed the bank-1 guard in mode 3080 (measured). split.refresh.task
+   stays exported-but-unwired; stage 3 must give the trigger a cheaper home or none. Do not
+   re-add a b1 gate without re-checking all three modes' spares (noted in-place too).
+3. slotsDirty STUB ANOMALY (unexplained, worked around): the generated bank-9 stub record
+   for edb.file.slotsDirty (form=jmp trampoline + @trmpvector deref) CRASHES when called
+   from engage's nested-farjump context, while the identical DIRECT rom.farjump form works
+   and the sibling bank-9 record for edb.file.activate works from the very same spot.
+   Workaround in place (direct form, commented in-line). AUDIT ITEM for S2/S3: sweep the
+   rom.stubs.bank9 form=jmp family against their real callers.
+4. copy.pane DATA-SOURCE PREMISE WAS FALSE (measured): @fb.top.ptr is the single unpacked
+   WORK ROW (edb.find.replace usage class), not a full-image base. Band-content rendering
+   therefore needs the both-halves full-redraw pipeline (§7 repaint note) — stage 3. Until
+   then pane B's band is BLANKED (split.blank.b): the screen never carries stale single-view
+   rows disguised as content. copy.pane kept (staged, banner-disclosed) for stage-3 reuse
+   of its geometry walk.
+5. Bugs found and fixed en route: tag off-by-one (slot+1 indexing showed '#2' for pane A
+   and ran past tag10 for slot 9); the <<8 MOVB length-fetch error (every real name looked
+   like an overrun and was skipped); four short-range jmps converted to B-relays after a
+   marker-induced overflow exposed the margin (hardening, kept).
+6. Carried disclosures (unchanged from stage-2 design notes): M1/M2 marked-line colorization
+   not replicated in split v1; inactive pane's dirty star unavailable (resident edb.dirty
+   describes only the lens slot — v1 gates the star on active∩lens-match); Find:-message mode
+   rides the strips' absence as interim; engage refusal hints use module-local split.msg.*
+   stria (PROVISIONAL wording, kept out of data.dialogs.asm per fence); G5 clears the ruler
+   flag BEFORE the budget call, so a budget refusal leaves the ruler hidden until toggled
+   back (minor wart, disclosed not fixed).
+7. Both pane strips showed the SAME buffer name in single-FIX probes because slot 1's table
+   state made it a legitimate pane-B candidate holding FIX-named content; the committed test
+   uses a deterministic two-file fixture (ONE/TWO) instead. Not a code defect.
+
+### §16.4 S2/S3 readiness
+
+- Stage 3 (routing + FCTN+N switch + refresh trigger home) can start from this head; its
+  prerequisites: decide the refresh-trigger home given finding 2 (candidates: statlines gate
+  inside an existing bank-1 budget, or fold strip refresh into the paint path only and accept
+  event-lag on strips), and the slotsDirty-family audit (finding 3).
+- Owner review points added by this stage: nothing new beyond §12 — refusal-hint wording and
+  the blank-band interim are engineering-visible consequences of ratified decisions, flagged
+  here for awareness, not new decisions.
+
+— End of WIP plan (v4, post-S1-stages-1–2). S0 complete: locked geometry (§15.2), allocation
+verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
+indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–2 landed
+(§16): engage wiring, dual strips, lens round-trip, honest blank band; stages 3–4 pending.
+D2–D7/Q4/Q5 ratified ORCHI-ENDORSED (provisional at PR review). Next lane: S1 stage 3.

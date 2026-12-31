@@ -416,3 +416,23 @@ edb.file.winrestore:
         jmp   _trampoline.bank8.ret ; quit-dialog ENTER quit tail: windows to the active file mapping before tv.quit
 edb.file.winrestore.vector:
         data  vec.10
+
+***************************************************************
+* Stub for "fb.restore"
+* bank4 vec.6
+********|*****|*********************|**************************
+fb.restore:
+        mov   @fb.restore.vector,@trmpvector
+        b     @_trampoline.bank4.ret ; S1 stage 2: split.paint foreign-activate fallback — full single-view repaint via the standard restore (same bank4 vec.6 target as the existing bank1/3/8 records; multiplicity precedent)
+fb.restore.vector:
+        data  vec.6
+
+***************************************************************
+* Stub for "vdp.colors.line"
+* bank6 vec.3
+********|*****|*********************|**************************
+vdp.colors.line:
+        mov   @vdp.colors.line.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; split strip/region attribute rows (WIP S1 stage 2; end-of-section + bindirect - the mid-section lean/jmp variant failed trampoline branch range)
+vdp.colors.line.vector:
+        data  vec.3

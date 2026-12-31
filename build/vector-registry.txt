@@ -362,11 +362,11 @@ slot 14 pane.cursor.blink  Blink cursor - moved from bank 6 vec.17 to fund headr
 slot 15 pane.cursor.hide  Hide cursor - moved with pane.cursor.blink (bank 6 vec.18 -> bank 9), same reason
 slot 16 sams.gc.compact  SAMS pool compaction: move every live slot's text+index runs into contiguous blocks, rebuild bitmap/free.cnt/block.end (GC Phase 2) - re-minted from old slot 12 during dev sync: the post-#160/#154-era canon claimed slots 12-15 (edb.file.slottag / edk.act.save.all / pane.cursor.blink / pane.cursor.hide); slot 16 verified the first free main-table slot
 slot 17 fb.get.nonblank  Get column of first non-blank character - moved from bank 8 vec.23 to fund headroom for the table-exhaustion orphan reclaim (bank-8 >7f88 overflow by 20 B); reuses a TRAP-padding slot per the cfg.hist.save precedent
-slot 18 TRAP
-slot 19 TRAP
+slot 18 split.engage  Split-view: engage the stacked split from FCTN+N (WIP S1 stage 2; prescan-gated on mode=0)
+slot 19 split.paint  Split-view: activate-gate body painting the freshly activated lens into its pane region (WIP S1 stage 2)
 slot 20 TRAP
 slot 21 TRAP
-slot 22 TRAP
+slot 22 split.refresh.task  Split-view: whole-frame refresh owner while engaged and dialog-free (WIP S1 stage 2; pane.vdpdump handoff-gate target)
 slot 23 TRAP
 slot 24 TRAP
 slot 25 TRAP
@@ -1004,3 +1004,6 @@ stub edb.file.saveall bank8 vec.26 lean form=jmp comment="quit-dialog ENTER: bul
 stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3.ret form=bindirect comment="quit-dialog ENTER retry re-raise: plain call+return form (NOT the bank1 show-stub - its tail edk.act.cmdb.show hook-exits without returning; dialog.bufs draws everything itself and consumes dialog.quitmode on the way)"
 stub edb.file.dirty.list bank8 vec.24 lean form=jmp comment="quit-dialog ENTER: dirty-slot count after the save-all walk"
 stub edb.file.winrestore bank8 vec.10 lean form=jmp comment="quit-dialog ENTER quit tail: windows to the active file mapping before tv.quit"
+stub fb.restore bank4 vec.6 lean form=bindirect comment="S1 stage 2: split.paint foreign-activate fallback — full single-view repaint via the standard restore (same bank4 vec.6 target as the existing bank1/3/8 records; multiplicity precedent)"
+
+stub vdp.colors.line bank6 vec.3 trmp helper=_trampoline.bank6.ret form=bindirect comment="split strip/region attribute rows (WIP S1 stage 2; end-of-section + bindirect - the mid-section lean/jmp variant failed trampoline branch range)"

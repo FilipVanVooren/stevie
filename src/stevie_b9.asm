@@ -146,6 +146,10 @@ main:
         ; only; nothing calls it.
         ;-----------------------------------------------------------------------
         copy  "split.calc.budget.asm"   ; Per-pane text budgets (P1 derivation)
+        copy  "split.engine.asm"        ; Engage / lens paint / identity strips
+                                        ; (WIP S1 stage 2; faces: bank-1 stub
+                                        ; split.engage slot 18, bank-8 stub
+                                        ; split.paint slot 19)
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
