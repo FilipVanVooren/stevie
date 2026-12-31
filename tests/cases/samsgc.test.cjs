@@ -80,6 +80,7 @@ const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const {symbolAddress} = require('../harness/symbols.cjs');
 const assertions = require('../harness/assert.cjs');
+const {colorRows} = require('../harness/screen.cjs');
 
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 
@@ -91,6 +92,7 @@ for (const [key, sym] of Object.entries({
     freecnt: 'sams.pool.free.cnt', bitmap: 'sams.pool.bitmap',
     slotNum: 'edb.slot.num', dirty: 'edb.dirty', lines: 'edb.lines',
     pabstat: 'fh.pabstat', temp3: 'fh.temp3', dialog: 'cmdb.dialog', confirm: 'dialog.bufs.confirm',
+    vis: 'tv.error.visible',
 })) {
     const a = symbolAddress(sym);
     assert.ok(a !== null, `${sym} must be in build/list`);
@@ -100,6 +102,9 @@ for (const [key, sym] of Object.entries({
 assert.equal(ADDR.freecnt, 0xa608, 'geometry drift: sams.pool.free.cnt moved');
 assert.equal(ADDR.bitmap, 0xa60a, 'geometry drift: sams.pool.bitmap moved');
 assert.equal(ADDR.slotNum, 0xada4, 'geometry drift: edb.slot.num moved');
+// tv.struct word offsets are RAM geometry - mode independent (wip-redresidue
+// diagnostic ground truth: tv.error.visible => a230).
+assert.equal(ADDR.vis, 0xa230, 'geometry drift: tv.error.visible moved');
 
 const POOL_COUNT = 211; // sams.pool.count (>20 .. >f2)
 
@@ -975,5 +980,273 @@ test('compaction indicator: painted across the sync pass only, exact string, no 
     assert.ok(!botRow(m).includes(INDICATOR),
               `no residual indicator after settle: ${JSON.stringify(botRow(m))}`);
     assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the indicator affair');
+    m.press('esc').run(30);
+});
+
+// ---------------------------------------------------------------------------
+// (h) Red-residue regression (fix-errline-tat-residue, spec: the
+// wip-redresidue diagnostic REPORT.md): the message pane's red is per-cell
+// VDP TAT attribute bytes (>00f6) over rows pane.botrow-3..-1, painted by
+// pane.errline.show. The repair-and-retry path used to skip EVERY restore
+// idiom: _rl3's edb.file.prepare ran tv.reset -> errpane.init, which cleared
+// tv.error.visible with no TAT restore, and every later painter writes
+// CHARACTER cells only - so whenever attempt 2 got past the reopen defect
+// (impossible on this js99er tree: pabstat=7 refusal, pinned by the E1 case
+// above), the glyphs were repainted away while the red attributes persisted
+// region-locally forever. The fix calls pane.errline.hide on the repair
+// block's compact-success edge (fm.loadfile.asm, right after sams.gc.compact
+// reports and BEFORE _rl3 re-stages the descriptor - hide eats
+// @parm1/@parm2 and nothing is live in them there yet; bank-2 stub relay via
+// bank1 vec.8, mirroring the show sibling - the established restore idiom
+// every other screen-taking flow uses first).
+//
+// HONESTY DISCLOSURES (skill §9 - nothing here is fabricated):
+//   * The LITERAL success-after-retry terminal is NOT reproducible on this
+//     emulator tree: the reopen-after-failed-load firmware defect refuses
+//     attempt 2 deterministically (diagnostic proved it frame-level, f=571).
+//     What IS reproducible and pinned here is its exact antecedent: the
+//     smoking-gun window where tv.error.visible==0 while the pane TAT rows
+//     must already be back at the idle baseline. PRE-FIX that window holds
+//     the RED attributes (the residue mechanism itself - diagnostic
+//     f=564-580); POST-FIX hide() restores them before attempt 2 paints.
+//     The final glyph-overwrite step on a healed machine rests on source
+//     trace only (char-only painters + full-height fb dumps) - labelled,
+//     never claimed as a live repro.
+//   * Colour-channel reach: the 6080 emulated VDP exposes fewer colour-table
+//     rows than Stevie draws, so the pane rows sit outside what colorRows
+//     reaches (errpane.test.cjs colorsFor precedent). In that mode the TAT
+//     discrimination pins SKIP with a logged disclosure; the episode-shape,
+//     honesty and heal legs still run. The fix pin is proven in the
+//     2480/3080 legs of this suite (all three modes build+run the case).
+//   * Flag-reader hygiene (diagnostic §1): after any fb.calc.scrrows, 
+//     tv.error.visible may read >0001 (ABS write-back normalizes >ffff).
+//     This pin therefore tests vis === 0 exactly for the window and never
+//     equality-compares against >ffff anywhere.
+//   * The heal-after-scheme-action leg uses a fresh successful load - the
+//     public operation the diagnostic's Phase E exercised. Its load head
+//     clears the flag BEFORE pane.colorscheme.load repaints, which is the
+//     ONLY safe ordering after a failure-shaped terminal (flag normalized
+//     nonzero -> the scheme-load errpane hook would RE-paint red on a bare
+//     ^Z cycle without the clear; that caveat is code-trace-only here -
+//     no pin claims the cycle route).
+// ---------------------------------------------------------------------------
+
+/**
+ * Pane-row TAT probe: signature + red-detection over the three rows directly
+ * above the bottom row. Row indexing rides the botRow idiom (pane.botrow IS
+ * the grid's last row in every VDP mode - equ.vdp.*: 23/29/59), so it stays
+ * mode-independent WITHOUT resolving the mode-dependent pane.botrow EQU from
+ * the single-mode build/list. Returns null when the emulated VDP's colour
+ * table cannot reach the pane rows (6080-class limit, see disclosures).
+ */
+function paneTatProbe(m) {
+    const grid = m.screen().length;
+    const idx = [grid - 4, grid - 3, grid - 2]; // pane.botrow-3 .. pane.botrow-1
+    const rows = colorRows(m);                  // capped at the VDP-reported rows
+    if (idx[0] >= rows.length) return null;
+    return {
+        idx,
+        sig: idx.map((r) => rows[r].join(',')).join('|'),
+        red: idx.some((r) => rows[r].some((b) => (b & 0x0f) === 6)), // >00f6 paper nibble
+    };
+}
+
+/** Locality reference: every colour-table row OUTSIDE the top line, the pane
+ *  rows and the bottom row, joined. Must not move across the affair - the
+ *  residue surface is region-local by definition (diagnostic §2.3 census). */
+function tatBodySig(m) {
+    const grid = m.screen().length;
+    const rows = colorRows(m);
+    const out = [];
+    for (let r = 1; r < rows.length; r++) {
+        if (r === grid - 1) break;                       // bottom status row
+        if (r >= grid - 4 && r <= grid - 2) continue;    // pane rows
+        out.push(rows[r].join(','));
+    }
+    return out.join('|');
+}
+
+/**
+ * loadTracedTat-at variant PLUS per-frame (tv.error.visible, pane-TAT,
+ * fh.pabstat) transition recording: every frame whose visibility word OR
+ * pane-row colour signature changes lands in states ({frame, vis, sig,
+ * red, pab}). The residue window is defined by vis==0 EXACTLY (post-
+ * errpane.init, pre-fioerr re-show) AND pab==0 (before attempt-2's first
+ * I/O event), so only per-frame sampling of BOTH channels can catch it -
+ * the 4-frame text cadence alone would sail past a short window. The pab
+ * gate matters for a measured reason: pane.errline.show stores the TAT
+ * attributes BEFORE its final `seto @tv.error.visible`, and the failure
+ * chain interleaves with frame boundaries (observed: the refused-open
+ * abort spreads over ~12 frames), so the per-frame sampler CAN catch the
+ * terminal re-show MID-FLIGHT (attrs already red, flag still 0 - measured
+ * f=582 against the f=571 refusal). That record is the legitimate re-show,
+ * not residue: excluding frames at/after attempt-2's first I/O event
+ * (pab!=0) separates it from the residue window BY CONSTRUCTION rather
+ * than by frame-count slack.
+ *
+ * Second measured artifact class (2480, f=554/555): hide()'s drawcolor
+ * restores the three pane rows in one yield-free loop, yet the sampler
+ * caught it mid-pass - row 20 healed one sample before rows 21-22.
+ * js99er samples at the refresh instant, which can overlap a long
+ * synchronous chain; the ROM code has no yield point there. The test
+ * therefore tolerates AT MOST ONE deviating record, and only as the
+ * window's FIRST record, while requiring the window-CLOSING record to
+ * sit at the baseline (real residue never self-heals - pre-fix the whole
+ * window deviates and closes red).
+ */
+function loadTracedTat(m, name, timeout = 9000) {
+    clearErrText(m);
+    const wanted = String(name).toUpperCase();
+    m.combo('ctrl+o').run(20).press('f3').run(5);
+    m.type(name).run(5);
+    m.press('enter');
+    for (let round = 0; round < 5; round++) {
+        const t = m.text();
+        if (/Load into buffer|Buffer in use/.test(t)) { m.press('enter').run(15); continue; }
+        break;
+    }
+    const states = [];
+    const errEpisodes = [];
+    let lastVis = null;
+    let lastSig = null;
+    let lastKey = '';
+    for (let f = 0; f < timeout; f++) {
+        m.run(1);
+        const vis = m.peek16(ADDR.vis);
+        const probe = paneTatProbe(m);
+        const sig = probe ? probe.sig : null;
+        if (vis !== lastVis || sig !== lastSig) {
+            states.push({frame: f, vis, sig, red: probe ? probe.red : null,
+                         pab: m.peek16(ADDR.pabstat)});
+            lastVis = vis;
+            lastSig = sig;
+        }
+        if ((f & 3) === 0) {
+            const errs = errLines(m);
+            const key = JSON.stringify(errs);
+            if (key !== lastKey) { errEpisodes.push({frame: f, lines: errs}); lastKey = key; }
+            if (errs.some((l) => /Failed loading file/i.test(l))) {
+                m.run(60); // let the terminal message finish drawing
+                return {ok: false, reason: 'terminal-error', frames: f, states, errEpisodes};
+            }
+            if (topContent(m).toUpperCase().startsWith(wanted)) {
+                m.run(40);
+                return {ok: true, reason: 'loaded', frames: f, states, errEpisodes};
+            }
+        }
+    }
+    return {ok: false, reason: 'timeout', frames: timeout, states, errEpisodes};
+}
+
+test('red-residue: the repair block restores the pane TAT rows; the failure terminal stays honest and the next load heals', () => {
+    const BIGA = mkLines(400, 78, 'A');
+    const TINY = ['T0001', 'T0002', 'T0003'];
+    const BIGB = mkLines(400, 78, 'B');
+    const MED = mkLines(300, 78, 'M');
+    const HEAL = mkLines(5, 40, 'H');
+    const m = boot({BIGA, TINY, BIGB, MED, HEAL});
+    assertLedger(m, 'boot');
+
+    // E1-class geometry through user-producible ops only (same recipe as the
+    // E1/indicator cases above): two 400-line buffers straddling a freed hole.
+    for (const n of ['DSK1.BIGA', 'DSK1.TINY', 'DSK1.BIGB']) {
+        const r = tryLoad(m, n);
+        assert.ok(r.ok, `staging load ${n} must succeed: ${JSON.stringify(r.reason)}`);
+    }
+    closeSlotByNumber(m, 2); // TINY (#2) - frees its mid-pool hole
+    assertLedger(m, 'after closing TINY');
+
+    // Idle baseline: the settled steady-state editor AFTER every staging
+    // dialog has run and closed - exactly the state the residue bug would
+    // leave the user staring at (minus the red rows). NO extra esc here:
+    // closeSlotByNumber already closes with one, and a further esc in the
+    // settled editor wedges the NEXT open dialog (measured - the affair
+    // never starts; the committed cases go straight from closeSlotByNumber
+    // into their traced load).
+    m.run(60);
+    const base = paneTatProbe(m);
+    const colorReachable = base !== null;
+    if (!colorReachable) {
+        console.log(`samsgc red-residue: mode ${mode} - the emulated VDP colour table cannot reach the pane rows; TAT discrimination pins SKIPPED (disclosed), shape/honesty/heal legs still run`);
+    } else {
+        assert.ok(!base.red, 'the idle baseline must not carry the error red (premise check)');
+    }
+    const bodyBase = colorReachable ? tatBodySig(m) : null;
+
+    // -- THE AFFAIR: MED dies at the producer wall, compaction runs, attempt
+    // 2 is refused by the reopen defect (code 7) - the same R1 terminal the
+    // E1 case pins; this test colours that exact affair.
+    const rMed = loadTracedTat(m, 'DSK1.MED', 9000);
+    assert.ok(!rMed.ok && rMed.reason === 'terminal-error',
+              `MED must reach the honest fioerr terminal while the reopen defect stands: ${JSON.stringify(rMed.reason)}`);
+    assert.ok(rMed.errEpisodes.some((e) => e.lines.some((l) => /Index full/i.test(l))),
+              `attempt-1 must die at the producer wall with "Index full.": ${JSON.stringify(rMed.errEpisodes.slice(0, 3))}`);
+    const term = rMed.errEpisodes.find((e) => e.lines.some((l) => /Failed loading file/i.test(l)));
+    assert.ok(term, `the terminal must be the loader's own fioerr report (R1): ${JSON.stringify(rMed.errEpisodes.slice(-3))}`);
+    assert.ok(term.lines.some((l) => /I\/O error code: 7/i.test(l)),
+              `the true DSR code must surface: ${JSON.stringify(term.lines)}`);
+    assert.equal(m.peek16(ADDR.pabstat), 7,
+                 'fh.pabstat must carry io.err.file_error(7) from the refused auto-retry open');
+
+    if (colorReachable) {
+        // -- THE FIX PIN (the red-green carrier): between the red paint and
+        // attempt-2's first I/O event there is a window where
+        // tv.error.visible==0 (the repair chain's errpane.init/hide cleared
+        // it) and pabstat==0. PRE-FIX the pane TAT rows still held >00f6
+        // there for the WHOLE window - the residue mechanism itself
+        // (diagnostic f=564-580 smoking gun, ~24 contiguous frames). POST-
+        // FIX the repair block's hide() (compact-success edge, ahead of
+        // prepare's silent flag-clear) restores them to the idle baseline
+        // for the whole window, so no such frame may deviate. Frames at/
+        // after the refusal (pab!=0) are excluded by construction: there the
+        // terminal re-show legitimately repaints red, and its mid-flight
+        // records (attrs stored before the flag - see loadTracedTat banner)
+        // must not be mistaken for residue.
+        const firstRed = rMed.states.find((s) => s.red === true);
+        assert.ok(firstRed,
+                  `attempt-1's memfull callback must paint the pane red (per-frame TAT trace): ${JSON.stringify(rMed.states.slice(0, 6))}`);
+        const windowRecs = rMed.states.filter(
+            (s) => s.frame > firstRed.frame && s.frame <= term.frame && s.vis === 0 && s.pab === 0);
+        assert.ok(windowRecs.length > 0,
+                  `the post-repair window (tv.error.visible==0, pabstat==0, attempt 2 running) must be observable for the pin to bite: ${JSON.stringify(rMed.states)}`);
+        // Window CLOSURE must sit at the baseline: real residue persists to
+        // the refusal and never self-heals (PRE-FIX this fails - the whole
+        // window holds >f6 and closes red).
+        assert.equal(windowRecs[windowRecs.length - 1].sig, base.sig,
+            'the pane TAT rows must sit at the idle baseline when the window closes - red here IS the owner\'s residue');
+        // One deviating record is tolerated ONLY as the window's first: the
+        // measured mid-hide drawcolor sampling transient (see the tracer
+        // banner). Anything else - a persistent block, a late republish -
+        // fails.
+        const viol = windowRecs.filter((s) => s.sig !== base.sig);
+        assert.ok(viol.length === 0 || (viol.length === 1 && viol[0] === windowRecs[0]),
+            `at most one mid-chain sampling transient, at the window start only: ${JSON.stringify(viol.map((s) => ({frame: s.frame})))} of ${windowRecs.length} window records`);
+
+        // -- FAILURE-SHAPE TERMINAL COHERENCE (never-residue-on-failure):
+        // the terminal RE-SHOWS the pane (fioerr), so red rows there are the
+        // honest message backing, not residue - and the deviation must stay
+        // REGION-LOCAL: every non-pane colour row equals the idle baseline.
+        m.run(300);
+        const fin = paneTatProbe(m);
+        assert.ok(fin.red,
+              'the failure-shaped terminal must show the pane (fioerr re-showed it - red is the honest backing, R1 unchanged)');
+        assert.equal(tatBodySig(m), bodyBase,
+              'locality: the affair must deviate from the idle baseline ONLY on the pane rows (diagnostic §2.3 census)');
+    }
+
+    // -- HEAL-AFTER-SCHEME-ACTION (public op, diagnostic Phase E verbatim):
+    // a fresh successful load runs the head idiom - clear the flag FIRST,
+    // then pane.colorscheme.load repaints - and must land the pane rows back
+    // at the idle baseline. (On the defect-present tree this also proves the
+    // failed-load terminal does not poison subsequent loads.)
+    const rHeal = tryLoad(m, 'DSK1.HEAL');
+    assert.ok(rHeal.ok, `the heal load must succeed after the failed affair: ${JSON.stringify(rHeal.reason ?? rHeal)}`);
+    m.run(120);
+    if (colorReachable) {
+        assert.equal(paneTatProbe(m).sig, base.sig,
+              'a successful load must heal the pane TAT rows back to the idle baseline');
+    }
+    assert.equal(m.peek16(ADDR.temp3), 0, '@fh.temp3 must stay consumed - the healing load arms no marker');
+    assert.doesNotMatch(m.text(), /crash/i, 'no CPU crash in the red-residue affair');
     m.press('esc').run(30);
 });

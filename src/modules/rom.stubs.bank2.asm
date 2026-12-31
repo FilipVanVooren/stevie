@@ -79,6 +79,16 @@ pane.errline.show.vector:
         data  vec.11
 
 ***************************************************************
+* Stub for "pane.errline.hide"
+* bank1 vec.8
+********|*****|*********************|**************************
+pane.errline.hide:
+        mov   @pane.errline.hide.vector,@trmpvector
+        jmp   _trampoline.bank1.ret ; Longjump
+pane.errline.hide.vector:
+        data  vec.8
+
+***************************************************************
 * Trampoline bank 9 with return
 ********|*****|*********************|**************************
 _trampoline.bank9.ret:

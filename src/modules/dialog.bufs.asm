@@ -258,7 +258,13 @@ dialog.bufs.list:
         li    tmp0,txt.hint.bufs
         mov   tmp0,@cmdb.panhint    ; Hint in bottom line
 
-        clr   @cmdb.panhint2        ; No extra hint to display
+        ; Owner directive: 'Select a buffer and press ENTER.' rides the
+        ; second hint row (@cmdb.panhint2) - the pane row that renders
+        ; blank directly above the legend hint, so nothing shifts. The
+        ; quit-confirm branch below keeps panhint2 clear for its own
+        ; composition; every open sets or clears it explicitly here.
+        li    tmp0,txt.hint.bufs2
+        mov   tmp0,@cmdb.panhint2   ; Select-and-ENTER hint sentence
 
         clr   @cmdb.panmarkers      ; No key markers
 

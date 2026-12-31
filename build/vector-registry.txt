@@ -747,6 +747,7 @@ stub fb.vdpdump bank1 vec.7 lean form=jmp
 stub pane.cursor.blink bank9 vec.14 lean form=bindirect
 stub pane.cursor.hide bank9 vec.15 lean form=bindirect
 stub pane.errline.show bank1 vec.11 lean form=jmp
+stub pane.errline.hide bank1 vec.8 lean form=jmp
 helper bank9
 stub dialog.fav.to.open bank9 vec.6 trmp helper=_trampoline.bank9.ret form=jmp comment="Hand a directory catalog over to the file dialog"
 stub sams.gc.compact bank9 vec.16 trmp helper=_trampoline.bank9.ret form=jmp comment="GC Phase-2 trigger: one compaction pass on a pool-side load failure (repair-and-retry)"

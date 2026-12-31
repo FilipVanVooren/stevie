@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261231-1623160
+0002               * BUILD: 261231-1725380
 0003               ***************************************************************
                    < stevie_be.asm
 0025                       ;-----------------------------------------------------------------------
@@ -1576,13 +1576,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0033               
 0037               
 0041               
-0043 6010 0F53                 stri 'STEVIE 2.4.6-60'
+0043 6010 0F53                 stri 'STEVIE 2.4.7-60'
      6012 5445     
      6014 5649     
      6016 4520     
      6018 322E     
      601A 342E     
-     601C 362D     
+     601C 372D     
      601E 3630     
                    < stevie_be.asm
 0047               ***************************************************************
@@ -10768,7 +10768,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      601A 253A     
 0032 601C 60C2                   data dialogs,>b000,enddial-dialogs
      601E B000     
-     6020 1112     
+     6020 1134     
 0033                       ;------------------------------------------------------
 0034                       ; Restore current SAMS pages
 0035                       ;------------------------------------------------------
@@ -11023,13 +11023,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0007               txt.stevie:
 0012               
 0017               
-0019 60C2 2020                 text '  Stevie 2.4.6    '
+0019 60C2 2020                 text '  Stevie 2.4.7    '
      60C4 5374     
      60C6 6576     
      60C8 6965     
      60CA 2032     
      60CC 2E34     
-     60CE 2E36     
+     60CE 2E37     
      60D0 2020     
      60D2 2020     
 0020                           even
@@ -12095,22 +12095,22 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      679C 3A20     
 0261                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 679E 3236                        text '261231-1623160'
+0001 679E 3236                        text '261231-1725380'
      67A0 3132     
      67A2 3331     
      67A4 2D31     
-     67A6 3632     
-     67A8 3331     
-     67AA 3630     
+     67A6 3732     
+     67A8 3533     
+     67AA 3830     
                    < data.dialogs.asm
-0262 67AC 202D                        text ' - Stevie 2.4.6 - (c)2018-2026 Filip Van Vooren '
+0262 67AC 202D                        text ' - Stevie 2.4.7 - (c)2018-2026 Filip Van Vooren '
      67AE 2053     
      67B0 7465     
      67B2 7669     
      67B4 6520     
      67B6 322E     
      67B8 342E     
-     67BA 3620     
+     67BA 3720     
      67BC 2D20     
      67BE 2863     
      67C0 2932     
@@ -12548,1091 +12548,1114 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6AB2 052F     
      6AB4 02FF     
 0333                                  even
-0334               ; The close-confirm hint (M2.4b), swapped into @cmdb.panhint while a
-0335               ; dirty slot awaits the discard/cancel confirm. A dialog-page string
-0336               ; on purpose: it is read by pane.cmdb.draw while the dialog pages are
-0337               ; mapped (the same window the header/rule read), and the resident
-0338               ; string segment (data.strings.asm) has no bank-0 headroom left.
-0339 6AB6 2755     txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
-     6AB8 6E73     
-     6ABA 6176     
-     6ABC 6564     
-     6ABE 2063     
-     6AC0 6861     
-     6AC2 6E67     
-     6AC4 6573     
-     6AC6 202D     
-     6AC8 2046     
-     6ACA 3620     
-     6ACC 6469     
-     6ACE 7363     
-     6AD0 6172     
-     6AD2 642C     
-     6AD4 2046     
-     6AD6 3920     
-     6AD8 6361     
-     6ADA 6E63     
-     6ADC 656C     
+0334               ; Owner directive: the select-and-ENTER hint sentence. It rides the
+0335               ; pane's second hint row (@cmdb.panhint2, drawn above txt.hint.bufs at
+0336               ; botrow-3/botrow-4 - a row that renders blank otherwise), so the legend
+0337               ; hint and the list geometry keep their places. Dialog-page string like
+0338               ; its neighbours: read by pane.cmdb.draw while the dialog pages are mapped.
+0339 6AB6 2053     txt.hint.bufs2     stri 'Select a buffer and press ENTER.'
+     6AB8 656C     
+     6ABA 6563     
+     6ABC 7420     
+     6ABE 6120     
+     6AC0 6275     
+     6AC2 6666     
+     6AC4 6572     
+     6AC6 2061     
+     6AC8 6E64     
+     6ACA 2070     
+     6ACC 7265     
+     6ACE 7373     
+     6AD0 2045     
+     6AD2 4E54     
+     6AD4 4552     
+     6AD6 2E       
 0340                                  even
-0341               ;--------------------------------------------------------------
-0342               ; Dialog "Unsaved changes" - the quit confirm (WIP §17.5). The header
-0343               ; names the dialog; the house-composed rows name the actions: the key
-0344               ; list rides the BOTTOM STATUS LINE (@cmdb.pankeys + col.keys.quit
-0345               ; markers, drawn at X=0 by pane.cmdb.draw) exactly like the buffer
-0346               ; list and the id-101 unsaved dialog, and the explainer sentence takes
-0347               ; the single hint row (@cmdb.panhint, botrow-2). The header is the
-0348               ; shared txt.head.unsaved (defined above - dialog.unsaved uses it
-0349               ; too), so there is no second definition here.
-0350               ;--------------------------------------------------------------
-0351               ; Quit-dialog polish round (owner test of the merged build): the owner
-0352               ; asked for "the shortcuts ... in the bottom row, where the normal
-0353               ; shortcuts are" - the string VERBATIM moved out of the retired
-0354               ; txt.quit.shortcuts label into the house keys-row slot. SPACE stays
-0355               ; dropped from the discard binding (deliberate FCTN/6 chord only;
-0356               ; edk.act.quit.key swallows a stray SPACE).
-0357               ; Marker columns (owner sign-off optional - house-pattern choice):
-0358               ; pane.botline.keycolor pairs are (X column, repeat) ABSOLUTE bottom-
-0359               ; row columns because the keys draw at X=0 - same convention as
-0360               ; col.keys.bufs/col.keys.unsaved. Offsets within the 42-char string:
-0361               ; 'F9'@0..1, 'F6'@9..10, 'ENTER'@28..32 (key tokens only, mirroring
-0362               ; col.keys.unsaved which marks F9/F6-space/ENTER and no verbs).
-0363 6ADE 2A46     txt.keys.quit      stri 'F9 Back  F6 Discard & Quit  ENTER Save all'
-     6AE0 3920     
-     6AE2 4261     
-     6AE4 636B     
-     6AE6 2020     
-     6AE8 4636     
-     6AEA 2044     
-     6AEC 6973     
-     6AEE 6361     
-     6AF0 7264     
-     6AF2 2026     
-     6AF4 2051     
-     6AF6 7569     
-     6AF8 7420     
-     6AFA 2045     
-     6AFC 4E54     
-     6AFE 4552     
-     6B00 2053     
-     6B02 6176     
-     6B04 6520     
-     6B06 616C     
-     6B08 6C       
-0364 6B09   00     col.keys.quit      byte 0,2,9,2,28,5,>ff
-     6B0A 0209     
-     6B0C 021C     
-     6B0E 05FF     
-0365                                  even
-0366               ; Explainer sentence (hint row, @cmdb.panhint, botrow-2): what each
-0367               ; key achieves, for deliberation. Budget: the hint lines pad at 76
-0368               ; chars from X=2 - the user-spec draft ('... F6 to discards all file
-0369               ; changes and quit', ~79 chars) does not fit; grammar fixed and 'file'
-0370               ; dropped from 'file changes' to stay inside the budget while keeping
-0371               ; meaning and key names (74 chars).
-0372 6B10 4A50     txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all changes and quits.'
-     6B12 7265     
-     6B14 7373     
-     6B16 2045     
-     6B18 4E54     
-     6B1A 4552     
-     6B1C 2074     
-     6B1E 6F20     
-     6B20 7361     
-     6B22 7665     
-     6B24 2061     
-     6B26 6C6C     
-     6B28 206D     
-     6B2A 6F64     
-     6B2C 6966     
-     6B2E 6965     
-     6B30 6420     
-     6B32 6669     
-     6B34 6C65     
-     6B36 732E     
-     6B38 2046     
-     6B3A 3620     
-     6B3C 6469     
-     6B3E 7363     
-     6B40 6172     
-     6B42 6473     
-     6B44 2061     
-     6B46 6C6C     
-     6B48 2063     
-     6B4A 6861     
-     6B4C 6E67     
-     6B4E 6573     
-     6B50 2061     
-     6B52 6E64     
-     6B54 2071     
-     6B56 7569     
-     6B58 7473     
-     6B5A 2E       
-0373               ; Retry-raise explainer (quit-dialog UX round): swapped into the SAME
-0374               ; hint row when edk.act.quit.enter re-raises after save-all could not save
-0375               ; everything (@dialog.quitmode = dialog.quitretry). The leftovers are by
-0376               ; definition the slots saveall SKIPS - nameless New files and special
-0377               ; files, whose name/device is unknowable for an automatic save - so the
-0378               ; row says what they are and points at the two ways out: F9 back to save
-0379               ; them manually, F6 to discard everything and quit. 74 chars, inside the
-0380               ; 76-char hint budget.
-0381 6B5B   47     txt.quit.explain.manual stri 'Nameless files cannot be saved - F9 to save manually, F6 to discard all'
-     6B5C 4E61     
-     6B5E 6D65     
-     6B60 6C65     
-     6B62 7373     
-     6B64 2066     
-     6B66 696C     
-     6B68 6573     
+0341               ; The close-confirm hint (M2.4b), swapped into @cmdb.panhint while a
+0342               ; dirty slot awaits the discard/cancel confirm. A dialog-page string
+0343               ; on purpose: it is read by pane.cmdb.draw while the dialog pages are
+0344               ; mapped (the same window the header/rule read), and the resident
+0345               ; string segment (data.strings.asm) has no bank-0 headroom left.
+0346 6AD8 2755     txt.bufs.confirm   stri 'Unsaved changes - F6 discard, F9 cancel'
+     6ADA 6E73     
+     6ADC 6176     
+     6ADE 6564     
+     6AE0 2063     
+     6AE2 6861     
+     6AE4 6E67     
+     6AE6 6573     
+     6AE8 202D     
+     6AEA 2046     
+     6AEC 3620     
+     6AEE 6469     
+     6AF0 7363     
+     6AF2 6172     
+     6AF4 642C     
+     6AF6 2046     
+     6AF8 3920     
+     6AFA 6361     
+     6AFC 6E63     
+     6AFE 656C     
+0347                                  even
+0348               ;--------------------------------------------------------------
+0349               ; Dialog "Unsaved changes" - the quit confirm (WIP §17.5). The header
+0350               ; names the dialog; the house-composed rows name the actions: the key
+0351               ; list rides the BOTTOM STATUS LINE (@cmdb.pankeys + col.keys.quit
+0352               ; markers, drawn at X=0 by pane.cmdb.draw) exactly like the buffer
+0353               ; list and the id-101 unsaved dialog, and the explainer sentence takes
+0354               ; the single hint row (@cmdb.panhint, botrow-2). The header is the
+0355               ; shared txt.head.unsaved (defined above - dialog.unsaved uses it
+0356               ; too), so there is no second definition here.
+0357               ;--------------------------------------------------------------
+0358               ; Quit-dialog polish round (owner test of the merged build): the owner
+0359               ; asked for "the shortcuts ... in the bottom row, where the normal
+0360               ; shortcuts are" - the string VERBATIM moved out of the retired
+0361               ; txt.quit.shortcuts label into the house keys-row slot. SPACE stays
+0362               ; dropped from the discard binding (deliberate FCTN/6 chord only;
+0363               ; edk.act.quit.key swallows a stray SPACE).
+0364               ; Marker columns (owner sign-off optional - house-pattern choice):
+0365               ; pane.botline.keycolor pairs are (X column, repeat) ABSOLUTE bottom-
+0366               ; row columns because the keys draw at X=0 - same convention as
+0367               ; col.keys.bufs/col.keys.unsaved. Offsets within the 42-char string:
+0368               ; 'F9'@0..1, 'F6'@9..10, 'ENTER'@28..32 (key tokens only, mirroring
+0369               ; col.keys.unsaved which marks F9/F6-space/ENTER and no verbs).
+0370 6B00 2A46     txt.keys.quit      stri 'F9 Back  F6 Discard & Quit  ENTER Save all'
+     6B02 3920     
+     6B04 4261     
+     6B06 636B     
+     6B08 2020     
+     6B0A 4636     
+     6B0C 2044     
+     6B0E 6973     
+     6B10 6361     
+     6B12 7264     
+     6B14 2026     
+     6B16 2051     
+     6B18 7569     
+     6B1A 7420     
+     6B1C 2045     
+     6B1E 4E54     
+     6B20 4552     
+     6B22 2053     
+     6B24 6176     
+     6B26 6520     
+     6B28 616C     
+     6B2A 6C       
+0371 6B2B   00     col.keys.quit      byte 0,2,9,2,28,5,>ff
+     6B2C 0209     
+     6B2E 021C     
+     6B30 05FF     
+0372                                  even
+0373               ; Explainer sentence (hint row, @cmdb.panhint, botrow-2): what each
+0374               ; key achieves, for deliberation. Budget: the hint lines pad at 76
+0375               ; chars from X=2 - the user-spec draft ('... F6 to discards all file
+0376               ; changes and quit', ~79 chars) does not fit; grammar fixed and 'file'
+0377               ; dropped from 'file changes' to stay inside the budget while keeping
+0378               ; meaning and key names (74 chars).
+0379 6B32 4A50     txt.quit.explain   stri 'Press ENTER to save all modified files. F6 discards all changes and quits.'
+     6B34 7265     
+     6B36 7373     
+     6B38 2045     
+     6B3A 4E54     
+     6B3C 4552     
+     6B3E 2074     
+     6B40 6F20     
+     6B42 7361     
+     6B44 7665     
+     6B46 2061     
+     6B48 6C6C     
+     6B4A 206D     
+     6B4C 6F64     
+     6B4E 6966     
+     6B50 6965     
+     6B52 6420     
+     6B54 6669     
+     6B56 6C65     
+     6B58 732E     
+     6B5A 2046     
+     6B5C 3620     
+     6B5E 6469     
+     6B60 7363     
+     6B62 6172     
+     6B64 6473     
+     6B66 2061     
+     6B68 6C6C     
      6B6A 2063     
-     6B6C 616E     
-     6B6E 6E6F     
-     6B70 7420     
-     6B72 6265     
-     6B74 2073     
-     6B76 6176     
-     6B78 6564     
-     6B7A 202D     
-     6B7C 2046     
-     6B7E 3920     
-     6B80 746F     
-     6B82 2073     
-     6B84 6176     
-     6B86 6520     
-     6B88 6D61     
-     6B8A 6E75     
-     6B8C 616C     
-     6B8E 6C79     
-     6B90 2C20     
-     6B92 4636     
-     6B94 2074     
-     6B96 6F20     
-     6B98 6469     
-     6B9A 7363     
-     6B9C 6172     
-     6B9E 6420     
-     6BA0 616C     
-     6BA2 6C       
-0382               ; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
-0383               ; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
-0384               ; xpym2m and never touches a stria label-alignment assumption.
-0385               ; EVEN alignment is load-bearing: dialog.bufs' quit branch pair-copies
-0386               ; this template with word loads (mov *tmp0,tmp3), and an ODD source
-0387               ; address makes that read come back one byte shifted (the same hazard
-0388               ; class xpym2m's cpyodd path exists for): the rendered sentence then
-0389               ; carried the byte before the template ('l' off the neighbouring keys
-0390               ; text) and lost the wrapper's trailing space - 'lUnsaved changes in
-0391               ; slot#1' instead of 'Unsaved changes in slot #1'. Do not rely on the
-0392               ; neighbours' lengths to keep this even - pin it. The directive MUST be
-0393               ; INDENTED: xas99 silently ignores an unindented pseudo-op (verified on
-0394               ; 3.6.5 - a column-0 'even' emits no padding), which once made this pin
-0395               ; a no-op and left the alignment to accident.
-0396                                  even
-0397 6BA4 556E     tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
-     6BA6 7361     
-     6BA8 7665     
-     6BAA 6420     
-     6BAC 6368     
-0398 6BAE 616E                        byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
-     6BB0 6765     
-     6BB2 7320     
-     6BB4 696E     
-     6BB6 2073     
-0399 6BB8 6C6F                        byte >6c,>6f,>74,>20
-     6BBA 7420     
-0400                                  even
-0401               
-0402               ;--------------------------------------------------------------
-0403               ; Dialog "File Buffers"
-0404               ;--------------------------------------------------------------
-0405 6BBC 0C23     txt.bufs.colhead1  stri '#   Filename'
-     6BBE 2020     
-     6BC0 2046     
-     6BC2 696C     
-     6BC4 656E     
-     6BC6 616D     
-     6BC8 65       
-0406 6BC9   0D     txt.bufs.colhead2  stri '* ', >1d, '     Lines'
-     6BCA 2A20     
-     6BCC 1D20     
-     6BCE 2020     
-     6BD0 2020     
-     6BD2 4C69     
-     6BD4 6E65     
-     6BD6 73       
-0407               
-0408               ;--------------------------------------------------------------
-0409               ; Dialog "Favorites"
-0410               ;--------------------------------------------------------------
-0411 6BD7   0D     txt.head.fav       byte 13,4,1
-     6BD8 0401     
-0412 6BDA 2046                        text ' Favorites '
-     6BDC 6176     
-     6BDE 6F72     
-     6BE0 6974     
-     6BE2 6573     
-     6BE4 20       
-0413 6BE5   27     txt.hint.fav       stri 'FE/X select file  ENTER open  F1 remove'
-     6BE6 4645     
-     6BE8 2F58     
-     6BEA 2073     
-     6BEC 656C     
-     6BEE 6563     
-     6BF0 7420     
-     6BF2 6669     
-     6BF4 6C65     
-     6BF6 2020     
-     6BF8 454E     
-     6BFA 5445     
-     6BFC 5220     
-     6BFE 6F70     
-     6C00 656E     
-     6C02 2020     
-     6C04 4631     
-     6C06 2072     
-     6C08 656D     
-     6C0A 6F76     
-     6C0C 65       
-0414 6C0D   2B     txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
-     6C0E 4639     
-     6C10 204D     
-     6C12 656E     
-     6C14 7520     
-     6C16 2045     
-     6C18 4E54     
-     6C1A 4552     
-     6C1C 204F     
-     6C1E 7065     
-     6C20 6E20     
-     6C22 2046     
-     6C24 452F     
-     6C26 5820     
-     6C28 5365     
-     6C2A 6C65     
-     6C2C 6374     
-     6C2E 2020     
-     6C30 4631     
-     6C32 2052     
-     6C34 656D     
-     6C36 6F76     
-     6C38 65       
-0415 6C39   00     col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
-     6C3A 0209     
-     6C3C 0515     
-     6C3E 0422     
-     6C40 02FF     
-0416                                  even
-0417 6C42 1420     txt.fav.columns    stri ' Device and filename'
-     6C44 4465     
-     6C46 7669     
-     6C48 6365     
-     6C4A 2061     
-     6C4C 6E64     
-     6C4E 2066     
-     6C50 696C     
-     6C52 656E     
-     6C54 616D     
-     6C56 65       
-0418 6C57   37     txt.fav.empty      stri ' No favorites yet - flag one with ^K in the Open dialog'
-     6C58 204E     
-     6C5A 6F20     
-     6C5C 6661     
-     6C5E 766F     
-     6C60 7269     
-     6C62 7465     
-     6C64 7320     
-     6C66 7965     
-     6C68 7420     
-     6C6A 2D20     
-     6C6C 666C     
-     6C6E 6167     
-     6C70 206F     
-     6C72 6E65     
-     6C74 2077     
-     6C76 6974     
-     6C78 6820     
-     6C7A 5E4B     
-     6C7C 2069     
-     6C7E 6E20     
-     6C80 7468     
-     6C82 6520     
-     6C84 4F70     
-     6C86 656E     
-     6C88 2064     
-     6C8A 6961     
-     6C8C 6C6F     
-     6C8E 67       
-0419 6C8F   00     txt.fav.none       byte 0                    ; Empty string, clears the command line
-0420                                  even
-0421               
-0422               ;--------------------------------------------------------------
-0423               ; Dialog "Cart"
-0424               ;--------------------------------------------------------------
-0425 6C90 0804     txt.head.cart.type  byte 8,4,1
-     6C92 01       
-0426 6C93   20                         text ' Cart '
-     6C94 4361     
-     6C96 7274     
-     6C98 20       
-0427 6C99   0C     txt.info.cart.type  stri 'FinalGROM 99'
-     6C9A 4669     
-     6C9C 6E61     
-     6C9E 6C47     
-     6CA0 524F     
-     6CA2 4D20     
-     6CA4 3939     
-0428 6CA6 00FF     pos.info.cart.type  byte 0,>ff
-0429 6CA8 2453     txt.hint.cart.type2 stri 'Select currently inserted cartridge.'
-     6CAA 656C     
-     6CAC 6563     
-     6CAE 7420     
-     6CB0 6375     
-     6CB2 7272     
-     6CB4 656E     
-     6CB6 746C     
-     6CB8 7920     
-     6CBA 696E     
-     6CBC 7365     
-     6CBE 7274     
-     6CC0 6564     
-     6CC2 2063     
-     6CC4 6172     
-     6CC6 7472     
-     6CC8 6964     
-     6CCA 6765     
-     6CCC 2E       
-0430 6CCD   01     txt.hint.cart.type  stri ''
-     6CCE 00       
-0431 6CCF   19     txt.keys.cart.type  stri 'F9 Back  SPACE Close menu'
-     6CD0 4639     
-     6CD2 2042     
-     6CD4 6163     
-     6CD6 6B20     
-     6CD8 2053     
-     6CDA 5041     
-     6CDC 4345     
-     6CDE 2043     
-     6CE0 6C6F     
-     6CE2 7365     
-     6CE4 206D     
-     6CE6 656E     
-     6CE8 75       
-0432 6CE9   00     col.keys.cart.type  byte 0,2,9,5,>ff
-     6CEA 0209     
-     6CEC 05FF     
-0433                                   even
-0434               
-0435               ;--------------------------------------------------------------
-0436               ; Dialog "FinalGROM 99"
-0437               ;--------------------------------------------------------------
-0438 6CEE 1004     txt.head.cart.fg99   byte 16,4,1
-     6CF0 01       
-0439 6CF1   20                          text ' FinalGROM 99 '
-     6CF2 4669     
-     6CF4 6E61     
-     6CF6 6C47     
-     6CF8 524F     
-     6CFA 4D20     
-     6CFC 3939     
-     6CFE 20       
-0440 6CFF   34     txt.hint.cart.fg99   stri 'Enter filename without .bin extension (max. 8 char).'
-     6D00 456E     
-     6D02 7465     
-     6D04 7220     
-     6D06 6669     
-     6D08 6C65     
-     6D0A 6E61     
-     6D0C 6D65     
-     6D0E 2077     
-     6D10 6974     
-     6D12 686F     
-     6D14 7574     
-     6D16 202E     
-     6D18 6269     
-     6D1A 6E20     
-     6D1C 6578     
-     6D1E 7465     
-     6D20 6E73     
-     6D22 696F     
-     6D24 6E20     
-     6D26 286D     
-     6D28 6178     
-     6D2A 2E20     
-     6D2C 3820     
-     6D2E 6368     
-     6D30 6172     
-     6D32 292E     
-0441 6D34 474C     txt.hint.cart.fg992  stri 'Load cartridge from SD card. Image must be in same directory as Stevie.'
-     6D36 6F61     
-     6D38 6420     
-     6D3A 6361     
-     6D3C 7274     
-     6D3E 7269     
-     6D40 6467     
-     6D42 6520     
-     6D44 6672     
-     6D46 6F6D     
-     6D48 2053     
-     6D4A 4420     
-     6D4C 6361     
-     6D4E 7264     
-     6D50 2E20     
-     6D52 496D     
-     6D54 6167     
-     6D56 6520     
-     6D58 6D75     
-     6D5A 7374     
-     6D5C 2062     
-     6D5E 6520     
-     6D60 696E     
-     6D62 2073     
-     6D64 616D     
-     6D66 6520     
-     6D68 6469     
-     6D6A 7265     
-     6D6C 6374     
-     6D6E 6F72     
-     6D70 7920     
-     6D72 6173     
-     6D74 2053     
-     6D76 7465     
-     6D78 7669     
-     6D7A 652E     
-0442 6D7C 2246     txt.keys.cart.fg99   stri 'F9 Back  F3 Clear  FH Home  FL EOL'
-     6D7E 3920     
-     6D80 4261     
-     6D82 636B     
-     6D84 2020     
-     6D86 4633     
-     6D88 2043     
-     6D8A 6C65     
-     6D8C 6172     
-     6D8E 2020     
-     6D90 4648     
-     6D92 2048     
-     6D94 6F6D     
-     6D96 6520     
-     6D98 2046     
-     6D9A 4C20     
-     6D9C 454F     
-     6D9E 4C       
-0443 6D9F   00     col.keys.cart.fg99   byte 0,2,9,2,19,2,28,2,>ff
-     6DA0 0209     
-     6DA2 0213     
-     6DA4 021C     
-     6DA6 02FF     
-0444                                    even
-0445               
-0446               ;--------------------------------------------------------------
-0447               ; Dialog "Basic"
-0448               ;--------------------------------------------------------------
-0449 6DA8 0904     txt.head.basic     byte 9,4,1
-     6DAA 01       
-0450 6DAB   20                        text ' Basic '
-     6DAC 4261     
-     6DAE 7369     
-     6DB0 6320     
-0451 6DB2 3153     txt.info.basic     stri 'Session:  TI Basic #1   TI Basic #2   TI Basic #3'
-     6DB4 6573     
-     6DB6 7369     
-     6DB8 6F6E     
-     6DBA 3A20     
-     6DBC 2054     
-     6DBE 4920     
-     6DC0 4261     
-     6DC2 7369     
-     6DC4 6320     
-     6DC6 2331     
-     6DC8 2020     
-     6DCA 2054     
-     6DCC 4920     
+     6B6C 6861     
+     6B6E 6E67     
+     6B70 6573     
+     6B72 2061     
+     6B74 6E64     
+     6B76 2071     
+     6B78 7569     
+     6B7A 7473     
+     6B7C 2E       
+0380               ; Retry-raise explainer (quit-dialog UX round): swapped into the SAME
+0381               ; hint row when edk.act.quit.enter re-raises after save-all could not save
+0382               ; everything (@dialog.quitmode = dialog.quitretry). The leftovers are by
+0383               ; definition the slots saveall SKIPS - nameless New files and special
+0384               ; files, whose name/device is unknowable for an automatic save - so the
+0385               ; row says what they are and points at the two ways out: F9 back to save
+0386               ; them manually, F6 to discard everything and quit. 74 chars, inside the
+0387               ; 76-char hint budget.
+0388 6B7D   47     txt.quit.explain.manual stri 'Nameless files cannot be saved - F9 to save manually, F6 to discard all'
+     6B7E 4E61     
+     6B80 6D65     
+     6B82 6C65     
+     6B84 7373     
+     6B86 2066     
+     6B88 696C     
+     6B8A 6573     
+     6B8C 2063     
+     6B8E 616E     
+     6B90 6E6F     
+     6B92 7420     
+     6B94 6265     
+     6B96 2073     
+     6B98 6176     
+     6B9A 6564     
+     6B9C 202D     
+     6B9E 2046     
+     6BA0 3920     
+     6BA2 746F     
+     6BA4 2073     
+     6BA6 6176     
+     6BA8 6520     
+     6BAA 6D61     
+     6BAC 6E75     
+     6BAE 616C     
+     6BB0 6C79     
+     6BB2 2C20     
+     6BB4 4636     
+     6BB6 2074     
+     6BB8 6F20     
+     6BBA 6469     
+     6BBC 7363     
+     6BBE 6172     
+     6BC0 6420     
+     6BC2 616C     
+     6BC4 6C       
+0389               ; Raw wrapper mirror for the quit prompt sentence (Item B1): bank-3
+0390               ; local, NO length prefix, so dialog.bufs copies 24 exact bytes with
+0391               ; xpym2m and never touches a stria label-alignment assumption.
+0392               ; EVEN alignment is load-bearing: dialog.bufs' quit branch pair-copies
+0393               ; this template with word loads (mov *tmp0,tmp3), and an ODD source
+0394               ; address makes that read come back one byte shifted (the same hazard
+0395               ; class xpym2m's cpyodd path exists for): the rendered sentence then
+0396               ; carried the byte before the template ('l' off the neighbouring keys
+0397               ; text) and lost the wrapper's trailing space - 'lUnsaved changes in
+0398               ; slot#1' instead of 'Unsaved changes in slot #1'. Do not rely on the
+0399               ; neighbours' lengths to keep this even - pin it. The directive MUST be
+0400               ; INDENTED: xas99 silently ignores an unindented pseudo-op (verified on
+0401               ; 3.6.5 - a column-0 'even' emits no padding), which once made this pin
+0402               ; a no-op and left the alignment to accident.
+0403                                  even
+0404 6BC6 556E     tpl.quit.wrapper   byte >55,>6e,>73,>61,>76,>65,>64,>20,>63,>68
+     6BC8 7361     
+     6BCA 7665     
+     6BCC 6420     
+     6BCE 6368     
+0405 6BD0 616E                        byte >61,>6e,>67,>65,>73,>20,>69,>6e,>20,>73
+     6BD2 6765     
+     6BD4 7320     
+     6BD6 696E     
+     6BD8 2073     
+0406 6BDA 6C6F                        byte >6c,>6f,>74,>20
+     6BDC 7420     
+0407                                  even
+0408               
+0409               ;--------------------------------------------------------------
+0410               ; Dialog "File Buffers"
+0411               ;--------------------------------------------------------------
+0412 6BDE 0C23     txt.bufs.colhead1  stri '#   Filename'
+     6BE0 2020     
+     6BE2 2046     
+     6BE4 696C     
+     6BE6 656E     
+     6BE8 616D     
+     6BEA 65       
+0413 6BEB   0D     txt.bufs.colhead2  stri '* ', >1d, '     Lines'
+     6BEC 2A20     
+     6BEE 1D20     
+     6BF0 2020     
+     6BF2 2020     
+     6BF4 4C69     
+     6BF6 6E65     
+     6BF8 73       
+0414               
+0415               ;--------------------------------------------------------------
+0416               ; Dialog "Favorites"
+0417               ;--------------------------------------------------------------
+0418 6BF9   0D     txt.head.fav       byte 13,4,1
+     6BFA 0401     
+0419 6BFC 2046                        text ' Favorites '
+     6BFE 6176     
+     6C00 6F72     
+     6C02 6974     
+     6C04 6573     
+     6C06 20       
+0420 6C07   27     txt.hint.fav       stri 'FE/X select file  ENTER open  F1 remove'
+     6C08 4645     
+     6C0A 2F58     
+     6C0C 2073     
+     6C0E 656C     
+     6C10 6563     
+     6C12 7420     
+     6C14 6669     
+     6C16 6C65     
+     6C18 2020     
+     6C1A 454E     
+     6C1C 5445     
+     6C1E 5220     
+     6C20 6F70     
+     6C22 656E     
+     6C24 2020     
+     6C26 4631     
+     6C28 2072     
+     6C2A 656D     
+     6C2C 6F76     
+     6C2E 65       
+0421 6C2F   2B     txt.keys.fav       stri 'F9 Menu  ENTER Open  FE/X Select  F1 Remove'
+     6C30 4639     
+     6C32 204D     
+     6C34 656E     
+     6C36 7520     
+     6C38 2045     
+     6C3A 4E54     
+     6C3C 4552     
+     6C3E 204F     
+     6C40 7065     
+     6C42 6E20     
+     6C44 2046     
+     6C46 452F     
+     6C48 5820     
+     6C4A 5365     
+     6C4C 6C65     
+     6C4E 6374     
+     6C50 2020     
+     6C52 4631     
+     6C54 2052     
+     6C56 656D     
+     6C58 6F76     
+     6C5A 65       
+0422 6C5B   00     col.keys.fav       byte 0,2,9,5,21,4,34,2,>ff
+     6C5C 0209     
+     6C5E 0515     
+     6C60 0422     
+     6C62 02FF     
+0423                                  even
+0424 6C64 1420     txt.fav.columns    stri ' Device and filename'
+     6C66 4465     
+     6C68 7669     
+     6C6A 6365     
+     6C6C 2061     
+     6C6E 6E64     
+     6C70 2066     
+     6C72 696C     
+     6C74 656E     
+     6C76 616D     
+     6C78 65       
+0425 6C79   37     txt.fav.empty      stri ' No favorites yet - flag one with ^K in the Open dialog'
+     6C7A 204E     
+     6C7C 6F20     
+     6C7E 6661     
+     6C80 766F     
+     6C82 7269     
+     6C84 7465     
+     6C86 7320     
+     6C88 7965     
+     6C8A 7420     
+     6C8C 2D20     
+     6C8E 666C     
+     6C90 6167     
+     6C92 206F     
+     6C94 6E65     
+     6C96 2077     
+     6C98 6974     
+     6C9A 6820     
+     6C9C 5E4B     
+     6C9E 2069     
+     6CA0 6E20     
+     6CA2 7468     
+     6CA4 6520     
+     6CA6 4F70     
+     6CA8 656E     
+     6CAA 2064     
+     6CAC 6961     
+     6CAE 6C6F     
+     6CB0 67       
+0426 6CB1   00     txt.fav.none       byte 0                    ; Empty string, clears the command line
+0427                                  even
+0428               
+0429               ;--------------------------------------------------------------
+0430               ; Dialog "Cart"
+0431               ;--------------------------------------------------------------
+0432 6CB2 0804     txt.head.cart.type  byte 8,4,1
+     6CB4 01       
+0433 6CB5   20                         text ' Cart '
+     6CB6 4361     
+     6CB8 7274     
+     6CBA 20       
+0434 6CBB   0C     txt.info.cart.type  stri 'FinalGROM 99'
+     6CBC 4669     
+     6CBE 6E61     
+     6CC0 6C47     
+     6CC2 524F     
+     6CC4 4D20     
+     6CC6 3939     
+0435 6CC8 00FF     pos.info.cart.type  byte 0,>ff
+0436 6CCA 2453     txt.hint.cart.type2 stri 'Select currently inserted cartridge.'
+     6CCC 656C     
+     6CCE 6563     
+     6CD0 7420     
+     6CD2 6375     
+     6CD4 7272     
+     6CD6 656E     
+     6CD8 746C     
+     6CDA 7920     
+     6CDC 696E     
+     6CDE 7365     
+     6CE0 7274     
+     6CE2 6564     
+     6CE4 2063     
+     6CE6 6172     
+     6CE8 7472     
+     6CEA 6964     
+     6CEC 6765     
+     6CEE 2E       
+0437 6CEF   01     txt.hint.cart.type  stri ''
+     6CF0 00       
+0438 6CF1   19     txt.keys.cart.type  stri 'F9 Back  SPACE Close menu'
+     6CF2 4639     
+     6CF4 2042     
+     6CF6 6163     
+     6CF8 6B20     
+     6CFA 2053     
+     6CFC 5041     
+     6CFE 4345     
+     6D00 2043     
+     6D02 6C6F     
+     6D04 7365     
+     6D06 206D     
+     6D08 656E     
+     6D0A 75       
+0439 6D0B   00     col.keys.cart.type  byte 0,2,9,5,>ff
+     6D0C 0209     
+     6D0E 05FF     
+0440                                   even
+0441               
+0442               ;--------------------------------------------------------------
+0443               ; Dialog "FinalGROM 99"
+0444               ;--------------------------------------------------------------
+0445 6D10 1004     txt.head.cart.fg99   byte 16,4,1
+     6D12 01       
+0446 6D13   20                          text ' FinalGROM 99 '
+     6D14 4669     
+     6D16 6E61     
+     6D18 6C47     
+     6D1A 524F     
+     6D1C 4D20     
+     6D1E 3939     
+     6D20 20       
+0447 6D21   34     txt.hint.cart.fg99   stri 'Enter filename without .bin extension (max. 8 char).'
+     6D22 456E     
+     6D24 7465     
+     6D26 7220     
+     6D28 6669     
+     6D2A 6C65     
+     6D2C 6E61     
+     6D2E 6D65     
+     6D30 2077     
+     6D32 6974     
+     6D34 686F     
+     6D36 7574     
+     6D38 202E     
+     6D3A 6269     
+     6D3C 6E20     
+     6D3E 6578     
+     6D40 7465     
+     6D42 6E73     
+     6D44 696F     
+     6D46 6E20     
+     6D48 286D     
+     6D4A 6178     
+     6D4C 2E20     
+     6D4E 3820     
+     6D50 6368     
+     6D52 6172     
+     6D54 292E     
+0448 6D56 474C     txt.hint.cart.fg992  stri 'Load cartridge from SD card. Image must be in same directory as Stevie.'
+     6D58 6F61     
+     6D5A 6420     
+     6D5C 6361     
+     6D5E 7274     
+     6D60 7269     
+     6D62 6467     
+     6D64 6520     
+     6D66 6672     
+     6D68 6F6D     
+     6D6A 2053     
+     6D6C 4420     
+     6D6E 6361     
+     6D70 7264     
+     6D72 2E20     
+     6D74 496D     
+     6D76 6167     
+     6D78 6520     
+     6D7A 6D75     
+     6D7C 7374     
+     6D7E 2062     
+     6D80 6520     
+     6D82 696E     
+     6D84 2073     
+     6D86 616D     
+     6D88 6520     
+     6D8A 6469     
+     6D8C 7265     
+     6D8E 6374     
+     6D90 6F72     
+     6D92 7920     
+     6D94 6173     
+     6D96 2053     
+     6D98 7465     
+     6D9A 7669     
+     6D9C 652E     
+0449 6D9E 2246     txt.keys.cart.fg99   stri 'F9 Back  F3 Clear  FH Home  FL EOL'
+     6DA0 3920     
+     6DA2 4261     
+     6DA4 636B     
+     6DA6 2020     
+     6DA8 4633     
+     6DAA 2043     
+     6DAC 6C65     
+     6DAE 6172     
+     6DB0 2020     
+     6DB2 4648     
+     6DB4 2048     
+     6DB6 6F6D     
+     6DB8 6520     
+     6DBA 2046     
+     6DBC 4C20     
+     6DBE 454F     
+     6DC0 4C       
+0450 6DC1   00     col.keys.cart.fg99   byte 0,2,9,2,19,2,28,2,>ff
+     6DC2 0209     
+     6DC4 0213     
+     6DC6 021C     
+     6DC8 02FF     
+0451                                    even
+0452               
+0453               ;--------------------------------------------------------------
+0454               ; Dialog "Basic"
+0455               ;--------------------------------------------------------------
+0456 6DCA 0904     txt.head.basic     byte 9,4,1
+     6DCC 01       
+0457 6DCD   20                        text ' Basic '
      6DCE 4261     
      6DD0 7369     
      6DD2 6320     
-     6DD4 2332     
-     6DD6 2020     
-     6DD8 2054     
-     6DDA 4920     
-     6DDC 4261     
-     6DDE 7369     
-     6DE0 6320     
-     6DE2 2333     
-0452 6DE4 1422     pos.info.basic     byte 20,34,48,>ff
-     6DE6 30FF     
-0453 6DE8 2354     txt.hint.basic2    stri 'To return type END (F9) in TI Basic'
-     6DEA 6F20     
-     6DEC 7265     
-     6DEE 7475     
-     6DF0 726E     
-     6DF2 2074     
-     6DF4 7970     
-     6DF6 6520     
-     6DF8 454E     
-     6DFA 4420     
-     6DFC 2846     
-     6DFE 3929     
-     6E00 2069     
-     6E02 6E20     
-     6E04 5449     
-     6E06 2042     
-     6E08 6173     
-     6E0A 6963     
-0454 6E0C 4450     txt.hint.basic     stri 'Press SPACE to unpack program from TI Basic session #? to line      '
+0458 6DD4 3153     txt.info.basic     stri 'Session:  TI Basic #1   TI Basic #2   TI Basic #3'
+     6DD6 6573     
+     6DD8 7369     
+     6DDA 6F6E     
+     6DDC 3A20     
+     6DDE 2054     
+     6DE0 4920     
+     6DE2 4261     
+     6DE4 7369     
+     6DE6 6320     
+     6DE8 2331     
+     6DEA 2020     
+     6DEC 2054     
+     6DEE 4920     
+     6DF0 4261     
+     6DF2 7369     
+     6DF4 6320     
+     6DF6 2332     
+     6DF8 2020     
+     6DFA 2054     
+     6DFC 4920     
+     6DFE 4261     
+     6E00 7369     
+     6E02 6320     
+     6E04 2333     
+0459 6E06 1422     pos.info.basic     byte 20,34,48,>ff
+     6E08 30FF     
+0460 6E0A 2354     txt.hint.basic2    stri 'To return type END (F9) in TI Basic'
+     6E0C 6F20     
      6E0E 7265     
-     6E10 7373     
-     6E12 2053     
-     6E14 5041     
-     6E16 4345     
-     6E18 2074     
-     6E1A 6F20     
-     6E1C 756E     
-     6E1E 7061     
-     6E20 636B     
-     6E22 2070     
-     6E24 726F     
-     6E26 6772     
-     6E28 616D     
-     6E2A 2066     
-     6E2C 726F     
-     6E2E 6D20     
-     6E30 5449     
-     6E32 2042     
-     6E34 6173     
-     6E36 6963     
-     6E38 2073     
-     6E3A 6573     
-     6E3C 7369     
-     6E3E 6F6E     
-     6E40 2023     
-     6E42 3F20     
-     6E44 746F     
-     6E46 206C     
-     6E48 696E     
-     6E4A 6520     
-     6E4C 2020     
-     6E4E 2020     
-     6E50 20       
-0455 6E51   2C     txt.keys.basic     stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
-     6E52 4639     
+     6E10 7475     
+     6E12 726E     
+     6E14 2074     
+     6E16 7970     
+     6E18 6520     
+     6E1A 454E     
+     6E1C 4420     
+     6E1E 2846     
+     6E20 3929     
+     6E22 2069     
+     6E24 6E20     
+     6E26 5449     
+     6E28 2042     
+     6E2A 6173     
+     6E2C 6963     
+0461 6E2E 4450     txt.hint.basic     stri 'Press SPACE to unpack program from TI Basic session #? to line      '
+     6E30 7265     
+     6E32 7373     
+     6E34 2053     
+     6E36 5041     
+     6E38 4345     
+     6E3A 2074     
+     6E3C 6F20     
+     6E3E 756E     
+     6E40 7061     
+     6E42 636B     
+     6E44 2070     
+     6E46 726F     
+     6E48 6772     
+     6E4A 616D     
+     6E4C 2066     
+     6E4E 726F     
+     6E50 6D20     
+     6E52 5449     
      6E54 2042     
-     6E56 6163     
-     6E58 6B20     
-     6E5A 2046     
-     6E5C 3520     
-     6E5E 4175     
-     6E60 746F     
-     6E62 556E     
-     6E64 7061     
-     6E66 636B     
-     6E68 2020     
-     6E6A 5350     
-     6E6C 4143     
-     6E6E 4520     
-     6E70 556E     
-     6E72 7061     
-     6E74 636B     
-     6E76 2070     
-     6E78 726F     
-     6E7A 6772     
-     6E7C 616D     
-0456 6E7E 0002     col.keys.basic     byte 0,2,9,2,24,5,>ff
-     6E80 0902     
-     6E82 1805     
-     6E84 FF       
-0457                                  even
-0458               
-0459 6E86 1746     txt.keys.basic2    stri 'F9 Back  *F5 AutoUnpack'
-     6E88 3920     
-     6E8A 4261     
-     6E8C 636B     
-     6E8E 2020     
-     6E90 2A46     
-     6E92 3520     
-     6E94 4175     
-     6E96 746F     
-     6E98 556E     
-     6E9A 7061     
-     6E9C 636B     
-0460 6E9E 0002     col.keys.basic2    byte 0,2,1,2,>ff
-     6EA0 0102     
-     6EA2 FF       
-0461                                  even
-0462               
-0463 6EA4 0746     txt.keys.basic3    stri 'F9 Back'
-     6EA6 3920     
-     6EA8 4261     
-     6EAA 636B     
-0464 6EAC 0002     col.keys.basic3    byte 0,2,>ff
-     6EAE FF       
-0465                                  even
-0466               
-0467               ;--------------------------------------------------------------
-0468               ; Dialog "Options"
-0469               ;--------------------------------------------------------------
-0470 6EB0 0B04     txt.head.config    byte 11,4,1
-     6EB2 01       
-0471 6EB3   20                        text ' Options '
-     6EB4 4F70     
-     6EB6 7469     
-     6EB8 6F6E     
-     6EBA 7320     
-0472 6EBC 4441     txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'
-     6EBE 7574     
-     6EC0 6F2D     
-     6EC2 496E     
-     6EC4 7365     
-     6EC6 7274     
-     6EC8 2020     
-     6ECA 2043     
-     6ECC 6C69     
-     6ECE 7062     
-     6ED0 6F61     
-     6ED2 7264     
-     6ED4 2020     
-     6ED6 2043     
-     6ED8 6C6F     
-     6EDA 636B     
-     6EDC 2020     
-     6EDE 2046     
-     6EE0 6F6E     
-     6EE2 7420     
-     6EE4 2020     
-     6EE6 4C69     
-     6EE8 6E65     
-     6EEA 2D4C     
-     6EEC 656E     
-     6EEE 6774     
-     6EF0 6820     
-     6EF2 2020     
-     6EF4 5361     
-     6EF6 7665     
-     6EF8 2073     
-     6EFA 6574     
-     6EFC 7469     
-     6EFE 6E67     
-     6F00 73       
-0473 6F01   00     pos.info.config    byte 0,14,28,34,41,55,>ff
-     6F02 0E1C     
-     6F04 2229     
-     6F06 37FF     
-0474                                  even
-0475 6F08 3643     txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length   Save settings'
-     6F0A 6C69     
-     6F0C 7062     
-     6F0E 6F61     
-     6F10 7264     
-     6F12 2020     
-     6F14 2043     
-     6F16 6C6F     
-     6F18 636B     
-     6F1A 2020     
-     6F1C 2046     
-     6F1E 6F6E     
-     6F20 7420     
-     6F22 2020     
-     6F24 4C69     
-     6F26 6E65     
-     6F28 2D4C     
-     6F2A 656E     
-     6F2C 6774     
-     6F2E 6820     
-     6F30 2020     
-     6F32 5361     
-     6F34 7665     
-     6F36 2073     
-     6F38 6574     
-     6F3A 7469     
-     6F3C 6E67     
-     6F3E 73       
-0476 6F3F   00     pos.info.conflock  byte 0,14,20,27,41,>ff
-     6F40 0E14     
-     6F42 1B29     
-     6F44 FF       
-0477                                  even
-0478 6F46 1946     txt.keys.config    stri 'F9 Back  SPACE Close menu'
-     6F48 3920     
-     6F4A 4261     
-     6F4C 636B     
-     6F4E 2020     
-     6F50 5350     
-     6F52 4143     
-     6F54 4520     
-     6F56 436C     
-     6F58 6F73     
-     6F5A 6520     
-     6F5C 6D65     
-     6F5E 6E75     
-0479 6F60 0002     col.keys.config    byte 0,2,9,5,>ff
-     6F62 0905     
-     6F64 FF       
-0480                                  even
-0481               
-0482               ;--------------------------------------------------------------
-0483               ; Dialog "Configure clipboard"
-0484               ;--------------------------------------------------------------
-0485 6F66 1704     txt.head.clipdev   byte 23,4,1
-     6F68 01       
-0486 6F69   20                        text ' Configure clipboard '
-     6F6A 436F     
-     6F6C 6E66     
-     6F6E 6967     
-     6F70 7572     
-     6F72 6520     
-     6F74 636C     
-     6F76 6970     
-     6F78 626F     
-     6F7A 6172     
-     6F7C 6420     
-0487 6F7E 3847     txt.hint.clipdev   stri 'Give device, path and filename prefix of clipboard file.'
-     6F80 6976     
-     6F82 6520     
-     6F84 6465     
-     6F86 7669     
-     6F88 6365     
-     6F8A 2C20     
-     6F8C 7061     
-     6F8E 7468     
-     6F90 2061     
-     6F92 6E64     
-     6F94 2066     
-     6F96 696C     
-     6F98 656E     
-     6F9A 616D     
-     6F9C 6520     
-     6F9E 7072     
-     6FA0 6566     
-     6FA2 6978     
-     6FA4 206F     
-     6FA6 6620     
-     6FA8 636C     
-     6FAA 6970     
-     6FAC 626F     
-     6FAE 6172     
-     6FB0 6420     
-     6FB2 6669     
-     6FB4 6C65     
-     6FB6 2E       
-0488 6FB7   11     txt.keys.clipdev   stri 'F9 Back  F3 Clear'
-     6FB8 4639     
-     6FBA 2042     
-     6FBC 6163     
-     6FBE 6B20     
-     6FC0 2046     
-     6FC2 3320     
-     6FC4 436C     
-     6FC6 6561     
-     6FC8 72       
-0489 6FC9   00     col.keys.clipdev   byte 0,2,9,2,>ff
-     6FCA 0209     
-     6FCC 02FF     
-0490                                  even
-0491               
-0492               ;--------------------------------------------------------------
-0493               ; Dialog "Configure font"
-0494               ;--------------------------------------------------------------
-0495 6FCE 1204     txt.head.font      byte 18,4,1
-     6FD0 01       
-0496 6FD1   20                        text ' Configure font '
-     6FD2 436F     
-     6FD4 6E66     
-     6FD6 6967     
-     6FD8 7572     
-     6FDA 6520     
-     6FDC 666F     
-     6FDE 6E74     
-     6FE0 20       
-0497 6FE1   0C     txt.info.font      stri 'Font:  1   2'
-     6FE2 466F     
-     6FE4 6E74     
-     6FE6 3A20     
-     6FE8 2031     
-     6FEA 2020     
-     6FEC 2032     
-0498 6FEE 070B     pos.info.font      byte 7,11,>ff
-     6FF0 FF       
-0499                                  even
-0500               
-0501 6FF2 1650     txt.hint.font      stri 'Pick desired font 1-2.'
-     6FF4 6963     
-     6FF6 6B20     
-     6FF8 6465     
-     6FFA 7369     
-     6FFC 7265     
-     6FFE 6420     
-     7000 666F     
-     7002 6E74     
-     7004 2031     
-     7006 2D32     
-     7008 2E       
-0502 7009   19     txt.keys.font      stri 'F9 Back  SPACE Close menu'
-     700A 4639     
-     700C 2042     
-     700E 6163     
-     7010 6B20     
-     7012 2053     
-     7014 5041     
-     7016 4345     
-     7018 2043     
-     701A 6C6F     
-     701C 7365     
-     701E 206D     
-     7020 656E     
-     7022 75       
-0503 7023   00     col.keys.font      byte 0,2,9,5,>ff
-     7024 0209     
-     7026 05FF     
-0504                                  even
-0505               
-0506               ;--------------------------------------------------------------
-0507               ; Dialog "Shortcuts"
-0508               ;--------------------------------------------------------------
-0509 7028 0D04     txt.head.shortcuts byte 13,4,1
-     702A 01       
-0510 702B   20                        text ' Shortcuts '
-     702C 5368     
-     702E 6F72     
-     7030 7463     
-     7032 7574     
-     7034 7320     
-0511 7036 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
-     7038 6F6C     
-     703A 6F72     
-     703C 7320     
-     703E 2020     
-     7040 4669     
-     7042 6E64     
-     7044 2F52     
-     7046 6570     
-     7048 6C61     
-     704A 6365     
-     704C 2020     
-     704E 2047     
-     7050 6F74     
-     7052 6F20     
-     7054 2020     
-     7056 5275     
-     7058 6C65     
-     705A 7220     
-     705C 2020     
-     705E 4775     
-     7060 7474     
-     7062 6572     
-     7064 2020     
-     7066 204D     
-     7068 3120     
-     706A 2020     
-     706C 4D32     
-0512                                  even
-0513                                  ; "Find/Replace" carries two markers (F and R) like
-0514                                  ; "Insert/Append" in the File menu; ruler is marked on its
-0515                                  ; 'U' because 'R' opens Replace, and line numbers on the
-0516                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
-0517                                  ; Ruler. Last markers are the digits of M1/M2.
-0518 706E 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
-     7070 0E18     
-     7072 2029     
-     7074 3136     
-     7076 FF       
+     6E56 6173     
+     6E58 6963     
+     6E5A 2073     
+     6E5C 6573     
+     6E5E 7369     
+     6E60 6F6E     
+     6E62 2023     
+     6E64 3F20     
+     6E66 746F     
+     6E68 206C     
+     6E6A 696E     
+     6E6C 6520     
+     6E6E 2020     
+     6E70 2020     
+     6E72 20       
+0462 6E73   2C     txt.keys.basic     stri 'F9 Back  F5 AutoUnpack  SPACE Unpack program'
+     6E74 4639     
+     6E76 2042     
+     6E78 6163     
+     6E7A 6B20     
+     6E7C 2046     
+     6E7E 3520     
+     6E80 4175     
+     6E82 746F     
+     6E84 556E     
+     6E86 7061     
+     6E88 636B     
+     6E8A 2020     
+     6E8C 5350     
+     6E8E 4143     
+     6E90 4520     
+     6E92 556E     
+     6E94 7061     
+     6E96 636B     
+     6E98 2070     
+     6E9A 726F     
+     6E9C 6772     
+     6E9E 616D     
+0463 6EA0 0002     col.keys.basic     byte 0,2,9,2,24,5,>ff
+     6EA2 0902     
+     6EA4 1805     
+     6EA6 FF       
+0464                                  even
+0465               
+0466 6EA8 1746     txt.keys.basic2    stri 'F9 Back  *F5 AutoUnpack'
+     6EAA 3920     
+     6EAC 4261     
+     6EAE 636B     
+     6EB0 2020     
+     6EB2 2A46     
+     6EB4 3520     
+     6EB6 4175     
+     6EB8 746F     
+     6EBA 556E     
+     6EBC 7061     
+     6EBE 636B     
+0467 6EC0 0002     col.keys.basic2    byte 0,2,1,2,>ff
+     6EC2 0102     
+     6EC4 FF       
+0468                                  even
+0469               
+0470 6EC6 0746     txt.keys.basic3    stri 'F9 Back'
+     6EC8 3920     
+     6ECA 4261     
+     6ECC 636B     
+0471 6ECE 0002     col.keys.basic3    byte 0,2,>ff
+     6ED0 FF       
+0472                                  even
+0473               
+0474               ;--------------------------------------------------------------
+0475               ; Dialog "Options"
+0476               ;--------------------------------------------------------------
+0477 6ED2 0B04     txt.head.config    byte 11,4,1
+     6ED4 01       
+0478 6ED5   20                        text ' Options '
+     6ED6 4F70     
+     6ED8 7469     
+     6EDA 6F6E     
+     6EDC 7320     
+0479 6EDE 4441     txt.info.config    stri 'Auto-Insert   Clipboard   Clock   Font   Line-Length   Save settings'
+     6EE0 7574     
+     6EE2 6F2D     
+     6EE4 496E     
+     6EE6 7365     
+     6EE8 7274     
+     6EEA 2020     
+     6EEC 2043     
+     6EEE 6C69     
+     6EF0 7062     
+     6EF2 6F61     
+     6EF4 7264     
+     6EF6 2020     
+     6EF8 2043     
+     6EFA 6C6F     
+     6EFC 636B     
+     6EFE 2020     
+     6F00 2046     
+     6F02 6F6E     
+     6F04 7420     
+     6F06 2020     
+     6F08 4C69     
+     6F0A 6E65     
+     6F0C 2D4C     
+     6F0E 656E     
+     6F10 6774     
+     6F12 6820     
+     6F14 2020     
+     6F16 5361     
+     6F18 7665     
+     6F1A 2073     
+     6F1C 6574     
+     6F1E 7469     
+     6F20 6E67     
+     6F22 73       
+0480 6F23   00     pos.info.config    byte 0,14,28,34,41,55,>ff
+     6F24 0E1C     
+     6F26 2229     
+     6F28 37FF     
+0481                                  even
+0482 6F2A 3643     txt.info.conflock  stri 'Clipboard   Clock   Font   Line-Length   Save settings'
+     6F2C 6C69     
+     6F2E 7062     
+     6F30 6F61     
+     6F32 7264     
+     6F34 2020     
+     6F36 2043     
+     6F38 6C6F     
+     6F3A 636B     
+     6F3C 2020     
+     6F3E 2046     
+     6F40 6F6E     
+     6F42 7420     
+     6F44 2020     
+     6F46 4C69     
+     6F48 6E65     
+     6F4A 2D4C     
+     6F4C 656E     
+     6F4E 6774     
+     6F50 6820     
+     6F52 2020     
+     6F54 5361     
+     6F56 7665     
+     6F58 2073     
+     6F5A 6574     
+     6F5C 7469     
+     6F5E 6E67     
+     6F60 73       
+0483 6F61   00     pos.info.conflock  byte 0,14,20,27,41,>ff
+     6F62 0E14     
+     6F64 1B29     
+     6F66 FF       
+0484                                  even
+0485 6F68 1946     txt.keys.config    stri 'F9 Back  SPACE Close menu'
+     6F6A 3920     
+     6F6C 4261     
+     6F6E 636B     
+     6F70 2020     
+     6F72 5350     
+     6F74 4143     
+     6F76 4520     
+     6F78 436C     
+     6F7A 6F73     
+     6F7C 6520     
+     6F7E 6D65     
+     6F80 6E75     
+0486 6F82 0002     col.keys.config    byte 0,2,9,5,>ff
+     6F84 0905     
+     6F86 FF       
+0487                                  even
+0488               
+0489               ;--------------------------------------------------------------
+0490               ; Dialog "Configure clipboard"
+0491               ;--------------------------------------------------------------
+0492 6F88 1704     txt.head.clipdev   byte 23,4,1
+     6F8A 01       
+0493 6F8B   20                        text ' Configure clipboard '
+     6F8C 436F     
+     6F8E 6E66     
+     6F90 6967     
+     6F92 7572     
+     6F94 6520     
+     6F96 636C     
+     6F98 6970     
+     6F9A 626F     
+     6F9C 6172     
+     6F9E 6420     
+0494 6FA0 3847     txt.hint.clipdev   stri 'Give device, path and filename prefix of clipboard file.'
+     6FA2 6976     
+     6FA4 6520     
+     6FA6 6465     
+     6FA8 7669     
+     6FAA 6365     
+     6FAC 2C20     
+     6FAE 7061     
+     6FB0 7468     
+     6FB2 2061     
+     6FB4 6E64     
+     6FB6 2066     
+     6FB8 696C     
+     6FBA 656E     
+     6FBC 616D     
+     6FBE 6520     
+     6FC0 7072     
+     6FC2 6566     
+     6FC4 6978     
+     6FC6 206F     
+     6FC8 6620     
+     6FCA 636C     
+     6FCC 6970     
+     6FCE 626F     
+     6FD0 6172     
+     6FD2 6420     
+     6FD4 6669     
+     6FD6 6C65     
+     6FD8 2E       
+0495 6FD9   11     txt.keys.clipdev   stri 'F9 Back  F3 Clear'
+     6FDA 4639     
+     6FDC 2042     
+     6FDE 6163     
+     6FE0 6B20     
+     6FE2 2046     
+     6FE4 3320     
+     6FE6 436C     
+     6FE8 6561     
+     6FEA 72       
+0496 6FEB   00     col.keys.clipdev   byte 0,2,9,2,>ff
+     6FEC 0209     
+     6FEE 02FF     
+0497                                  even
+0498               
+0499               ;--------------------------------------------------------------
+0500               ; Dialog "Configure font"
+0501               ;--------------------------------------------------------------
+0502 6FF0 1204     txt.head.font      byte 18,4,1
+     6FF2 01       
+0503 6FF3   20                        text ' Configure font '
+     6FF4 436F     
+     6FF6 6E66     
+     6FF8 6967     
+     6FFA 7572     
+     6FFC 6520     
+     6FFE 666F     
+     7000 6E74     
+     7002 20       
+0504 7003   0C     txt.info.font      stri 'Font:  1   2'
+     7004 466F     
+     7006 6E74     
+     7008 3A20     
+     700A 2031     
+     700C 2020     
+     700E 2032     
+0505 7010 070B     pos.info.font      byte 7,11,>ff
+     7012 FF       
+0506                                  even
+0507               
+0508 7014 1650     txt.hint.font      stri 'Pick desired font 1-2.'
+     7016 6963     
+     7018 6B20     
+     701A 6465     
+     701C 7369     
+     701E 7265     
+     7020 6420     
+     7022 666F     
+     7024 6E74     
+     7026 2031     
+     7028 2D32     
+     702A 2E       
+0509 702B   19     txt.keys.font      stri 'F9 Back  SPACE Close menu'
+     702C 4639     
+     702E 2042     
+     7030 6163     
+     7032 6B20     
+     7034 2053     
+     7036 5041     
+     7038 4345     
+     703A 2043     
+     703C 6C6F     
+     703E 7365     
+     7040 206D     
+     7042 656E     
+     7044 75       
+0510 7045   00     col.keys.font      byte 0,2,9,5,>ff
+     7046 0209     
+     7048 05FF     
+0511                                  even
+0512               
+0513               ;--------------------------------------------------------------
+0514               ; Dialog "Shortcuts"
+0515               ;--------------------------------------------------------------
+0516 704A 0D04     txt.head.shortcuts byte 13,4,1
+     704C 01       
+0517 704D   20                        text ' Shortcuts '
+     704E 5368     
+     7050 6F72     
+     7052 7463     
+     7054 7574     
+     7056 7320     
+0518 7058 3743     txt.info.shortcuts stri 'Colors   Find/Replace   Goto   Ruler   Gutter   M1   M2'
+     705A 6F6C     
+     705C 6F72     
+     705E 7320     
+     7060 2020     
+     7062 4669     
+     7064 6E64     
+     7066 2F52     
+     7068 6570     
+     706A 6C61     
+     706C 6365     
+     706E 2020     
+     7070 2047     
+     7072 6F74     
+     7074 6F20     
+     7076 2020     
+     7078 5275     
+     707A 6C65     
+     707C 7220     
+     707E 2020     
+     7080 4775     
+     7082 7474     
+     7084 6572     
+     7086 2020     
+     7088 204D     
+     708A 3120     
+     708C 2020     
+     708E 4D32     
 0519                                  even
-0520 7078 0120     txt.hint.shortcuts stri ' '
-0521                                  even
-0522 707A 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
-     707C 3920     
-     707E 4261     
-     7080 636B     
-     7082 2020     
-     7084 5350     
-     7086 4143     
-     7088 4520     
-     708A 436C     
-     708C 6F73     
-     708E 6520     
-     7090 6D65     
-     7092 6E75     
-0523 7094 0002     col.keys.shortcuts byte 0,2,9,5,>ff
-     7096 0905     
+0520                                  ; "Find/Replace" carries two markers (F and R) like
+0521                                  ; "Insert/Append" in the File menu; ruler is marked on its
+0522                                  ; 'U' because 'R' opens Replace, and line numbers on the
+0523                                  ; 'T' of "Gutter" - 'G' and 'U' already open Goto and
+0524                                  ; Ruler. Last markers are the digits of M1/M2.
+0525 7090 0009     pos.info.shortcuts byte 0,9,14,24,32,41,49,54,>ff
+     7092 0E18     
+     7094 2029     
+     7096 3136     
      7098 FF       
-0524                                  even
-0525               
-0526               ;--------------------------------------------------------------
-0527               ; Dialog "Find"
-0528               ;--------------------------------------------------------------
-0529 709A 0804     txt.head.find      byte 8,4,1
-     709C 01       
-0530 709D   20                        text ' Find '
-     709E 4669     
-     70A0 6E64     
-     70A2 20       
-0531 70A3   01     txt.hint.find      stri ''
-     70A4 00       
-0532                                  even
-0533 70A6 1445     txt.hint.find2     stri 'Enter search string.'
-     70A8 6E74     
-     70AA 6572     
-     70AC 2073     
-     70AE 6561     
-     70B0 7263     
-     70B2 6820     
-     70B4 7374     
-     70B6 7269     
-     70B8 6E67     
-     70BA 2E       
-0534                                  even
-0535 70BC 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
-     70BE 6E74     
-     70C0 6572     
-     70C2 2073     
-     70C4 6561     
-     70C6 7263     
-     70C8 6820     
-     70CA 7374     
-     70CC 7269     
-     70CE 6E67     
-     70D0 2E20     
-     70D2 2049     
-     70D4 676E     
-     70D6 6F72     
-     70D8 696E     
-     70DA 6720     
-     70DC 6361     
-     70DE 7365     
-0536                                  even
-0537 70E0 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
-     70E2 3920     
-     70E4 4261     
-     70E6 636B     
-     70E8 2020     
-     70EA 4633     
-     70EC 2043     
-     70EE 6C65     
-     70F0 6172     
-     70F2 2020     
-     70F4 4648     
-     70F6 2048     
-     70F8 6F6D     
-     70FA 6520     
-     70FC 2046     
-     70FE 4C20     
-     7100 454F     
-     7102 4C20     
-     7104 205E     
-     7106 4320     
-     7108 4361     
-     710A 7365     
-0538 710C 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
-     710E 0902     
-     7110 1302     
-     7112 1C02     
-     7114 2402     
-     7116 FF       
+0526                                  even
+0527 709A 0120     txt.hint.shortcuts stri ' '
+0528                                  even
+0529 709C 1946     txt.keys.shortcuts stri 'F9 Back  SPACE Close menu'
+     709E 3920     
+     70A0 4261     
+     70A2 636B     
+     70A4 2020     
+     70A6 5350     
+     70A8 4143     
+     70AA 4520     
+     70AC 436C     
+     70AE 6F73     
+     70B0 6520     
+     70B2 6D65     
+     70B4 6E75     
+0530 70B6 0002     col.keys.shortcuts byte 0,2,9,5,>ff
+     70B8 0905     
+     70BA FF       
+0531                                  even
+0532               
+0533               ;--------------------------------------------------------------
+0534               ; Dialog "Find"
+0535               ;--------------------------------------------------------------
+0536 70BC 0804     txt.head.find      byte 8,4,1
+     70BE 01       
+0537 70BF   20                        text ' Find '
+     70C0 4669     
+     70C2 6E64     
+     70C4 20       
+0538 70C5   01     txt.hint.find      stri ''
+     70C6 00       
 0539                                  even
-0540               
-0541               ;--------------------------------------------------------------
-0542               ; Dialog "Replace"
-0543               ;--------------------------------------------------------------
-0544 7118 0B04     txt.head.replace   byte 11,4,1
-     711A 01       
-0545 711B   20                        text ' Replace '
-     711C 5265     
-     711E 706C     
-     7120 6163     
-     7122 6520     
-0546 7124 1645     txt.hint.replace   stri 'Enter text to replace.'
-     7126 6E74     
-     7128 6572     
-     712A 2074     
-     712C 6578     
-     712E 7420     
-     7130 746F     
-     7132 2072     
-     7134 6570     
-     7136 6C61     
-     7138 6365     
-     713A 2E       
-0547                                  even
-0548 713C 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
-     713E 6E74     
-     7140 6572     
-     7142 2074     
-     7144 6578     
-     7146 7420     
-     7148 746F     
-     714A 2072     
-     714C 6570     
-     714E 6C61     
-     7150 6365     
-     7152 2E20     
-     7154 2049     
-     7156 676E     
-     7158 6F72     
-     715A 696E     
-     715C 6720     
-     715E 6361     
-     7160 7365     
-0549                                  even
-0550 7162 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
-     7164 6E74     
-     7166 6572     
-     7168 2072     
-     716A 6570     
-     716C 6C61     
-     716E 6365     
-     7170 6D65     
-     7172 6E74     
-     7174 2074     
-     7176 6578     
-     7178 742E     
-     717A 2045     
-     717C 6D70     
-     717E 7479     
-     7180 2064     
-     7182 656C     
-     7184 6574     
-     7186 6573     
-     7188 2074     
-     718A 6865     
-     718C 206D     
-     718E 6174     
-     7190 6368     
-     7192 2E       
-0551                                  even
-0552 7194 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
-     7196 6E74     
-     7198 6572     
-     719A 2072     
-     719C 6570     
-     719E 6C61     
-     71A0 6365     
-     71A2 6D65     
-     71A4 6E74     
-     71A6 2074     
-     71A8 6578     
-     71AA 742E     
-     71AC 2045     
-     71AE 6D70     
-     71B0 7479     
-     71B2 2064     
-     71B4 656C     
-     71B6 6574     
-     71B8 6573     
-     71BA 2074     
-     71BC 6865     
-     71BE 206D     
-     71C0 6174     
-     71C2 6368     
-     71C4 2E20     
-     71C6 2049     
-     71C8 676E     
-     71CA 6F72     
-     71CC 696E     
-     71CE 6720     
-     71D0 6361     
-     71D2 7365     
-0553                                  even
-0554      70E0     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
-0555      710C     col.keys.replace   equ col.keys.find
+0540 70C8 1445     txt.hint.find2     stri 'Enter search string.'
+     70CA 6E74     
+     70CC 6572     
+     70CE 2073     
+     70D0 6561     
+     70D2 7263     
+     70D4 6820     
+     70D6 7374     
+     70D8 7269     
+     70DA 6E67     
+     70DC 2E       
+0541                                  even
+0542 70DE 2345     txt.hint.find2.ci  stri 'Enter search string.  Ignoring case'
+     70E0 6E74     
+     70E2 6572     
+     70E4 2073     
+     70E6 6561     
+     70E8 7263     
+     70EA 6820     
+     70EC 7374     
+     70EE 7269     
+     70F0 6E67     
+     70F2 2E20     
+     70F4 2049     
+     70F6 676E     
+     70F8 6F72     
+     70FA 696E     
+     70FC 6720     
+     70FE 6361     
+     7100 7365     
+0543                                  even
+0544 7102 2B46     txt.keys.find      stri 'F9 Back  F3 Clear  FH Home  FL EOL  ^C Case'
+     7104 3920     
+     7106 4261     
+     7108 636B     
+     710A 2020     
+     710C 4633     
+     710E 2043     
+     7110 6C65     
+     7112 6172     
+     7114 2020     
+     7116 4648     
+     7118 2048     
+     711A 6F6D     
+     711C 6520     
+     711E 2046     
+     7120 4C20     
+     7122 454F     
+     7124 4C20     
+     7126 205E     
+     7128 4320     
+     712A 4361     
+     712C 7365     
+0545 712E 0002     col.keys.find      byte 0,2,9,2,19,2,28,2,36,2,>ff
+     7130 0902     
+     7132 1302     
+     7134 1C02     
+     7136 2402     
+     7138 FF       
+0546                                  even
+0547               
+0548               ;--------------------------------------------------------------
+0549               ; Dialog "Replace"
+0550               ;--------------------------------------------------------------
+0551 713A 0B04     txt.head.replace   byte 11,4,1
+     713C 01       
+0552 713D   20                        text ' Replace '
+     713E 5265     
+     7140 706C     
+     7142 6163     
+     7144 6520     
+0553 7146 1645     txt.hint.replace   stri 'Enter text to replace.'
+     7148 6E74     
+     714A 6572     
+     714C 2074     
+     714E 6578     
+     7150 7420     
+     7152 746F     
+     7154 2072     
+     7156 6570     
+     7158 6C61     
+     715A 6365     
+     715C 2E       
+0554                                  even
+0555 715E 2545     txt.hint.replace.ci stri 'Enter text to replace.  Ignoring case'
+     7160 6E74     
+     7162 6572     
+     7164 2074     
+     7166 6578     
+     7168 7420     
+     716A 746F     
+     716C 2072     
+     716E 6570     
+     7170 6C61     
+     7172 6365     
+     7174 2E20     
+     7176 2049     
+     7178 676E     
+     717A 6F72     
+     717C 696E     
+     717E 6720     
+     7180 6361     
+     7182 7365     
 0556                                  even
+0557 7184 3045     txt.hint.replace.with stri 'Enter replacement text. Empty deletes the match.'
+     7186 6E74     
+     7188 6572     
+     718A 2072     
+     718C 6570     
+     718E 6C61     
+     7190 6365     
+     7192 6D65     
+     7194 6E74     
+     7196 2074     
+     7198 6578     
+     719A 742E     
+     719C 2045     
+     719E 6D70     
+     71A0 7479     
+     71A2 2064     
+     71A4 656C     
+     71A6 6574     
+     71A8 6573     
+     71AA 2074     
+     71AC 6865     
+     71AE 206D     
+     71B0 6174     
+     71B2 6368     
+     71B4 2E       
+0558                                  even
+0559 71B6 3F45     txt.hint.replace.with.ci stri 'Enter replacement text. Empty deletes the match.  Ignoring case'
+     71B8 6E74     
+     71BA 6572     
+     71BC 2072     
+     71BE 6570     
+     71C0 6C61     
+     71C2 6365     
+     71C4 6D65     
+     71C6 6E74     
+     71C8 2074     
+     71CA 6578     
+     71CC 742E     
+     71CE 2045     
+     71D0 6D70     
+     71D2 7479     
+     71D4 2064     
+     71D6 656C     
+     71D8 6574     
+     71DA 6573     
+     71DC 2074     
+     71DE 6865     
+     71E0 206D     
+     71E2 6174     
+     71E4 6368     
+     71E6 2E20     
+     71E8 2049     
+     71EA 676E     
+     71EC 6F72     
+     71EE 696E     
+     71F0 6720     
+     71F2 6361     
+     71F4 7365     
+0560                                  even
+0561      7102     txt.keys.replace   equ txt.keys.find    ; Same keys as "Find"
+0562      712E     col.keys.replace   equ col.keys.find
+0563                                  even
                    < stevie_be.asm
-0085      71D4     enddial equ   $                     ; End of dialog data in rom
+0085      71F6     enddial equ   $                     ; End of dialog data in rom
 0086                       ;-----------------------------------------------------------------------
 0087                       ; Bank full check
 0088                       ;-----------------------------------------------------------------------
@@ -14056,18 +14079,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.yxtop.......... >a712 :     
     col.keys.about...... >678f :     
     col.keys.append..... >6118 :     
-    col.keys.basic...... >6e7e :     
+    col.keys.basic...... >6ea0 :     
     col.keys.basic1..... >3ccf :     
-    col.keys.basic2..... >6e9e :     
-    col.keys.basic3..... >6eac :     
+    col.keys.basic2..... >6ec0 :     
+    col.keys.basic3..... >6ece :     
     col.keys.block...... >3c63 :     
     col.keys.blocklock.. >3c99 :     
     col.keys.bufs....... >6aa9 :     
-    col.keys.cart.fg99.. >6d9f :     
-    col.keys.cart.type.. >6ce9 :     
+    col.keys.cart.fg99.. >6dc1 :     
+    col.keys.cart.type.. >6d0b :     
     col.keys.clipboard.. >6566 :     
-    col.keys.clipdev.... >6fc9 :     
-    col.keys.config..... >6f60 :     
+    col.keys.clipdev.... >6feb :     
+    col.keys.config..... >6f82 :     
     col.keys.default.... >3b6a :     
     col.keys.default1... >6118 :     
     col.keys.defaultb... >3b6a :     
@@ -14075,10 +14098,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     col.keys.defaultd... >3b6a :     
     col.keys.delete..... >6118 :     
     col.keys.dir........ >6118 :     
-    col.keys.fav........ >6c39 :     
+    col.keys.fav........ >6c5b :     
     col.keys.file....... >695c :     
-    col.keys.find....... >710c :     
-    col.keys.font....... >7023 :     
+    col.keys.find....... >712e :     
+    col.keys.font....... >7045 :     
     col.keys.goto....... >65da :     
     col.keys.hist....... >69c7 :     
     col.keys.insert..... >6118 :     
@@ -14088,13 +14111,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     col.keys.open....... >625c :     
     col.keys.print1..... >62d6 :     
     col.keys.print2..... >6317 :     
-    col.keys.quit....... >6b09 :     
-    col.keys.replace.... >710c :     
+    col.keys.quit....... >6b2b :     
+    col.keys.replace.... >712e :     
     col.keys.replace.prompt >3c23 :     
     col.keys.run........ >6118 :     
     col.keys.save1...... >62d6 :     
     col.keys.save2...... >6317 :     
-    col.keys.shortcuts.. >7094 :     
+    col.keys.shortcuts.. >70b6 :     
     col.keys.unsaved.... >667a :     
     colrow.............. >0050 :     
     config.............. >0002 :     
@@ -14320,7 +14343,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.text.resv....... >0002 :     
     edb.top............. >c000 :     
     edb.top.ptr......... >a500 :     
-    enddial............. >71d4 :     
+    enddial............. >71f6 :     
     enknl............... >200e :     
     enusr............... >2012 :     
     eol................. >ffff :     
@@ -14868,16 +14891,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     popr2............... >222c :     
     popr3............... >222a :     
     poprt............... >2232 :     
-    pos.info.basic...... >6de4 :     
-    pos.info.cart.type.. >6ca6 :     
-    pos.info.config..... >6f01 :     
-    pos.info.conflock... >6f3f :     
+    pos.info.basic...... >6e06 :     
+    pos.info.cart.type.. >6cc8 :     
+    pos.info.config..... >6f23 :     
+    pos.info.conflock... >6f61 :     
     pos.info.file....... >68f0 :     
     pos.info.filelock... >6938 :     
-    pos.info.font....... >6fee :     
+    pos.info.font....... >7010 :     
     pos.info.menu....... >6829 :     
     pos.info.menulock... >6873 :     
-    pos.info.shortcuts.. >706e :     
+    pos.info.shortcuts.. >7090 :     
     prefix.............. >2a4a :     
     putat............... >2442 :     
     puthex.............. >2a4c :     
@@ -15156,7 +15179,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     tmp4................ >0008 :     
     tmp4hb.............. >8310 :     
     tmp4lb.............. >8311 :     
-    tpl.quit.wrapper.... >6ba4 :     
+    tpl.quit.wrapper.... >6bc6 :     
     tpl.unsaved.has..... >66e4 :     
     tpl.unsaved.have.... >66f8 :     
     trimnum............. >2aae :     
@@ -15241,9 +15264,9 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.block.move...... >39e2 :     
     txt.block.print..... >3a20 :     
     txt.block.save...... >39f4 :     
-    txt.bufs.colhead1... >6bbc :     
-    txt.bufs.colhead2... >6bc9 :     
-    txt.bufs.confirm.... >6ab6 :     
+    txt.bufs.colhead1... >6bde :     
+    txt.bufs.colhead2... >6beb :     
+    txt.bufs.confirm.... >6ad8 :     
     txt.bufs.fpost...... >3de0 :     
     txt.bufs.fpre....... >3dd4 :     
     txt.bufs.free....... >3dcc :     
@@ -15262,26 +15285,26 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.done.save....... >3a7c :     
     txt.err.openbuf..... >3db2 :     
     txt.err.toomany..... >3da2 :     
-    txt.fav.columns..... >6c42 :     
-    txt.fav.empty....... >6c57 :     
-    txt.fav.none........ >6c8f :     
+    txt.fav.columns..... >6c64 :     
+    txt.fav.empty....... >6c79 :     
+    txt.fav.none........ >6cb1 :     
     txt.filetype.dv80... >3b3a :     
     txt.filetype.none... >3ce4 :     
     txt.head.about...... >670e :     
     txt.head.append..... >6322 :     
-    txt.head.basic...... >6da8 :     
+    txt.head.basic...... >6dca :     
     txt.head.bufs....... >6a2c :     
-    txt.head.cart.fg99.. >6cee :     
-    txt.head.cart.type.. >6c90 :     
+    txt.head.cart.fg99.. >6d10 :     
+    txt.head.cart.type.. >6cb2 :     
     txt.head.clipboard.. >64ee :     
-    txt.head.clipdev.... >6f66 :     
-    txt.head.config..... >6eb0 :     
+    txt.head.clipdev.... >6f88 :     
+    txt.head.config..... >6ed2 :     
     txt.head.delete..... >63ec :     
     txt.head.dir........ >64aa :     
-    txt.head.fav........ >6bd7 :     
+    txt.head.fav........ >6bf9 :     
     txt.head.file....... >68a2 :     
-    txt.head.find....... >709a :     
-    txt.head.font....... >6fce :     
+    txt.head.find....... >70bc :     
+    txt.head.font....... >6ff0 :     
     txt.head.goto....... >656c :     
     txt.head.hist....... >6962 :     
     txt.head.insert..... >63d4 :     
@@ -15290,36 +15313,37 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.head.open....... >61ae :     
     txt.head.print...... >63fc :     
     txt.head.print2..... >640b :     
-    txt.head.replace.... >7118 :     
+    txt.head.replace.... >713a :     
     txt.head.run........ >6448 :     
     txt.head.save....... >626c :     
     txt.head.save2...... >627a :     
-    txt.head.shortcuts.. >7028 :     
+    txt.head.shortcuts.. >704a :     
     txt.head.unsaved.... >65e2 :     
     txt.hint.about...... >673e :     
     txt.hint.about2..... >6719 :     
     txt.hint.append..... >6166 :     
     txt.hint.append2.... >61e6 :     
-    txt.hint.basic...... >6e0c :     
-    txt.hint.basic2..... >6de8 :     
+    txt.hint.basic...... >6e2e :     
+    txt.hint.basic2..... >6e0a :     
     txt.hint.bufs....... >6a3d :     
-    txt.hint.cart.fg99.. >6cff :     
-    txt.hint.cart.fg992. >6d34 :     
-    txt.hint.cart.type.. >6ccd :     
-    txt.hint.cart.type2. >6ca8 :     
+    txt.hint.bufs2...... >6ab6 :     
+    txt.hint.cart.fg99.. >6d21 :     
+    txt.hint.cart.fg992. >6d56 :     
+    txt.hint.cart.type.. >6cef :     
+    txt.hint.cart.type2. >6cca :     
     txt.hint.catalog.... >61e6 :     
     txt.hint.clipboard.. >651a :     
-    txt.hint.clipdev.... >6f7e :     
+    txt.hint.clipdev.... >6fa0 :     
     txt.hint.delete..... >6166 :     
     txt.hint.delete2.... >61bc :     
     txt.hint.dir........ >6166 :     
     txt.hint.dir2....... >64b6 :     
-    txt.hint.fav........ >6be5 :     
+    txt.hint.fav........ >6c07 :     
     txt.hint.filepicker. >6166 :     
-    txt.hint.find....... >70a3 :     
-    txt.hint.find2...... >70a6 :     
-    txt.hint.find2.ci... >70bc :     
-    txt.hint.font....... >6ff2 :     
+    txt.hint.find....... >70c5 :     
+    txt.hint.find2...... >70c8 :     
+    txt.hint.find2.ci... >70de :     
+    txt.hint.font....... >7014 :     
     txt.hint.goto....... >657a :     
     txt.hint.hist....... >6973 :     
     txt.hint.insert..... >6166 :     
@@ -15333,33 +15357,33 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.hint.open2...... >61bc :     
     txt.hint.path....... >6126 :     
     txt.hint.print...... >641b :     
-    txt.hint.replace.... >7124 :     
-    txt.hint.replace.ci. >713c :     
-    txt.hint.replace.with >7162 :     
-    txt.hint.replace.with.ci >7194 :     
+    txt.hint.replace.... >7146 :     
+    txt.hint.replace.ci. >715e :     
+    txt.hint.replace.with >7184 :     
+    txt.hint.replace.with.ci >71b6 :     
     txt.hint.run........ >6166 :     
     txt.hint.run2....... >647f :     
     txt.hint.sams....... >612c :     
     txt.hint.save....... >6291 :     
-    txt.hint.shortcuts.. >7078 :     
+    txt.hint.shortcuts.. >709a :     
     txt.hint.unsaved.... >6618 :     
     txt.hint2.unsav..... >6682 :     
     txt.hist.columns.... >69d0 :     
     txt.hist.empty...... >69f9 :     
     txt.hist.none....... >6a2b :     
     txt.info.about...... >6717 :     
-    txt.info.basic...... >6db2 :     
-    txt.info.cart.type.. >6c99 :     
+    txt.info.basic...... >6dd4 :     
+    txt.info.cart.type.. >6cbb :     
     txt.info.clipboard.. >6509 :     
-    txt.info.config..... >6ebc :     
-    txt.info.conflock... >6f08 :     
+    txt.info.config..... >6ede :     
+    txt.info.conflock... >6f2a :     
     txt.info.file....... >68ab :     
     txt.info.filelock... >68fc :     
-    txt.info.font....... >6fe1 :     
+    txt.info.font....... >7003 :     
     txt.info.menu....... >67ea :     
     txt.info.menulock... >6832 :     
     txt.info.run........ >6464 :     
-    txt.info.shortcuts.. >7036 :     
+    txt.info.shortcuts.. >7058 :     
     txt.info.unsaved.... >65f6 :     
     txt.io.nofile....... >3d7e :     
     txt.ioerr.break..... >3e06 :     
@@ -15373,18 +15397,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.keymarker....... >3cdc :     
     txt.keys.about...... >6767 :     
     txt.keys.append..... >60d4 :     
-    txt.keys.basic...... >6e51 :     
+    txt.keys.basic...... >6e73 :     
     txt.keys.basic1..... >3ca2 :     
-    txt.keys.basic2..... >6e86 :     
-    txt.keys.basic3..... >6ea4 :     
+    txt.keys.basic2..... >6ea8 :     
+    txt.keys.basic3..... >6ec6 :     
     txt.keys.block...... >3c2c :     
     txt.keys.blocklock.. >3c72 :     
     txt.keys.bufs....... >6a72 :     
-    txt.keys.cart.fg99.. >6d7c :     
-    txt.keys.cart.type.. >6ccf :     
+    txt.keys.cart.fg99.. >6d9e :     
+    txt.keys.cart.type.. >6cf1 :     
     txt.keys.clipboard.. >6550 :     
-    txt.keys.clipdev.... >6fb7 :     
-    txt.keys.config..... >6f46 :     
+    txt.keys.clipdev.... >6fd9 :     
+    txt.keys.config..... >6f68 :     
     txt.keys.default.... >3b48 :     
     txt.keys.default1... >60d4 :     
     txt.keys.defaultb... >3b6c :     
@@ -15392,10 +15416,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.keys.defaultd... >3bc6 :     
     txt.keys.delete..... >60d4 :     
     txt.keys.dir........ >60d4 :     
-    txt.keys.fav........ >6c0d :     
+    txt.keys.fav........ >6c2f :     
     txt.keys.file....... >6942 :     
-    txt.keys.find....... >70e0 :     
-    txt.keys.font....... >7009 :     
+    txt.keys.find....... >7102 :     
+    txt.keys.font....... >702b :     
     txt.keys.goto....... >65b7 :     
     txt.keys.hist....... >699b :     
     txt.keys.insert..... >60d4 :     
@@ -15405,13 +15429,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.keys.open....... >6210 :     
     txt.keys.print1..... >62a1 :     
     txt.keys.print2..... >62e2 :     
-    txt.keys.quit....... >6ade :     
-    txt.keys.replace.... >70e0 :     
+    txt.keys.quit....... >6b00 :     
+    txt.keys.replace.... >7102 :     
     txt.keys.replace.prompt >3bfe :     
     txt.keys.run........ >60d4 :     
     txt.keys.save1...... >62a1 :     
     txt.keys.save2...... >62e2 :     
-    txt.keys.shortcuts.. >707a :     
+    txt.keys.shortcuts.. >709c :     
     txt.keys.unsaved.... >6650 :     
     txt.lines........... >3afe :     
     txt.loading......... >3976 :     
@@ -15424,8 +15448,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     txt.picker.icon1.... >3e4e :     
     txt.picker.icon2.... >3e50 :     
     txt.printing........ >398e :     
-    txt.quit.explain.... >6b10 :     
-    txt.quit.explain.manual >6b5b :     
+    txt.quit.explain.... >6b32 :     
+    txt.quit.explain.manual >6b7d :     
     txt.readdir......... >3a46 :     
     txt.saving.......... >3982 :     
     txt.searching....... >399c :     

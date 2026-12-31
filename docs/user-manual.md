@@ -9,7 +9,7 @@ files — on the order of 65 000 indexable lines — without you having to think
 about memory management. Stevie is free software, licensed under the GPLv3 or
 later.
 
-This manual describes version **2.4.6**.
+This manual describes version **2.4.7**.
 
 ## Contents
 
@@ -106,7 +106,7 @@ load:
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
 console. After the console title screen, the cartridge menu appears; choose the
 **STEVIE** entry — its name carries the version and the screen format, for
-example `STEVIE 2.4.6-30` (usually by typing its number, or by pressing SPACE
+example `STEVIE 2.4.7-30` (usually by typing its number, or by pressing SPACE
 on it). Stevie clears the screen, initialises, and drops you into the editor
 with an empty buffer:
 
@@ -338,7 +338,7 @@ the top-right corner:
   chords, and closes with the licence note — GPLv3 or later, no warranty.
 
 Underneath, the dialog pane always shows the build information (*Build: … —
-Stevie 2.4.6 — (c)2018-2026 Filip Van Vooren*) and the bug-report address,
+Stevie 2.4.7 — (c)2018-2026 Filip Van Vooren*) and the bug-report address,
 `https://github.com/FilipVanVooren/stevie`. **SPACE** turns to the next
 page, **ENTER** closes the help and **F9** backs out.
 
@@ -1088,4 +1088,4 @@ reference is §13 and the built-in help (F9 → Help).
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.4.6.*
+describes version 2.4.7.*
