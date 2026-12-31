@@ -349,6 +349,41 @@ test('the buffer dialog leaves the prompt line clear', () => {
     machine.press('esc').run(60);
 });
 
+// Owner directive: the File Buffers dialog carries the hint sentence
+// 'Select a buffer and press ENTER.' It rides the pane's second hint row
+// (@cmdb.panhint2 <- txt.hint.bufs2 in data.dialogs.asm) - the row that
+// sat blank directly above the key-legend hint before the change, so the
+// pin doubles as the geometry guard: the legend row and the list rows keep
+// their places. Mode-independent position check (the second-hint row is
+// botrow-3 short / botrow-4 tall), found relative to the legend row.
+test('the buffer dialog shows the select-and-ENTER hint above the legend', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');
+    machine.openFile('DSK1.BETA');
+    openBufs(machine);
+    assertions.screenContains(machine, 'Select a buffer and press ENTER.');
+    const rows = machine.screen();
+    const legend = rows.findIndex((r) => r.includes('FE/X select buffer'));
+    assert.ok(legend > 0, 'the key-legend hint row must render');
+    // The sentence rides the second-hint row (@cmdb.panhint2): directly
+    // above the legend in the short modes (botrow-3 vs botrow-2), two rows
+    // above in 6080 (botrow-4). Mode-independent pin: above the legend, and
+    // every row in between stays blank (pane side bars only) - no content
+    // may intrude into the band.
+    const hint = rows.findIndex((r) => r.includes('Select a buffer and press ENTER.'));
+    assert.ok(hint >= 0 && hint < legend,
+        'the hint sentence must render above the legend row (the panhint2 slot)');
+    for (let r = hint + 1; r < legend; r++) {
+        assert.match(rows[r], /^[\u00b7\s]*$/,
+                     `row ${r} between the hint and the legend must stay blank`);
+    }
+    // Navigate and act normally: down selects #2 (BETA), ENTER switches.
+    machine.press('down').run(30);
+    machine.press('enter').run(120);
+    assert.equal(slotNum(machine), 2, 'ENTER under the hint must switch buffers');
+    machine.waitForText('BETA LINE ONE', {timeout: 300});
+});
+
 // ENTER acts on the selected row: a free slot yields as a New file -
 // the same carve tail the digit keys use (WIP §15). Free rows are
 // selected with FCTN E/X (a digit over a free slot carves at once).
