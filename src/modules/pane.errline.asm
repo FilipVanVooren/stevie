@@ -1,5 +1,23 @@
 * FILE......: pane.errline.asm
-* Purpose...: Utilities for error lines
+* Purpose...: Utilities for the message pane (error + info)
+*
+* The pane is the fixed 3-row region above the status line (@tv.error.rows).
+* Row 1 (pane.botrow-3) carries a header padded with dashes to the end of
+* the row; the message itself renders on row 2 (pane.botrow-2) padded to 160
+* cells, so rows 2-3 are fully painted and the frame buffer below never moves
+* beyond the pane's usual fb.calc.scrrows shrink.
+*
+* Pane type (@tv.pane.type, armed by the error.display / info.display
+* entries): 0 = error pane - hardcoded white on dark red (>00f6), as always;
+* 1 = info pane - the theme's standard colour (@tv.cmdb.color, the same scheme
+* variable the CMDB/dialog body renders with), so the pane follows the active
+* color scheme. errpane.init (resident; boot + every pane.errline.hide) resets
+* the type to the error default, and every dialog/block route that can follow
+* an info render hides the pane first - a direct pane.errline.show caller
+* therefore always sees the default unless an info.display call armed it.
+* The renderer moved from ceiling-bound bank 4 to bank 6 with error.display
+* (rebalancing playbook, docs/devs/function-bank-overview.md); bank 6 homes
+* vdp.colors.line, so the colour pass stays local.
 
 ***************************************************************
 * pane.errline.drawcolor
@@ -50,12 +68,13 @@ pane.errline.drawcolor.exit:
 
 ***************************************************************
 * pane.errline.show
-* Show command buffer pane
+* Show message pane (error or info per @tv.pane.type)
 ***************************************************************
 * bl @pane.errline.show
 *--------------------------------------------------------------
 * INPUT
 * @tv.error.msg = Error message to display
+* @tv.pane.type = 0 error (red) / 1 info (theme colour)
 *--------------------------------------------------------------
 * OUTPUT
 * none
@@ -68,27 +87,56 @@ pane.errline.drawcolor.exit:
 pane.errline.show:
         .pushregs 1                 ; Push return address and registers on stack
         ;------------------------------------------------------
-        ; Draw color on rows in error pane
+        ; Draw color on rows in the pane
         ;------------------------------------------------------
+        mov   @tv.pane.type,tmp0    ; Info pane or error pane?
+        jeq   pane.errline.show.red ; Error: the classic red
+        mov   @tv.cmdb.color,tmp1   ; Info: theme standard colour
+        jmp   pane.errline.show.color
+pane.errline.show.red:
         li    tmp1,>00f6            ; White on dark red
+pane.errline.show.color:
         mov   tmp1,@parm1
 
         bl    @pane.errline.drawcolor
-                                    ; Draw color on rows in error pane
+                                    ; Draw color on rows in the pane
                                     ; \ i  @tv.error.rows = Number of rows
                                     ; / i  @parm1         = Color combination
         ;------------------------------------------------------
-        ; Pad error message up to 160 characters
+        ; Header row: dash fill to the very end of the row, then the
+        ; type-specific literal on top. Filling first keeps the padding
+        ; width independent of the literal lengths (owner flag: the
+        ; leading-dash asymmetry between the two literals is implemented
+        ; as written, symmetric variants pending sign-off).
+        ;------------------------------------------------------
+        bl    @hchar
+              byte pane.botrow-3,0,45,80 ; '-' fill, columns 0..79
+              data EOL
+        mov   @tv.pane.type,tmp0
+        jeq   pane.errline.show.hdr.error
+        bl    @putat
+              byte pane.botrow-3,0
+              data txt.pane.header.info
+        jmp   pane.errline.show.hdr.done
+pane.errline.show.hdr.error:
+        bl    @putat
+              byte pane.botrow-3,0
+              data txt.pane.header.error
+pane.errline.show.hdr.done:
+        ;------------------------------------------------------
+        ; Pad the message up to 160 characters - rows 2-3 of the pane,
+        ; directly under the header (was 240 over all three rows before
+        ; the header row existed)
         ;------------------------------------------------------
         li    tmp0,tv.error.msg
         mov   tmp0,@parm1           ; Get pointer to string
-                                    
-        li    tmp0,240
+
+        li    tmp0,160
         mov   tmp0,@parm2           ; Set requested length
-        
+
         li    tmp0,32
         mov   tmp0,@parm3           ; Set character to fill
-        
+
         li    tmp0,rambuf
         mov   tmp0,@parm4           ; Set pointer to buffer for output string
 
@@ -97,28 +145,37 @@ pane.errline.show:
                                     ; | i  @parm2 = Requested length
                                     ; | i  @parm3 = Fill character
                                     ; | i  @parm4 = Pointer to buffer with
-                                    ; /             output string        
+                                    ; /             output string
         ;------------------------------------------------------
-        ; Show error message
+        ; Show message
         ;------------------------------------------------------
         bl    @at
-              byte pane.botrow-3,0  ; Set cursor
+              byte pane.botrow-2,0  ; Set cursor (message row, under the header)
 
-        mov   @outparm1,tmp1        ; \ Display error message
+        mov   @outparm1,tmp1        ; \ Display message
         bl    @xutst0               ; /
-        
-        bl    @fb.calc.scrrows      ; Calculate number of rows 
+
+        bl    @fb.calc.scrrows      ; Calculate number of rows
                                     ; \ i  @tv.ruler.visible = Ruler visible
                                     ; | i  @edb.special.file = Special file flag
                                     ; / i  @tv.error.visible = Error visible
 
-        seto  @tv.error.visible     ; Error line is visible
+        seto  @tv.error.visible     ; Message pane is visible
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------
 pane.errline.show.exit:
-        .popregs 1                  ; Pop registers and return to caller                
+        .popregs 1                 ; Pop registers and return to caller
 
+***************************************************************
+* Message-pane header literals - the module's own data in bank 9
+* (the edk.act.save.all fragment pattern). The renderer's dash fill
+* pads either literal to the end of the row.
+***************************************************************
+txt.pane.header.info   stri '--- Info message ---'
+                       even
+txt.pane.header.error  stri '---- Error message ----'
+                       even
 
 ***************************************************************
 * pane.errline.hide

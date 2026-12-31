@@ -120,23 +120,23 @@ pane.errline.hide.vector:
 
 ***************************************************************
 * Stub for "pane.cursor.blink"
-* bank6 vec.17
+* bank9 vec.14
 ********|*****|*********************|**************************
 pane.cursor.blink:
         mov   @pane.cursor.blink.vector,@trmpvector
-        b     @_trampoline.bank6.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 pane.cursor.blink.vector:
-        data  vec.17
+        data  vec.14
 
 ***************************************************************
 * Stub for "pane.cursor.hide"
-* bank6 vec.18
+* bank9 vec.15
 ********|*****|*********************|**************************
 pane.cursor.hide:
         mov   @pane.cursor.hide.vector,@trmpvector
-        b     @_trampoline.bank6.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 pane.cursor.hide.vector:
-        data  vec.18
+        data  vec.15
 
 ***************************************************************
 * Stub for "pane.errline.show"
@@ -224,7 +224,7 @@ fb.scan.fname.vector:
 ********|*****|*********************|**************************
 pane.colorscheme.load:
         mov   @pane.colorscheme.load.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 pane.colorscheme.load.vector:
         data  vec.31
 
@@ -234,19 +234,29 @@ pane.colorscheme.load.vector:
 ********|*****|*********************|**************************
 pane.botline.keycolor:
         mov   @pane.botline.keycolor.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 pane.botline.keycolor.vector:
         data  bankx.exttab+2
 
 ***************************************************************
 * Stub for "error.display"
-* bank4 vec.35
+* bank6 vec.36
 ********|*****|*********************|**************************
 error.display:
-        mov   @error.display.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
-error.display.vector:
-        data  bankx.exttab+4
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data bankx.exttab+6   ; | i  p1 = Vector in bankx.exttab (slot 36)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
 
 ***************************************************************
 * Stub for "pane.cmdb.hide"
@@ -254,7 +264,7 @@ error.display.vector:
 ********|*****|*********************|**************************
 pane.cmdb.hide:
         mov   @pane.cmdb.hide.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 pane.cmdb.hide.vector:
         data  bankx.exttab+6
 
@@ -264,7 +274,7 @@ pane.cmdb.hide.vector:
 ********|*****|*********************|**************************
 pane.filebrowser:
         mov   @pane.filebrowser.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 pane.filebrowser.vector:
         data  bankx.exttab+8
 
@@ -274,7 +284,7 @@ pane.filebrowser.vector:
 ********|*****|*********************|**************************
 pane.filebrowser.hilight:
         mov   @pane.filebrowser.hilight.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 pane.filebrowser.hilight.vector:
         data  bankx.exttab+10
 
@@ -284,7 +294,7 @@ pane.filebrowser.hilight.vector:
 ********|*****|*********************|**************************
 pane.filebrowser.colbar:
         mov   @pane.filebrowser.colbar.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 pane.filebrowser.colbar.vector:
         data  bankx.exttab+12
 
@@ -294,7 +304,7 @@ pane.filebrowser.colbar.vector:
 ********|*****|*********************|**************************
 pane.filebrowser.colbar.remove:
         mov   @pane.filebrowser.colbar.remove.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 pane.filebrowser.colbar.remove.vector:
         data  bankx.exttab+14
 
@@ -304,7 +314,7 @@ pane.filebrowser.colbar.remove.vector:
 ********|*****|*********************|**************************
 edb.find.replace.start:
         mov   @edb.find.replace.start.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 edb.find.replace.start.vector:
         data  bankx.exttab+20
 
@@ -314,7 +324,7 @@ edb.find.replace.start.vector:
 ********|*****|*********************|**************************
 edb.find.replace.one:
         mov   @edb.find.replace.one.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 edb.find.replace.one.vector:
         data  bankx.exttab+22
 
@@ -324,7 +334,7 @@ edb.find.replace.one.vector:
 ********|*****|*********************|**************************
 edb.find.replace.skip:
         mov   @edb.find.replace.skip.vector,@trmpvector
-        jmp   _trampoline.bank4.ret ; Longjump
+        b     @_trampoline.bank4.ret ; Longjump
 edb.find.replace.skip.vector:
         data  bankx.exttab+24
 

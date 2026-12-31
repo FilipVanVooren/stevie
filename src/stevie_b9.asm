@@ -90,6 +90,28 @@ main:
                                            ; restore/retry re-raise; moved out of ceiling-bound
                                            ; bank 8, seq 33c precedent)
         ;-----------------------------------------------------------------------
+        ; edk.act.save.all moved here from ceiling-bound bank 8 (seq 33c
+        ; precedent): the FCTN+M action reports its result through the
+        ; message-pane machinery in bank 6 (info.display via stub) and saves
+        ; through the existing edb.file.saveall lean stub below.
+        ;-----------------------------------------------------------------------
+        copy  "edk.act.save.all.asm"   ; FCTN+M key action + result message
+        copy  "edb.file.slottag.asm"   ; top-line slot tag "#N" (moved from bank 6:
+                                       ; the message-pane cluster's room came out of
+                                       ; bank 6's program segment; slottag is the
+                                       ; cheapest cohesive mover - position-independent,
+                                       ; single external caller via its own stub)
+        ;-----------------------------------------------------------------------
+        ; Cursor utilities - moved here from bank 6 (#160 sync overflow): the
+        ; message-pane cluster plus the post-sync dev growth left bank 6 ending
+        ; exactly on its >7f60 extension-island guard. The pair is self-contained
+        ; (only calls RAM-resident mkslot/clslot/task.vdp.cursor) and no bank-6
+        ; module calls it locally, so it re-homes here via main-table slots
+        ; 14/15 (TRAP-padding reuse per the cfg.hist.save precedent).
+        ;-----------------------------------------------------------------------
+        copy  "pane.cursor.blink.asm"      ; Cursor blink
+        copy  "pane.cursor.hide.asm"       ; Cursor hide
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bank9.asm" ; Bank specific stubs

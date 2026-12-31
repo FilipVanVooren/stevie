@@ -50,13 +50,13 @@ edb.line.unpack.fb.vector:
 
 ***************************************************************
 * Stub for "pane.cursor.blink"
-* bank6 vec.17
+* bank9 vec.14
 ********|*****|*********************|**************************
 pane.cursor.blink:
         mov   @pane.cursor.blink.vector,@trmpvector
-        b     @_trampoline.bank6.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 pane.cursor.blink.vector:
-        data  vec.17
+        data  vec.14
 
 ***************************************************************
 * Stub for "edb.line.unpack"
@@ -70,13 +70,33 @@ edb.line.unpack.vector:
 
 ***************************************************************
 * Stub for "pane.cursor.hide"
-* bank6 vec.18
+* bank9 vec.15
 ********|*****|*********************|**************************
 pane.cursor.hide:
         mov   @pane.cursor.hide.vector,@trmpvector
-        b     @_trampoline.bank6.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 pane.cursor.hide.vector:
-        data  vec.18
+        data  vec.15
+
+***************************************************************
+* Trampoline bank 9 with return
+********|*****|*********************|**************************
+_trampoline.bank9.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 9
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
 
 ***************************************************************
 * Trampoline bank 3 with return
@@ -149,6 +169,46 @@ _trampoline.bank6.ret:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* Stub for "pane.errline.drawcolor"
+* bank6 vec.40
+********|*****|*********************|**************************
+pane.errline.drawcolor:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data bankx.exttab+14  ; | i  p1 = Vector in bankx.exttab (slot 40)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "pane.errline.hide"
+* bank6 vec.39
+********|*****|*********************|**************************
+pane.errline.hide:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 6
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank6.rom        ; | i  p0 = bank address
+              data bankx.exttab+12  ; | i  p1 = Vector in bankx.exttab (slot 39)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
 * Stub for "vdp.colors.line"
 * bank6 vec.3
 ********|*****|*********************|**************************
@@ -190,13 +250,23 @@ pane.filebrowser.preview.vector:
 
 ***************************************************************
 * Stub for "edb.file.slottag"
-* bank6 vec.31
+* bank9 vec.12
 ********|*****|*********************|**************************
 edb.file.slottag:
-        mov   @edb.file.slottag.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; pane.topline: slot tag #N in the column-0 field (M2.1) - bank 6 keeps the bank-4 stub inside its 20 B headroom
-edb.file.slottag.vector:
-        data  vec.31
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank 9
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data vec.12           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
 
 ***************************************************************
 * Stub for "fb.dumpdirty"

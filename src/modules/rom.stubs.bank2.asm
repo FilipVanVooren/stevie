@@ -50,23 +50,23 @@ fb.vdpdump.vector:
 
 ***************************************************************
 * Stub for "pane.cursor.blink"
-* bank6 vec.17
+* bank9 vec.14
 ********|*****|*********************|**************************
 pane.cursor.blink:
         mov   @pane.cursor.blink.vector,@trmpvector
-        b     @_trampoline.bank6.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 pane.cursor.blink.vector:
-        data  vec.17
+        data  vec.14
 
 ***************************************************************
 * Stub for "pane.cursor.hide"
-* bank6 vec.18
+* bank9 vec.15
 ********|*****|*********************|**************************
 pane.cursor.hide:
         mov   @pane.cursor.hide.vector,@trmpvector
-        b     @_trampoline.bank6.ret ; Longjump
+        b     @_trampoline.bank9.ret ; Longjump
 pane.cursor.hide.vector:
-        data  vec.18
+        data  vec.15
 
 ***************************************************************
 * Stub for "pane.errline.show"

@@ -9,6 +9,16 @@
 * stays hand-written: rom.stubs.bankx.asm (conditional SAMS stubs).
 
 ***************************************************************
+* Stub for "info.display"
+* bank6 vec.37
+********|*****|*********************|**************************
+info.display:
+        mov   @info.display.vector,@trmpvector
+        b     @_trampoline.bank6.ret ; FCTN+M save-all result -> info pane (renderer lives in bank 6 with vdp.colors.line)
+info.display.vector:
+        data  bankx.exttab+8
+
+***************************************************************
 * Trampoline bank 3 with return
 ********|*****|*********************|**************************
 _trampoline.bank3.ret:
@@ -197,16 +207,6 @@ cmdb.dialog.close:
         jmp   _trampoline.bank6.ret ; open-into-buffer cancel action: dismiss the dialog stack of the prompt (WIP stage-2b)
 cmdb.dialog.close.vector:
         data  vec.19
-
-***************************************************************
-* Stub for "pane.cursor.blink"
-* bank6 vec.17
-********|*****|*********************|**************************
-pane.cursor.blink:
-        mov   @pane.cursor.blink.vector,@trmpvector
-        jmp   _trampoline.bank6.ret ; Longjump
-pane.cursor.blink.vector:
-        data  vec.17
 
 ***************************************************************
 * Trampoline bank E with return

@@ -24,6 +24,7 @@ errpane.init:
         ; Initialize
         ;------------------------------------------------------
         clr   @tv.error.visible     ; Set to hidden
+        clr   @tv.pane.type         ; Default pane type: error (red)
         li    tmp0,3
         mov   tmp0,@tv.error.rows   ; Number of rows in error pane
 
