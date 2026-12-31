@@ -202,7 +202,7 @@ Battery on the final tree (emulator suites, STEVIE_TEST_MODE per mode):
 - BASE DRIFT: branch is cut from origin/dev@1c06cf84; dev has since advanced
   6 commits — ALL docs/** only (PR #170 manual lane), zero overlap with this
   diff; rebase/merge expected conflict-free. Orchestrator owns upstream ops.
-- VERSION STAMPS: stay 2.4.5 (only build-info timestamp churn, uncommitted).
+- VERSION STAMPS: stay 2.4.6 (only build-info timestamp churn, uncommitted).
 - PRE-EXISTING QUIRK FOUND, NOT FIXED (out of scope): pane.colorscheme.load's
   "Dump colors for error pane (TAT)" path recolours a VISIBLE pane with the
   hardcoded >00f6 red regardless of @tv.pane.type — cycling the color scheme
