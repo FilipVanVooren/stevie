@@ -1000,6 +1000,57 @@ schedule it with the widest review margin. The :125@2480 disclosure (§16.5 L5) 
 (engine/b4/b6/b9 bytes only) but DOES warrant an orchestrator ruling before more key-context work
 stacks on the current trigger placement.
 
+### §16.7 Stage-2 CLOSURE CERTIFICATION + morning-lead refinement (post-ruling addendum)
+
+Per the orchestrator ruling (integrity caveat condition (a)), the ENTIRE stage-2 acceptance set
+was re-run against VERIFIED-FRESH composites built from the stage-2 commit itself (33d485bd,
+detached checkout, full ×3 build, zero-error gate sweep, composite mtimes postdating the source
+checkout):
+- splitview.stage1 4/4 + splitview.stage2 3/3 (the era's own test files) ×3 modes {2480,3080,6080}
+- boot / multifile / replace / quitdialog: all green
+- golden capture: IDENTICAL vs baseline
+- kbd-timing per mode: **2480 = 5 pass/3 fail {:125 white-box lifecycle, :196 short-taps pin,
+  :213 fast-seq pin} · 3080 = 6/2 {:196,:213} · 6080 = 7/1 {:213}**
+⇒ Two record corrections stand certified: (1) **:125@2480 red originates in the STAGE-2 commit**
+(the intercept block's presence) with the exact same per-mode signature as the stage-3a head —
+it was NOT introduced by stage 3a and is not a floor member; (2) the original stage-2 citation
+"kbd-timing 6+2" rested on a leftover composite; every OTHER stage-2 number reproduces exactly.
+
+Morning-lead refinement (ruling asked for the cheap discriminant): :125's peek targets are FIXED
+workspace words (WS_CODE >8375, WS_NEW >837C, ISRWS >83C6.. — tests/cases/kbd-timing.test.cjs:44-47);
+these RAM addresses do NOT shift with bank-8 program END, so the address-brittleness class is
+excluded FOR THE PEEK TARGETS themselves. The observed failure mode is behavioural (an extra
+WS_NEW>=>20 pulse inside the 6-frame hold window, or latch-window phase relative to the test's
+3-frame wait), which points adjudication at whatever the intercept block's presence does to
+bank-8 execution/timing of the keyboard path — not at address drift.
+
+Headroom ledger (measured tool tables, clean builds; dev-era baselines from S0 records):
+- b1: 42 → 38. NO committed hunk in this lane edits bank-1 code or its generated artifacts
+  (git diff dev..head: only bank-9 generated files moved; pane.vdpdump change is comment-only;
+  the edk.key.process gate experiment was fully reverted pre-commit). The −4 B residual is
+  UNATTRIBUTED at hunk granularity — open item for morning review (candidate classes:
+  iteration-log variance in the mid-stage measurement, or assembler/table regeneration ripples
+  inside the b1 image). Bank 1 remains off-limits for additions tonight regardless.
+- b4: 374 → 342 (stage-3a topline gate + range relay ≈ −32). Legal room remaining.
+- b8: 70 → 22 (stage-2: intercept ≈ −25, activate switch-gate ≈ −23) → 10 (stage-3a: frame-wrap
+  + dedup, net of the byte-form slim-down ≈ −12). **10 B spare is the tightest legal point on
+  the branch**; any further b8 growth needs offsetting cuts or relocation. ALT data point (ruling
+  asked for it): the generated inline-plain stub-record variant of the trigger OVERFLOWS the
+  bank-8 guard even with the hand-written gate slimmed to `bl @split.engage` — the stub's own
+  emitted sequence plus residue exceeds the ceiling; the mid-abort tool table (spare 70) is
+  worthless, the guard is authoritative. Trigger relocation therefore requires cutting b8 bytes
+  elsewhere first (playbook surgery) — not attempted tonight.
+- b9: ~3502 (S0 tool) → 3406 (stage-1 era log; calc.budget + module frame) → 1736 (stage-2;
+  split.engine ≈ 1.66 KB + fb.restore record) → 1486 (stage-3a; G0/G1'/native-walk/strip.task/
+  (here)-shift, net −38). 1486 B spare confirms the S0 prediction held through three stages.
+- b6/b2/b3/b5/b7/a–d/e/f: unchanged this arc (b2 6, b3 70, b6 38, b7 138 remain LOW-class flags
+  carried from earlier lanes).
+
+Freshness-gate compliance: every battery number cited in the final report of this run derives
+from composites built AFTER the last source edit of the referenced tree (closure re-run above;
+stage-3a head verification at 6b3e264b; this appendicitis-free addendum commits docs-only over a
+clean tree). Protocol adopted for the next dispatch per ruling (b).
+
 — End of WIP plan (v5, post-S1-stage-3a). S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
 indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–2 landed
