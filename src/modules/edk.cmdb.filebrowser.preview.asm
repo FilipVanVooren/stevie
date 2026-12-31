@@ -2,7 +2,7 @@
 * Purpose...: Toggle file preview mode in filebrowser
 
 edk.act.filebrowser.preview:
-        .pushregs 0                 ; Push return address and registers on stack
+        .pushregs 3                 ; Push return address and tmp0-tmp3
         ;------------------------------------------------------
         ; Flip the preview mode flag
         ;------------------------------------------------------
@@ -27,9 +27,45 @@ edk.act.filebrowser.preview.flip:
         mov   @cat.filecount,tmp0   ; Catalog loaded?
         jeq   edk.act.filebrowser.preview.exit
         ;------------------------------------------------------
+        ; The flip changes the page size under the preserved page
+        ; anchor: a preview page holds one column, a three-column
+        ; page holds three. Realign cat.fpicker.idx down to a whole
+        ; page of the layout about to be drawn, so the window
+        ; pane.filebrowser renders and the page arithmetic built on
+        ; it (currentpage, the hilighter's row/column math, the
+        ; column jumps) agree. Without this the window starts
+        ; mid-page and the highlight walks a phantom column where
+        ; no - or the wrong - files are drawn. For an already
+        ; aligned anchor this is the identity; every navigation
+        ; caller keeps the anchor page-aligned, only this flip
+        ; changes the page size under it.
+        ;------------------------------------------------------
+        mov   @cat.norowscol,tmp2   ; Rows per column (same in both layouts)
+        jeq   edk.act.filebrowser.preview.redraw
+                                    ; No geometry yet: leave the anchor alone
+        mov   tmp2,tmp1             ; Default page size: one column
+        mov   @pv.on,tmp0
+        jeq   edk.act.filebrowser.preview.align.three
+        jmp   edk.act.filebrowser.preview.align.div
+edk.act.filebrowser.preview.align.three:
+        a     tmp2,tmp1             ; \ Preview off: page = three columns
+        a     tmp2,tmp1             ; /
+        ;------------------------------------------------------
+        ; Offset of the anchor within its page: divide the 32-bit
+        ; dividend (tmp2:tmp3) by the page size in tmp1; tmp2 gets
+        ; the page number, tmp3 the offset. Subtract the offset to
+        ; land on the page start.
+        ;------------------------------------------------------
+edk.act.filebrowser.preview.align.div:
+        mov   @cat.fpicker.idx,tmp3 ; Anchor to realign
+        clr   tmp2                  ; Hi-word of the dividend
+        div   tmp1,tmp2             ; tmp3 = offset on the page
+        s     tmp3,@cat.fpicker.idx ; Anchor := start of its page
+        ;------------------------------------------------------
         ; Redraw with the new layout (hilight and command line
         ; are restored by pane.filebrowser)
         ;------------------------------------------------------
+edk.act.filebrowser.preview.redraw:
         bl    @pane.filebrowser     ; \ stub -> bank 4
                                     ; /
         ;------------------------------------------------------
@@ -47,7 +83,7 @@ edk.act.filebrowser.preview.off:
         ; Exit
         ;------------------------------------------------------
 edk.act.filebrowser.preview.exit:
-        .popregs 0                  ; Pop registers and return to caller
+        .popregs 3                  ; Pop registers and return to caller
                                     ;
                                     ; The caller reached this action through
                                     ; the bank 6 trampoline, which saves a

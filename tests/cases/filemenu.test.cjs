@@ -1,10 +1,9 @@
 'use strict';
 // The "File" menu after the standalone Catalog dialog was removed: every
-// choice keeps a working letter marker, "Recent/Favorites" carries the
-// MARKED E trigger for the recent-files picker (owner directive: the
-// promoted letter goes on the row's first-named feature); H and F stay
-// bound and functional but UNMARKED (Option-A precedent from the rename),
-// while "Insert/Append" still marks
+// choice keeps a working letter marker, "Recent/Favorites" carries TWO
+// markers - the E trigger for the recent-files picker and the F trigger
+// for the favorites list (owner directive: both letters are bound per the
+// keymap, so both show), while "Insert/Append" still marks
 // I and A, the retired "Cat" entry leaves no trace
 // ('C' is inert and the legend never offers it), and the retired
 // "Buffers" entry leaves no trace either ('B' is inert; buffers live on
@@ -27,11 +26,12 @@ const MARKER = '\u00b7';
 const MENU = [['New', 'N'], ['Open', 'O'], ['Save', 'S'],
               ['Insert/Append', 'I'], ['Insert/Append', 'A'],
               ['Delete', 'D'], ['Print', 'P'],
-              ['Run', 'R'], ['Recent/Favorites', 'e']];   // the mark sits on the label's lower-case 'e'
+              ['Run', 'R'], ['Recent/Favorites', 'e'],
+              ['Recent/Favorites', 'F']];   // marks sit on Recent's 'e' and Favorites' 'F'
 /** Locked-menu words - the read-only subset, same marker convention. */
 const MENU_LOCKED = [['New', 'N'], ['Open', 'O'], ['Save', 'S'],
                      ['Delete', 'D'], ['Print', 'P'], ['Run', 'R'],
-                     ['Recent/Favorites', 'e']];
+                     ['Recent/Favorites', 'e'], ['Recent/Favorites', 'F']];
 
 /** Boot an editor with one line of text in it, optionally AUTOLOCK-protected. */
 function prepare(options = {}) {
@@ -87,12 +87,10 @@ test('the file menu spells out Recent/Favorites and marks every entry', () => {
     assert.doesNotMatch(info, /\bBuffers\b/,
                         assertions.describe(machine, 'The moved Buffers entry must not be offered.'));
     assertMarkers(machine, info, markers, MENU);
-    // Negative pins (owner directive): the row carries exactly ONE marked
-    // letter - the trigger E, drawn over the label's lower-case 'e' of
-    // Recent. No marker may sit on the entry's R (it reads as "R opens
-    // Recent...", but R runs programs) nor on Favorites' F (bound, kept,
-    // deliberately unmarked under the one-promoted-letter ruling).
-    for (const letter of ['R', 'F']) {
+    // Negative pin: no marker may sit on the entry's R (it reads as "R
+    // opens Recent...", but R runs programs). E and F are both marked
+    // above - they are the two bound triggers of the row.
+    for (const letter of ['R']) {
         const column = info.indexOf('Recent/Favorites') +
                        'Recent/Favorites'.indexOf(letter);
         assert.notEqual(markers[column], MARKER,
