@@ -11,9 +11,12 @@
 * BOTH invoke paths (the raise sequence and the confirm repaint in
 * edk.act.cmdb.load.buf) pick it up without caller-side changes.
 *
-*   - List placement follows the picker-family precedent (dialog.hist/
-*     fav): the list lives in the area ABOVE the command pane, cleared
-*     with the same filv idiom, at absolute screen rows. The pane
+*   - List placement follows the golden File Buffers geometry
+*     (dialog.list.head/first in equ.asm): the list lives in the area
+*     ABOVE the command pane, cleared with the same filv idiom, at
+*     absolute screen rows starting at dialog.list.first - the same
+*     first-list row the ^K switcher and the pickers use (owner
+*     directive; the panel used to start at screen row 0). The pane
 *     itself (header/hint/keys/prompt line) is never touched, so
 *     pane.cmdb.draw - shared machinery - keeps working unchanged and
 *     never writes a panel cell: the rows survive every full pane
@@ -59,10 +62,12 @@
 *   [65..66]" *" when the slot is dirty (bufrow's columns)
 *   [69..74]"(here)" on the ACTIVE slot (matches the '(free)'
 *           parenthesised-word house style; the mockup's notation)
-* Rows run from screen row 0 down, one per slot up to @edb.table.limit
-* (the STEVCFG FILES cap, 1..10 - config-driven, never hardcoded);
-* the worst geometry (2480: 16 rows above the pane) hosts the full
-* grid without scrolling or glyph compaction.
+* Rows run from dialog.list.first down (the golden first-list row -
+* two rows of margin above, as in the File Buffers switcher), one per
+* slot up to @edb.table.limit (the STEVCFG FILES cap, 1..10 -
+* config-driven, never hardcoded); the worst geometry (2480: 16 rows
+* above the pane) hosts the full grid without scrolling or glyph
+* compaction.
 *
 * The shared edb.diag.rowbuf (>ada6) is reused as the row scratch:
 * both consumers are strictly serialised modal dialogs and every row
@@ -85,7 +90,8 @@
 *        bank-8 queries)
 *--------------------------------------------------------------
 * OUTPUT
-* screen rows 0..limit-1 above the pane = the panel; @wyx restored
+* screen rows dialog.list.first..(dialog.list.first + limit - 1)
+* above the pane = the panel; @wyx restored
 *--------------------------------------------------------------
 * Register usage
 * tmp0-tmp4
@@ -249,11 +255,14 @@ dialog.loadbuf.panel.lengthset:
         li      tmp2,>4e00
         movb    tmp2,*tmp1
         ;------------------------------------------------------
-        ; Show the row: screen row = slot index, column 2 (the
-        ; dialog.bufs.show idiom). xutst0 leaves @wyx past the row -
-        ; recomputed every pass, so no restore is needed here.
+        ; Show the row: screen row = dialog.list.first + slot index
+        ; (the golden first-list row - the dialog.bufs.show /
+        ; dialog.hist.show idiom), column 2. xutst0 leaves @wyx past
+        ; the row - recomputed every pass, so no restore is needed
+        ; here.
         ;------------------------------------------------------
         mov   tmp4,tmp0
+        ai    tmp0,dialog.list.first   ; Shared first-list row (equ.asm)
         sla   tmp0,8                    ; Row in the MSB of the YX position
         ori   tmp0,2                    ; One column inside the pane
         mov   tmp0,@wyx                 ; Set cursor position

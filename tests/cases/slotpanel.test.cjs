@@ -100,6 +100,19 @@ function panelRows(machine) {
     return screenRows(machine, {trim: false}).slice(0, GEOM.paneTop);
 }
 
+/**
+ * The panel's list-origin row inside the scanned region: the first
+ * "  #N " row (the panel's fixed column-2 prefix). Derived from content,
+ * never baked in - the golden contract (owner directive) is that this
+ * equals the File Buffers switcher's list-origin row, checked live in the
+ * cross-check case below.
+ */
+function listOrigin(rows) {
+    const o = rows.findIndex((r) => /^ {2}#\d+\s/.test(r));
+    assert.ok(o >= 0, `no panel row found above the pane:\n${rows.join('\n')}`);
+    return o;
+}
+
 /** Type a filename into the Open dialog and submit with ENTER (straight-load). */
 function openAuto(machine, name) {
     machine.combo('ctrl+o').run(20).press('f3').run(5);
@@ -158,31 +171,32 @@ test('the raised panel renders one accurate row per slot (clean, dirty*, free, a
     const cap = filesCap(machine);
     assert.ok(cap >= 2 && cap <= 10, `FILES cap out of range: ${cap}`);
     const rows = panelRows(machine);
+    const o = listOrigin(rows);
 
     // Row count follows the cap, never a hardcoded ten.
-    assert.match(rows[cap - 1], new RegExp(`^\\s*#${cap}\\s`),
-                 `last panel row must be slot #${cap}: ${JSON.stringify(rows[cap - 1])}`);
-    if (cap < GEOM.paneTop) {
-        assert.doesNotMatch(rows[cap] || '', /#\d/,
+    assert.match(rows[o + cap - 1], new RegExp(`^\\s*#${cap}\\s`),
+                 `last panel row must be slot #${cap}: ${JSON.stringify(rows[o + cap - 1])}`);
+    if (o + cap < GEOM.paneTop) {
+        assert.doesNotMatch(rows[o + cap] || '', /#\d/,
                             'no panel row may render past the FILES cap');
     }
 
     // #1: ALPHA, dirty star, NOT active (slot #2 holds the focus now).
-    assert.match(rows[0], /^\s*#1\s+\S*ALPHA/, `row #1 wrong: ${JSON.stringify(rows[0])}`);
-    assert.ok(rows[0].includes('*'), `dirty slot must show '*': ${JSON.stringify(rows[0])}`);
-    assert.ok(!rows[0].includes('(here)'), 'inactive slot must not carry the marker');
+    assert.match(rows[o], /^\s*#1\s+\S*ALPHA/, `row #1 wrong: ${JSON.stringify(rows[o])}`);
+    assert.ok(rows[o].includes('*'), `dirty slot must show '*': ${JSON.stringify(rows[o])}`);
+    assert.ok(!rows[o].includes('(here)'), 'inactive slot must not carry the marker');
 
     // #2: BETA, clean (no star), active marker.
-    assert.match(rows[1], /^\s*#2\s+\S*BETA/, `row #2 wrong: ${JSON.stringify(rows[1])}`);
-    assert.ok(!rows[1].includes('*'),
-                `clean slot must not show '*': ${JSON.stringify(rows[1])}`);
-    assert.ok(rows[1].includes('(here)'), `active slot must be marked: ${JSON.stringify(rows[1])}`);
+    assert.match(rows[o + 1], /^\s*#2\s+\S*BETA/, `row #2 wrong: ${JSON.stringify(rows[o + 1])}`);
+    assert.ok(!rows[o + 1].includes('*'),
+                `clean slot must not show '*': ${JSON.stringify(rows[o + 1])}`);
+    assert.ok(rows[o + 1].includes('(here)'), `active slot must be marked: ${JSON.stringify(rows[o + 1])}`);
 
     // #3 and the tail: free slots.
-    assert.match(rows[2], /^\s*#3\s+\(free\)/, `row #3 wrong: ${JSON.stringify(rows[2])}`);
+    assert.match(rows[o + 2], /^\s*#3\s+\(free\)/, `row #3 wrong: ${JSON.stringify(rows[o + 2])}`);
     for (let i = 3; i < cap; i++) {
-        assert.match(rows[i], new RegExp(`^\\s*#${i + 1}\\s+\\(free\\)`),
-                     `row #${i + 1} wrong: ${JSON.stringify(rows[i])}`);
+        assert.match(rows[o + i], new RegExp(`^\\s*#${i + 1}\\s+\\(free\\)`),
+                     `row #${i + 1} wrong: ${JSON.stringify(rows[o + i])}`);
     }
 
     // The pane composition below is untouched: header on its geometry row.
@@ -201,10 +215,11 @@ test('every geometry hosts the full panel above the pane without scrolling', () 
 
     const cap = filesCap(machine);
     const rows = panelRows(machine);
+    const o = listOrigin(rows);
     // Full grid visible at once: first and last slot rows both rendered,
     // nothing scrolled or glyph-compacted away.
-    assert.match(rows[0], /^\s*#1\s/, `first slot row missing in mode ${mode}`);
-    assert.match(rows[cap - 1], new RegExp(`^\\s*#${cap}\\s`),
+    assert.match(rows[o], /^\s*#1\s/, `first slot row missing in mode ${mode}`);
+    assert.match(rows[o + cap - 1], new RegExp(`^\\s*#${cap}\\s`),
                  `last slot row missing in mode ${mode} (compact fallback would fail here)`);
     // Pane chrome intact at the mode's fixed rows.
     const all = screenRows(machine, {trim: false});
@@ -212,6 +227,44 @@ test('every geometry hosts the full panel above the pane without scrolling', () 
     assert.ok(all[GEOM.hint].includes('ENTER=#1(auto)'),
               `stage-2b hint must survive at row ${GEOM.hint}: ${JSON.stringify(all[GEOM.hint])}`);
     noCrash(machine, `geometry ${mode}`);
+});
+
+// ----------------------------------------------------------------------------
+// (2b) Golden-placement contract (owner directive): the slot panel's table
+// starts on the SAME screen row as the File Buffers switcher's list - the
+// picker family used to render from the very top row. The expected row is
+// derived live from the ^K dialog (#165 cross-check technique), never
+// baked in as a magic number.
+// ----------------------------------------------------------------------------
+
+test('the panel list origin equals the live File Buffers list origin', () => {
+    const machine = boot({ALPHA, BETA, GAMMA});
+    openAuto(machine, 'DSK1.ALPHA');
+    // Settle like the accuracy case does - raising chords straight after
+    // the load can outrun the 6080 mode's slower repaint.
+    machine.waitForText('ALPHA LINE ONE', {timeout: 2000});
+    machine.run(20);
+
+    // Golden reference: the File Buffers switcher (^K). Its slot rows
+    // carry the same "  #N " prefix the panel renders.
+    machine.combo('ctrl+k').run(60);
+    const bufs = panelRows(machine);
+    const golden = listOrigin(bufs);
+    machine.press('esc').run(60);            // F9 back to the editor
+
+    raisePicker(machine, 'DSK1.BETA');
+    assert.ok(promptUp(machine), 'the picker must be up for the comparison');
+    const rows = panelRows(machine);
+    const origin = listOrigin(rows);
+    assert.equal(origin, golden,
+                 `panel list origin row ${origin} != File Buffers list origin row ${golden}`);
+    // The header-less panel keeps everything above its origin clear -
+    // no residue climbing back into the margin.
+    for (let r = 0; r < origin; r++) {
+        assert.equal(rows[r].trim(), '',
+                     `row ${r} above the panel must be blank: ${JSON.stringify(rows[r])}`);
+    }
+    noCrash(machine, 'golden placement cross-check');
 });
 
 // ----------------------------------------------------------------------------
@@ -234,7 +287,7 @@ test('digit at an occupied slot still confirms; the panel persists into the conf
               `confirm hint must render at row ${GEOM.hint}: ${JSON.stringify(all[GEOM.hint])}`);
     // ... and the slot panel survived the confirm repaint (snapshot cells).
     const rows = panelRows(machine);
-    assert.match(rows[0], /^\s*#1\s+\S*ALPHA/, `panel must persist through confirm: ${JSON.stringify(rows[0])}`);
+    assert.match(rows[listOrigin(rows)], /^\s*#1\s+\S*ALPHA/, `panel must persist through confirm: ${JSON.stringify(rows[0])}`);
 
     machine.press('enter').run(30);      // discard-and-proceed
     waitLoaded(machine, 'DSK1.BETA');
@@ -285,8 +338,9 @@ test('invalid input keeps the prompt alive AND the panel intact (error-stay)', (
               'invalid input must not load anything');
     // Error-stay must not disturb the snapshot either.
     const rows = panelRows(machine);
-    assert.match(rows[0], /^\s*#1\s+\S*ALPHA/, `panel must survive error-stay: ${JSON.stringify(rows[0])}`);
-    assert.ok(rows[0].includes('(here)'), 'active marker must survive error-stay');
+    const o = listOrigin(rows);
+    assert.match(rows[o], /^\s*#1\s+\S*ALPHA/, `panel must survive error-stay: ${JSON.stringify(rows[o])}`);
+    assert.ok(rows[o].includes('(here)'), 'active marker must survive error-stay');
     noCrash(machine, 'invalid-input error-stay with panel');
 });
 
