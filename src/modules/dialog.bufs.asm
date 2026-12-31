@@ -47,8 +47,11 @@
 *---------------------------------------------------------------
 * Rows of the buffer pane (the area above the command buffer)
 *---------------------------------------------------------------
-dialog.bufs.head    equ  2           ; Column header (row 2, two rows of margin)
-dialog.bufs.first   equ  4           ; First slot row (head + 2: header, rule)
+* The golden geometry: dialog.list.head/first (equ.asm) carry this
+* module's original placement so the picker family (dialog.hist,
+* dialog.loadbuf.panel) lands its lists on the same rows.
+dialog.bufs.head    equ  dialog.list.head    ; Column header (row 2, two rows of margin)
+dialog.bufs.first   equ  dialog.list.first   ; First slot row (head + 2: header, rule)
 dialog.bufs.width   equ  78          ; Rule / color bar width (full 80-col screen)
 
 ***************************************************************

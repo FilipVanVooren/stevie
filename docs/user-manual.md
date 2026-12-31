@@ -9,7 +9,7 @@ files — on the order of 65 000 indexable lines — without you having to think
 about memory management. Stevie is free software, licensed under the GPLv3 or
 later.
 
-This manual describes version **2.4.4**.
+This manual describes version **2.4.5**.
 
 ## Contents
 
@@ -20,16 +20,20 @@ This manual describes version **2.4.4**.
   - [4.1 Cursor movement](#41-cursor-movement)
   - [4.2 Deleting and inserting](#42-deleting-and-inserting)
 - [5. Menus](#5-menus)
-  - [5.1 The Shortcuts menu](#51-the-shortcuts-menu)
-  - [5.2 The File menu](#52-the-file-menu)
-  - [5.3 The Options menu](#53-the-options-menu)
-  - [5.4 Cart, Basic and Help](#54-cart-basic-and-help)
+  - [5.1 The File menu](#51-the-file-menu)
+  - [5.2 The Basic menu](#52-the-basic-menu)
+  - [5.3 The Cart menu](#53-the-cart-menu)
+  - [5.4 The Shortcuts menu](#54-the-shortcuts-menu)
+  - [5.5 The Options menu](#55-the-options-menu)
+  - [5.6 The Help menu](#56-the-help-menu)
 - [6. Searching and replacing](#6-searching-and-replacing)
   - [6.1 Find](#61-find)
   - [6.2 Replace](#62-replace)
 - [7. Moving around](#7-moving-around)
-  - [7.1 Goto line](#71-goto-line)
-  - [7.2 Horizontal scroll and tabs](#72-horizontal-scroll-and-tabs)
+  - [7.1 Cursor movement](#71-cursor-movement)
+  - [7.2 Screen and view movement](#72-screen-and-view-movement)
+  - [7.3 Through the file](#73-through-the-file)
+  - [7.4 Horizontal scroll and tabs](#74-horizontal-scroll-and-tabs)
 - [8. Working with files](#8-working-with-files)
   - [8.1 Open](#81-open)
   - [8.2 Several files at once](#82-several-files-at-once)
@@ -102,7 +106,7 @@ load:
 Load the Stevie cartridge image (for example into a FinalGROM99) and start the
 console. After the console title screen, the cartridge menu appears; choose the
 **STEVIE** entry — its name carries the version and the screen format, for
-example `STEVIE 2.4.4-30` (usually by typing its number, or by pressing SPACE
+example `STEVIE 2.4.5-30` (usually by typing its number, or by pressing SPACE
 on it). Stevie clears the screen, initialises, and drops you into the editor
 with an empty buffer:
 
@@ -146,7 +150,7 @@ in.
 of a line opens a new line instead of running into the margin; when it is
 off, ENTER at the end of a line does not split the line. While it is on, the
 bottom line shows `INS+` beside the mode. Turn it on in the Options menu
-(**A**uto-Insert, §5.3); it is also the `AUTOINSERT` setting (§11).
+(**A**uto-Insert, §5.5); it is also the `AUTOINSERT` setting (§11).
 
 ### 4.1 Cursor movement
 
@@ -160,8 +164,8 @@ bottom line shows `INS+` beside the mode. Turn it on in the Options menu
 | FCTN 4 (`^X`) | Page down |
 | FCTN V / B | Top / bottom of the visible screen |
 | `^V` / `^B` | Top / bottom of the whole file |
-| FCTN 5 / `^W` | Scroll the view window right / left (§7.2) |
-| FCTN 7 / `^T` | Next / previous tab stop (§7.2) |
+| FCTN 5 / `^W` | Scroll the view window right / left (§7.4) |
+| FCTN 7 / `^T` | Next / previous tab stop (§7.4) |
 
 ### 4.2 Deleting and inserting
 
@@ -186,42 +190,29 @@ the same way, and F9 backs out one level.
 
 ![The Main Menu](images/manual/03-main-menu.png)
 
-The Main Menu offers:
+The menu bar reads *File Basic Cart Shortcuts Options Help Lock Quit* —
+eight choices, six of which open a sub-menu that gets its own subsection
+below:
 
 | Choice | Opens |
 |---|---|
-| **F**ile | File operations (§5.2) |
-| **B**asic | TI BASIC session controls (§12) |
-| **C**art | Cartridge type / FinalGROM options (§5.4) |
-| **S**hortcuts | The toggle panel (§5.1) |
-| **O**ptions | Configuration (§5.3) |
-| **H**elp | The help screens (§5.4) |
-| **L**ock / **U**nlock | Make the editor read-only, or unlock it (§10.5) |
+| **F**ile | File operations (§5.1) |
+| **B**asic | TI BASIC session controls (§5.2) |
+| **C**art | Cartridge type / FinalGROM options (§5.3) |
+| **S**hortcuts | The toggle panel (§5.4) |
+| **O**ptions | Configuration (§5.5) |
+| **H**elp | The help screens (§5.6) |
+| **L**ock / **U**nlock | Make the current buffer read-only, or unlock it (§10.5) |
 | **Q**uit | Leave Stevie (§8.9) |
 
-### 5.1 The Shortcuts menu
+**Lock** and **Quit** are single actions rather than sub-menus, so they do
+not get a subsection of their own. Locking makes the current buffer
+read-only and swaps the menu bar's **Lock** entry to **Unlock**; while a
+buffer is locked, the File menu drops its insert operations and the Options
+menu drops Auto-Insert (§10.5). Quit leaves Stevie, saving first when it
+can (§8.9).
 
-The **Shortcuts** menu (Main Menu → **S**, or **`^/`** in the editor) is a
-one-key toggle panel for the things you switch often:
-
-![The Shortcuts menu](images/manual/04-shortcuts.png)
-
-| Choice | Marker | Toggles |
-|---|---|---|
-| **C**olors | C | Cycle the colour scheme (same as `^Z`, §10.3) |
-| **F**ind / **R**eplace | F, R | Open the Find or Replace dialog (§6) |
-| **G**oto | G | Open the Goto-line dialog (§7.1) |
-| **U**ser ruler | U | Show or hide the column ruler (§10.1) |
-| Gu**t**ter | T | Show or hide the line-number gutter (§10.2) |
-| **M1** / **M2** | 1, 2 | Set the block start / end marker (§9) |
-
-Each entry is marked with the letter or digit that triggers it. The markers
-are not always the first letter of the label: **R** already opens Replace, so
-the ruler is marked with its **U**; **G** and **U** are taken, so the gutter
-is marked with the **T** of "Gutter"; and M1/M2 carry the digit keys **1**
-and **2**. Pressing a marker performs the action.
-
-### 5.2 The File menu
+### 5.1 The File menu
 
 Main Menu → **F** opens the File menu:
 
@@ -244,12 +235,77 @@ Insert/Append is one label carrying two markers, marked on the respective
 letters (I and A). The Recent/Favorites entry likewise carries two
 markers: **E** opens the recent-files list and **F** the favorites list.
 **H** still opens the recent-files list but stays unmarked; no marker sits
-on the entry's R, because R runs programs. When the editor buffer is locked (§10.5) the menu trims to what a
-read-only file allows: New, Open, Save, Delete, Print, Run and
-Recent/Favorites — no insert operations. The buffer list
-lives on the **`^K`** chord now, not on a menu letter (§8.2).
+on the entry's R, because R runs programs. **R** opens the *Run program
+image (EA5)* dialog — the same dialog as **`^J`** (§8.8): type a filename
+or pick one from the catalog, and ENTER loads the image into memory and
+runs it. The buffer list lives on the **`^K`** chord, not on a menu letter
+(§8.2).
 
-### 5.3 The Options menu
+When the editor buffer is locked (§10.5) the menu trims to what a
+read-only file allows: New, Open, Save, Delete, Print, Run and
+Recent/Favorites — no insert operations.
+
+### 5.2 The Basic menu
+
+Main Menu → **B** opens the Basic menu, which lists Stevie's three TI
+BASIC sessions:
+
+| Session | Marker | Action |
+|---|---|---|
+| TI Basic #1 | 1 | Enter the first TI BASIC session (§12) |
+| TI Basic #2 | 2 | Enter the second TI BASIC session (§12) |
+| TI Basic #3 | 3 | Enter the third TI BASIC session (§12) |
+
+From the Basic menu you can also bring a session's program into the editor:
+**SPACE** unpacks the tokenised program of the active session into the
+editor at the cursor line, and **F5** toggles AutoUnpack — with it on (the
+`AUTOUNPACK` setting, §11) the program unpacks automatically when you
+return from TI BASIC. To go back to Stevie, type `END` — or press F9 — in
+TI BASIC. Chapter 12 covers the sessions, the token decoding and the
+cursor position Stevie restores in detail. Pressing **B** while the buffer
+is locked does nothing (§10.5): there is no program to unpack into a
+read-only buffer.
+
+### 5.3 The Cart menu
+
+Main Menu → **C** opens the Cart menu, whose hint reads *Select currently
+inserted cartridge*. It has a single entry:
+
+| Choice | Marker | Action |
+|---|---|---|
+| **FinalGROM** 99 | F | Load a cartridge image from the SD card |
+
+The *FinalGROM 99* dialog asks for the filename of the cartridge image
+without the `.bin` extension (maximum 8 characters); the image must sit in
+the same directory as Stevie. **ENTER** loads the image and runs it as a
+cartridge — the console switches over to the video mode the cartridge
+expects — and **F3** clears the line. Loading a cartridge image replaces
+what Stevie runs, so it raises the *Unsaved changes* guard first when the
+buffer has unsaved edits (§14).
+
+### 5.4 The Shortcuts menu
+
+The **Shortcuts** menu (Main Menu → **S**, or **`^/`** in the editor) is a
+one-key toggle panel for the things you switch often:
+
+![The Shortcuts menu](images/manual/04-shortcuts.png)
+
+| Choice | Marker | Toggles |
+|---|---|---|
+| **C**olors | C | Cycle the colour scheme (same as `^Z`, §10.3) |
+| **F**ind / **R**eplace | F, R | Open the Find or Replace dialog (§6) |
+| **G**oto | G | Open the Goto-line dialog (§7.3) |
+| **U**ser ruler | U | Show or hide the column ruler (§10.1) |
+| Gu**t**ter | T | Show or hide the line-number gutter (§10.2) |
+| **M1** / **M2** | 1, 2 | Set the block start / end marker (§9) |
+
+Each entry is marked with the letter or digit that triggers it. The markers
+are not always the first letter of the label: **R** already opens Replace, so
+the ruler is marked with its **U**; **G** and **U** are taken, so the gutter
+is marked with the **T** of "Gutter"; and M1/M2 carry the digit keys **1**
+and **2**. Pressing a marker performs the action.
+
+### 5.5 The Options menu
 
 Main Menu → **O** opens the Options menu:
 
@@ -265,22 +321,26 @@ Main Menu → **O** opens the Options menu:
 | **S**ave settings | S | Write the current options to `DSK1.STEVCFG` (§11) |
 
 Clock is marked on the **O** of "Clock" because **C** is already Clipboard.
-When the buffer is locked, Auto-Insert drops off the menu — a read-only file
-has nothing to auto-insert.
+The choices here are the options the settings file stores (§11):
+`AUTOINSERT`, `CLIPBOARD`, `CLOCK`, `FONT` and `LINELEN` — **S**ave settings
+writes them all out in one go. When the buffer is locked, Auto-Insert drops
+off the menu — a read-only file has nothing to auto-insert (§10.5).
 
-### 5.4 Cart, Basic and Help
+### 5.6 The Help menu
 
-**Cart** (Main Menu → **C**) selects the cartridge Stevie works with; the
-**FinalGROM 99** entry loads a cartridge image from the SD card — type the
-filename without the `.bin` extension (maximum 8 characters); the image must
-sit in the same directory as Stevie.
+Main Menu → **H** (or **`^H`** in the editor) opens the built-in help — two
+pages of key reference mirroring §13, with a page counter (`1/2`, `2/2`) in
+the top-right corner:
 
-**Basic** (Main Menu → **B**) controls the three TI BASIC sessions (§12).
+- Page 1 lists the editing chords in columns: cursor movement, file
+  commands and modifiers.
+- Page 2 continues with the clipboard, file-picker (catalog) and block-mode
+  chords, and closes with the licence note — GPLv3 or later, no warranty.
 
-**Help** (Main Menu → **H**, or **`^H`** in the editor) opens the built-in
-help: two pages of key reference mirroring §13, plus the build information
-and the bug-report address, `https://github.com/FilipVanVooren/stevie`.
-**SPACE** turns the page; **F9** or ENTER closes it.
+Underneath, the dialog pane always shows the build information (*Build: … —
+Stevie 2.4.5 — (c)2018-2026 Filip Van Vooren*) and the bug-report address,
+`https://github.com/FilipVanVooren/stevie`. **SPACE** turns to the next
+page, **ENTER** closes the help and **F9** backs out.
 
 ## 6. Searching and replacing
 
@@ -320,14 +380,74 @@ answers with:
 
 ## 7. Moving around
 
-### 7.1 Goto line
+Moving around in Stevie means three different things: stepping the caret
+through the text, moving the view window — the screenful of lines you see —
+and jumping through the file itself. The chords all live in the editor; the
+table gathers them in one place:
 
-Press **`^G`** to open the Goto dialog, type a line number — or `0` for the
-end of the file — and press ENTER.
+| Key | Action | Detail |
+|---|---|---|
+| FCTN E / X | Caret up / down | §7.1 |
+| FCTN S / D | Caret left / right | §7.1 |
+| FCTN H / L | Start / end of line | §7.1 |
+| FCTN J / K | Previous / next word (within the line) | §7.1 |
+| FCTN 6 (`^E`) / FCTN 4 (`^X`) | Page up / down | §7.2 |
+| FCTN V / B | Caret to top / bottom of the visible screen | §7.2 |
+| `^V` / `^B` | Top / bottom of the whole file | §7.3 |
+| `^G` | Goto line | §7.3 |
+| FCTN 5 / `^W` | Scroll the view window right / left | §7.4 |
+| FCTN 7 / `^T` | Next / previous tab stop | §7.4 |
+
+These are the same chords §4.1 lists in its cursor table; they are repeated
+here so this chapter can be used on its own.
+
+### 7.1 Cursor movement
+
+The caret chords are the everyday ones:
+
+| Key | Action |
+|---|---|
+| FCTN E / X | Up / Down |
+| FCTN S / D | Left / Right |
+| FCTN H / L | Home (start of line) / End (end of line) |
+| FCTN J / K | Previous word / Next word |
+
+Word jumps stay inside the line: FCTN J at the first column does nothing,
+and FCTN K stops at the last character of the line. Home and End refer to
+the *line*, not the file — for the whole file see §7.3. With the
+line-number gutter visible (§10.2), End stops at the last visible column,
+so the cursor never lands in the hidden right part of a long line.
+
+### 7.2 Screen and view movement
+
+**FCTN 6** (`^E`) and **FCTN 4** (`^X`) page up and down: each press moves
+the view one screenful and puts the caret on the top line of the new page.
+Paging respects the file ends: FCTN 6 on the first page leaves the view
+where it is, and FCTN 4 stops as soon as a page holds the last line —
+`^B` (§7.3) reaches the true end of the file.
+
+**FCTN V** and **FCTN B** move the caret to the top and bottom of the
+*visible* screen without scrolling anything: FCTN V jumps the caret up to
+the first line now on screen, FCTN B down to the last one. To move the view
+itself to the ends of the file, use `^V` / `^B` (§7.3).
+
+### 7.3 Through the file
+
+**`^V`** jumps the caret — and the view — to the first line of the file.
+**`^B`** jumps to the end: Stevie scrolls so the last screenful fills the
+view and puts the caret on the last line. When the whole file already fits
+on screen, `^B` has nothing to do.
+
+For a known destination, press **`^G`** to open the Goto dialog, type a
+line number — or `0` for the end of the file — and press ENTER:
 
 ![The Goto dialog](images/manual/08-goto.png)
 
-### 7.2 Horizontal scroll and tabs
+While a search has matches, **`^,`** and **`^.`** walk to the previous and
+next match (§6.1); those chords belong to the search, not to plain
+navigation.
+
+### 7.4 Horizontal scroll and tabs
 
 When a line is wider than the screen, slide the view window with:
 
@@ -377,6 +497,11 @@ Press **`^K`** to flag or unflag the selected file or directory as a favorite
 snapshots the outgoing buffer into its slot, so the edits survive the switch
 and simply wait for you (§8.2).
 
+Loading a large file takes a moment, and **FCTN 4** aborts it: Stevie
+closes the file, hands back the pages the load consumed and reports
+*File operation aborted by user (break)* — the buffer stays exactly as it
+was before the open (§8.8).
+
 ### 8.2 Several files at once
 
 Opening another file does not throw the first one away: Stevie keeps up to
@@ -396,7 +521,8 @@ shortcut row advertises it, and in the Main Menu as well.
 ![The Open buffers list](images/manual/19-buffers.png)
 
 Every row shows the slot number (`#`), the filename, a `*` when the buffer
-has unsaved changes, and its line count:
+has unsaved changes, the lock icon when that buffer is locked (§10.5), and
+its line count:
 
 | Key | Action |
 |---|---|
@@ -437,6 +563,10 @@ default no terminator is appended; when one is, its ASCII code comes from the
 `LINETERM` setting (13, carriage return, is the usual choice). FCTN H and
 FCTN L move to the start and end of the input line within the dialog.
 
+A save writes the buffer record by record, and **FCTN 4** aborts it mid-write:
+Stevie closes the file and reports *File operation aborted by user (break)*
+(§8.8).
+
 ### 8.4 Insert, append and delete
 
 - **`^I`** — insert a file at the cursor line
@@ -446,6 +576,8 @@ FCTN L move to the start and end of the input line within the dialog.
 
 Insert, append and delete all offer the catalog browser inside their dialog
 (§8.5); none of them switches to another buffer, so unsaved edits stay put.
+Insert and append read the chosen file record by record, just like Open
+(§8.1), so **FCTN 4** aborts them mid-read as well (§8.8).
 
 ### 8.5 The catalog browser
 
@@ -568,9 +700,11 @@ elsewhere; menu **Options → Save settings** writes it back.
 - **`^J`** — run a program image (EA5): type a file or pick it from the
   catalog; Stevie loads the image into memory and runs it.
 
-During any long operation, press **FCTN 4** to abort it — this is the
-console's BREAK key, and Stevie reports *File operation aborted by user
-(break)*. (FCTN 4 is the page-down key during ordinary editing; it acts as
+While Stevie reads or writes a file record by record — opening (§8.1),
+inserting and appending (§8.4), saving (§8.3) — press **FCTN 4** to abort
+the operation: Stevie closes the file, releases whatever the interrupted
+transfer had taken, and reports *File operation aborted by user (break)*.
+(FCTN 4 is the page-down key during ordinary editing (§7.2); it acts as
 BREAK only while a file operation is running.) Failures report the DSR status
 code so you can tell what went wrong (§14).
 
@@ -639,7 +773,7 @@ With the ruler on, a column ruler appears above the text showing tab positions
 
 ![The editor with the ruler on](images/manual/05-ruler.png)
 
-Toggle it from the Shortcuts menu (the **U** marker, §5.1) or with the
+Toggle it from the Shortcuts menu (the **U** marker, §5.4) or with the
 `RULER` setting (§11).
 
 ### 10.2 The line-number gutter
@@ -658,7 +792,7 @@ a long file, and empty rows are numbered too. Rows below the end of the file
 carry no number.
 
 Toggle it with **`^N`** in the editor, from the Shortcuts menu (the **T**
-marker, §5.1), or with the `LINENUM` setting. Turning it on or off does not
+marker, §5.4), or with the `LINENUM` setting. Turning it on or off does not
 change the text: the numbers sit beside the file, they are not part of it, and
 a file saved with the gutter on is byte-for-byte the file you would have saved
 with it off.
@@ -680,15 +814,45 @@ stored as `LINELEN`.
 
 ### 10.5 Locking a file
 
-Main Menu → **Lock** (or **`^L`**… no — see below) makes the editor
-read-only; **Unlock** reverses it. A locked file shows a lock icon on the
-bottom line and a message on the top line, and typing does nothing until you
-unlock. The `AUTOLOCK` setting (off by default) locks a file automatically
-after it is loaded.
+A locked buffer is read-only: Stevie refuses every edit until you unlock
+it. The lock belongs to the *buffer*, not to the file on disk and not to
+the whole session — each of the ten buffers (§8.2) carries its own lock
+state. Locking buffer #1 leaves buffer #2 editable, and switching away and
+back restores the buffer exactly as you left it, lock included; the buffer
+list marks a locked buffer's row (§8.2).
 
-**`^U`** unlocks the editor when a file is locked. While locked, the File
-menu, the Options menu and the block help line trim to the read-only-safe
-choices (§5.2, §5.3, §9).
+Locking and unlocking are menu actions:
+
+- Main Menu → **Lock** locks the current buffer, and the menu bar's
+  **Lock** entry becomes **Unlock** for as long as the buffer stays locked
+  (§5).
+- Main Menu → **Unlock**, or **`^U`** from the editor, unlocks it.
+  **`^U`** is harmless when the buffer is not locked.
+- There is no chord that locks: **`^L`** deletes to the end of the line
+  (§4.2), so locking starts at the menu.
+- The `AUTOLOCK` setting (§11, off by default) locks a buffer automatically
+every time a file is loaded.
+
+Stevie announces both directions with an *Editor locked* / *Editor
+unlocked* message on the top line; the lasting sign is the lock icon on the
+bottom line (§3). Locking also clears Auto-Insert for that buffer.
+
+While a buffer is locked, these actions are refused:
+
+| Refused while locked | Still available |
+|---|---|
+| Typing and inserting characters | Moving the caret and scrolling (§7) |
+| Deleting characters, lines or end-of-line | Searching (§6.1) — replacing is refused |
+| Insert / Append (§8.4) — dropped from the File menu (§5.1) | Save, Print, Run, New, Open, Delete file (§5.1) |
+| Auto-Insert — dropped from the Options menu (§5.5) | Quit (§8.9) |
+| Block copy, move and delete (§9) | Marking blocks still works; the block help line trims (§9) |
+
+The refusals are silent, except Replace: pressing it over a locked buffer
+flashes the screen and brings back the *Editor locked* message. The
+block-mode help line trims to the read-only-safe actions while locked (§9).
+
+When you are done reading, Main Menu → **Unlock** — or **`^U`** — makes the
+buffer editable again.
 
 ## 11. The settings file
 
@@ -894,7 +1058,7 @@ nameless New files, special files — keep the dialog up over your previous
 file), F6 discards and quits, F9 goes back. And the generic
 *Unsaved changes* guard — ENTER saves first, F6 / SPACE proceeds without
 saving, F9 goes back — remains for the destructive operations: New, Run, and
-loading a cartridge image from the FinalGROM (§5.4).
+loading a cartridge image from the FinalGROM (§5.3).
 
 **A file operation failed.** Stevie reports the DSR status code in the message
 pane. The code tells you whether the problem was the device, the file, or the
@@ -924,4 +1088,4 @@ reference is §13 and the built-in help (F9 → Help).
 ---
 
 *Stevie is free software, licensed under the GPLv3 or later. This manual
-describes version 2.4.4.*
+describes version 2.4.5.*

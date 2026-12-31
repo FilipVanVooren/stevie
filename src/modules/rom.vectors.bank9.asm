@@ -21,7 +21,7 @@ vec.13  data  edk.act.save.all      ; Save every dirty buffer - the FCTN+M chord
 vec.14  data  pane.cursor.blink     ; Blink cursor - moved from bank 6 vec.17 to fund headroom for the message-pane cluster (#160 sync bank-6 overflow); reuses a TRAP-padding slot per the cfg.hist.save precedent
 vec.15  data  pane.cursor.hide      ; Hide cursor - moved with pane.cursor.blink (bank 6 vec.18 -> bank 9), same reason
 vec.16  data  sams.gc.compact       ; SAMS pool compaction: move every live slot's text+index runs into contiguous blocks, rebuild bitmap/free.cnt/block.end (GC Phase 2) - re-minted from old slot 12 during dev sync: the post-#160/#154-era canon claimed slots 12-15 (edb.file.slottag / edk.act.save.all / pane.cursor.blink / pane.cursor.hide); slot 16 verified the first free main-table slot
-vec.17  data  cpu.crash             ;
+vec.17  data  fb.get.nonblank       ; Get column of first non-blank character - moved from bank 8 vec.23 to fund headroom for the table-exhaustion orphan reclaim (bank-8 >7f88 overflow by 20 B); reuses a TRAP-padding slot per the cfg.hist.save precedent
 vec.18  data  cpu.crash             ;
 vec.19  data  cpu.crash             ;
 vec.20  data  cpu.crash             ;

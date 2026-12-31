@@ -16,6 +16,10 @@ const {cellColors} = require('../harness/screen.cjs');
 
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 const HEADER = 2;                       // Remark records on top of the file
+// The picker lists start on the shared golden geometry (dialog.list.first,
+// equ.asm - owner directive): two rows of margin, column header, rule,
+// then the entries. Was row 2 before the placement fix.
+const LIST_FIRST = 4;
 
 // cmdb.dialog (cmdb.struct >a700 + 30) and cmdb.dialog.var (+32) - the
 // picker's dialog ID and selected row. Both pickers are pure pickers now
@@ -64,9 +68,9 @@ function picker(machine) {
     return machine;
 }
 
-/** Rows of the list: the pane starts with a header, a rule, then one path. */
+/** Rows of the list: margin, header, rule, then one path per row. */
 function listed(machine, rows = 10) {
-    return machine.screen().slice(2, 2 + rows)
+    return machine.screen().slice(LIST_FIRST, LIST_FIRST + rows)
                   .map((line) => line.trimEnd().trimStart())
                   .filter((line) => line !== '');
 }
@@ -231,6 +235,34 @@ test('menu Recent files lists the recorded files, most recent first', () => {
                  assertions.describe(machine, 'The most recent file should be the selected row.'));
 });
 
+test('the picker list starts on the File Buffers golden list-origin row', () => {
+    const machine = boot({settings: ['history = on'],
+                          files: {AAA: ['FIRST'], BBB: ['SECOND']}});
+    machine.openFile('DSK1.AAA');
+    machine.openFile('DSK1.BBB');
+
+    // Golden reference (#165 cross-check technique): open the File Buffers
+    // switcher (^K) live and read where ITS list starts - the picker family
+    // must place its entries on the same screen row (owner directive; the
+    // pickers used to render from the very top).
+    machine.combo('ctrl+k').run(60);
+    let golden = -1;
+    for (const [r, line] of machine.screen().entries()) {
+        if (/^ {2}#\d+\s/.test(line)) { golden = r; break; }
+    }
+    assert.ok(golden >= 0, 'the File Buffers list was not found on screen');
+    machine.press('esc').run(60);               // F9 back to the editor
+
+    machine.combo('ctrl+y').run(80);            // the Recent files picker
+    let origin = -1;
+    for (const [r, line] of machine.screen().entries()) {
+        if (/^ {2}DSK1\./.test(line)) { origin = r; break; }
+    }
+    assert.ok(origin >= 0, 'the picker list was not found on screen');
+    assert.equal(origin, golden,
+                 assertions.describe(machine, `Recent files origin ${origin} != File Buffers origin ${golden}`));
+});
+
 test('^y in the editor opens the history picker', () => {
     const machine = boot({settings: ['history = on'],
                           files: {AAA: ['FIRST'], BBB: ['SECOND'], CCC: ['THIRD']}});
@@ -274,14 +306,14 @@ test('FE/X moves the selection', () => {
 
     picker(machine);
     const bar = (row) => cellColors(machine, row, 4);
-    assert.notDeepEqual(bar(2), bar(3),
+    assert.notDeepEqual(bar(LIST_FIRST), bar(LIST_FIRST + 1),
                         assertions.describe(machine, 'The selected path should be highlighted.'));
 
     machine.press('down').run(60);
     assert.equal(machine.peek16(CMDB_DIALOG_VAR), 1,
                  assertions.describe(machine, 'One row down should select the second file.'));
-    assert.notDeepEqual(bar(3), bar(2), 'The highlight should follow the selection.');
-    assert.deepEqual(bar(2), cellColors(machine, 4, 4),
+    assert.notDeepEqual(bar(LIST_FIRST + 1), bar(LIST_FIRST), 'The highlight should follow the selection.');
+    assert.deepEqual(bar(LIST_FIRST), cellColors(machine, LIST_FIRST + 2, 4),
                      'The row left behind should look like an unselected row again.');
 
     machine.press('up').run(60).press('up').run(60);
@@ -296,11 +328,11 @@ test('the color bar covers the first column when moving the selection', () => {
     picker(machine);
 
     const cell = (row, col) => cellColors(machine, row, col);
-    const bar = cell(2, 4);                       // selected row (row 2)
-    const plain = cell(3, 4);                     // an unselected row
+    const bar = cell(LIST_FIRST, 4);               // selected row (first entry)
+    const plain = cell(LIST_FIRST + 1, 4);         // an unselected row
 
     // Opening the dialog bars the selected row from column 1 on.
-    assert.deepEqual(cell(2, 1), bar,
+    assert.deepEqual(cell(LIST_FIRST, 1), bar,
                      assertions.describe(machine, 'Column 1 of the selected row should be barred.'));
 
     // Regression: moving down used to repaint the first cell of the new row in
@@ -309,16 +341,16 @@ test('the color bar covers the first column when moving the selection', () => {
     // the cursor position and overwrote the first barred cell on the next move.
     machine.press('down').run(60);
     for (const col of [1, 2, 3]) {
-        assert.deepEqual(cell(3, col), bar,
+        assert.deepEqual(cell(LIST_FIRST + 1, col), bar,
                          assertions.describe(machine, `Column ${col} of the selected row should be barred.`));
     }
-    assert.deepEqual(cell(2, 1), plain,
+    assert.deepEqual(cell(LIST_FIRST, 1), plain,
                      assertions.describe(machine, 'The deselected row should be normal again.'));
 
     machine.press('up').run(60);
-    assert.deepEqual(cell(2, 1), bar,
+    assert.deepEqual(cell(LIST_FIRST, 1), bar,
                      assertions.describe(machine, 'Column 1 should stay barred after moving up.'));
-    assert.deepEqual(cell(3, 1), plain,
+    assert.deepEqual(cell(LIST_FIRST + 1, 1), plain,
                      assertions.describe(machine, 'The deselected row should be normal again.'));
 });
 
@@ -416,7 +448,7 @@ test('the picker survives dropping every entry', () => {
 
     assert.deepEqual(machine.history(), [],
                      assertions.describe(machine, 'Both entries should be dropped.'));
-    assert.match(machine.screen()[2], /Nothing recorded yet/,
+    assert.match(machine.screen()[LIST_FIRST], /Nothing recorded yet/,
                  assertions.describe(machine, 'An emptied list should explain itself.'));
     assert.equal(commandLine(machine), null,
                  assertions.describe(machine, 'The picker renders no prompt field at all.'));
@@ -441,7 +473,7 @@ test('the picker says so when nothing was recorded', () => {
 
     picker(machine);
 
-    assert.match(machine.screen()[2], /Nothing recorded yet/,
+    assert.match(machine.screen()[LIST_FIRST], /Nothing recorded yet/,
                  assertions.describe(machine, 'With HISTORY off the list is empty and should say why.'));
     machine.press('enter').run(60);
     const screen = machine.screen().join('\n');
@@ -496,7 +528,7 @@ test('key hammering in the Recent files picker leaves the machine alive and the 
                      assertions.describe(machine, 'Hammered keys must not reach the command buffer.'));
     assert.equal(commandLine(machine), null,
                  assertions.describe(machine, 'Still no prompt field after the hammering.'));
-    assert.match(machine.screen()[2], /DSK1\.AAA/,
+    assert.match(machine.screen()[LIST_FIRST], /DSK1\.AAA/,
                  assertions.describe(machine, 'The list should be untouched.'));
     assert.doesNotMatch(machine.text(), /crashed/i,
                  assertions.describe(machine, 'Key hammering must not crash Stevie.'));

@@ -1,7 +1,11 @@
 /build/__pycache__/
 /build/**/__pycache__/
 .DS_Store
-node_modules/
+# No trailing slash: worktree provisioning links tests/node_modules to the
+# main checkout's install (PR #149 lineage), and git treats a symlink as a
+# file - 'node_modules/' would not match it. Bare form covers directories,
+# symlinks and any nesting level; no tracked file carries this name.
+node_modules
 
 # retired single-file artifact lineage (producer: buildone.sh; kept untracked)
 build/bin/stevie.bin

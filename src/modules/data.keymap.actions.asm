@@ -376,11 +376,12 @@ keymap_actions.cmdb:
         byte  key.uc.r, id.dialog.file
         data  dialog.run
 
-        ; 'Recent/Favorites' row: E is the MARKED trigger for the recent-
-        ; files picker (owner directive - the promoted letter goes on the
-        ; row's FIRST-NAMED feature); H stays bound as the legacy trigger,
-        ; unmarked (Option-A precedent: one marked letter per owner call;
-        ; discoverability rides the manual, ^Y and the dialog's keys line).
+        ; 'Recent/Favorites' row carries TWO marked triggers since PR
+        ; #155: E opens the recent-files picker (dialog.hist) and F
+        ; opens the favorites list (dialog.fav); pos.info.file and
+        ; pos.info.filelock in data.dialogs.asm mark both letters
+        ; accordingly. H stays bound to the same picker as the legacy
+        ; trigger, unmarked (discoverability rides the manual and ^Y).
         byte  key.uc.e, id.dialog.file
         data  dialog.hist
 

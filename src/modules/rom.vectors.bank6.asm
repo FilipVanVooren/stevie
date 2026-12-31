@@ -46,7 +46,7 @@ extvec.33 data  fb.dumpdirty        ; Partial VDP dump: copy the flagged frame b
 extvec.34 data  fb.markrow          ; Mark frame buffer row dirty for the partial VDP dump
 extvec.35 data  edb.line.merge      ; Prefix-merge pack of a scrolled frame-buffer row (WIP-hscroll P1-a; slots 33/34 belong to dirtyrow-redraw)
 extvec.36 data  error.display       ; Message-pane entry: error pane (white on dark red, as always) - moved from ceiling-bound bank 4 via bank 9; bank 6 homes vdp.colors.line, so the renderer's colour pass stays local inside the TMGR key hook
-extvec.37 data  info.display        ; Message-pane entry: info pane (theme colour @tv.cmdb.color + padded header) - the FCTN+M save-all result routes here
+extvec.37 data  info.display        ; Message-pane entry: info pane (dialog title-bar colour @tv.cmdb.hcolor + padded header; owner directive 2026-12-31) - the FCTN+M save-all result routes here
 extvec.38 data  pane.errline.show   ; Show message pane (header row + message rows) - moved with error.display
 extvec.39 data  pane.errline.hide   ; Hide message pane - moved with error.display
 extvec.40 data  pane.errline.drawcolor ; Draw message-pane colours - moved with error.display (pane.colorscheme.load recolours a visible pane through its bank-4 stub)

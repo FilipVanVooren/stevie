@@ -50,11 +50,13 @@ for exact offsets and field names.
 |            |        |      |        activated by `_idx.samspage.get`         |
 |            |        |      | >a606 : `idx.booted` full-clear magic (>1234)   |
 |            |        |      | >a608 : SAMS page pool (`sams.pool.edb`) -      |
-|            |        |      |        run-list free-page allocator (M0):       |
-|            |        |      |        >a608 `runcnt`, >a60a `free.cnt`,        |
-|            |        |      |        >a60c `runs[8]` (start,len) - see        |
+|            |        |      |        byte-per-page free-bitmap allocator:     |
+|            |        |      |        >a608 `free.cnt`, >a60a 211-byte         |
+|            |        |      |        bitmap (pool pages >20->f2),             |
+|            |        |      |        >a6dd pad, >a6de `edb.block.end`,        |
+|            |        |      |        >a6e0 `idx.run.end` - see                |
 |            |        |      |        [sams.md](sams.md) *SAMS page pool*      |
-|            |        |      | >a62c : `idx.free` end of used idx-page memory  |
+|            |        |      | >a6e2 : `idx.free` end of used idx-page memory  |
 | >a700-a7ff |  #04   |  256 | Command buffer structure (`cmdb.struct`)        |
 |            |        |      | history buffer pointer, pane sizing, dialog ids,|
 |            |        |      | current command buffer and pane header buffers  |
