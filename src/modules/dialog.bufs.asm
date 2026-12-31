@@ -134,7 +134,11 @@ dialog.bufs:
         ; the flag's last reader (it branches on it for the numbers-
         ; only form), so the flag is consumed HERE instead of being
         ; left for the caller - see the branch-head comment for the
-        ; leak class this closes.
+        ; leak class this closes. The selected sentence rides the HINT
+        ; row (@cmdb.panhint, botrow-2) - the quit-polish round moved
+        ; it down one row when the shortcut string took the bottom
+        ; status-line keys slot (house composition, see the common
+        ; block below); panhint2 stays clear like every neighbor.
         mov   *stack,tmp1              ; [mode]
         ci    tmp1,dialog.quitretry
         jeq   dialog.bufs.quit.explain.manual
@@ -143,7 +147,7 @@ dialog.bufs:
 dialog.bufs.quit.explain.manual:
         li    tmp1,txt.quit.explain.manual
 dialog.bufs.quit.explain.done:
-        mov   tmp1,@cmdb.panhint2
+        mov   tmp1,@cmdb.panhint
         clr   @dialog.quitmode
         ai    stack,2                   ; pop [mode] - balance
         ci    tmp0,0                    ; re-establish the count flags: the
@@ -211,30 +215,29 @@ dialog.bufs.quit.noinfo:
         ; the "Unsaved changes" header (the exact bug class Item B kills).
         clr   @cmdb.paninfo
 dialog.bufs.quit.common:
-        ;---- Item B2 / quit-dialog UX round: the shortcut row sits on
-        ; the BOTTOM content row (@cmdb.panhint, botrow-2) - closest to
-        ; the status line the keys act in - and the explainer sentence
-        ; one row above it (@cmdb.panhint2). Single source of truth for
-        ; the bindings; replaces the stale id-101 hint2 leak class on
-        ; THIS dialog. Binding-faithful wording per keymap reality:
-        ; fctn.9 renders as F9 (house convention), there is NO F0
-        ; binding, and discard takes FCTN/6 only (SPACE is swallowed).
-        li    tmp0,txt.quit.shortcuts
-        mov   tmp0,@cmdb.panhint
-        ; The explainer row (normal or retry wording) was selected and
-        ; stored above, ahead of the flag consumption - nothing to redo.
-        clr   @cmdb.panmarkers
-        ; txt.keys.quit is intentionally EMPTY now (data.dialogs):
-        ; the user-spec shortcut row lives in hint2 above, and two
-        ; binding displays on one dialog would be a double-render.
+        ;---- Quit-dialog polish round: house composition. The owner
+        ; asked for "the shortcuts ... in the bottom row, where the
+        ; normal shortcuts are" - the key list now rides the BOTTOM
+        ; STATUS LINE (@cmdb.pankeys, drawn at X=0 by pane.cmdb.draw)
+        ; with recomputed color markers (@cmdb.keycolors ->
+        ; col.keys.quit), exactly like the buffer list and the id-101
+        ; unsaved dialog; the explainer sentence (selected above) holds
+        ; the single hint row (@cmdb.panhint, botrow-2) and panhint2
+        ; stays clear. W4's stale-marker hazard is resolved, not dodged:
+        ; col.keys.quit was recomputed for the current 42-char string
+        ; (derivation in data.dialogs.asm), so pane.botline.keycolor's
+        ; unconditional 80-byte TAT dump repaints the F9/F6/ENTER
+        ; spans onto their real glyphs - the same call pattern every
+        ; marked neighbor dialog uses. Binding-faithful wording per
+        ; keymap reality: fctn.9 renders as F9 (house convention),
+        ; there is NO F0 binding, and discard takes FCTN/6 only (SPACE
+        ; is swallowed).
         li    tmp0,txt.keys.quit
         mov   tmp0,@cmdb.pankeys
-        ; W4 (review round 2): col.keys.quit described the OLD 47-char keys
-        ; text; leaving it loaded makes pane.botline.keycolor repaint
-        ; attribute cells over the blank keys row EVERY frame (its
-        ; unconditional 80-byte TAT dump). Null is a proven early exit
-        ; there (pane.botline.keycolor.asm:35-36).
-        clr   @cmdb.keycolors
+        li    tmp0,col.keys.quit
+        mov   tmp0,@cmdb.keycolors
+        clr   @cmdb.panmarkers
+        clr   @cmdb.panhint2
         clr   @cmdb.dialog.var
         clr   @dialog.bufs.confirm
         bl    @dialog.bufs.show     ; Header, rule, rows and footer
