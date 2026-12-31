@@ -271,7 +271,10 @@ test('a chord raise after a digit-load routes FRESH: cmd cleared, normal hint, d
     assert.equal(machine.peek8(cmdlenAddr), 0,
                  'a fresh raise must clear the command line (stale staged filename = fail_full misroute)');
     const hintRow = screenRows(machine, {trim: false})[HINT_ROW] || '';
-    assert.ok(hintRow.includes('ENTER=#1(auto)'),
+    // Nav-lane wording: the NORMAL hint carries the auto disclosure
+    // ('#1 auto if none'); the fail_full variant ('No free buffers ...')
+    // never does - 'auto' stays the discriminator between the two.
+    assert.ok(hintRow.includes('auto'),
               `the normal hint must render at row ${HINT_ROW}: ${JSON.stringify(hintRow)}`);
 
     // Digits now parse against the EMPTY prompt: '3' -> #3.

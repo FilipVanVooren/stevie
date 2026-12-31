@@ -224,7 +224,10 @@ test('every geometry hosts the full panel above the pane without scrolling', () 
     // Pane chrome intact at the mode's fixed rows.
     const all = screenRows(machine, {trim: false});
     assert.ok(all[GEOM.paneTop].includes('Load into buffer'));
-    assert.ok(all[GEOM.hint].includes('ENTER=#1(auto)'),
+    // Nav-lane wording revision: the stage-2b hint now leads with the
+    // FE/X cursor chords and keeps the auto disclosure (see
+    // loadbuf-nav.test.cjs + data.dialogs.asm).
+    assert.ok(all[GEOM.hint].includes('FE/X') && all[GEOM.hint].includes('auto'),
               `stage-2b hint must survive at row ${GEOM.hint}: ${JSON.stringify(all[GEOM.hint])}`);
     noCrash(machine, `geometry ${mode}`);
 });
