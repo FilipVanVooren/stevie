@@ -120,7 +120,7 @@ main:
         ;-----------------------------------------------------------------------
         copy  "sams.idx.reorg.asm"  ; Chunked index shift up/down
         ;-----------------------------------------------------------------------
-        ; SAMS page pool (run-list free-page allocator)
+        ; SAMS page pool (byte-per-page free-bitmap allocator)
         ;-----------------------------------------------------------------------
         copy  "sams.pool.asm"       ; Pool init/alloc/free/freecnt
         ;-----------------------------------------------------------------------
