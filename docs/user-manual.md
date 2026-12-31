@@ -238,14 +238,13 @@ It gathers the file operations that are also available as control keys:
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
 | **R**un | R | Run a program image, EA5 (§8.8) |
-| Recent/Favorites | E, H, F | Recent files / favorites list (§8.6, §8.7) |
+| Recent/Favorites | E, F | Recent files / favorites list (§8.6, §8.7) |
 
 Insert/Append is one label carrying two markers, marked on the respective
-letters (I and A). The Recent/Favorites entry carries the **E** marker — E
-opens the recent-files list. **H** and **F** still work (H opens the same
-recent-files list, F the favorites) but stay unmarked under the
-one-promoted-letter rule; no marker sits on the entry's R, because R runs
-programs. When the editor buffer is locked (§10.5) the menu trims to what a
+letters (I and A). The Recent/Favorites entry likewise carries two
+markers: **E** opens the recent-files list and **F** the favorites list.
+**H** still opens the recent-files list but stays unmarked; no marker sits
+on the entry's R, because R runs programs. When the editor buffer is locked (§10.5) the menu trims to what a
 read-only file allows: New, Open, Save, Delete, Print, Run and
 Recent/Favorites — no insert operations. The buffer list
 lives on the **`^K`** chord now, not on a menu letter (§8.2).
@@ -365,6 +364,12 @@ cancels. When the slot you picked still holds a buffer, Stevie asks first
 (*Buffer in use*); confirming moves the new file in beside it and closes
 the old one afterwards, so nothing is lost mid-switch.
 
+When every buffer is in use, choosing a file takes you straight to this
+prompt instead of refusing the open: digits select a slot, an occupied slot
+asks before replacing it in place, and **F9** backs out. A bare ENTER inside
+the prompt then reports *No free buffers - digit chooses a slot* until you
+pick one or cancel.
+
 Press **`^K`** to flag or unflag the selected file or directory as a favorite
 (§8.7). Opening from a dirty buffer switches without a prompt: Stevie
 snapshots the outgoing buffer into its slot, so the edits survive the switch
@@ -375,8 +380,13 @@ and simply wait for you (§8.2).
 Opening another file does not throw the first one away: Stevie keeps up to
 **FILES** buffers in memory side by side (setting `FILES`, 1 – 10, default
 10), each with its own text, its own cursor position and its own unsaved
-changes. Opening past the limit is refused with *Too many files.* rather than
-eating into memory something else owns.
+changes. A search travels with its buffer too: when you switch away and come
+back, the match count and the position within the results are restored, so
+**`^,`** / **`^.`** keep walking the original matches (§6.1). Opening past the
+limit is no longer a refusal: with every buffer in use, choosing a file takes
+you straight to the *Load into buffer* prompt (§8.1) — digits select a slot,
+and an occupied slot asks (*Buffer in use*) before replacing it, so Stevie
+never eats into memory something else owns without your confirmation.
 
 The **`^K`** chord opens the buffer list — in the editor, where the bottom
 shortcut row advertises it, and in the Main Menu as well.
@@ -479,8 +489,9 @@ Stevie remembers the ten most recent files you loaded or saved. Press **`^Y`**
 
 The picker opens straight away, dirty buffer or not — your edits are
 snapshotted and survive (§8.1). Choosing a file that is already open activates
-its slot instead of duplicating it. An empty list says *Nothing recorded yet -
-load or save a file first*.
+its slot instead of duplicating it. With every buffer in use, picking a file
+that is not open takes you straight to the *Load into buffer* prompt (§8.1).
+An empty list says *Nothing recorded yet - load or save a file first*.
 
 Recording is on by default and gated by the `HISTORY` setting; the list is
 kept in `DSK1.STEVHIST` (the `HISTFILE` setting stores it elsewhere) and read
@@ -514,7 +525,8 @@ opening; a path that ends with a period is a directory, and ENTER enters it —
 the catalog is shown in the Open dialog, so its keys browse the directory from
 there. An empty list says *No favorites yet - flag one with ^K in the Open
 dialog*. As with the Open dialog, the picker opens straight away and a dirty
-buffer is snapshotted, never discarded (§8.1).
+buffer is snapshotted, never discarded (§8.1); with every buffer in use, a
+pick that is not open routes to the *Load into buffer* prompt (§8.1).
 
 The list holds up to 20 paths of up to 60 characters and is mirrored in
 `DSK1.STEVFAVS`, read back at startup. Blank lines and remarks (a line that

@@ -876,3 +876,90 @@ digit confirm-replace, digit free-slot, F9 cancel + hygiene, invalid
 error-stay, empty-line chord guard). The multifile 4K-boundary flood
 case fails IDENTICALLY pre/post (elimination-run against base e2fd8633):
 pre-existing, disputed, annotate-not-chase per lane protocol.
+
+---
+
+## 36. Full-table routing + same-slot takeover: LANDED (fix-toomany-slot-route lane)
+
+The DEFERRED conditional surface above shipped as owner decision option
+(A), paired with the same-slot replace semantics the ruling anticipated.
+
+**Crux verdict (ii): the beside-load secretly requires a transient free
+slot.** Pre-fix trace of confirm-replace (edy_loadbuf_proceed): the
+confirm path parks the outgoing slot in loadbuf.outgoing, switches
+pending.slot to >ffff (auto) and calls fm.loadfile.slot - under a FULL
+table prepare's alloc returns >ffff (fail.noslot) yet the UNCONDITIONAL
+postclose still closes the outgoing slot afterwards. Headless capture
+(cap poked to 3): slots-in-use fell 3 -> 2 with nothing loaded and the
+'Too many files.' pane up. Owner-hardware repro matches exactly, with
+one extra observation decoded: the owner targeted their ACTIVE buffer,
+so edb.file.close ran case B (activate the next in-use slot FIRST, then
+free) - hence "jumps to #2". Slot-state writers on the path, in order:
+edb.table.alloc (first-free scan, auto path only), _edb.file.claim (the
+only writer of a SPECIFIC slot state; explicit-target path),
+edb.table.free (via edb.file.close release), edb.table.save/load (cur /
+edb.slot.num mirrors only). The unconditional-prologue lead was RULED
+OUT: the confirm response routes dispatcher -> proceed directly; the
+raise/init prologue is never re-entered on that path.
+
+**The fix, two seams, zero new vectors/stubs:**
+
+1. CENTRAL REROUTE at _edb.file.prepare.fail.noslot (bank 8, the ONE
+   branch every staged-file flow funnels through: Open-dialog bare
+   ENTER, Recent-files pick and Favorites pick all stage via
+   edk.act.cmdb.load -> heap.top first). It replaces the dead-end
+   'Too many files.' display with the SAME vec.8 farjump hand-off
+   edk.act.cmdb.load.pick uses (~+10B in a bank that had 14B spare -
+   measured 4B left after). Bank 9 discriminates at the entry on the
+   NEW loadbuf.inflight word (>a6f4, ledger gap a6f6..a6fe remains):
+   inflight=1 (a loadbuf-routed load is in flight) -> error-stay;
+   inflight=0 -> the fresh raise with heap.top staged. Plain opens
+   clear inflight at edk.act.cmdb.load entry; init-on-entry and cancel
+   clear it too (dangling-word discipline).
+2. SAME-SLOT TAKEOVER for confirm-replace under a full table: proceed
+   scans the cap through edb.file.slotsDirty (no resident count mirror
+   exists - edb.tbl.count lives behind the table window); a free slot
+   found anywhere keeps the proven beside+deferred-close shape, and
+   ONLY a fully occupied table releases the outgoing slot FIRST through
+   the M2.4 teardown (edb.file.close: runs freed, active case activates
+   another in place) and loads INTO the freed digit target itself.
+   Activation lands on the TRUE target slot; the count stays stable at
+   the cap. Data-loss assessment: the confirmed-outgoing buffer dies
+   under ANY failed load both before (postclose ignored the load result)
+   and after (close precedes the carve/load) the change - the window is
+   not widened, and D2 confirm already means discard-and-proceed for
+   clean AND dirty slots. No rollback invented (none existed; inventing
+   one would be a new lifecycle rule).
+
+**Error-stay (bare ENTER auto under a full table):** the auto attempt
+fails at fail.noslot, reroutes into the prompt entry, and instead of
+re-initialising/re-raising (a silent loop) restores the prompt scope +
+pane and swaps the hint to the new third variant
+(txt.hint.loadbuf3 = 'No free buffers - digit chooses a slot' -
+WORDING FLAGGED FOR OWNER REVIEW). Each retry is user-driven; digits
+and F9 work from the stayed prompt.
+
+**Side effects flagged:** txt.err.toomany ('Too many files.') now has
+ZERO references (kept in resident RAM - the string segment is full and
+removal shifts the >3ea6 abutment; owner call whether to reclaim later).
+edy_loadbuf_fail_full leaves the cmdb.cmd buffer untouched (F3 clears;
+the original raise nulls it - noted, deliberately minimal). The bank-8
+probe (vec.32) stays retired: no code reference resurrects it on any
+confirm-path trace.
+
+Tests: loadbuf.test.cjs grew seven cases (cap lowered by poking
+edb.table.limit - the harness CAN lower it; assertions read the cap
+back, never hardcode): routed Open ENTER + staging white-box, takeover
+completes at the true target, owner-repro chord + DIRTY occupied target,
+F9 clean cancel + recovery, error-stay wording + no-loop + digit escape,
+Recent-files routing (history entry freed WITHOUT freeing a slot - the
+takeover chain; a save-based seed does NOT work because saving RENAMES
+the resident buffer and dedupes), Favorites routing (white-box cfg.fav
+list seeding - the ^K catalog choreography is out of scope tonight; the
+binding is keymap-identical to Recent). Regression guards kept: free-
+slot opens still auto-carve without the picker, 'Index full.' (fail.out)
+untouched, FCTN B explicit raise untouched, invalid-char error-stay
+untouched. Build-log discipline note: build.sh exits 0 even on assembly
+failure AND prints 'Assembly aborted' (lowercase) - the task-specified
+grep pattern missed it once; check case-insensitively AND the composite
+build/bin/stevie*_8.bin mtimes, which are the real freshness signal.
