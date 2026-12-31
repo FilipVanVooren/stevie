@@ -226,7 +226,13 @@ edy_loadbuf_slot_ten:
                 ; '0' maps to buffer #10 = slot index 9
                 li      tmp0,9
                 mov     tmp0,@loadbuf.pending.slot
-                ; Fall through to occupancy check
+                ; Do NOT fall through: the next label is
+                ; edy_loadbuf_auto_slot1, whose seto clobbers the 9 back
+                ; to >ffff (auto) - that was the slot-ten defect (a lone
+                ; '0' could never reach buffer #10; wip-loadbufdiag
+                ; REPORT.md §4.2, byte-census chain). Branch past it
+                ; straight into the occupancy gate.
+                b       @edy_loadbuf_check_occupied
 
 edy_loadbuf_auto_slot1:
                 ; Bare ENTER / 'A': auto target = today's behaviour.
