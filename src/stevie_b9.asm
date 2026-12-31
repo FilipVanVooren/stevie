@@ -115,8 +115,9 @@ main:
         ; SAMS pool compaction (GC Phase 2) - bank 9 hosts it because banks 6/8
         ; are at/near their ceilings; pool primitives are reached through the
         ; bank-6 stubs minted for this module (registry: helper bank6 + alloc/
-        ; free/allocg records), entered via bank-9 entry slot 12 (the
-        ; TRAP-filler above #151's claims).
+        ; free/allocg records), entered via bank-9 entry slot 16 (re-minted
+        ; from slot 12 in the dev sync: the post-#160/#154-era canon claimed
+        ; slots 12-15).
         ;-----------------------------------------------------------------------
         copy  "sams.gc.asm"             ; Full text+index compaction pass
         ;-----------------------------------------------------------------------

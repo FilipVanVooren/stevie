@@ -58,8 +58,10 @@
 * the pool end. cur = >ffff (no active slot) -> pool end.
 *
 * Calling convention
-*  bl/farjump @sams.gc.compact   (bank 9 - entry slot 12, the
-*                                 TRAP-filler above #151's claims)
+*  bl/farjump @sams.gc.compact   (bank 9 - entry slot 16, re-minted
+*                                 from slot 12 in the dev sync: the
+*                                 post-#160/#154-era canon claimed
+*                                 slots 12-15)
 * INPUT
 * none (acts on the whole table)
 * OUTPUT
