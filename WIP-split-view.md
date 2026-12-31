@@ -1732,6 +1732,168 @@ b7 table-138 UNCHANGED but see the semantics finding above (true code gap
 b9 1346→**1310** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7.
 Zero artifact commits.
 
+**§16.9.4 PKG-4 — stage-4a open-B seam ANALYSIS ONLY (no implementation; #179/#180 pins pending owner merge).**
+
+The seam, EXACTLY: split.engine.asm `split.paint` binding-match decision
+(the block cited at the MISMATCH comment: two compares of edb.slot.num-1
+against tv.split.aslot/bslot; on mismatch today -> split.paint.unstage +
+fb.restore bank-9 stub + pop-and-discard of the parked YX = honest
+single-view degradation). Every load-family activation while engaged ends
+here unless the target coincidentally equals a bound slot.
+
+RATIFIED TARGETING CONTRACT (§6 matrix, quoted): picker/menu loads "Target
+ACTIVE pane's slot; occupied -> existing confirm-replace (takeover
+primitives of 2026-12-30 reused)"; ^K list "ENTER/digits activate INTO the
+active pane (confirm if occupied)"; ctrl-digit "Replacement-into-active-
+pane semantics (v1); never auto-rebind both panes". TWO producer families
+therefore converge on the seam: (i) the dialog.loadbuf/^K family,
+(ii) the ctrl-digit buf.jump chords — whose CURRENT under-split behavior
+is exactly the disclosed active/lens divergence artifact (§16.9.2 finding
+2, pinned on purpose): 4a must give BOTH the replacement-into-active-pane
+semantics; fixing one without the other leaves the class half-closed.
+
+Base machinery inventory (read/run-only surfaces, cited): edk.act.loadbuf.key
+— single keycode1 dispatcher ("Pattern follows dialog.bufs.key convention
+per house style"), FCTN.9-cancel vs ENTER paths; confirm-pending state word
+@loadbuf.confirm with swallow-all-except-ENTER/F9 discipline (:177-185);
+digit parse via tv.uint16.pack with '0'=slot 9 + past-#9 error-stay;
+bare-ENTER auto-target via >ffff canonicalisation (dedupe + first-free);
+occupied gate = edb.file.slotsDirty on @parm2 NOT @parm1 ("critical
+divergence documented", :239-242 — intra-bank-8 call, "no farjump today");
+D2 confirms BOTH clean and dirty targets; proceed -> fm.loadfile.slot
+(@parm7=target) -> edb.file.activate -> the gate. #179 delta pins REQUIRED
+before implementation (digest :571 + D3 drift note): B-1 same-slot replace
+(slotsDirty-result detection -> Q4 auto-route; clr edb.dirty mirror align;
+EDGE pin honest) REPLACES the base "outgoing buffer in the target slot is
+closed first" (D2 confirm-replace comment :184) — implementing against the
+pre-#179 outcome guarantees rework; registry UNCHANGED on #179 (slotsDirty
+reuse — so the L2 NATIVE-READ lesson still binds any farjump-target-context
+reimplementation: split.paint runs AS a farjump target (bank-8 gate vec.19),
+so a slotsDirty stub hop from inside paint would repeat the corrupted-return
+class — native mapped-table eligibility reads only, G4 idiom).
+
+MERGE-DEPENDENCY ORDERING: owner merges #179 -> feat-loadbuf-nav retargets
+and merges (digest :573 enforces #179-first) -> this branch syncs with
+ancestry proof per shipping §3 (git merge-base --is-ancestor <pr-tip>
+origin/<dependent-branch>) -> 4a implements on post-#179 dev. Tonight's
+base predates both; the seam design below is therefore written against the
+POST-#179 outcome shape with the base-vs-#179 difference called out at
+every decision point.
+
+HUNK SKETCH (analysis only; all bytes land in b9 — 1310 spare — zero
+b4/b6/b8, zero hot-path: paint is event-driven):
+1. In the mismatch branch, BEFORE unstage+fallback: classify the foreign
+target with the NATIVE eligibility idiom (mapped FCB page read; raw state
+== >ffff test — never slotsDirty from here, L2).
+2. Decision point DP-1 (ratified by §6, PROVISIONAL marking carries per
+   G-guard structure until owner tastes it): replacement-into-ACTIVE-pane —
+   commit tv.split.<active pane>Slot := resident target slot; the evicted
+   buffer stays alive in its old slot (no close calls — §8a detach safety
+   carried over); posa/active/lens/budgets untouched; the normal staging
+   path then runs unchanged (resident lens IS the active pane's new content
+   — base/offsets already correct when the lens was already active; a
+   lens-flip case degrades to today's fallback plus the binding commit).
+   Strips repaint through the existing render.strips tail (strip.one
+   re-queries the name tenant per draw — source-checked, no staleness);
+   Q4 '(A)/(B)' bufrow markers (S2 surface) pick up the new binding
+   automatically from the committed words.
+3. "Never auto-rebind both panes" holds structurally: one binding word
+   moves per operation.
+4. Anything the classification cannot resolve keeps TODAY'S degradation
+   (honest fallback stays the default path — G-guard structure).
+Estimate ~40-70 B b9 + tests; the engine-side work is small BECAUSE the
+fenced machinery (parse/confirm/proceed/activate) is reused as-is.
+
+REQUIRED PINS for the implementation lane (all user-producible; needles
+derived from state words per the binding-reality lesson):
+- confirm-over-frozen-split: raise ^K panel mid-split, ENTER an occupied
+  target -> confirm UI over the frozen layout -> answer ENTER -> post-#179
+  same-slot-replace outcome: the active pane's band shows the new content,
+  strips renamed, the OTHER pane byte-intact, no crash (both clean and
+  dirty target cases — D2).
+- F9-cancel-mid-confirm: split fully intact (state words + screen).
+- bare-ENTER auto-load mid-split: canonicalised dedupe/first-free routing
+  outcome pinned (which pane receives it per §6).
+- free-slot target mid-split: rebind outcome per DP-1 + evicted-buffer
+  liveness (reopen check via ^K list).
+- ctrl-digit chord mid-split: replacement-into-active-pane (closes the
+  §16.9.2 finding-2 divergence ON the 4a path; the current-behavior pin in
+  stage4c C2 fails on purpose here — expected, update it together).
+- active/lens/(here)-consistency assert after EVERY rebind variant.
+- Interaction note verified by reading: dialogs hold focus away from fb, so
+  G0 blocks FCTN+N engage/switch under any loadbuf/confirm dialog — the
+  confirm-pending × lens-switch interleaving is unreachable, no guard needed.
+
+VERDICT: design-for-now COMPLETE; implementation waits on (#179 + nav
+merges, owner DP-1 taste pass, branch sync). Nothing half-implemented —
+a partially-ratable rebind semantic is worse than a clean carry-forward
+(brief's capacity-honesty rule, applied).
+
+**§16.9.5 PKG-5 — FCTN+Q detach TRIGGER-HOME options matrix (ANALYSIS ONLY; implementation FROZEN pending owner morning decision).**
+
+Frozen-state compliance: ZERO b8 bytes touched this package (end >7F7E
+provable from every build table above); no keymap-table edits; no new
+global bindings; the engine-side teardown body exists ALREADY as
+split.collapse (stage 4d) minus a survivor-activate tail (~+30-50 B b9
+when unfrozen — the hard problem is purely the trigger home + product
+semantics: §16.6-4b's survivor choice was flagged PROVISIONAL anyway).
+Trigger facts: chord reserved key.fctn.q = >c5 (equ.keys.asm:102; grep:
+unbound in data.keymap.actions — nothing squats it); current FCTN+N intercept
+home = edk.key.repeat (b8) keycode1 test + kb.repeat.key flap-guard + r11
+frame-wrap (~30 B of b8's former 70); b8 sits at 10 B spare (guardrail 2:
+ABSOLUTELY off-limits; relocation-or-cut conversation FIRST; relocating
+trigger-region bytes mid-:125-investigation would confound live forensics).
+FRAMED-HOP LAW binds any key-context rom.farjump (r11 frame-wrap); kb.repeat
+dedup discipline binds chord handling (one toggle per physical press; the
+40-frame-hold test template); G-guard structure binds refusal wording
+(provisional-marked, mechanics tested).
+
+OPTIONS MATRIX:
+| # | Candidate shape | Residency / byte cost | Key-context law fit | Timing-class interaction | Fence/scope status | Verdict |
+|---|-----------------|----------------------|---------------------|--------------------------|--------------------|---------|
+| 1 | Extend the EXISTING b8 intercept with a second keycode test (>c5 beside >c4), reusing the flap-guard + frame-wrap infra verbatim | b8: ~+12-18 B (spare 10 => OVERFLOW; needs offsetting cut or relocation surgery first) + 2-4 instr on EVERY held-key frame (the repeat loop runs per frame) | Perfect (infra already framed+deduped; the hop itself shared) | WORST class: adds per-frame presence to the exact loop implicated in :125@2480 and the :196 draw-load hypothesis — grows the suspect set of three disclosed reds | Guardrail 2 STOP-and-escalate; b8 surgery = bank-refactor playbook w/ orchestration visibility | BYTE-BLOCKED tonight; preferred SHAPE only if the owner accepts b8 surgery AND the morning adjudicates the reds first (discriminator levers: KBD-LATENCY release-lag logs pristine-vs-new A/B + single-test runs, §16.8 lever recorded) |
+| 2 | Keymap binding (key.fctn.q -> new dispatcher action) + CONTEXT-DISPATCHER module, the dialog.bufs.key (b3) / edk.act.quit.key (b8) / edk.act.loadbuf.key pattern: one exported routine branching internally on keycode1; dispatcher may live in ROOMY bank 9 (seq-33c precedent: quit-enter moved OUT of ceiling-bound b8 into b9) | keymap table entry ~4-6 B — BUT data.keymap.actions.asm assembles BANK-1 ONLY (stevie_b1.asm:155) => b1 bytes (38 spare; §16.7: off-limits for additions tonight; outside owned hunk set). Dispatcher body b9: trivial (bytes cheap) | GOOD: dispatcher fires per processed key EVENT (zero idle-frame cost); internal hops carry the r11 wrap; dedup = one action per press by construction (add the 40-frame-hold test) | BEST class: event-driven only — no per-frame presence anywhere; timing-neutral vs the three-red floor | BLOCKED tonight three ways: b1 budget ruling needed; fence #180 (data.keymap.actions); brief forbids new global bindings | ARCHITECTURALLY CLEANEST + timing-safest; the recommendation IF the owner unfreezes detach and opens the fence — needs an explicit b1-bytes ruling (38 B: a 2-entry binding + comment fits NUMERICALLY, but the off-limits ledger line is the blocker, not the arithmetic) |
+| 3 | New per-frame chokepoint gate in a roomy bank (statlines/strip.task-style mode gate on some editor event path) | b4/b9 cheap | Requires NEW wiring into the key pipeline that does not exist today (key events ride b8 dispatcher/b1 tables, not statlines) — invented mechanism | Invented per-frame presence in a quiet bank = fresh :125-class exposure with no precedent | No fence technically, but scope-widening | REJECTED: more risk, less precedent than 1/2 |
+| 4 | PRODUCT OPTION — defer the detach chord entirely; v1 ships auto-collapse-only (stage 4d machinery) as the sole teardown | Zero bytes | n/a | n/a | None | LEGITIMATE owner option that deletes the whole trigger problem — disclosed consequence: NO user-initiated exit from an engaged split exists (collapse fires only on special-file load), which is a real UX gap the owner must weigh against requirement 5 (§8 detach) |
+
+RECOMMENDATION (analysis-only, for the morning decision): keep FROZEN
+tonight (compliant); if detach proceeds — candidate 2 (keymap+dispatcher)
+as primary plan with an explicit b1-bytes ruling + fence opening + the
+standing checklist (framed-hop, native-read preference, kb.repeat dedup +
+hold test, G-guard provisional wording, survivor-choice ratification);
+candidate 1 ONLY via the b8 surgery playbook AFTER the morning adjudicates
+the three-red class (stacking more presence onto an unresolved timing
+suspect is how floors become floods); candidate 4 on the table whenever
+the owner decides manual detach can wait. Engine-side readiness: the
+survivor-activate tail + mode-clear ordering is a half-day b9 job once the
+trigger lands somewhere legal.
+
+**§16.9 wrap-up — S2-integration-depth readiness refresh + honesty ledger.**
+S1 feature-complete status MINUS the frozen detach chord: engage/switch/
+band rendering/clamping/coexistence-policy/auto-collapse all landed and
+pinned (family 27 tests ×3 modes green at head 165435be). S2 integration
+depth candidates in arrival order: (1) the 4a rebind layer (§16.9.4, gated
+on #179/nav merges + DP-1 taste); (2) detach's trigger home (§16.9.5
+decision); (3) strip-B image mirroring (§16.6 option b) IF full-dump
+frequency ever argues for it (today's flag-exclusion + heal closure holds);
+(4) the errpane transition-wiring options matrix (§16.9.2 — four options,
+none implemented); (5) gutter/ruler re-toggle exposure corners (§16.8
+D4-class disclosures, unchanged); (6) paging band-height semantics pending
+the b1 ruling (§16.9.1 disposition); (7) search/keep.cursor fixture
+producers for the two dispositioned named sites (§16.9.1).
+Withheld claims (honesty over polish): NOTHING in this lane was verified
+on real metal (every acceptance claim is emulated-proxy, hardware-smoke
+items 1-9 stand); the stage-4d collapse path has ZERO dynamic coverage
+(producer unreachable — source-review + safety-net batteries only); the
+b7 headroom-semantics finding is MEASURED-but-unadjudicated (backward-aorg
+behavior unknown, not probed); the :196@6080 leading mechanism (draw-load
+class) remains a HYPOTHESIS inherited from §16.8 — this lane added no
+idle-frame cost and the membership sweep stayed flat, which is consistent
+with but not proof of the hypothesis; the gen_vectors header-count WARNs
+on banks 3/4/6/8 are PRE-EXISTING tooling debt (§160 story) — only the
+bank-9 header was corrected here (my edit's section).
+
+
  S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
 indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–3b landed
