@@ -381,11 +381,13 @@ and simply wait for you (§8.2).
 Opening another file does not throw the first one away: Stevie keeps up to
 **FILES** buffers in memory side by side (setting `FILES`, 1 – 10, default
 10), each with its own text, its own cursor position and its own unsaved
-changes. Opening past the limit is no longer a refusal: with every buffer in
-use, choosing a file takes you straight to the *Load into buffer* prompt
-(§8.1) — digits select a slot, and an occupied slot asks (*Buffer in use*)
-before replacing it, so Stevie never eats into memory something else owns
-without your confirmation.
+changes. A search travels with its buffer too: when you switch away and come
+back, the match count and the position within the results are restored, so
+**`^,`** / **`^.`** keep walking the original matches (§6.1). Opening past the
+limit is no longer a refusal: with every buffer in use, choosing a file takes
+you straight to the *Load into buffer* prompt (§8.1) — digits select a slot,
+and an occupied slot asks (*Buffer in use*) before replacing it, so Stevie
+never eats into memory something else owns without your confirmation.
 
 The **`^K`** chord opens the buffer list — in the editor, where the bottom
 shortcut row advertises it, and in the Main Menu as well.

@@ -18,6 +18,7 @@ autorepeat: cursor motion is fast, catalog browsing repeats gently enough to sto
 on the marked range. Copy and move refuse a destination inside it.
 
 **Search** — Find scans the whole buffer into a match index; `^,` and `^.` walk the matches.
+Results stay with their buffer across buffer switches.
 `^C` toggles case sensitivity in Find and Replace. Replace (`^R`) reuses the same match index
 and the M1/M2 range: replace one match, skip it, or replace all that follow.
 
