@@ -299,6 +299,38 @@ _rl1:
         jeq   _rlreject               ; compaction could not complete: clear
                                       ; the indicator, then honest exit -
                                       ; attempt-1's message is on screen
+        ;------------------------------------------------------
+        ; Restore the message pane's TAT rows (red-residue fix).
+        ; Attempt-1's memfull callback painted white-on-red (>00f6)
+        ; per-cell attribute bytes over the pane rows (pane.errline.
+        ; show -> drawcolor -> vdp.colors.line), and the prepare call
+        ; in _rl3 below runs tv.reset -> errpane.init, which clears
+        ; @tv.error.visible WITHOUT restoring them - every later
+        ; painter writes CHARACTER cells only, so a retry that gets
+        ; past the reopen defect would replace the glyphs while the
+        ; red attributes stayed region-locally forever (the owner's
+        ; red-residue report; wip-redresidue diagnostic REPORT.md).
+        ; hide() is the established restore idiom - every other
+        ; screen-taking flow calls it first (edk.fb.block,
+        ; pane.cmdb.show): it repaints the pane rows with the
+        ; fb/cmdb scheme colour, resets the pane state coherently,
+        ; and adds no state (no latch). Placement: on the compact-
+        ; success edge, BEFORE _rl3 - hide eats @parm1/@parm2 (its
+        ; colour channel) and nothing is live in them here yet;
+        ; _rl3 stages the descriptor fresh afterwards, and read.edb
+        ; still receives its @parm1 contract intact. It also runs
+        ; ahead of prepare's silent flag-clear, so no frame can ever
+        ; observe visible==0 over red rows. The screen-clear/
+        ; colorscheme ruling in rpretry below still stands - this is
+        ; the narrow restore, not the attempt-1 head block. Side effect
+        ; (disclosed): if the re-prepare then fails AFTER a successful
+        ; compact (_rl3's rpskip path), the rows are restored there too -
+        ; attempt-1's orphaned glyphs get overpainted by the full-height
+        ; fb dump, landing on a clean editor instead of red-backed text.
+        ; On the defect-present tree attempt-2's fioerr callback re-shows
+        ; the pane, so the honest failure terminal is unchanged.
+        ;------------------------------------------------------
+        bl    @pane.errline.hide      ; Restore the pane rows' TAT
 _rl3:
         ; The descriptor comes from @fh.fname.ptr: read.edb staged it from
         ; @parm1 at attempt-1 entry, and the ROLLBACK branch of the abort
