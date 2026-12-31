@@ -140,14 +140,18 @@ function main() {
     // 10. The Save file dialog (^S).
     screen('10-save', 'Save file', {go: (m) => m.combo('ctrl+s').run(15)});
 
-    // 11. The Catalog browser, listing a DSK1 that holds two files.
-    screen('11-catalog', 'Catalog', {
+    // 11. The Catalog browser INSIDE the Open dialog (§8.5): ^O raises the
+    // dialog and ^1 switches it to the DSK1 catalog - the device chords are
+    // bound in the dialog itself (txt.keys.open advertises ^0..^9), so there
+    // is no separate menu screen any more. DEMO in the listing proves the
+    // DSK1 catalog rendered over the two-file fixture disk.
+    screen('11-catalog', /DEMO/, {
         withText: false,
         boot: {disk: 'TIFDC',
                disks: {DSK1: disk.diskFiles({DEMO: ['HELLO WORLD'],
                                              README: ['STEVIE MANUAL']})}},
-        go: (m) => { m.press('f9').run(12); m.type('f').run(12);
-                     m.type('c').run(25); m.combo('ctrl+1').run(40); }
+        go: (m) => { m.combo('ctrl+o').run(40);    // open dialog
+                     m.combo('ctrl+1').run(60); }  // ^1: DSK1 catalog inline
     });
 
     // 12. The File menu (F9 then F).
@@ -191,10 +195,11 @@ function main() {
                      m.type('f').run(25); }
     });
 
-    // 16. The file preview (^V in the catalog browser): the selected DIS/VAR
-    // file's first lines render in the pane on the right while the list
-    // stays on the left. The demo file carries a few lines so the pane has
-    // content - the catalog shot's one-line DEMO would render a single row.
+    // 16. The file preview (^V in the catalog browser, reached through the
+    // Open dialog per §8.5): the selected DIS/VAR file's first lines render
+    // in the pane on the right while the list stays on the left. The demo
+    // file carries a few lines so the pane has content - the catalog shot's
+    // one-line DEMO would render a single row.
     screen('16-preview', 'HELLO WORLD', {
         withText: false,
         boot: {disk: 'TIFDC',
@@ -204,9 +209,9 @@ function main() {
                                                     'PREVIEW PANE HAS',
                                                     'SOMETHING TO SHOW'],
                                              README: ['STEVIE MANUAL']})}},
-        go: (m) => { m.press('f9').run(12); m.type('f').run(12);
-                     m.type('c').run(25); m.combo('ctrl+1').run(40);
-                     m.combo('ctrl+v').run(30); }
+        go: (m) => { m.combo('ctrl+o').run(40);    // open dialog
+                     m.combo('ctrl+1').run(60);    // ^1: DSK1 catalog inline
+                     m.combo('ctrl+v').run(60); }  // ^V: preview pane on
     });
 
     // 17/18. Marking a block: six typed lines, M1 on line 3 (^SPACE), then
@@ -253,8 +258,9 @@ function main() {
 
     // 20. The quit-confirm dialog: ^Q with two edited buffers raises the
     // "Unsaved changes" dialog - the same slot list (dirty marked *) under the
-    // quit keys. ENTER saves all and quits when none remain, F6/SPACE discard
-    // and quit, F9 goes back (WIP §17.5 / §18).
+    // quit keys. ENTER saves all and quits when none remain, F6 discards and
+    // quits (the deliberate FCTN/6 chord - SPACE was dropped from the binding;
+    // see txt.keys.quit in data.dialogs.asm), F9 goes back (WIP §17.5 / §18).
     screen('20-quit-confirm', 'Unsaved changes', {
         withText: false,
         boot: {disk: 'TIFDC',
@@ -281,6 +287,25 @@ function main() {
                      m.alphaLock(true).type('MORE').run(20);
                      m.openFile('DSK1.GAMMA');                   // #1+#2 dirty, #3 active
                      m.combo('fctn+m').run(150); }               // FCTN+M: save all
+    });
+
+    // 22. The Load-into-buffer prompt with its live slot panel: two edited
+    // buffers occupy slots #1-#2 (both dirty-marked), the Open dialog is
+    // raised with ^O over the second one (snapshotted, no prompt - §8.1), and
+    // FCTN B opens the prompt explicitly. The panel above the command line
+    // lists the slots before a digit is typed, so the choice is visible.
+    screen('22-loadbuf-panel', 'Load into buffer', {
+        withText: false,
+        boot: {disk: 'TIFDC',
+               disks: {DSK1: disk.diskFiles({ALPHA: ['FIRST FILE',
+                                                     'HAS TWO LINES'],
+                                            BETA:  ['SECOND FILE']})}},
+        go: (m) => { m.openFile('DSK1.ALPHA');
+                     m.alphaLock(true).type('CHANGED').run(20);  // #1 edited
+                     m.openFile('DSK1.BETA');                    // switch; #1 keeps its edits
+                     m.alphaLock(true).type('MORE').run(20);     // #2 edited
+                     m.combo('ctrl+o').run(40);                  // open dialog over dirty #2
+                     m.combo('fctn+b').run(60); }                // FCTN B: prompt + slot panel
     });
 
     const pngs = fs.readdirSync(OUT).filter((f) => f.endsWith('.png'));
