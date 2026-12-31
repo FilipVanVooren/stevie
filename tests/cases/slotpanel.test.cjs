@@ -293,7 +293,7 @@ test('digit at an occupied slot still confirms; the panel persists into the conf
     waitLoaded(machine, 'DSK1.BETA');
     machine.waitForText('BETA LINE ONE', {timeout: 1000});
     assert.ok(!/ALPHA LINE/.test(machine.text()),
-              'the confirmed outgoing buffer must be gone (deferred close)');
+              'the confirmed outgoing buffer must be gone (same-slot replace)');
     assert.match(topLineContent(machine), /BETA/, 'the view must show the incoming buffer');
     noCrash(machine, 'confirm-replace through the enriched dialog');
 });

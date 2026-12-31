@@ -20,10 +20,14 @@
 //                          never confirms by definition)
 //       digit 1-9 / 0   -> explicit slot (#10 for '0'), parsed via the
 //                          resident tv.uint16.pack (goto precedent)
-//       occupied target -> "Buffer in use" confirm; ENTER loads beside
-//                          the outgoing buffer and closes it AFTERWARDS
-//                          (V-LTC: close-before-load is dead in every
-//                          nested shape; the freed slot keeps its index)
+//       occupied target -> "Buffer in use" confirm; ENTER is a TRUE
+//                          same-slot replace (owner ruling): the target
+//                          is released FIRST through the M2.4 teardown,
+//                          then the file loads INTO the freed slot - the
+//                          proven takeover shape, now unconditional on
+//                          table fullness (the old not-full beside-load
+//                          landed beside and freed the target afterwards;
+//                          wip-loadbufdiag REPORT.md §4.1)
 //       F9              -> cancel everything, editor untouched
 //       invalid char    -> error-stay: prompt survives for a correction
 //   - Full-table routing (owner decision, option A - the deferred T1
@@ -199,7 +203,7 @@ test('FCTN/B raises the picker; bare ENTER inside it auto-carves alongside', () 
     noCrash(machine, 'chord raise + bare-ENTER auto-carve');
 });
 
-test('a digit at an occupied slot confirms; ENTER replaces via deferred close', () => {
+test('a digit at an occupied slot confirms; ENTER replaces in the SAME slot', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
     openAuto(machine, 'DSK1.ALPHA');
 
@@ -208,14 +212,19 @@ test('a digit at an occupied slot confirms; ENTER replaces via deferred close', 
     machine.type('1').run(5);            // buffer #1 = where ALPHA sits
     machine.press('enter').run(30);
     assert.ok(confirmUp(machine), 'an occupied target must raise the confirm');
-    machine.press('enter').run(30);      // discard-and-proceed
+    machine.press('enter').run(30);      // discard-and-proceed (true replace)
     waitLoaded(machine, 'DSK1.BETA');
     machine.waitForText('BETA LINE ONE', {timeout: 1000});
     assert.ok(!/ALPHA LINE/.test(machine.text()),
               'the confirmed outgoing buffer must be gone');
     assert.match(topLineContent(machine), /BETA/,
                  'the view must show the incoming buffer after the replace');
-    noCrash(machine, 'confirm-replace (deferred close)');
+    // True same-slot replace (owner ruling): the landing IS the target.
+    assert.equal(slotNum(machine), 1,
+                 'the confirmed replace must land in the targeted slot #1');
+    assert.equal(slotsInUse(machine), 1,
+                 'replace semantics: ALPHA released, BETA claimed its slot - no growth');
+    noCrash(machine, 'confirm-replace (same-slot)');
 });
 
 test('a digit targets a free slot and both files stay open', () => {
