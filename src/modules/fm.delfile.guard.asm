@@ -92,10 +92,16 @@ fm.delfile.guard:
         li      tmp2,>3000              ; '0'
         a       tmp0,tmp2               ; tmp2 <- '0' + N
         movb    tmp2,*tmp1
-        li      tmp2,>1A00              ; Length 26 = 25 chars + 1
-                                        ; (error.display copies len bytes
-                                        ;  total: the length byte + len-1
-                                        ;  chars - the digit is the 26th)
+        li      tmp2,>1900              ; Length byte = chars (25 = prefix 24 +
+                                        ; digit). error.display reads the prefix
+                                        ; as the character count and copies len+1
+                                        ; bytes total (the length byte + the
+                                        ; chars, WIP §22.3/§26 history); storing
+                                        ; chars+1 here over-copied one byte past
+                                        ; the digit and rendered it as a trailing
+                                        ; garbage glyph - the sibling defect #160
+                                        ; fixed producer-side in edk.act.save.all
+                                        ; (commit 7428a825).
         li      tmp0,rambuf
         movb    tmp2,*tmp0
         jmp     fm.delfile.guard.messaged
@@ -108,7 +114,9 @@ fm.delfile.guard.two:
         li      tmp2,>3000              ; '0'
         a       tmp0,tmp2               ; tmp2 <- '0' + unit
         movb    tmp2,*tmp1
-        li      tmp2,>1B00              ; Length 27 = 26 chars + 1
+        li      tmp2,>1A00              ; Length byte = chars (26 = prefix 24 +
+                                        ; two digits); see the one-digit case for
+                                        ; the chars-not-chars+1 convention (#160)
         li      tmp0,rambuf
         movb    tmp2,*tmp0
 fm.delfile.guard.messaged:
