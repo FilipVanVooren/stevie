@@ -113,12 +113,29 @@ function listOrigin(rows) {
     return o;
 }
 
-/** Type a filename into the Open dialog and submit with ENTER (straight-load). */
+/**
+ * Type a filename into the Open dialog and submit with ENTER (straight-load),
+ * waiting until the editor view actually shows the loaded file.
+ *
+ * Contract: the blind fixed tail this replaced (run(60)) could end BEFORE
+ * the load transaction finished drawing - measured content arrival is
+ * 59-61f after the ENTER settle @6080 (~+1f per extra catalog file; 53f
+ * @3080), and any UI chord fired entirely inside the last pending frame is
+ * dropped whole by the dispatch path (dialog never opens; min-settle sweep
+ * + chain probes 2026-12-31, wip-peerB-scratch/REPORT.md). Pure
+ * screen-stability waiting is NOT sufficient either: the screen sits
+ * pixel-static for ~20+ frames mid-load while the drive transfers
+ * (probe-stability-timing), so stability fires far early. waitLoaded's
+ * top-line filename switch lands AFTER content arrival (measured f=66 vs
+ * f=61 @6080/3-files) and its 10-frame poll can only detect LATE - the
+ * safe side of the receptivity boundary. A failed load now fails loudly
+ * here instead of silently continuing on a stale screen.
+ */
 function openAuto(machine, name) {
     machine.combo('ctrl+o').run(20).press('f3').run(5);
     machine.type(name).run(5);
     machine.press('enter');
-    machine.run(60);
+    waitLoaded(machine, name);
     return machine;
 }
 
