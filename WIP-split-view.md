@@ -1509,12 +1509,128 @@ the adjacency class). (2) Bare `b <label>` is NOT a house idiom — every
 are `jmp <label>` / conditionals. Inventing `b label` costs a confusing
 "Invalid register: <LABEL>" diagnostic.
 
-Hardware-smoke checklist addition (joins the §16.8 six-item list):
-7. BAND-CLAMP acceptance on metal: hammer arrows/pages/jumps at both
-   bands' edges in BOTH panes (incl. hold-repeat at the floor), type at
-   the band floor, CTRL+B/FCTN+B jumps mid-split — no escape, no mirror
+**§16.9.2 Stage-4c (§7 coexistence proper) — D5 clamp policy + errpane-transition audit (this package).**
+
+Policy shipped (split.calc.budget.asm, b9, net −50 B → 1346 spare): the
+ALLOCATION step now branches on the resident mode word as a SELF-DESCRIBING
+call-shape selector — a fresh engage (mode still 0; it commits only after
+the call returns) derives the nominal halves exactly as before, while any
+RE-STAGE (mode committed: every split.paint / copy.pane call) anchors pane
+A at the committed posa so SHRINK EATS PANE B FIRST down to the ratified
+floors (refuse threshold T<8 unchanged above; upper clamp A ≤ T−floor; the
+lower clamp A ≥ floor is unreachable by construction — engage writes the
+nominal half of a T≥8 pool and only the upper clamp ever lowers it,
+derivation in the module comment). Side effect worth naming: the anchored
+path RETIRES THE POSA/BUDLIM DRIFT CLASS — pre-policy a shrunken pool
+re-derived smaller halves than the committed posa, leaving strip positions
+(posa-derived) and band budgets inconsistent between re-stages (measured
+live in the RED run: budlim 9 under posa 10).
+Process honesty: the FIRST implementation carried two defects in one block
+(a compare against `floor` instead of `T−floor` because `s tmp1,tmp0`
+leaves tmp1 untouched, and the clamp consumed T before the budgetB
+subtraction could use it) — caught at posA=4 by the green phase itself,
+before any battery ran; fixed with the sanctioned single-word stack park
+(carry convention 3). The RED record below stands from the PRE-policy
+composite; the defective intermediate build was never cited for anything.
+
+ERRPANE-TRANSITION AUDIT (§16.6's "audit pane.errline show/hide flows for
+transitions that bypass paint/switch" — answer: EVERY transition bypasses
+them, by construction and by fence):
+- Raise: FCTN+M (save-all → message machinery → pane.errline.show, bank 6).
+  Fall: any dialog raise (pane.cmdb.show hides — errpane.test.cjs:412 route)
+  or the hide flow itself. NEITHER wires a re-stage: the producers live in
+  FENCED modules (errline/error.display — edit-forbidden #181-adjacent).
+- G1' (ratified stage-2/3 rule) silently skips FCTN+N while the pane is up
+  ("no lens swap beneath it") — so the switch chord is NOT a re-stage
+  trigger mid-pane. The ONLY live bound-activate producer measured usable
+  with the pane up: the ^0..^9 buffer-access chords (Q10 refinement →
+  edk.act.buf.jump → edb.file.activate directly, NO dialog, pane stays up;
+  keymap key.ctrl.N scope pane.focus.fb, focus provably stays fb under the
+  pane — stage-1 typing precedent + probe). The suite uses ^1/^2 as its
+  re-stage producer.
+- Save-all's INTERNAL activate did NOT re-stage mid-flow (measured:
+  geometry frozen across the whole fctn+m cycle — its view-restore only
+  fires when the walk moved the view).
+- Dialog dismiss does NOT auto-re-stage either (measured: state frozen
+  after menu-close until the next bound activate).
+- CONSEQUENCE (disclosed latency model): staged geometry stays stale from
+  any visibility transition until the next bound activate; the D5 policy
+  makes the eventual re-stage correct, and the screen stays honest
+  throughout (interim: the pane overlaps the bottom 3 physical rows — the
+  §15.2 lazy-shrink class, now bounded at re-stage time). Full transition
+  wiring OPTIONS for the morning (none implemented; each has a cost center):
+  (i) task-gated re-stage consulting tv.error.visible (new bank-9 work or
+  an extended strip-task gate — per-frame cost touches the :125/:196
+  timing classes; expanded-reds discipline says owner-visible first);
+  (ii) hooking pane.errline show/hide — fence-bound, needs orchestrator/
+  owner dispensation or PR coordination;
+  (iii) extending G1' to allow switch-under-pane with a full re-layout
+  dance — product-semantics change, owner signature;
+  (iv) ship the measured latency + this audit (tonight's disposition).
+
+FINDINGS that refine prior records (both probe-proven, logs/probes in
+scratch/splitview-s1/: probe-coexist*.cjs, probe-row0.cjs):
+1. §16.8's strip self-heal closure holds ONLY when no overlay is active.
+   Under save-all's one-shot "Save done" message the pane.topline gate
+   (mode!=0 AND cmdb.visible==0 — pane.topline.asm:32-39) withholds strip
+   ownership: row 0 wears the message (the identity row doubles as the
+   message row in mode=0 too — pre-existing class) and a full-dump smear
+   over the strip-B image row (stale pre-engage bytes 'BBB 11') persists
+   UNTIL THE NEXT EDITOR EVENT retires the overlay and heals both strips
+   (measured: post-m rows 0/11 worn, post-Y fully healed). C1 pins the
+   steady state + the heal; the refinement travels with this entry.
+2. ACTIVE/LENS DIVERGENCE after a buf.jump activate: tv.split.active does
+   not follow the lens move ('(here)' strip keeps claiming the old pane;
+   strips render from active/aslot). Pinned ON PURPOSE as current behavior
+   (stage-1 P1-net precedent — fails on purpose if semantics change); it
+   feeds the PKG-4 rebind-active-pane seam analysis directly.
+3. openFile as a cross-slot producer under an engaged split STALLS (probe
+   evidence: re-open of the current slot works but dialogs clear the pane
+   first; re-open of the OTHER slot timed out at the harness load-completion
+   wait with a visually healthy screen — #179-era occupied-target confirm
+   routing territory). Not a regression proof — a producer-availability
+   finding for PKG-4's seam analysis; suite avoided the surface entirely.
+
+RED→GREEN evidence (splitview.stage4c.test.cjs, 3 tests × 3 modes):
+- RED pre-policy on the stage-3c composite: C2 failed exactly as derived
+  (@2480 budlim actual 9 vs D5 expectation 8; the lens-A leg showed the
+  9≠10 posa-drift); C1/C3 green as designed (transition-audit + recovery
+  nets are policy-independent by construction). C1's first draft ALSO
+  caught finding 1 live (strip assert amid the overlay window) — revised
+  to pin measured reality (steady state + heal), never the false
+  immediate-heal expectation.
+- GREEN on the stage-4c composite: **9/9**; full family **27/27 ×3 =
+  81/81** (stage1 4 · stage2 4 · stage3 5 · stage3b 6 · stage3c 6 ·
+  stage4c 3).
+- Golden capture: **IDENTICAL** (full-file diff empty) vs baseline — the
+  policy branches only on mode!=0 paths; mode=0 values untouched.
+- Batteries batch A+B: 117/117/115 applicable, **0 fail** (record match).
+  linenum: 11/11/10 — disclosed pre-existing @6080 red only, signature
+  unchanged. kbd-timing sweep: membership IDENTICAL to the floor record
+  ({125,196,213}@2480; {196,213}@3080/6080) — zero new timing-class reds
+  (the policy adds zero hot-path instructions; all its work is event-driven).
+- Freshness: composites rebuilt after the last source touch (find -newer
+  empty); manifest scratch/splitview-s1/bins-post-stage4c.md5; build gates
+  zero error-signature hits ×3 (logs build-stage4c-impl*.log); gen_vectors
+  "src matches registry" + check_structs OK; main-checkout leakage empty.
+- Bank deltas: b9 1396→**1346** (−50: policy block + park). Every other
+  bank IDENTICAL (b8 end >7F7E — guardrail 2 untouched again).
+
+Hardware-smoke checklist additions (join the §16.8 six-item list):
+7. BAND-CLAMP acceptance on metal (§16.9.1): hammer arrows/pages/jumps at
+   both bands' edges in BOTH panes (incl. hold-repeat at the floor), type
+   at the band floor, CTRL+B/FCTN+B jumps mid-split — no escape, no mirror
    corruption, strips intact; confirm the emulated pins feel right at
    real-human repeat rates.
+8. COEXISTENCE acceptance on metal: raise/dismiss the info pane mid-split
+   (FCTN+M, f9 route), ^-digit jumps under the pane, watch the save-all
+   overlay window + strip heal timing at human rates; confirm the pinned
+   active/lens divergence feels acceptable or want it fixed via 4a.
+
+Headroom ledger continuation (post-4c, measured tool tables):
+b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) ·
+b7 138 · b8 **10** (untouched — end >7F7E) · b9 1396→**1346** · a–d 7998 ·
+bE 3474 · bF 5776. Version stays 2.4.7. Zero artifact commits.
 
 Headroom ledger continuation (measured tool tables, clean stage-3c builds):
 b1 38 · b2 6 · b3 70 · b4 222→**170** · b5 266 · b6 14 (CRITICAL, untouched
