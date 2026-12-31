@@ -825,7 +825,90 @@ bE 3474 · bF 5776. (S0 baseline was b1≈40–42, b8≈70, b9≈3502 — deltas
   the blank-band interim are engineering-visible consequences of ratified decisions, flagged
   here for awareness, not new decisions.
 
-— End of WIP plan (v4, post-S1-stages-1–2). S0 complete: locked geometry (§15.2), allocation
+### §16.5 Stage 3a — FCTN+N switch, the framed-hop law, native occupancy scan (this commit)
+
+Scope delivered: G1' pane switch (toggle tv.split.active + lens follows through the real
+activate path), trigger-home consolidation with two measured necessities (frame-wrap + flap
+dedup), G4 rewrite NATIVE (kills the phantom-slot crash class), G5 ruler wart fixed, strip
+event-tracking home live (pane.topline gate -> bank-9 slot 20 task), '(here)' relocated
+clear of a resident clobber zone. Tests: splitview.stage3.test.cjs 5 tests ×3 modes green;
+stage2 suite updated (switch supersedes idempotence; INPUT-LIVENESS pins added — the old
+band-blank assertion had passed VACUOUSLY under the then-dead pipeline); family total 12/mode.
+Golden IDENTICAL ×3 (mode=0 byte-compat holds through every change below).
+
+**Finding L1 — THE FRAMED-HOP LAW (house-law candidate, skills-append material).** Measured
+chain: an UNFRAMED `bl @rom.farjump` hop from key-handling context (tested at both edk.key.process
+mid-frame and edk.key.repeat top) kills the whole key pipeline afterwards — emit stuck >ffff,
+repeat engine never runs again, no recovery, no crash dump. The identical raw form works from
+hook top-level and from framed action routines (edk.act.cmdb.load.pick's `.pushregs 0 "r11 frame"`
+contract; its exit comment names it: "Return to the keymap dispatcher (r11 = hookok) or to a
+cross-bank caller"). Wrapping the hop in r11 save/restore (the frame idiom) makes key-context
+hops safe. All cross-bank hops from key/event paths in this lane now carry the wrap. Corollary
+diagnosis tool: a "dead keyboard with emit stuck" signature after a new hop means unwrapped-framing.
+
+**Finding L2 — slotsDirty hop DATA CORRUPTION from nested-farjump context.** The stage-2 direct-form
+hop to edb.file.slotsDirty returned out-of-contract values from engage (measured: value 1 for a
+slot the ^K buffer list renders as "(free)"). Consequence chain: phantom pane-B binding -> activate
+dance loads half-alive table state -> first edit crashes (>3598/>2589 family; deterministic on
+single-file fixtures). This REVERSES the stage-2 verdict that "the direct form works" — it worked
+for edb.file.activate (verified round-trips) but not for slotsDirty results; the anomaly was never
+about stub-vs-direct forms alone. FIX SHIPPED: G4 rewritten NATIVE — map the FCB table page with
+the sams.gc _gc.ton/_gc.toff idiom (xsams.page.set, proven reachable from bank 9) and apply
+edb.file.bufrow's OWN eligibility test (raw FCB state == >ffff = in use; anything else = "(free)"
+exactly as the buffer list renders). Zero cross-bank calls inside the walk; single-buffer disks
+now refuse engagement honestly (need2 hint) instead of binding phantoms. The obligation-(c)
+morning-review line: #179-era loadbuf slotsDirty reuse runs in the open-into-buffer prompt flow,
+NOT engage's nested-farjump context, and its suites are green on this base — anomaly-shape does
+not presently threaten it, but any future call site inside farjump-target code should prefer the
+native-read pattern until root cause is known.
+
+**Finding L3 — the resident clearmsg clobber zone.** pane.topline.oneshot.clearmsg (ram.resident —
+uneditable tonight; armed by edb.lock/unlock/find/cfg flows) space-fills row 0 columns 50..71. It
+ran after engage and ate the '(he' of '(here)' at column 70. Fix: marker moved to column 72..77
+(fully outside the zone, still right-anchored; star zone tops out at col 67). Disclosed edge:
+buffer names longer than ~46 chars can still be clipped by the task under lock-flow events until
+S2 polish.
+
+**Finding L4 — event-tracking home (closes the §16.4 question).** pane.topline (bank 4, 374 B
+spare) gets a mode+overlay gate: engaged-and-dialog-free frames hand row-0 ownership to the new
+slim bank-9 task split.strip.task (registry slot 20) = render.strips repaint. Banks 1/6/8 cannot
+afford gates tonight; bank 4 can and hosts the natural chokepoint. Find:-message role rides the
+strips' absence as interim (§16.3 item 6, S2 scope).
+
+**Finding L5 — REGRESSION DISCLOSED: kbd-timing :125 'white-box lifecycle' red @2480, caused by
+the b8 intercept block's PRESENCE.** A/B bisect chain (all against this session's builds):
+dev-era repeat.asm (no split block) GREEN ×2; stage-1 commit build GREEN; stage-2 HEAD build RED;
+intercept short-circuited (dead code kept) RED; intercept slimmed (byte-form compare, b8 spare
+6->10) RED; main-checkout pristine binary GREEN ×4 contemporaneous. Conclusion: NOT execution
+flow (dead-code variants flip it too) — a bank-8 layout/presence-class effect, mechanism UNRESOLVED
+(hypothesis: shifted b8 tail modules vs some address-sensitive structure; morning-review lead:
+diff build/list/stevie_b8.lst module addresses red-vs-green, and try the generated inline-plain
+stub-record variant which moves the bytes into rom.stubs.bank8.asm's own placement). The test file
+is outside this lane's fence, so the red stands disclosed rather than edited or excused: observed
+reds at head = {:125@2480 [new, caused-by-me, A/B-proven]}, {:196/:213 [documented drop-pin
+members]}. @3080 = drop-pins only; @6080 = :213 only (member).
+
+**Baseline-integrity caveat (must travel with the stage-2 acceptance record).** The stage-2 battery
+(including its "kbd-timing 6+2" citation) ran against leftover working-tree composites that did NOT
+match HEAD source exactly — which is how :125 stayed hidden until today's per-mode membership sweep.
+All stage-3 claims above were re-verified against freshly built binaries from the committed tree.
+Lesson candidate: golden/battery runs must rebuild from the exact commit being certified.
+
+**Bank tables at stage-3a head (build tool, all three modes clean):** b1 38 · b2 6 · b3 70 ·
+b4 342 · b5 266 · b6 38 · b7 138 · b8 **10** · b9 1486 · a–d 7998 · bE 3474 · bF 5776. Deltas
+vs stage-2 head: b4 −32 (topline gate + relay), b8 −12 (frame-wrap + dedup, net of slim-down),
+b9 −38 (G0/G1'/native-walk/strip.task/(here)-shift). b8 at 10 B spare is the tightest legal point
+on the branch tonight — any further b8 growth requires relocation or offsetting cuts.
+
+**Obligations status drafted here, answered in full in the final report:** (a) above; (c) the
+loadbuf-reuse verification line above; (d) G5 fixed via parm7 carrier restore on the budget-refusal
+path; (e) honored — data.keymap.actions.asm untouched, no PR-set file edited (the process-gate
+experiment was fully reverted; trigger lives in edk.key.repeat/b9/registry-vectors only); (f) the
+SWITCH arrival pin is splitview.stage3.test.cjs test 1 (behavioural; hardware smoke still
+recommended); (g) the FIX-slot curiosity resolved INTO finding L2 (it was the phantom-bind crash
+source; native scan excludes it by the list's own predicate — no open-ended chase remained).
+
+— End of WIP plan (v5, post-S1-stage-3a). S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
 indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–2 landed
 (§16): engage wiring, dual strips, lens round-trip, honest blank band; stages 3–4 pending.

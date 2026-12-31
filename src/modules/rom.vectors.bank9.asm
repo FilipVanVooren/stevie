@@ -24,7 +24,7 @@ vec.16  data  sams.gc.compact       ; SAMS pool compaction: move every live slot
 vec.17  data  fb.get.nonblank       ; Get column of first non-blank character - moved from bank 8 vec.23 to fund headroom for the table-exhaustion orphan reclaim (bank-8 >7f88 overflow by 20 B); reuses a TRAP-padding slot per the cfg.hist.save precedent
 vec.18  data  split.engage          ; Split-view: engage the stacked split from FCTN+N (WIP S1 stage 2; prescan-gated on mode=0)
 vec.19  data  split.paint           ; Split-view: activate-gate body painting the freshly activated lens into its pane region (WIP S1 stage 2)
-vec.20  data  cpu.crash             ;
+vec.20  data  split.strip.task      ; Split-view: slim per-event dual-strip refresher — pane.topline mode-gate target (WIP S1 stage 3)
 vec.21  data  cpu.crash             ;
 vec.22  data  split.refresh.task    ; Split-view: whole-frame refresh owner while engaged and dialog-free (WIP S1 stage 2; pane.vdpdump handoff-gate target)
 vec.23  data  cpu.crash             ;

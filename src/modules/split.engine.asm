@@ -122,13 +122,49 @@
 split.engage:
         .pushregs 4
         ;------------------------------------------------------
-        ; (G1) Already engaged? Idempotent silence.
+        ; (G0) Editor focus only — the bank-1 dispatcher gate cannot
+        ; afford the focus test (single-digit spare), so it rides
+        ; here where bytes are cheap. Dialogs/clock hold another
+        ; focus value; FCTN+N under them stays inert downstream.
+        ;------------------------------------------------------
+        mov   @tv.pane.focus,tmp0
+        ci    tmp0,pane.focus.fb
+        jeq   split.engage.g0ok      ; editor: proceed (short forward)
+        b     @split.engage.exit     ; not the editor: silent skip (B carries it)
+split.engage.g0ok:
+        ;------------------------------------------------------
+        ; (G1) Already engaged? STAGE 3: SWITCH panes — the ratified
+        ; FCTN+N behaviour. Fresh-press-only firing is structural:
+        ; the intercept lives at the repeat engine's new-press label,
+        ; so a hold cannot flap the toggle. Error/info pane up =
+        ; silent skip (§7: the transient region owns the screen; no
+        ; lens swap beneath it).
         ;------------------------------------------------------
         abs   @tv.split.mode
-        jeq   split.engage.go         ; mode==0 -> proceed (short forward)
-        b     @split.engage.exit      ; engaged: idempotent silence — the
-        ; unconditional B carries the distance (xas99 conditional
-        ; branches run short-range; the panel "range relay" rule).
+        jeq   split.engage.go         ; mode==0 -> ENGAGE path (short forward)
+        abs   @tv.error.visible       ; nonzero-visible reads >ffff OR 1 (§7)
+        jeq   split.switch.go         ; pane clear: proceed (short forward)
+        b     @split.engage.exit      ; pane up: silent skip (B carries it)
+        ;--- toggle tv.split.active, then dance the lens onto it ---
+split.switch.go:
+        mov   @tv.split.active,tmp0
+        ci    tmp0,1
+        jeq   split.switch.toA        ; active==B -> switch to A
+        mov   @tv.split.bslot,tmp1    ; active==A -> switch to B
+        li    tmp0,1
+        b     @split.switch.store
+split.switch.toA:
+        clr   tmp0
+        mov   @tv.split.aslot,tmp1
+split.switch.store:
+        mov   tmp0,@tv.split.active
+        mov   tmp1,@parm1
+        bl    @edb.file.activate      ; bank-8 stub: the gate paints strips
+        ; + cursor for the freshly activated pane (paint owns the
+        ; binding match; our slots always match by construction)
+        b     @split.engage.exit      ; B carries the distance (xas99
+        ; conditional branches run short-range; the panel "range
+        ; relay" rule).
 split.engage.go:
         ;------------------------------------------------------
         ; (G2) Error/info pane up? Interim refusal.
@@ -146,11 +182,21 @@ split.engage.spec:
         li    tmp0,split.msg.spec
         b     @split.engage.hint       ; B carries the distance (range rule)
         ;------------------------------------------------------
-        ; (G4) Occupancy walk over 0..edb.table.limit-1 via
-        ; slotsDirty (>fffe free / 0 clean / >ffff dirty):
-        ; count in-use slots (parm3), pick pane B as the FIRST
-        ; occupied slot other than the current one (parm4),
-        ; cur = edb.slot.num-1 (parm5), walk cursor (parm6).
+        ; (G4) Occupancy walk over 0..edb.table.limit-1 — NATIVE
+        ; table read (stage 3 rewrite): map the FCB table page with
+        ; the sams.gc _gc.ton/_gc.toff idiom (proven reachable from
+        ; bank 9) and apply edb.file.bufrow's OWN eligibility test
+        ; — raw FCB state == >ffff means in use; anything else is
+        ; "(free)" exactly as the ^K buffer list renders it.
+        ; MEASURED why not slotsDirty: the cross-bank hop from this
+        ; nested-farjump context returns CORRUPTED results (value 1
+        ; for a slot the buffer list shows as FREE), which bound a
+        ; phantom slot and crashed the activate dance on first edit
+        ; (reproduced deterministically, single-file fixtures).
+        ; Count in-use slots (parm3), pick pane B as the FIRST
+        ; in-use slot other than the current one (parm4),
+        ; cur = edb.slot.num-1 (parm5), walk cursor (parm6),
+        ; running state-word address (parm7, stepped by slotsize).
         ;------------------------------------------------------
 split.engage.walk:
         clr   @parm3                 ; count
@@ -160,21 +206,18 @@ split.engage.walk:
         dec   tmp0
         mov   tmp0,@parm5            ; cur
         clr   @parm6                 ; s = 0
+        ;--- map the table page (_gc.ton verbatim shape) ---
+        li    tmp0,edb.table.page
+        li    tmp1,edb.table.win
+        bl    @xsams.page.set
+        ;--- running address: slot0's state word ---
+        li    tmp0,edb.table.win + edb.table.slot0 + edb.fcb.state
+        mov   tmp0,@parm7
 split.engage.loop:
-        ; Direct rom.farjump form — NOT the generated bank-9 stub
-        ; record for slotsDirty: measured tonight, the stub form
-        ; (jmp-trampoline + @trmpvector deref) crashes from THIS
-        ; nested-farjump context (engage itself runs as a farjump
-        ; target), while the identical direct form below works and
-        ; the sibling stub record for edb.file.activate works from
-        ; the very same spot. Unexplained anomaly — logged as an
-        ; S2/S3 audit item for the rom.stubs.bank9 form=jmp family.
-        mov   @parm6,tmp0
-        mov   tmp0,@parm2
-        bl    @rom.farjump          ; Trampoline jump to bank 8
-              data bank8.rom,vec.22,bankid  ; edb.file.slotsDirty
-        ci    tmp0,>fffe
-        jeq   split.engage.next      ; free slot - skip
+        mov   @parm7,tmp0
+        mov   *tmp0,tmp0             ; raw FCB state word
+        ci    tmp0,>ffff
+        jne   split.engage.next      ; not >ffff: "(free)" per bufrow - skip
         ;--- count++ ---
         mov   @parm3,tmp1
         inc   tmp1
@@ -184,17 +227,26 @@ split.engage.loop:
         ci    tmp1,split.unbound
         jne   split.engage.next      ; already chosen
         mov   @parm6,tmp2
-        mov   @parm5,tmp3
-        c     tmp2,tmp3
+        c     tmp2,@parm5
         jeq   split.engage.next      ; the current slot is not pane B
         mov   @parm6,tmp1
         mov   tmp1,@parm4            ; bslot = s
 split.engage.next:
+        ;--- step the running address one slot record ---
+        mov   @parm7,tmp0
+        ai    tmp0,edb.table.slotsize
+        mov   tmp0,@parm7
         mov   @parm6,tmp0
         inc   tmp0
         mov   tmp0,@parm6            ; s++
         c     tmp0,@edb.table.limit
         jl    split.engage.loop
+        ;--- unmap: restore the index window from its shadow
+        ;(_gc.toff verbatim shape). MUST precede every verdict path
+        ;below — a stuck-mapped window corrupts later draws.
+        mov   @tv.sams.b000,tmp0
+        li    tmp1,edb.table.win
+        bl    @xsams.page.set
         ;------------------------------------------------------
         ; Need >= 2 in-use slots AND a chosen pane B.
         ;------------------------------------------------------
@@ -206,8 +258,13 @@ split.engage.next:
         jeq   split.engage.need2
         ;------------------------------------------------------
         ; (G5) Ruler off (D4) — BEFORE the budget call so the
-        ; pool derivation sees the same flag state.
+        ; pool derivation sees the same flag state. The old value
+        ; rides parm7 so the budget-refusal path puts it back
+        ; (otherwise a refusal left the ruler hidden for good —
+        ; the disclosed G5 wart, fixed at stage 3).
         ;------------------------------------------------------
+        mov   @tv.ruler.visible,tmp0
+        mov   tmp0,@parm7
         clr   @tv.ruler.visible
         ;------------------------------------------------------
         ; (G6) Budgets (P1 first-principles derivation).
@@ -257,6 +314,8 @@ split.engage.need2:
         li    tmp0,split.msg.need2
         b     @split.engage.hint       ; B carries the distance (range rule)
 split.engage.room:
+        mov   @parm7,tmp0
+        mov   tmp0,@tv.ruler.visible   ; refusal: ruler goes back as found
         li    tmp0,split.msg.room
         b     @split.engage.hint       ; B carries the distance (range rule)
 split.engage.hint:
@@ -835,13 +894,42 @@ split.strip.one.hereGate:
         jeq   split.strip.one.exit
         mov   @parm4,tmp0            ; row
         sla   tmp0,8
-        li    tmp1,>46               ; column 70
+        li    tmp1,>48               ; column 72 — MEASURED shift from 70:
+        ; the resident one-shot clearmsg task (pane.topline.oneshot
+        ; .clearmsg, armed by edb.lock/unlock/find flows — ram.resident,
+        ; uneditable tonight) space-fills row 0 columns 50..71; '(here)'
+        ; at 72..77 sits fully OUTSIDE the clobber zone while staying
+        ; right-anchored (screen width 80). Star zone tops out at col 67.
         a     tmp1,tmp0
         mov   tmp0,@wyx
         li    tmp1,txt.loadbuf.here  ; reused, never duplicated
         bl    @xutst0
         jmp   split.strip.one.exit
 split.strip.one.exit:
+        .popregs 4                   ; Pop registers and return to caller
+
+***************************************************************
+* split.strip.task
+* Slim per-event strip refresher (registry bank-9 slot 20).
+***************************************************************
+* Target of the pane.topline mode gate's framed rom.farjump (bank 4
+* caller; direct form + r11 frame-wrap per the stage-3 hop law).
+* While the split is engaged, every top-line redraw opportunity
+* becomes a dual-strip repaint instead of the single-view identity
+* line — this is the event-tracking home §16.4 asked for, chosen
+* because pane.topline lives in bank 4 (374 B spare) while banks
+* 1/6/8 cannot afford gates tonight. The FCTN+N switch, engage and
+* the activate-gate paint call render.strips directly as well; this
+* task only covers the post-event passes.
+*
+* Interim disclosure (S2 polish): the Find:-message role of the old
+* top line rides the strips' absence while the split is up (§16.3).
+********|*****|*********************|**************************
+split.strip.task:
+        .pushregs 4
+        bl    @split.render.strips   ; LOCAL (render.strips owns parm3
+        ; per identity — nothing to stage from here)
+split.strip.task.exit:
         .popregs 4                   ; Pop registers and return to caller
 
 ***************************************************************
