@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 261231-1349400
+0002               * BUILD: 261231-1400170
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -16600,51 +16600,59 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      78F4 3000     
 0093 78F6 A184  18         a       tmp0,tmp2               ; tmp2 <- '0' + N
 0094 78F8 D546  30         movb    tmp2,*tmp1
-0095 78FA 0206  20         li      tmp2,>1A00              ; Length 26 = 25 chars + 1
-     78FC 1A00     
-0096                                                       ; (error.display copies len bytes
-0097                                                       ;  total: the length byte + len-1
-0098                                                       ;  chars - the digit is the 26th)
-0099 78FE 0204  20         li      tmp0,rambuf
+0095 78FA 0206  20         li      tmp2,>1900              ; Length byte = chars (25 = prefix 24 +
+     78FC 1900     
+0096                                                       ; digit). error.display reads the prefix
+0097                                                       ; as the character count and copies len+1
+0098                                                       ; bytes total (the length byte + the
+0099                                                       ; chars, WIP §22.3/§26 history); storing
+0100                                                       ; chars+1 here over-copied one byte past
+0101                                                       ; the digit and rendered it as a trailing
+0102                                                       ; garbage glyph - the sibling defect #160
+0103                                                       ; fixed producer-side in edk.act.save.all
+0104                                                       ; (commit 7428a825).
+0105 78FE 0204  20         li      tmp0,rambuf
      7900 A100     
-0100 7902 D506  30         movb    tmp2,*tmp0
-0101 7904 1010  14         jmp     fm.delfile.guard.messaged
-0102               fm.delfile.guard.two:
-0103 7906 0206  20         li      tmp2,>3100              ; '1'
+0106 7902 D506  30         movb    tmp2,*tmp0
+0107 7904 1010  14         jmp     fm.delfile.guard.messaged
+0108               fm.delfile.guard.two:
+0109 7906 0206  20         li      tmp2,>3100              ; '1'
      7908 3100     
-0104 790A D546  30         movb    tmp2,*tmp1
-0105 790C 0585  14         inc     tmp1
-0106 790E 0224  22         ai      tmp0,-10                ; Unit digit 0
+0110 790A D546  30         movb    tmp2,*tmp1
+0111 790C 0585  14         inc     tmp1
+0112 790E 0224  22         ai      tmp0,-10                ; Unit digit 0
      7910 FFF6     
-0107 7912 0A84  32         sla     tmp0,8
-0108 7914 0206  20         li      tmp2,>3000              ; '0'
+0113 7912 0A84  32         sla     tmp0,8
+0114 7914 0206  20         li      tmp2,>3000              ; '0'
      7916 3000     
-0109 7918 A184  18         a       tmp0,tmp2               ; tmp2 <- '0' + unit
-0110 791A D546  30         movb    tmp2,*tmp1
-0111 791C 0206  20         li      tmp2,>1B00              ; Length 27 = 26 chars + 1
-     791E 1B00     
-0112 7920 0204  20         li      tmp0,rambuf
+0115 7918 A184  18         a       tmp0,tmp2               ; tmp2 <- '0' + unit
+0116 791A D546  30         movb    tmp2,*tmp1
+0117 791C 0206  20         li      tmp2,>1A00              ; Length byte = chars (26 = prefix 24 +
+     791E 1A00     
+0118                                                       ; two digits); see the one-digit case for
+0119                                                       ; the chars-not-chars+1 convention (#160)
+0120 7920 0204  20         li      tmp0,rambuf
      7922 A100     
-0113 7924 D506  30         movb    tmp2,*tmp0
-0114               fm.delfile.guard.messaged:
-0115 7926 0205  20         li      tmp1,rambuf
+0121 7924 D506  30         movb    tmp2,*tmp0
+0122               fm.delfile.guard.messaged:
+0123 7926 0205  20         li      tmp1,rambuf
      7928 A100     
-0116 792A C805  38         mov     tmp1,@parm1
+0124 792A C805  38         mov     tmp1,@parm1
      792C A016     
-0117 792E 06A0  32         bl      @error.display              ; bank-4 stub: to the error line
+0125 792E 06A0  32         bl      @error.display              ; bank-4 stub: to the error line
      7930 7DAA     
-0118 7932 0204  20         li      tmp0,>ffff
+0126 7932 0204  20         li      tmp0,>ffff
      7934 FFFF     
-0119 7936 C804  38         mov     tmp0,@outparm1              ; Refused = delete failed
+0127 7936 C804  38         mov     tmp0,@outparm1              ; Refused = delete failed
      7938 A018     
-0120 793A 1004  14         jmp     fm.delfile.guard.exit
-0121               fm.delfile.guard.proceed:
-0122 793C C839  50         mov     *stack+,@parm1              ; Restore the descriptor
+0128 793A 1004  14         jmp     fm.delfile.guard.exit
+0129               fm.delfile.guard.proceed:
+0130 793C C839  50         mov     *stack+,@parm1              ; Restore the descriptor
      793E A016     
-0123 7940 06A0  32         bl      @fm.delfile                 ; bank-2 stub: parm1 passes through
+0131 7940 06A0  32         bl      @fm.delfile                 ; bank-2 stub: parm1 passes through
      7942 7DEC     
-0124               fm.delfile.guard.exit:
-0125                       .popregs 2
+0132               fm.delfile.guard.exit:
+0133                       .popregs 2
      **** ****     > POPREGS
 0008 7944 C1B9  30         mov   *stack+,tmp2          ; Pop tmp2
 0011 7946 C179  30         mov   *stack+,tmp1          ; Pop tmp1
