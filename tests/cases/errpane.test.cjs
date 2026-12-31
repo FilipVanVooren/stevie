@@ -4,15 +4,21 @@
 // Two features under test (branch feat-info-pane):
 //   - The FCTN+M save-all message ("<saved> saved[, <skipped> skipped]")
 //     renders on the INFO pane: theme colour (tv.cmdb.color, not the error
-//     pane's hardcoded white-on-dark-red) with a "--- Info message ---"
-//     header padded with dashes to the end of the row. Before the fix the
-//     message over-copied one byte past its text (producer stored chars+1,
-//     consumer expects chars) and rendered a trailing garbage glyph
-//     ("2 savedX") - the exact-text assertions below are the regression.
-//   - Every error-pane render carries a "---- Error message ----" header
-//     padded the same way, keeping the red colour and all current behaviour
-//     (owner sign-off pending on the leading-dash asymmetry between the two
-//     literals - they are implemented as written).
+//     pane's hardcoded white-on-dark-red) under a dialog-style title-bar
+//     header. Before the fix the message over-copied one byte past its text
+//     (producer stored chars+1, consumer expects chars) and rendered a
+//     trailing garbage glyph ("2 savedX") - the exact-text assertions below
+//     are the regression.
+//   - Every error-pane render carries an "Error message" title bar too,
+//     keeping the red colour and all current behaviour.
+//
+// Header chrome (owner directive: "the normal horizontal line as in
+// dialogs"): the header row is painted with the dialog-chrome glyphs from
+// data.patterns.asm - the >04 top-left corner leads, the >01 single-line
+// glyph fills the row behind the ' Title ' literal - exactly the mechanism
+// the dialog title bars use (txt.head.* strings + the CMDB drawer's >01
+// fill). The old ASCII-dash decoration ('--- Info message ---' / '----
+// Error message ----') is gone; both headers are symmetric by construction.
 //
 // Geometry: the message pane is the fixed 3-row region above the status
 // line (tv.error.rows = 3). Row 1 (pane.botrow-3) carries the header; the
@@ -53,9 +59,18 @@ const ROWS = {2480: 24, 3080: 30, 6080: 60}[mode];
 const HEADER_ROW = ROWS - 4;   // pane.botrow-3
 const MSG_ROW = ROWS - 3;      // pane.botrow-2 (was pane.botrow-3 before the header)
 
-const HDR_INFO = '--- Info message ---';
-const HDR_ERROR = '---- Error message ----';
+const TITLE_INFO = 'Info message';
+const TITLE_ERROR = 'Error message';
 const RED = {ink: 0xf, paper: 0x6};          // white on dark red (>00f6)
+
+// Dialog-chrome glyphs (numbering per the comments in data.patterns.asm):
+// >04 = top-left corner pattern that leads every dialog title bar
+// (txt.head.* strings start byte len,4,1), >01 = the single-line pattern the
+// drawer pads dialog headers and separator rows with. The cross-check test
+// below re-derives both codes from a LIVE File Buffers dialog title bar, so
+// these constants cannot drift away from the real dialog chrome unnoticed.
+const CHROME_LEAD = 0x04;
+const CHROME_LINE = 0x01;
 
 /** Untrimmed screen row as an array of characters. */
 function rawRow(machine, row) {
@@ -63,16 +78,52 @@ function rawRow(machine, row) {
     return [...(lines[row] ?? '')];
 }
 
-/** Assert a header row: literal at col 0, dashes to the very end of the row. */
-function assertHeader(machine, row, literal) {
-    const chars = rawRow(machine, row);
-    assert.equal(chars.length >= 80, true,
-                 `header row must span the full 80 columns, got ${chars.length}`);
-    assert.equal(chars.slice(0, literal.length).join(''), literal,
-                 `header row must start with ${JSON.stringify(literal)}`);
-    for (let c = literal.length; c < 80; c++) {
-        assert.equal(chars[c], '-',
-                     `header padding: column ${c} must be a dash (to the END of the row)`);
+/**
+ * Raw name-table bytes of one row (screenRows substitutes a middot for every
+ * non-printable code, which would collapse the distinct chrome glyphs into
+ * one indistinguishable character - this reads VDP RAM directly).
+ */
+function nameRow(machine, row) {
+    const vdp = machine.vdp();
+    const info = screenInfo(vdp);
+    const cols = machine.cols ?? info.cols;
+    const ram = vdp.getRAM();
+    const out = [];
+    for (let c = 0; c < cols; c++) {
+        out.push(ram[(info.nameTable + row * cols + c) & (ram.length - 1)]);
+    }
+    return out;
+}
+
+/**
+ * Assert a title-bar header row: the dialog-chrome lead glyph, the >01
+ * single-line fill, then ' <title> ' punched through the fill run to the
+ * very end of the row. Same shape as the dialog title bars (see
+ * CHROME_LEAD/CHROME_LINE above and the live-dialog cross-check test).
+ */
+function assertHeader(machine, row, title) {
+    const codes = nameRow(machine, row);
+    assert.equal(codes.length >= 80, true,
+                 `header row must span the full 80 columns, got ${codes.length}`);
+    assert.equal(codes[0], CHROME_LEAD,
+                 `column 0 must carry the dialog title-bar lead glyph (>04), got >${codes[0].toString(16)}`);
+    assert.equal(codes[1], CHROME_LINE,
+                 'column 1 must carry the single-line fill glyph (>01)');
+    assert.equal(codes[2], 0x20, 'column 2 must be the space before the title');
+    for (let i = 0; i < title.length; i++) {
+        assert.equal(codes[3 + i], title.charCodeAt(i),
+                     `title text mismatch at offset ${i} of '${title}'`);
+    }
+    const end = 3 + title.length;
+    assert.equal(codes[end], 0x20,
+                 `the space after '${title}' must close the title before the fill run`);
+    for (let c = end + 1; c < 80; c++) {
+        assert.equal(codes[c], CHROME_LINE,
+                     `header padding: column ${c} must be the single-line glyph (>01) to the END of the row, got >${codes[c].toString(16)}`);
+    }
+    // And never the old ASCII decoration anywhere on the row.
+    for (let c = 0; c < 80; c++) {
+        assert.notEqual(codes[c], 0x2d, `column ${c}: no ASCII dash may remain`);
     }
 }
 
@@ -116,7 +167,7 @@ test('FCTN+M renders "2 saved" exactly - odd length, no trailing glyph', () => {
     // trailing garbage glyph ('2 saved·') before the fix.
     assert.equal((machine.screen()[MSG_ROW] ?? '').trim(), '2 saved',
                  'the save-all message must carry no trailing glyph');
-    assertHeader(machine, HEADER_ROW, HDR_INFO);
+    assertHeader(machine, HEADER_ROW, TITLE_INFO);
 
     // Info pane: NOT the error red, uniform across the row.
     const msgColors = colorsFor(machine, MSG_ROW);
@@ -150,7 +201,7 @@ test('FCTN+M renders "1 saved, 1 skipped" exactly - even length with suffix', ()
     // '1 saved, 1 skipped' is 18 characters - EVEN, with the skip suffix.
     assert.equal((machine.screen()[MSG_ROW] ?? '').trim(), '1 saved, 1 skipped',
                  'the save-all message must carry no trailing glyph');
-    assertHeader(machine, HEADER_ROW, HDR_INFO);
+    assertHeader(machine, HEADER_ROW, TITLE_INFO);
 });
 
 test('FCTN+M renders "0 saved, 1 skipped" exactly - odd length with suffix', () => {
@@ -162,7 +213,7 @@ test('FCTN+M renders "0 saved, 1 skipped" exactly - odd length with suffix', () 
     // '0 saved, 1 skipped' is 17 characters - ODD, with the skip suffix.
     assert.equal((machine.screen()[MSG_ROW] ?? '').trim(), '0 saved, 1 skipped',
                  'the save-all message must carry no trailing glyph');
-    assertHeader(machine, HEADER_ROW, HDR_INFO);
+    assertHeader(machine, HEADER_ROW, TITLE_INFO);
 });
 
 // ---------------------------------------------------------------------------
@@ -178,7 +229,7 @@ test('a refused delete keeps the red error pane and shows the Error header', () 
     refuseDeletingOpenFile(machine, 'DSK1.ALPHA');
     assertions.screenContains(machine, /open in buffer #1/);
 
-    assertHeader(machine, HEADER_ROW, HDR_ERROR);
+    assertHeader(machine, HEADER_ROW, TITLE_ERROR);
     // The guard message itself keeps rendering (its own pre-existing
     // trailing-garbage sibling is a separate defect, flagged separately -
     // hence startsWith/contains, not exact equality).
@@ -202,12 +253,87 @@ test('a failed load shows the Error header through the direct renderer callers',
     // pane.errline.show directly - it must gain the header like every other
     // error-pane render.
     assert.throws(() => machine.openFile('DSK1.MISSING'), /Failed loading file/);
-    assertHeader(machine, HEADER_ROW, HDR_ERROR);
+    assertHeader(machine, HEADER_ROW, TITLE_ERROR);
     assertions.screenContains(machine, /I\/O error code:|Failed loading file/);
     const loadColors = colorsFor(machine, MSG_ROW);
     if (loadColors) {
         assert.equal(loadColors[0] & 0x0f, RED.paper,
                      'the load-failure pane must stay on the dark-red background');
+    }
+});
+
+// ---------------------------------------------------------------------------
+// (5) Dialog-chrome parity, one level below the letters: the glyph codes are
+// re-derived from a LIVE File Buffers dialog title bar (not hardcoded), the
+// pane header must reproduce them, and the ink/paper attribute bytes of the
+// rule row must come from @tv.cmdb.color - the very theme variable the dialog
+// drawer paints its panes with. That pins "looks like dialog chrome", not
+// just "same letters".
+// ---------------------------------------------------------------------------
+
+test('the pane header reproduces live dialog title-bar glyphs and theme attributes', () => {
+    const machine = boot({ALPHA});
+
+    // Reference chrome: raise the File Buffers dialog and capture its title bar.
+    machine.combo('ctrl+k').run(60);
+    assertions.screenContains(machine, /File Buffers/);
+    const lines = machine.screen({trim: false});
+    let dlgRow = -1;
+    for (let r = 0; r < lines.length; r++) {
+        if (lines[r].includes('File Buffers')) { dlgRow = r; break; }
+    }
+    assert.ok(dlgRow >= 0, 'sanity: the File Buffers title row must exist');
+    const dlgCodes = nameRow(machine, dlgRow);
+    // Sanity on the reference itself: the dialog title bar leads with the
+    // corner glyph and pads with the single-line glyph (txt.head.* convention).
+    assert.equal(dlgCodes[0], CHROME_LEAD,
+                 'reference: dialog title bars must lead with the >04 corner glyph');
+    // Modal control code (<32, nonzero) across the filler span = the fill run.
+    const counts = {};
+    for (let c = 16; c < 80; c++) {
+        if (dlgCodes[c] !== 0 && dlgCodes[c] < 32) {
+            counts[dlgCodes[c]] = (counts[dlgCodes[c]] ?? 0) + 1;
+        }
+    }
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    assert.ok(top, 'reference: the dialog title bar must carry a control-glyph fill run');
+    assert.equal(Number(top[0]), CHROME_LINE,
+                 'reference: the dialog title-bar fill must be the >01 single-line glyph');
+
+    // Back to the editor, dirty the buffer, raise the info pane.
+    machine.press('f9').run(40);
+    machine.alphaLock(true).type('MARKER-A').run(20);
+    machine.combo('fctn+m').run(150);
+    assertions.screenContains(machine, /saved/);
+
+    // Glyph parity with the derived dialog codes (assertHeader covers the
+    // full row shape; restate the two mechanism codes here explicitly).
+    const hdr = nameRow(machine, HEADER_ROW);
+    assert.equal(hdr[0], dlgCodes[0], 'pane header lead glyph must equal the dialog title-bar lead');
+    assert.equal(hdr[79], Number(top[0]),
+                 'pane header fill glyph must equal the dialog title-bar fill glyph');
+
+    // Attribute parity: every cell of the rule row carries the theme colour
+    // word @tv.cmdb.color (the dialog-drawer's own scheme variable) - same
+    // ink AND paper nibbles, uniform across the row, and identical to the
+    // message row underneath.
+    const themeAddr = symbolAddress('tv.cmdb.color');
+    assert.notEqual(themeAddr, null, 'tv.cmdb.color is not in build/list.');
+    const themeByte = machine.peek16(themeAddr) & 0xff;
+    assert.notEqual(themeByte, 0, 'sanity: tv.cmdb.color must hold a colour combination');
+    const hdrColors = colorsFor(machine, HEADER_ROW);
+    const msgColors = colorsFor(machine, MSG_ROW);
+    if (hdrColors) {
+        for (let c = 0; c < 80; c++) {
+            assert.equal(hdrColors[c], themeByte,
+                         `rule-row column ${c}: ink/paper attribute must be the theme colour >${themeByte.toString(16)}, got >${hdrColors[c].toString(16)}`);
+        }
+        if (msgColors) {
+            for (let c = 0; c < 80; c++) {
+                assert.equal(hdrColors[c], msgColors[c],
+                             `rule row and message row must share one attribute (column ${c})`);
+            }
+        }
     }
 });
 

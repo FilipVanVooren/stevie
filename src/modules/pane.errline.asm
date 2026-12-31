@@ -2,10 +2,12 @@
 * Purpose...: Utilities for the message pane (error + info)
 *
 * The pane is the fixed 3-row region above the status line (@tv.error.rows).
-* Row 1 (pane.botrow-3) carries a header padded with dashes to the end of
-* the row; the message itself renders on row 2 (pane.botrow-2) padded to 160
-* cells, so rows 2-3 are fully painted and the frame buffer below never moves
-* beyond the pane's usual fb.calc.scrrows shrink.
+* Row 1 (pane.botrow-3) carries a title-bar header drawn with the dialog
+* chrome glyphs - the >01 single-line run plus the >04/>01/' Title ' prefix
+* the dialog headers (txt.head.* in data.dialogs.asm) use; the message itself
+* renders on row 2 (pane.botrow-2) padded to 160 cells, so rows 2-3 are fully
+* painted and the frame buffer below never moves beyond the pane's usual
+* fb.calc.scrrows shrink.
 *
 * Pane type (@tv.pane.type, armed by the error.display / info.display
 * entries): 0 = error pane - hardcoded white on dark red (>00f6), as always;
@@ -103,14 +105,18 @@ pane.errline.show.color:
                                     ; \ i  @tv.error.rows = Number of rows
                                     ; / i  @parm1         = Color combination
         ;------------------------------------------------------
-        ; Header row: dash fill to the very end of the row, then the
-        ; type-specific literal on top. Filling first keeps the padding
-        ; width independent of the literal lengths (owner flag: the
-        ; leading-dash asymmetry between the two literals is implemented
-        ; as written, symmetric variants pending sign-off).
+        ; Header row: paint the dialog-chrome single-line glyph (>01,
+        ; patterns.box "single line") across the row, then overlay the
+        ; type-specific title literal on top - the same fill-then-title
+        ; mechanism the dialog title bars render with (the txt.head.*
+        ; strings carry the >04 >01 ' Title ' prefix and the CMDB drawer
+        ; pads its header with fill char >01). Decoration is symmetric by
+        ; construction: corner + line glyphs lead, line-glyph run trails -
+        ; no ASCII dashes anywhere (owner directive: the header must read
+        ; as the normal horizontal line the dialogs use).
         ;------------------------------------------------------
         bl    @hchar
-              byte pane.botrow-3,0,45,80 ; '-' fill, columns 0..79
+              byte pane.botrow-3,0,>01,80 ; Single-line glyph fill, cols 0..79
               data EOL
         mov   @tv.pane.type,tmp0
         jeq   pane.errline.show.hdr.error
@@ -168,13 +174,18 @@ pane.errline.show.exit:
         .popregs 1                 ; Pop registers and return to caller
 
 ***************************************************************
-* Message-pane header literals - the module's own data in bank 9
-* (the edk.act.save.all fragment pattern). The renderer's dash fill
-* pads either literal to the end of the row.
+* Message-pane header literals - the module's own data in the
+* renderer's bank, in the dialog-header string format used by the
+* txt.head.* family in data.dialogs.asm: a length byte counting
+* the >04 (top-left corner) and >01 (single line) prefix glyphs,
+* then ' Title ' with flanking spaces. The renderer's >01 glyph
+* fill pads the row behind them; the drawer overlays nothing else.
 ***************************************************************
-txt.pane.header.info   stri '--- Info message ---'
+txt.pane.header.info   byte 16,4,1
+                       text ' Info message '
                        even
-txt.pane.header.error  stri '---- Error message ----'
+txt.pane.header.error  byte 17,4,1
+                       text ' Error message '
                        even
 
 ***************************************************************

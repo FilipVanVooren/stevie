@@ -4,7 +4,8 @@
 ***************************************************************
 * bl  @error.display     ; error pane: white on dark red, as always
 * bl  @info.display      ; info pane: theme colour (@tv.cmdb.color)
-*                        ; + "--- Info message ---" header
+*                        ; + dialog-style title-bar header (see
+*                        ;   txt.pane.header.* in pane.errline.asm)
 *--------------------------------------------------------------
 * INPUT
 * @parm1 = Pointer to message ([len][chars], len = char count -
