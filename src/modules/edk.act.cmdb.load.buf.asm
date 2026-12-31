@@ -402,7 +402,23 @@ edy_loadbuf_proceed.load:
                 bl      @fm.loadfile.slot           ; Generated inline-variant stub
 
                                            ; (@stubs bank9, mirrors stage-2a)
-                
+                ; SESSION END: the marker means "a loadbuf-routed load is
+                ; IN FLIGHT" - it ends here whether the load succeeded OR
+                ; diverted (fail.noslot unwinds prepare -> wrapper -> back
+                ; through this point, fail_full having already run inside
+                ; the farjump). Leaving it set stranded the NEXT explicit
+                ; FCTN/B chord raise in the fail_full error-stay branch:
+                ; cmdb.cmd survived uncleared (the staged filename lingered),
+                ; the wrong hint showed, and typed digits appended to the
+                ; stale name -> silent invalid parse, dead prompt (measured;
+                ; only plain-open entry / cancel / init-on-entry used to
+                ; clear it, so any digit-load followed by another chord
+                ; raise hit this). The entry discriminator reads the marker
+                ; only at ARRIVAL - before this point or deep inside the
+                ; call - so clearing here cannot mask a genuine mid-session
+                ; reroute.
+                clr     @loadbuf.inflight
+
                 ; Status-line dirty flag: the nested caller does not ride
                 ; the classic path's post-action presentation; marking the
                 ; status lines lets the idle pipeline refresh them. (edb.file

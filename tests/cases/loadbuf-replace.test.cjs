@@ -311,3 +311,65 @@ test('last buffer at #1 (dirty): the confirmed replace discards the edits AND la
     poolLedgerConsistent(machine);
     noCrash(machine, 'last-buffer dirty replace (#1 via Q4)');
 });
+
+test('EDGE (disclosed limitation): a last buffer ABOVE slot #1 releases the target; the file arrives at first-free, not the target', () => {
+    // KNOWN LIMITATION, never aspirational behavior - asserted as observable
+    // reality per the test-honesty rule. Choreography: move the sole buffer
+    // above slot #1 (digit-'2' load carves #2 while the boot [New file]
+    // still holds #1; ^K-close #1 - inactive, case A - leaves #2 alone), so
+    // the next confirmed replace targets a case-C shape at slot index 1.
+    // There, Q4 cannot fire (its reuse condition requires cur==0), so the
+    // auto-routed load takes the FIRST-FREE slot instead of the target.
+    // Follow-up (named candidate, bank-8 scoped, NOT tonight's lane): extend
+    // _edb.file.claim/Q4 past slot 0 so same-slot landing survives here too.
+    const machine = boot({ALPHA, BETA, GAMMA});
+    raisePicker(machine, 'DSK1.ALPHA');
+    for (let f = 0; f < 200 && !promptUp(machine); f++) machine.run(1);
+    assert.ok(promptUp(machine));
+    machine.type('2').run(5);                  // #2 = free -> straight proceed
+    machine.press('enter').run(30);
+    waitLoaded(machine, 'DSK1.ALPHA');
+    machine.run(60);
+    assert.equal(slotNum(machine), 2, 'setup: ALPHA now sits in #2');
+    assert.equal(slotsInUse(machine), 2, 'setup: boot [New file] #1 + ALPHA #2');
+
+    // Close #1 (the inactive [New file]) through the File Buffers switcher:
+    // case A (not active) frees it cleanly, leaving #2 as the sole buffer.
+    machine.combo('ctrl+k').run(60);
+    assert.match(machine.text(), /File Buffers|Buffer/i, 'the switcher must be up');
+    machine.press('f6').run(60);               // selection starts on row #1
+    if (/Unsaved|discard/i.test(machine.text())) machine.press('f6').run(120);
+    machine.run(40);
+    machine.press('esc').run(60);
+    assert.equal(slotsInUse(machine), 1, 'setup: #1 closed, ALPHA #2 remains sole');
+    assert.equal(slotNum(machine), 2, 'setup: the active slot stays #2');
+
+    raisePicker(machine, 'DSK1.GAMMA');
+    for (let f = 0; f < 200 && !promptUp(machine); f++) machine.run(1);
+    assert.ok(promptUp(machine));
+    machine.type('2').run(5);                  // #2 = ALPHA (occupied, LAST buffer)
+    machine.press('enter').run(30);
+    assert.ok(confirmUp(machine), 'the occupied last buffer must raise the confirm');
+
+    machine.press('enter').run(60);
+    waitLoaded(machine, 'DSK1.GAMMA');
+    machine.run(120);
+
+    // OBSERVABLE REALITY (the disclosed edge): the file ARRIVES, the target
+    // is RELEASED, but the landing is first-free (#1), NOT the target (#2).
+    // And case C never frees: the reseeded [New file] REMAINS allocated in
+    // #2 beside the incoming buffer - the table ends at TWO allocations
+    // (measured), unlike the #1 shape where Q4 reused the reseed itself.
+    assert.ok(/GAMMA LINE ONE/.test(machine.text()) ||
+              topLineContent(machine).toUpperCase().includes('GAMMA'),
+              'the incoming file must arrive even in the edge shape');
+    assert.equal(slotNum(machine), 1,
+                 'EDGE: without the bank-8 follow-up the landing degrades to first-free (#1)');
+    const tgt = fcbSlot(machine, 1);
+    assert.ok(tgt.inUse && !/ALPHA/.test(tgt.name),
+              `EDGE: the targeted slot #2 must hold the case-C reseed, not ALPHA (got ${JSON.stringify(tgt)})`);
+    assert.equal(slotsInUse(machine), 2,
+                 'EDGE: GAMMA (#1) + the case-C reseed (#2) both stay allocated - documented shape');
+    poolLedgerConsistent(machine);
+    noCrash(machine, 'EDGE last-buffer-above-#1 (disclosed limitation)');
+});

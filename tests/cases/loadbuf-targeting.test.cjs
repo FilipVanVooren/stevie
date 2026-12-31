@@ -29,6 +29,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {bootStevie, topLineContent} = require('../harness/stevie.cjs');
+const {screenRows} = require('../harness/screen.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
 const {symbolAddress} = require('../harness/symbols.cjs');
@@ -36,6 +37,8 @@ const {symbolAddress} = require('../harness/symbols.cjs');
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 
 const ALPHA = ['ALPHA LINE ONE', 'ALPHA LINE TWO'];
+const SWEEP = {};
+for (let i = 1; i <= 9; i++) SWEEP[`F${String(i).padStart(2, '0')}`] = [`FILE ${i} CONTENT`];
 const BETA = ['BETA LINE ONE', 'BETA LINE TWO'];
 const GAMMA = ['GAMMA LINE ONE', 'GAMMA LINE TWO'];
 /** Boot with DSK1 holding the given files. */
@@ -162,6 +165,31 @@ test("a lone '0' lands in buffer #10 - slot ten is reachable", () => {
     noCrash(machine, "lone-'0' slot-ten targeting");
 });
 
+test('digits 2..9 each map one-to-one onto their own slot (mapping sweep)', () => {
+    const machine = boot(SWEEP);
+    // Digit '1' is deliberately absent here: at boot slot #1 holds the
+    // [New file] buffer (occupied), so '1' rides the confirm gate - its
+    // landing belongs to the replace-semantics suite, not this sweep.
+    for (let n = 2; n <= 9; n++) {
+        const name = `DSK1.F${String(n).padStart(2, '0')}`;
+        raisePicker(machine, name);
+        for (let f = 0; f < 200 && !promptUp(machine); f++) machine.run(1);
+        assert.ok(promptUp(machine), `the chord must raise the prompt for digit ${n}`);
+        machine.type(String(n)).run(5);
+        machine.press('enter').run(30);
+        assert.ok(!confirmUp(machine), `slot #${n} must be free when digit ${n} is typed`);
+        waitLoaded(machine, name);
+        assert.equal(slotNum(machine), n, `digit ${n} must land in buffer #${n}`);
+    }
+    // Eight distinct slots filled; boot slot #1 ([New file]) untouched.
+    assert.equal(slotsInUse(machine), 9, 'eight swept slots + the boot slot must all be allocated');
+    for (let n = 2; n <= 9; n++) {
+        assert.match(fcbName(machine, n - 1), new RegExp(`F${String(n).padStart(2, '0')}`),
+                     `FCB slot ${n - 1} must hold F${String(n).padStart(2, '0')}`);
+    }
+    noCrash(machine, 'digit mapping sweep 2..9');
+});
+
 test("two-digit '10' stays the documented silent error-stay (regression pin)", () => {
     const machine = boot({ALPHA, BETA, GAMMA});
     openAuto(machine, 'DSK1.ALPHA');
@@ -193,3 +221,66 @@ test("two-digit '10' stays the documented silent error-stay (regression pin)", (
     waitLoaded(machine, 'DSK1.BETA');
     assert.equal(slotNum(machine), 2);
     noCrash(machine, 'two-digit error-stay recovery');});
+// ----------------------------------------------------------------------------
+// Chained-raise routing (loadbuffix lane, inflight-residue defect found
+// mid-lane; supervisor ruling option (a)): loadbuf.inflight marks "a
+// loadbuf-routed load is IN FLIGHT" and used to SURVIVE a successful
+// routed load - the next explicit FCTN/B chord then arrived at the bank-9
+// entry with the marker set and misrouted into the fail_full error-stay
+// branch instead of a fresh raise: cmdb.cmd survived uncleared (the staged
+// filename lingered), the wrong hint showed, typed digits appended to the
+// stale name -> silent invalid parse, dead prompt. Measured chain: boot ->
+// FCTN/B+'2'+ENTER loads F02 (#2, inflight stays >ffff) -> ctrl+o, type
+// DSK1.F03, FCTN/B -> prompt "raises" via fail_full with cmdlen=8 -> typing
+// '3' yields "DSK1.F033" -> invalid. Fix: clr @loadbuf.inflight right after
+// fm.loadfile.slot returns (session end; success AND fail.noslot-divert both
+// resume there - carve.asm farjump returns to its continuation). No
+// committed test chains two digit-loads (interleaved straight-opens and F9
+// cancels always cleared the marker), which is why the suite stayed green.
+// ----------------------------------------------------------------------------
+
+/** Per-mode pane hint row (slotpanel.test.cjs geometry map). */
+const HINT_ROW = {'2480': 21, '3080': 27, '6080': 57}[mode];
+
+test('a chord raise after a digit-load routes FRESH: cmd cleared, normal hint, digits parse', () => {
+    const machine = boot(SWEEP);
+
+    // First routed load: digit '2' -> #2. Leaves the residue pre-fix.
+    raisePicker(machine, 'DSK1.F02');
+    for (let f = 0; f < 200 && !promptUp(machine); f++) machine.run(1);
+    assert.ok(promptUp(machine));
+    machine.type('2').run(5);
+    machine.press('enter').run(30);
+    waitLoaded(machine, 'DSK1.F02');
+    machine.waitForText('FILE 2 CONTENT', {timeout: 1000});
+    assert.equal(slotNum(machine), 2, 'setup: the first digit-load landed in #2');
+
+    // The second explicit chord raise - THE defect moment.
+    machine.combo('ctrl+o').run(20).press('f3').run(5);
+    machine.type('DSK1.F03').run(5);
+    machine.combo('fctn+b').run(60);
+    for (let f = 0; f < 200 && !promptUp(machine); f++) machine.run(1);
+    assert.ok(promptUp(machine), 'the chord must raise the prompt');
+    machine.run(20);
+
+    // FRESH-raise verdicts: init-on-entry ran (cmd cleared - the staged
+    // filename must NOT linger) and the NORMAL hint shows (fail_full would
+    // have swapped in the full-table variant).
+    const cmdlenAddr = symbolAddress('cmdb.cmdlen');
+    assert.notEqual(cmdlenAddr, null, 'cmdb.cmdlen is not in build/list.');
+    assert.equal(machine.peek8(cmdlenAddr), 0,
+                 'a fresh raise must clear the command line (stale staged filename = fail_full misroute)');
+    const hintRow = screenRows(machine, {trim: false})[HINT_ROW] || '';
+    assert.ok(hintRow.includes('ENTER=#1(auto)'),
+              `the normal hint must render at row ${HINT_ROW}: ${JSON.stringify(hintRow)}`);
+
+    // Digits now parse against the EMPTY prompt: '3' -> #3.
+    machine.type('3').run(5);
+    machine.press('enter').run(30);
+    waitLoaded(machine, 'DSK1.F03');
+    machine.waitForText('FILE 3 CONTENT', {timeout: 1000});
+    assert.equal(slotNum(machine), 3, "the chained raise must route fresh: '3' targets #3");
+    assert.match(fcbName(machine, 2), /F03/, 'FCB slot 2 must hold the chained load');
+    assert.equal(slotsInUse(machine), 3, 'both buffers coexist; nothing freed');
+    noCrash(machine, 'chained digit-raise fresh routing');
+});
