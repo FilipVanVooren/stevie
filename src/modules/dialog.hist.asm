@@ -22,8 +22,11 @@
 *---------------------------------------------------------------
 * Rows of the history pane (the area above the command buffer)
 *---------------------------------------------------------------
-dialog.hist.head   equ  0           ; Column header
-dialog.hist.first  equ  2           ; First path of the list
+* Placement follows the golden File Buffers geometry (dialog.list.head/
+* first in equ.asm): two rows of margin, header, rule, first entry -
+* the picker family used to start at the very top (owner-reported bug).
+dialog.hist.head   equ  dialog.list.head   ; Column header (File Buffers geometry)
+dialog.hist.first  equ  dialog.list.first  ; First path of the list
 dialog.hist.width  equ  76          ; Characters per row, for padding
 
 ***************************************************************

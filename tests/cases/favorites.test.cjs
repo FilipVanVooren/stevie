@@ -21,6 +21,10 @@ const config = require('../harness/config.cjs');
 const assertions = require('../harness/assert.cjs');
 
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
+// The picker lists start on the shared golden geometry (dialog.list.first,
+// equ.asm - owner directive): two rows of margin, column header, rule,
+// then the entries. Was row 2 before the placement fix.
+const LIST_FIRST = 4;
 const HEADER = 2;                       // Remark records on top of the file
 
 // The favorites list in RAM - cfg.fav.struct in src/modules/equ.asm. The
@@ -92,7 +96,7 @@ function favPicker(machine) {
 
 /** Rows of the list: the pane starts with a header, a rule, then one path. */
 function listed(machine, rows = 10) {
-    return machine.screen().slice(2, 2 + rows)
+    return machine.screen().slice(LIST_FIRST, LIST_FIRST + rows)
                   .map((line) => line.trimEnd().trimStart())
                   .filter((line) => line !== '');
 }
@@ -320,7 +324,7 @@ test('the Favorites picker explains an empty list and F9 closes it', () => {
 
     assert.ok(machine.screen().join('\n').includes('Favorites'),
               assertions.describe(machine, 'The dialog header should read "Favorites".'));
-    assert.match(machine.screen()[2], /No favorites yet - flag one with \^K in the Open dialog/,
+    assert.match(machine.screen()[LIST_FIRST], /No favorites yet - flag one with \^K in the Open dialog/,
                  assertions.describe(machine, 'An empty list should explain how to fill it.'));
     assert.match(machine.text(), /F9 Menu\s+ENTER Open\s+FE\/X Select\s+F1 Remove/,
                  assertions.describe(machine, 'The key line should list the picker keys.'));
@@ -384,6 +388,31 @@ test('FCTN-Y in the editor opens the Favorites picker', () => {
                  assertions.describe(machine, 'FCTN-Y should open the favorites picker.'));
     assert.deepEqual(listed(machine), ['DSK1.AAA'],
                      'The picker should list the favorites.');
+});
+
+test('the Favorites list starts on the File Buffers golden list-origin row', () => {
+    const machine = boot({settings: null, files: {STEVFAVS: ['DSK1.AAA'], AAA: ['FIRST']}});
+
+    // Golden reference (#165 cross-check technique): the live File Buffers
+    // switcher (^K) - its slot rows carry the same two-space column prefix
+    // as the picker entries, and both must start on the same screen row
+    // (owner directive; the pickers used to render from the very top).
+    machine.combo('ctrl+k').run(60);
+    let golden = -1;
+    for (const [r, line] of machine.screen().entries()) {
+        if (/^ {2}#\d+\s/.test(line)) { golden = r; break; }
+    }
+    assert.ok(golden >= 0, 'the File Buffers list was not found on screen');
+    machine.press('esc').run(60);               // F9 back to the editor
+
+    machine.combo('fctn+y').run(80);            // the Favorites picker
+    let origin = -1;
+    for (const [r, line] of machine.screen().entries()) {
+        if (/^ {2}DSK1\./.test(line)) { origin = r; break; }
+    }
+    assert.ok(origin >= 0, 'the favorites list was not found on screen');
+    assert.equal(origin, golden,
+                 assertions.describe(machine, `Favorites origin ${origin} != File Buffers origin ${golden}`));
 });
 
 test('FCTN-Y stays out of the way inside another dialog', () => {
@@ -557,7 +586,7 @@ test('reopening the picker after dropping every favorite offers no stale path', 
                     {timeout: 300, message: 'the editor to come back behind the menu'});
     favPicker(machine);                       // Reopen with the list empty
 
-    assert.match(machine.screen()[2], /No favorites yet/,
+    assert.match(machine.screen()[LIST_FIRST], /No favorites yet/,
                  assertions.describe(machine, 'The empty-list hint should explain itself.'));
     assert.equal(commandLine(machine), null,
                  assertions.describe(machine, 'No prompt field on the reopened picker.'));
@@ -587,7 +616,7 @@ test('key hammering in the empty picker leaves the machine alive and the line un
                  assertions.describe(machine, 'Hammered keys must not reach the command buffer.'));
     assert.equal(commandLine(machine), null,
                  assertions.describe(machine, 'Still no prompt field after the hammering.'));
-    assert.match(machine.screen()[2], /No favorites yet/,
+    assert.match(machine.screen()[LIST_FIRST], /No favorites yet/,
                  assertions.describe(machine, 'The empty-list hint should be untouched.'));
     assert.doesNotMatch(machine.text(), /crashed/i,
                  assertions.describe(machine, 'Key hammering must not crash Stevie.'));

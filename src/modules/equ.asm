@@ -141,6 +141,18 @@ id.dialog.shortcuts       equ  111     ; "Shortcuts"
 id.dialog.replace.confirm equ  112     ; "Replace" - confirm each match
 id.dialog.quit            equ  113     ; "Unsaved changes" - the quit confirm (WIP §17.5)
 ;-------------------------------------------------------------------------------
+; Dialog list placement - the shared vertical geometry of every dialog
+; that renders a list/table above the command pane. Golden reference:
+; the File Buffers switcher (dialog.bufs.asm) - two rows of top margin,
+; then the column header row, a rule under it, and the first list row
+; below that. The Recent files / Favorites pickers (dialog.hist.asm)
+; and the Load-into-buffer slot panel (dialog.loadbuf.panel.asm) place
+; their content on these same rows (owner directive: the picker lists
+; start where the File Buffers list starts).
+;-------------------------------------------------------------------------------
+dialog.list.head          equ  2       ; Column header row (two rows of margin above)
+dialog.list.first         equ  4       ; First list row = head + 2 (header + rule)
+;-------------------------------------------------------------------------------
 ; Suffix characters for clipboards
 ;-------------------------------------------------------------------------------
 clip1                     equ  >3100   ; '1'
