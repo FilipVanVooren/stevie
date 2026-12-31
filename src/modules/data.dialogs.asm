@@ -331,6 +331,13 @@ txt.hint.bufs      stri 'FE/X select buffer  ENTER switch  1-0 jump  F6 close'
 txt.keys.bufs      stri 'ENTER Switch  FE/X Select  1-0 Jump  F6 Close  F9 Back'
 col.keys.bufs      byte 0,5,14,4,27,3,37,2,40,5,47,2,>ff
                    even
+; Owner directive: the select-and-ENTER hint sentence. It rides the
+; pane's second hint row (@cmdb.panhint2, drawn above txt.hint.bufs at
+; botrow-3/botrow-4 - a row that renders blank otherwise), so the legend
+; hint and the list geometry keep their places. Dialog-page string like
+; its neighbours: read by pane.cmdb.draw while the dialog pages are mapped.
+txt.hint.bufs2     stri 'Select a buffer and press ENTER.'
+                   even
 ; The close-confirm hint (M2.4b), swapped into @cmdb.panhint while a
 ; dirty slot awaits the discard/cancel confirm. A dialog-page string
 ; on purpose: it is read by pane.cmdb.draw while the dialog pages are
