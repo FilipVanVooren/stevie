@@ -368,10 +368,16 @@ _sams.pool.allocix.found:
 * so overlapping lower runs stay in play. Same marking as alloc:
 * >0100 bytes over the run, free.cnt -= N. Uses tmp0-tmp4
 * (.pushregs 4), the pool-module convention. Register discipline
-* inside the scan: tmp0 = N until the guard sacrifices it (N is
-* recoverable as tmp1), tmp1 = consecutive-free count, tmp2 = scan
-* pointer, tmp3 = top page of the current candidate, tmp4 = clean
-* byte scratch (the loop's free test compares the whole word!).
+* inside the scan: tmp0 = N until the guard check sacrifices it;
+* the reject path RELOADS N from @parm1 (input-only - allocg
+* writes @outparm1 exclusively) because the same path clears
+* tmp1, the old recovery home; without the reload the resumed
+* loop compares the free-run count against the guard's stale
+* pointer (>>a6xx), never reaches N, scans to the bitmap base
+* and reports no-fit although valid placements remain below.
+* tmp1 = consecutive-free count, tmp2 = scan pointer,
+* tmp3 = top page of the current candidate, tmp4 = clean byte
+* scratch (the loop's free test compares the whole word!).
 ********|*****|*********************|**************************
 sams.pool.allocg:
         .pushregs 4
@@ -443,11 +449,19 @@ sams.pool.allocg.mark:
         .popregs 4
 sams.pool.allocg.reject:
         ; Free run, occupied page below: resume scanning one page
-        ; below the rejected start so lower runs stay in play. tmp4
-        ; must go back to a clean zero-high-byte scratch: the guard
-        ; left a pointer in it, and the loop's 'ci tmp4,0' free test
-        ; would then read every page as allocated (WIP §23).
-        clr   tmp4
+        ; below the rejected start so lower runs stay in play. TWO
+        ; restorations are needed here (the WIP §23 tmp4 trap plus
+        ; the N-loss poison): the guard check left a POINTER in
+        ; tmp4 (the loop's 'ci tmp4,0' free test would then read
+        ; every page as allocated) and in tmp0 (the loop
+        ; continuation 'c tmp1,tmp0' and the found block's low
+        ; recovery both read N from tmp0), while 'clr tmp1'
+        ; destroys the once-documented recovery home for N.
+        ; Reload N from @parm1 (input-only: allocg stores its
+        ; result in @outparm1 exclusively), then reset the scratch
+        ; and the count and resume at low-1.
+        mov   @parm1,tmp0                   ; N = requested pages (restore)
+        clr   tmp4                          ; clean byte scratch again
         clr   tmp1                          ; count = 0
         dec   tmp2                          ; Resume at low-1
         b     @sams.pool.allocg.loop
