@@ -21,11 +21,13 @@
 * lives in its FCB snapshot, and the old check would walk straight
 * into tv.quit and destroy those edits unasked.
 *
-* Re-entered from inside the confirmation with the resident flag
-* cleared, the user confirmed via proceed (F6/SPACE): it clears
-* edb.dirty and re-executes the pending action, which is this
-* routine - leave without asking again. The scan would otherwise
-* find the same snapshot bits and loop forever (trap 4, §11.17).
+* The confirmation no longer re-enters this gate through proceed:
+* the WIP §17.5 quit-confirm dialog owns the departure and routes
+* its keys through edk.act.quit.key - ENTER saves all dirty
+* buffers (edk.act.quit.enter) and quits when none remain, FCTN/6
+* discards and quits directly, F9 goes back. SPACE stays bound
+* only so the action can swallow it: discarding is the deliberate
+* FCTN/6 chord (txt.keys.quit in data.dialogs.asm), never F6/SPACE.
 *
 * Hardware bugfix (quit lockup with loaded/changed buffers): two
 * guards keep the departure deterministic.
@@ -49,9 +51,11 @@ edk.act.quit:
         ;-------------------------------------------------------
         ; (The proceed re-execution short-circuit is gone: the
         ; quit confirm is its own dialog now (WIP §17.5) and
-        ; never rides dialog.unsaved/proceed - its F6/SPACE goes
-        ; straight to winrestore + tv.quit. A stale
-        ; cmdb.action.ptr re-run hazard is noted, not fixed.)
+        ; never rides dialog.unsaved/proceed - its F6 discard
+        ; (the deliberate FCTN/6 chord; SPACE is bound only to
+        ; be swallowed) goes straight to winrestore + tv.quit.
+        ; A stale cmdb.action.ptr re-run hazard is noted, not
+        ; fixed.)
         ;-------------------------------------------------------
         ; Scan all open buffers (one temporary map); any dirty ->
         ; raise the quit-confirm dialog
