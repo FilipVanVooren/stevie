@@ -238,14 +238,13 @@ It gathers the file operations that are also available as control keys:
 | **D**elete | D | Delete a file (§8.4) |
 | **P**rint | P | Print the file (§8.8) |
 | **R**un | R | Run a program image, EA5 (§8.8) |
-| Recent/Favorites | E, H, F | Recent files / favorites list (§8.6, §8.7) |
+| Recent/Favorites | E, F | Recent files / favorites list (§8.6, §8.7) |
 
 Insert/Append is one label carrying two markers, marked on the respective
-letters (I and A). The Recent/Favorites entry carries the **E** marker — E
-opens the recent-files list. **H** and **F** still work (H opens the same
-recent-files list, F the favorites) but stay unmarked under the
-one-promoted-letter rule; no marker sits on the entry's R, because R runs
-programs. When the editor buffer is locked (§10.5) the menu trims to what a
+letters (I and A). The Recent/Favorites entry likewise carries two
+markers: **E** opens the recent-files list and **F** the favorites list.
+**H** still opens the recent-files list but stays unmarked; no marker sits
+on the entry's R, because R runs programs. When the editor buffer is locked (§10.5) the menu trims to what a
 read-only file allows: New, Open, Save, Delete, Print, Run and
 Recent/Favorites — no insert operations. The buffer list
 lives on the **`^K`** chord now, not on a menu letter (§8.2).
