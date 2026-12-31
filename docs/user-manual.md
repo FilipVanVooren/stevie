@@ -412,6 +412,14 @@ message pane reports the tally:
 
 ![Save All: FCTN M saves every dirty buffer](images/manual/21-save-all.png)
 
+While the *Load into buffer* prompt (§8.1) is open, the same picture
+appears above the input line as a slot panel: one row per buffer, showing
+the slot number, the filename, a `*` when that buffer has unsaved changes,
+`(free)` for an empty slot, and `(here)` for the one you are editing. It is
+a snapshot taken as the prompt opens — nothing can change underneath it
+while the prompt is up — and it disappears with the prompt. Typing, ENTER
+and F9 keep working exactly as described in §8.1.
+
 ### 8.3 Save
 
 Press **`^S`** (or File menu → Save) to write the buffer to a file. With a
@@ -783,6 +791,7 @@ different panes, the table says which.
 | `^Y` | Recent files |
 | FCTN Y | Favorites |
 | `^K` | Buffer list (same chord in the Main Menu; in the Open dialog: flag/unflag favorite) |
+| FCTN B | Choose the buffer slot for the file being opened (Open dialog — raises the *Load into buffer* prompt with its slot panel, §8.1) |
 | `^C` | Copy clipboard to line (with a block marked: copy the block) |
 | FCTN M | Save all dirty buffers |
 | FCTN + / `^Q` | Quit (§8.9) |

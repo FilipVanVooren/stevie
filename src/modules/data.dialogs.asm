@@ -50,7 +50,18 @@ txt.hint.filepicker:
 txt.head.open      byte 13,4,1
                    text ' Open file '
 txt.hint.open      equ  txt.hint.filepicker
-txt.hint.open2     stri 'Enter filename or pick file from catalog.'
+; Slot-panel lane: the Open dialog advertises the FCTN B chord that raises
+; the "Load into buffer" slot panel (edk.act.cmdb.load.pick, bound only
+; under id.dialog.open in data.keymap.actions - 40 chars, inside the 76-char
+; hint2 budget from X=2).
+txt.hint.open2     stri 'Enter filename, or FCTN B choose buffer.'
+                   even
+; The pre-slot-panel catalog wording. Append/Insert keep it: the FCTN B
+; chord is NOT bound under those dialog IDs, so advertising it there would
+; be dishonest. (dialog.fav.to.open re-points at id.dialog.open first, so
+; it legitimately rides txt.hint.open2 above.)
+txt.hint.catalog   stri 'Enter filename or pick file from catalog.'
+                   even
 ; The keys of txt.keys.default1 plus ^K, which flags the selected
 ; file or directory in the favorites list. Not F1 - that is the
 ; delete-character key of the filename field.
@@ -80,7 +91,7 @@ col.keys.save2     byte 0,2,9,2,19,3,37,2,46,2,>ff
 txt.head.append    byte 15,4,1
                    text ' Append file '
 txt.hint.append    equ txt.hint.filepicker                   
-txt.hint.append2   equ txt.hint.open2
+txt.hint.append2   equ txt.hint.catalog
 txt.keys.append    equ txt.keys.default1
 col.keys.append    equ col.keys.default1
                    even
@@ -117,7 +128,7 @@ col.keys.loadbuf     byte 0,2,>ff
 txt.head.insert    byte 23,4,1
                    text ' Insert file at line '
 txt.hint.insert    equ txt.hint.filepicker
-txt.hint.insert2   equ txt.hint.open2
+txt.hint.insert2   equ txt.hint.catalog
 txt.keys.insert    equ txt.keys.default1
 col.keys.insert    equ col.keys.default1
                    even
