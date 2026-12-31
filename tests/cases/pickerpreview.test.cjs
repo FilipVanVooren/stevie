@@ -271,6 +271,67 @@ test('preview on after a scrolled multi-column browse renders a single column co
     noCrash(machine, 'after round trip');
 });
 
+test('toggling preview on with the selection in a later column keeps the marker on the selected file', () => {
+    // Owner report (v2.4.5/2.4.6 hardware): browse into column 2 or 3,
+    // press ^V - the preview of the SELECTED file is right (the prompt
+    // filename proves the selection state), but the marker lands on a
+    // WRONG file in column 1, and stays wrong until ^V dismisses the
+    // preview. Sibling defect of the #157 phantom-columns class, ON
+    // direction: the flip shrinks the page to one column, so a selection
+    // standing more than one column past the page anchor falls out of
+    // the redrawn window while cat.fpicker.idx stayed put. The hilighter
+    // then wraps sel mod nofilespage back into column 1 and marks another
+    // file's row. The fix realigns the anchor to the page CONTAINING the
+    // selection under the layout about to be drawn, so the window keeps
+    // the selection visible and the marker math points at its own cell.
+    const machine = picker();
+    const rowsPerCol = at(machine, 'cat.norowscol');
+
+    // Walk the selection down into column 2, one file per step (FCTN/X
+    // is the picker's own row walk). Precondition: the selection must
+    // genuinely stand in column 2 before the toggle - otherwise the case
+    // would not exercise the divergent path.
+    for (let i = 0; i < rowsPerCol; i++) machine.combo('fctn+x').run(40);
+    noCrash(machine, 'walk into column 2');
+    const sel = at(machine, 'cat.shortcut.idx');
+    assert.ok(sel >= rowsPerCol && sel < 2 * rowsPerCol,
+              `precondition: selection ${sel} must sit in column 2 (${rowsPerCol}..${2 * rowsPerCol - 1})`);
+    assertSelectedCoherent(machine, 'column-2 baseline before ^V');
+
+    // ---- Toggle ON - the reported bug moment --------------------------
+    machine.combo('ctrl+v').run(120);
+    noCrash(machine, '^V on with column-2 selection');
+    assert.equal(at(machine, 'pv.on'), 0xffff, '^V turns preview on');
+    assert.equal(at(machine, 'cat.nofilespage'), rowsPerCol,
+                 'preview mode shrinks the page to a single column internally');
+    assert.deepEqual(col2Names(machine), [],
+                     'preview mode renders a single column');
+
+    // The core contract: the selected file is drawn in exactly the cell
+    // the hilighter claims, i.e. the marker sits on the selected file.
+    // Pre-fix red signature: the window still starts at the stale anchor,
+    // the selection is off screen, and the modelled cell holds the FIRST
+    // file of the old column-1 view instead (probe: F001 under the
+    // marker in all three modes).
+    assertSelectedCoherent(machine, 'preview on, selection in column 2');
+    // And the window really re-anchored under the selection: the anchor
+    // is the single-column page start of the selected file.
+    assert.equal(at(machine, 'cat.fpicker.idx'),
+                 Math.floor(sel / rowsPerCol) * rowsPerCol,
+                 'the page anchor must follow the selection into its column page');
+
+    // ---- Dismiss guard: the OFF direction must stay coherent ----------
+    machine.combo('ctrl+v').run(120);
+    noCrash(machine, '^V off after column-2 preview');
+    assert.equal(at(machine, 'pv.on'), 0, '^V turns preview off');
+    assert.equal(at(machine, 'cat.nofilespage'), 3 * rowsPerCol,
+                 'internal state must be back to the three-column layout');
+    assertSelectedCoherent(machine, 'dismiss after column-2 preview');
+
+    machine.combo('down').run(60);
+    noCrash(machine, 'after column-2 round trip');
+});
+
 test('toggling preview without scrolling keeps the window and selection intact', () => {
     const machine = picker();
     const anchor0 = at(machine, 'cat.fpicker.idx');
