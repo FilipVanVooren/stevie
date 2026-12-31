@@ -58,6 +58,25 @@
 * (prerequisite P1: derive from fb.scrrows.max minus deductions,
 * never trust fb.scrrows through the lazy-shrink window).
 *
+* STAGE 3b ARCHITECTURE NOTE (mirror-image pipeline, WIP §16.6/
+* §16.8): the frame-buffer image is a PERMANENT LAYOUT MIRROR —
+* rows 0..budA-1 pane-A text, row posa the strip-B exclusion row
+* (window-relative flags never index it), rows posa+1.. pane-B
+* text. @fb.top.ptr carries the active lens's shift (staged here in
+* split.paint; reset self-heals via fb.init + tv.reset seeds), so
+* every window-relative consumer — the calc.pointer edit family,
+* unpack, the bounded refresh — addresses the ACTIVE pane's band
+* with zero edits. Three resident words carry the conversion terms
+* (tv.split.wxyoff/dstooff/budlim, equ.asm); the machinery hunks
+* live in fb.refresh (bounded render), vdp.cursor.tat.fb (TAT row
+* offset) and fb.dumpdirty/fb.vdpdump (SIT dst offset staged across
+* the farjump + full-dump base override). Deviation from the §16.6
+* sketch, derived and disclosed in §16.8: NO cached budget words —
+* budlim is staged by paint from the calc.budget call paint already
+* makes — and markrow stays UNTOUCHED (window-relative flags +
+* shifted base compose correctly; the design's imgoff-add hunk
+* would double-shift against the shifted dumpdirty source).
+*
 * Runtime-row drawing note: @at/putat take ASSEMBLE-TIME inline
 * coordinates (pane.topline/errline use them only for constants);
 * strip rows depend on posA at RUNTIME, so every dynamic-row draw
@@ -262,10 +281,20 @@ split.engage.next:
         ; rides parm7 so the budget-refusal path puts it back
         ; (otherwise a refusal left the ruler hidden for good —
         ; the disclosed G5 wart, fixed at stage 3).
+        ; Stage 3b adds the line-number gutter to the same hide-and-
+        ; restore dance (parm8 carrier): PROVISIONAL engineering call —
+        ; the gutter composite numbers rows from topline+image-row,
+        ; which cannot be correct for pane-B band rows while the mirror
+        ; offset exists (WIP §16.8); the ruler precedent (D4) is the
+        ; sanctioned shape. Owner ratification pending; flagged in the
+        ; stage report.
         ;------------------------------------------------------
         mov   @tv.ruler.visible,tmp0
         mov   tmp0,@parm7
         clr   @tv.ruler.visible
+        mov   @tv.linenum.visible,tmp0
+        mov   tmp0,@parm8
+        clr   @tv.linenum.visible
         ;------------------------------------------------------
         ; (G6) Budgets (P1 first-principles derivation).
         ;------------------------------------------------------
@@ -287,18 +316,20 @@ split.engage.next:
         li    tmp0,split.mode.stack
         mov   tmp0,@tv.split.mode    ; strict 1 (not seto's >ffff)
         ;------------------------------------------------------
-        ; Stage-2 screen state: pane A's band already shows the
-        ; current lens (nothing to pre-paint — MEASURED: the old
-        ; copy.pane pre-paint read fb.top.ptr, which is the single
-        ; unpacked WORK ROW, not a full-image base; see copy.pane's
-        ; banner). Pane B's band would otherwise keep showing stale
-        ; single-view rows that look like pane A's continuation —
-        ; blank it (honesty over polish); real both-halves content
-        ; rendering arrives with the stage-3 repaint pipeline.
-        ; Strips next, then the dance. The dance targets come from
-        ; the RESIDENT bindings.
+        ; Stage 3b: the stage-2 honest BLANK is superseded — the
+        ; mirror-image pipeline renders real content into BOTH bands
+        ; through the dance below (each gated activate stages its lens
+        ; geometry in split.paint and fb.restore's bounded refresh
+        ; renders the band into the image; the dump paths carry it to
+        ; the screen). Image row posa (strip B's row) keeps stale bytes
+        ; in the image — the flag-exclusion rule (WIP §16.6 item 5
+        ; option (a): window-relative flags never index it) keeps
+        ; PARTIAL dumps off it, and a FULL dump's brief smear over the
+        ; strip is repainted the SAME frame (the dump section raises
+        ; status.dirty -> the statlines pass redraws both strips right
+        ; after). Strips first, then the dance. The dance targets come
+        ; from the RESIDENT bindings.
         ;------------------------------------------------------
-        bl    @split.blank.b         ; LOCAL: honest blank under strip B
         bl    @split.render.strips
         mov   @tv.split.bslot,tmp0
         mov   tmp0,@parm1
@@ -316,9 +347,35 @@ split.engage.need2:
 split.engage.room:
         mov   @parm7,tmp0
         mov   tmp0,@tv.ruler.visible   ; refusal: ruler goes back as found
+        mov   @parm8,tmp0
+        mov   tmp0,@tv.linenum.visible ; refusal: gutter goes back as found (3b)
         li    tmp0,split.msg.room
         b     @split.engage.hint       ; B carries the distance (range rule)
 split.engage.hint:
+        ;------------------------------------------------------
+        ; Refusal-hint staging (stage 3b DEFECT FIX, probe-proven):
+        ; info.display runs in BANK 6 and the stub hop swaps banks
+        ; BEFORE it dereferences @parm1 — a pointer at this module's
+        ; bank-9 stria then reads bank-6 ROM at the same offset
+        ; (measured: tv.error.msg filled with garbage glyphs instead
+        ; of the hint; latent since stage 1 because the hint TEXT was
+        ; never asserted until the 3b suite). Stage the message into
+        ; RAM first — the edk.act.save.all shape for this exact
+        ; consumer ([len][chars] at rambuf+24, len = char count).
+        ; FLAT-COPY discipline per the error.display Remarks: nothing
+        ; between bl @xpym2m and the frame exit may rely on r11 (its
+        ; aligned-copy return path measurably does not preserve r11);
+        ; bl @info.display re-establishes r11 itself and .popregs reads
+        ; the STACK slot, so this sequence stays r11-free. The CONFIG
+        ; bit-0 clear mirrors save.all (odd-source copy flag).
+        ;------------------------------------------------------
+        movb  *tmp0,tmp2             ; length byte (error.display read idiom)
+        srl   tmp2,8                 ; right-align
+        inc   tmp2                   ; + prefix: the copy includes the length byte
+        li    tmp1,rambuf+24         ; dst: save.all's proven slot layout
+        bl    @xpym2m                ; tmp0 = src (stria), len+1 bytes
+        andi  config,>7fff           ; clear the odd-source CONFIG bit
+        li    tmp0,rambuf+24
         mov   tmp0,@parm1
         bl    @info.display          ; bank-9 stub (existing record)
 split.engage.exit:
@@ -333,24 +390,40 @@ split.engage.exit:
 * activate while the split is engaged — the gate tests ONLY the
 * mode flag (bank 8 sits at its ceiling; the direct rom.farjump
 * form keeps it to a handful of bytes). This routine owns the
-* binding-match decision: a bound-pane activate paints its pane
-* region; a FOREIGN activate falls back to the standard fb.restore
-* full repaint via the bank-9 stub record (interim gap until the
-* stage-3 routing layer covers editor-family actions).
+* binding-match decision AND the stage-3b mirror staging:
+*   - bound-pane activate: stage the lens geometry (@fb.top.ptr
+*     shift, wxyoff/dstooff/budlim) for the TARGET pane, consume the
+*     stale partial-dump state, then repaint through the standard
+*     fb.restore composition — whose fb.refresh call is now
+*     band-bounded (stage-3b hunk) and renders the freshly loaded
+*     lens into its band of the layout mirror. The dump paths carry
+*     the image to the screen (dumpdirty dst-offset hunk + the
+*     full-dump base override);
+*   - FOREIGN activate: unstage to full-window degradation, then the
+*     standard fb.restore full repaint (interim gap until the stage-4a
+*     routing layer gives foreign activates rebind-active-pane
+*     semantics);
+*   - degenerate budgets mid-session: same honest degradation as the
+*     foreign path (§7 coexistence proper is stage-4c territory).
 *--------------------------------------------------------------
 * INPUT
 * @parm1 = cursor YX (row<<8 | col), rebuilt by the caller
-*         exactly like the fb.restore contract (WIP §24).
+*         exactly like the fb.restore contract (WIP §24). The
+*         window-relative invariant HOLDS: hardware placement rides
+*         the vdp.cursor.tat.fb wxyoff hunks.
 * OUTPUT
-* the resolved pane's SIT region repainted from the current fb
-* image, both strips redrawn, stale partial-dump state consumed,
-* cursor placed per @parm1.
+* mirror geometry staged for the resolved lens, the band rendered
+* into the image, both strips redrawn, stale partial-dump state
+* consumed, cursor placed per @parm1 (fb.restore tail).
 *--------------------------------------------------------------
 * Register usage
 * tmp0-tmp4 (.pushregs 4); the cursor YX rides the single-word
 * stack park (carry convention 3 — fb.restore's proven shape)
 * across the body. copy.pane/render.strips own parm3-8 beneath
-* this routine; nothing here squats parm words itself.
+* this routine; nothing here squats parm words itself — EXCEPT the
+* sanctioned fb.restore chain (parm1 = the parked YX consumed at
+* its entry; render.strips runs AFTER it so the colors.line parm1
+* squatting cannot race the YX).
 ********|*****|*********************|**************************
 split.paint:
         .pushregs 4
@@ -372,34 +445,71 @@ split.paint:
         jeq   split.paint.go
         c     tmp0,@tv.split.bslot
         jeq   split.paint.go
-        bl    @fb.restore           ; bank-9 stub record (registry:
+        ; MISMATCH (foreign activate mid-split — stage 4a will give this
+        ; rebind-active-pane semantics; until then honest degradation):
+        ; unstage the mirror to full-window addressing, THEN hand the
+        ; cursor YX to the standard single-view full restore via the
+        ; existing bank-9 stub record, so the screen never lies about
+        ; which buffer is resident. Our parked YX word must still come
+        ; off our frame: pop-and-discard.
+        bl    @split.paint.unstage   ; LOCAL: full-window degradation staging
+        bl    @fb.restore            ; bank-9 stub record (registry:
         ; fb.restore -> bank-4 slot 6, same target as the existing
-        ; bank1/3/8 records): full single-view repaint so the screen
-        ; never lies about which buffer is resident. Our parked YX
-        ; word must still come off our frame: pop-and-discard.
+        ; bank1/3/8 records)
         mov   *stack+,tmp0
         jmp   split.paint.exit
         ;------------------------------------------------------
-        ; Fresh budgets (P1 — never fb.scrrows); degenerate
-        ; geometry bails the same defensive way.
+        ; Fresh budgets (P1 — never fb.scrrows); degenerate geometry
+        ; degrades the honest way (below) instead of keeping stale
+        ; shifted coordinates alive.
         ;------------------------------------------------------
 split.paint.go:
         bl    @split.calc.budget     ; LOCAL
         abs   @outparm1               ; >ffff OK / >0000 refuse (CI takes no memory operand)
-        jeq   split.paint.bail
-        ; Stage-2 scope: strips + cursor only. Band-content repaint
-        ; for the freshly activated lens needs the both-halves full
-        ; pipeline (WIP §7 repaint note) — stage 3. The old copy.pane
-        ; call here read the same false fb-image source and is gone
-        ; with it (see copy.pane's banner).
-        bl    @split.render.strips
+        jne   split.paint.stage      ; OK: adjacent fall-in (short range)
+        b     @split.paint.degrade   ; refuse: B carries the distance (range rule)
         ;------------------------------------------------------
-        ; Consume stale partial-dump state: the rowdirty block
-        ; describes OLD-lens rows (word stores only — the block
-        ; lives in SAMS page #04 where MOVB drops), fb.dirty
-        ; forces the next statlines pass, and fb.scroll is a
-        ; one-shot shift flag that must not fire against the new
-        ; lens's content.
+        ; Mirror-geometry staging (stage 3b). Lens identity is
+        ; RE-DERIVED from resident state (carry convention 1 — no
+        ; carrier: edb.slot.num-1 IS the just-loaded target).
+        ;------------------------------------------------------
+split.paint.stage:
+        mov   @edb.slot.num,tmp0
+        dec   tmp0
+        c     tmp0,@tv.split.bslot
+        jeq   split.stage.b
+        ;--- pane-A lens: base restored, offsets zero (addressing
+        ; byte-compatible with mode=0), budlim = budA ---
+        li    tmp0,fb.top
+        mov   tmp0,@fb.top.ptr
+        clr   @tv.split.wxyoff
+        clr   @tv.split.dstoff
+        mov   @outparm2,tmp0
+        mov   tmp0,@tv.split.budlim
+        jmp   split.stage.done
+        ;--- pane-B lens: imgoff = posa+1; wxyoff = imgoff<<8;
+        ; dstoff = imgoff*colrow; base shifted; budlim = budB ---
+split.stage.b:
+        mov   @tv.split.posa,tmp0
+        inc   tmp0                   ; imgoff
+        mov   tmp0,tmp1
+        sla   tmp1,8
+        mov   tmp1,@tv.split.wxyoff  ; cursor-TAT row offset (YX row field)
+        mpy   @fb.colsline,tmp0      ; house convention: 16-bit product -> tmp1
+        mov   tmp1,@tv.split.dstoff  ; SIT dst offset (colsline==colrow==80 all modes)
+        li    tmp0,fb.top
+        a     tmp1,tmp0              ; shifted base = fb.top + imgoff*pitch (sum in op2)
+        mov   tmp0,@fb.top.ptr
+        mov   @outparm3,tmp0         ; budB absorbs the slack row
+        mov   tmp0,@tv.split.budlim
+split.stage.done:
+        ;------------------------------------------------------
+        ; Consume stale partial-dump state BEFORE the refresh: the
+        ; rowdirty block describes OLD-lens rows (word stores only —
+        ; the block lives in SAMS page #04 where MOVB drops), fb.scroll
+        ; is a one-shot shift flag that must not fire against the new
+        ; lens's content, and fb.dirty is cleared here only because the
+        ; bounded refresh below re-raises it through its prexit.
         ;------------------------------------------------------
         li    tmp0,fb.rowdirty
         clr   tmp1
@@ -411,30 +521,73 @@ split.paint.clearloop:
         clr   @fb.dirty
         clr   @fb.scroll
         ;------------------------------------------------------
-        ; Cursor: mirror the fb.restore tail (blink, then YX).
+        ; Repaint through the STANDARD restore composition (stage 3b):
+        ; fb.restore runs fb.refresh — band-bounded under the staged
+        ; geometry — then colorlines, botline colour, status.dirty
+        ; (the next statlines pass repaints both strips + the shared
+        ; bottom row through the existing gates) and the cursor tail
+        ; (blink + @wyx from @parm1). The old private blink/wyx tail is
+        ; GONE: a second blink call flips the cursor-phase toggle twice
+        ; per repaint. render.strips follows for an immediate dual-strip
+        ; repaint (no intermediate frame wearing the outgoing lens's top
+        ; line) and runs AFTER fb.restore because the colors.line chain
+        ; squats @parm1 — the parked YX must be consumed first.
         ;------------------------------------------------------
-        bl    @pane.cursor.blink     ; LOCAL (bank 9 hosts it)
-        mov   *stack+,tmp0           ; pop the parked YX
-        mov   tmp0,@parm1
-        mov   tmp0,@wyx
-        jmp   split.paint.exit
-split.paint.bail:
+        bl    @fb.restore            ; existing bank-9 stub record
+        bl    @split.render.strips   ; LOCAL
+        mov   *stack+,tmp0           ; parked YX consumed live by fb.restore;
+        jmp   split.paint.exit       ; discard the frame's copy
+        ;------------------------------------------------------
+        ; Degenerate budgets mid-session (e.g. the error pane raised
+        ; while engaged — §7 coexistence proper is stage-4c territory):
+        ; degrade to an honest single view instead of keeping stale
+        ; shifted coordinates alive. Mode stays 1; the next bound
+        ; activate re-stages.
+        ;------------------------------------------------------
+split.paint.degrade:
+        bl    @split.paint.unstage
+        bl    @fb.restore
         mov   *stack+,tmp0           ; pop-and-discard (balanced)
 split.paint.exit:
         .popregs 4                   ; Pop registers and return to caller
+
+***************************************************************
+* split.paint.unstage
+* Full-window degradation staging (stage 3b)
+***************************************************************
+* bl @split.paint.unstage   (LOCAL; foreign-activate + budget-degrade
+*                            paths above)
+* Restores plain addressing: image base back to fb.top, both offset
+* words zero, budlim = fb.scrrows — every split-mode consumer then
+* behaves exactly like mode=0 until the next bound activate re-stages.
+* Register usage: tmp0 (.pushregs 1).
+********|*****|*********************|**************************
+split.paint.unstage:
+        .pushregs 1
+        li    tmp0,fb.top
+        mov   tmp0,@fb.top.ptr
+        clr   @tv.split.wxyoff
+        clr   @tv.split.dstoff
+        mov   @fb.scrrows,tmp0
+        mov   tmp0,@tv.split.budlim
+        .popregs 1
 
 ***************************************************************
 * split.copy.pane
 * Copy the current fb image into a pane's SIT region, optionally
 * initializing each row's attributes to the framebuffer colour.
 *
-* STAGED (S1 stage 2 -> 3): NOT CALLED tonight. Measurement killed
-* its data-source premise — @fb.top.ptr is the single unpacked
-* WORK ROW (edb.find.replace usage class), not a full-image base,
-* so the row loop below stepped through unrelated memory. The
-* both-halves full-redraw pipeline (WIP §7 repaint note) re-homes
-* this routine at stage 3; keeping it here preserves the geometry
-* walk (pane resolution, dst seeding, TAT pass) for that reuse.
+* SUPERSEDED (stage 3b): DEAD CODE, retained only because
+* split.refresh.task below still references it and both ride
+* registry-adjacent history — removal candidates for the S2 clean-
+* up pass. The stage-2 measurement that killed its data-source
+* premise stands (@fb.top.ptr is the single unpacked WORK ROW, not
+* a full-image base); the stage-3b mirror-image pipeline answered
+* the need it targeted differently — the image IS the layout
+* (rows at their SIT positions) and the standard dump paths carry
+* it to the screen, so no pane-copy routine is required at all.
+* The geometry walk below (pane resolution, dst seeding, TAT pass)
+* remains accurate documentation of the SIT addressing idioms.
 ***************************************************************
 * bl @split.copy.pane       (LOCAL from engage/paint; external via
 *                            the bank-4 refresh-pane gate stub)
@@ -549,63 +702,6 @@ split.copy.pane.notat:
         jne   split.copy.pane.loop
 split.copy.pane.exit:
         .popregs 4                   ; Pop registers and return to caller
-
-***************************************************************
-* split.blank.b
-* Blank pane B's text band (rows posa+2 .. pane.botrow-1) to
-* spaces in normal video.
-***************************************************************
-* bl @split.blank.b        (LOCAL; engage post-bind)
-*--------------------------------------------------------------
-* INPUT  none (reads tv.split.posa)
-* OUTPUT the band shows spaces, topcolor video — the screen never
-*        carries stale single-view rows disguised as pane content.
-* Register usage
-* tmp0-tmp3 (.pushregs 4); the row cursor rides tmp0, the VDP dst
-* accumulator tmp1. @colrow (a plain equate constant) feeds the
-* add idiom proven at cfg.apply/cmdb.cmd ('a @sym,reg').
-********|*****|*********************|**************************
-split.blank.b:
-        .pushregs 4
-        li    tmp3,pane.botrow          ; exclusive upper row bound
-        li    tmp0,2
-        a     @tv.split.posa,tmp0       ; tmp0 = posa+2 = first band row
-        ; (@tv.split.posa is a REAL resident address — the word read
-        ; IS the posa value. Bare numeric equates like colrow must NOT
-        ; take the @ form here: that reads RAM at the constant's VALUE
-        ; address, which is exactly what broke the first draft.)
-split.blank.b.rows:
-        c     tmp0,tmp3
-        jhe   split.blank.b.done        ; row >= botrow: band covered
-        ;--- attribute: normal video for this physical row ---
-        mov   @tv.topcolor,@parm1
-        mov   tmp0,@parm2
-        bl    @vdp.colors.line          ; bank-9 stub record
-        ;--- dst = vdp.sit.base + row*colrow (strip.one add-loop
-        ; idiom verbatim — no multiply, no @-on-constant). The
-        ; countdown rides tmp4: tmp3 is the PERSISTENT row bound —
-        ; the first draft reused it and the loop exited after one
-        ; row (measured). ---
-        mov   tmp0,@parm3               ; park the row across the shuffle
-        mov   tmp0,tmp4                 ; countdown = row index
-        li    tmp1,vdp.sit.base
-        li    tmp2,colrow
-split.blank.b.addr:
-        abs   tmp4
-        jeq   split.blank.b.addrdone
-        a     tmp2,tmp1
-        dec   tmp4
-        jmp   split.blank.b.addr
-split.blank.b.addrdone:
-        mov   tmp1,tmp0                 ; tmp0 = VDP dst
-        li    tmp1,split.spaces80       ; tmp1 = CPU src
-        li    tmp2,80                   ; tmp2 = count
-        bl    @xpym2v                   ; spectra2 VDP copy convention
-        mov   @parm3,tmp0               ; reload the row cursor
-        inc   tmp0
-        jmp   split.blank.b.rows
-split.blank.b.done:
-        .popregs 4                      ; Pop registers and return to caller
 
 ***************************************************************
 * split.render.strips
@@ -937,11 +1033,17 @@ split.strip.task.exit:
 * Whole-frame refresh owner while the split is engaged and no
 * dialog is up.
 ***************************************************************
-* Exported (bank 9, registry slot 22) but currently UNWIRED: the
-* conceptual trigger home is pane.vdpdump's whole-screen dump
-* (every post-event redraw), but the bank-1 guard admits no bytes
-* for the gate tonight — see the DEFERRED note there. Stage 3
-* gives the trigger a cheaper home or none.
+* Exported (bank 9, registry slot 22) and UNWIRED — and now
+* SUPERSEDED in purpose (stage 3b): the mirror-image pipeline put
+* the layout IN the frame-buffer image, so the STANDARD machinery
+* covers this task's roles — band content flows through the
+* bounded refresh + dumpdirty/full-dump hunks, the alpha glyph and
+* botline ride pane.vdpdump's own passes, and the strips ride the
+* pane.topline gate (split.strip.task). The typing-path trigger
+* question §16.4 left open closes as "none needed": edk.fb.char/
+* del already raise fb.status.dirty, so every typing frame reaches
+* the statlines gate. Removal candidate for the S2 cleanup pass
+* (with split.copy.pane, which this task's body still calls).
 * split it does exactly what the original task would have done
 * this frame, minus the parts the layout replaces:
 *   alpha glyph -> mirrored per frame (the original paints it
@@ -1048,7 +1150,15 @@ split.starsep     stri ' *'
 * PROVISIONAL pending owner taste (S1 lane note); the strings
 * live here per the fence rule — local stria in S1-owned
 * modules, not data.dialogs.asm.
+* `even` before EVERY literal: the hint staging reads the length byte
+* with the error.display idiom (movb + srl 8), proven against the
+* even-aligned txt.* stria family; unaligned neighbours would change
+* the byte-placement class the idiom expects.
+        even
 split.msg.need2   stri 'Split needs two open buffers.'
+        even
 split.msg.pane    stri 'Dismiss the message pane first.'
+        even
 split.msg.room    stri 'Not enough room for two panes.'
+        even
 split.msg.spec    stri 'Split is unavailable for this file.'

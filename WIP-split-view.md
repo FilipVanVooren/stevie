@@ -1051,8 +1051,337 @@ from composites built AFTER the last source edit of the referenced tree (closure
 stage-3a head verification at 6b3e264b; this appendicitis-free addendum commits docs-only over a
 clean tree). Protocol adopted for the next dispatch per ruling (b).
 
-— End of WIP plan (v5, post-S1-stage-3a). S0 complete: locked geometry (§15.2), allocation
+### §16.8 Stage 3b — mirror-image band pipeline + refusal-hint defect fix (this commit)
+
+Scope delivered: pane-B band content via the mirror-image pipeline (§16.6's
+highest-value unit); strip-event-tracking question CLOSED (answer: no new
+wiring — see below); refusal-hint paths TESTED (need2 pinned; the other
+three dispositioned honestly, see Open-question closures); the latent
+cross-bank hint-pointer DEFECT found and fixed; three resident mirror words
+allocated and audited; five machinery hunks shipped across banks 4/6/9 only
+(b8 untouched — guardrail 2 compliance provable from the headroom table:
+bank-8 program end >7F7E identical pre/post). Stage 4 items dispositioned
+as carry-forward with the 4c hook-site discovery CLOSED (§16.6's open flag
+is mine to close — closed: see below). Capacity honesty applies: 3b alone
+consumed the session's verified budget; 4a/4b/4c-impl are inventoried below
+with enough analysis that the next dispatch does not re-walk them.
+
+**DESIGN DEVIATION D-1 — the §16.6 offset mechanics are internally
+inconsistent as sketched; the shipped scheme is derived-and-corrected.**
+The sketch said: shift @fb.top.ptr by the lens offset AND add imgoff in
+fb.markrow (flags become image-row-indexed) AND leave fb.dumpdirty zero-edit.
+Those three cannot coexist: with image-row flags, dumpdirty's source read
+(src = @fb.top.ptr + i*pitch, i = flag index) double-shifts (it would read
+image row imgoff+i for flag i); with window-relative flags the shifted base
+makes the SOURCE right but leaves the SIT DESTINATION at physical row w+1 —
+pane-B text would smear over rows 1..budB (strip A + pane-A band). Only two
+self-consistent schemes exist (fix dst-side, or fix src-side). SHIPPED:
+shift the base, keep flags WINDOW-relative, shift the DESTINATION instead —
+(a) fb.refresh's split path seeds parm2=0 against the engine-shifted base
+(band-local render, bound = @tv.split.budlim, scroll fast path disabled but
+its request still consumed); (b) fb.markrow UNTOUCHED (window flags compose
+correctly through the shifted source — the design's ~4B markrow hunk became
+unnecessary); (c) fb.dumpdirty adds the layout shift to its SIT dst seed via
+@parm2 staged verbatim by fb.vdpdump (the §9.1 sanctioned crossing pattern —
+bank 6 keeps its no-tv.* dump-path discipline, L7 intact); (d) fb.vdpdump's
+FULL path overrides the source base to fb.top while engaged (the design's
+"vdpdump.full: NO EDITS" claim is corrected here with the same derivation:
+under a shifted base the full dump would drag the active band to
+single-view coordinates and past the mirror end); (e) vdp.cursor.tat.fb adds
+@tv.split.wxyoff (imgoff<<8, zero when off) at the hide-merge label and both
+show-adjustment sites — @wyx stays window-relative everywhere else, so
+get_cursorcolor/block.match keep seeing marker-space rows (cosmetic M1/M2
+corner under split+markers stays inside the existing v1 colorization gap).
+Every add is an unconditional resident-word load that reads 0 when off —
+mode=0 behaviour identical by value, golden-verified (below).
+
+**DESIGN DEVIATION D-2 — no cached budA/budB words.** One word (budlim) is
+staged by split.paint from the split.calc.budget call paint ALREADY makes
+(outparm2/3 → the target pane's budget). Fewer RAM words, no second
+cache-drift class, refresh reads exactly one word. Foreign-activate and
+budget-degrade paths stage budlim = fb.scrrows so a split-mode refresh
+degrades to the full window (honest single view) instead of rendering
+nothing.
+
+**Hunks shipped + measured bank deltas** (guardrail-5 obligation CLOSED by
+post-implementation measurement — the only reliable xas99 byte-delta method;
+build-log headroom table, clean builds):
+- b6: 38 → **14 spare** (−24 B, arithmetic exact: 3 cursor-TAT adds × 4 B
+  (`a @word,reg`) = 12 B; dumpdirty raw-seed + gut-seed stagings × 6 B
+  (`mov @parm2,tmp1` + `a tmp1,tmp0`) = 12 B). GUARD HELD but b6 is now
+  critical LOW-class: any further b6 growth is relocation-or-cut territory.
+  The design's estimate (markrow 4 + tat 8×2 = 12–16 B) was overtaken by
+  events twice over: markrow freed 4, the dst-offset hunks the design missed
+  (dumpdirty seed + vdpdump full-base, D-1) cost 12+.
+- b4: 342 → 222 (−120: the bounded split render path incl. its local
+  prexit trampoline — first-draft `jeq/jmp fb.refresh.prexit` hit the panel
+  range rule THREE times ("Out of range: FB.REFRESH.PREXIT +/- 0x93" at all
+  three modes; house law re-confirmed with fresh measurement), the vdpdump
+  staging pair + full-base override).
+- b9: 1486 → 1426 (−60 net: paint rebuild + staging/unstage/degrade helpers
+  + hint RAM-staging fix − the removed split.blank.b interim routine).
+- b1/b2/b3/b5/b7/b8/a–d/e/f: program-end positions identical (b8 end >7F7E,
+  spare 10 — zero b8 edits this stage, provable from the diff as well as
+  the table).
+
+**Resident allocation**: tv.split.wxyoff (+242), tv.split.dstoff (+244),
+tv.split.budlim (+246); tv.free → +248 (8 B spare above). Region re-audited
+unused before allocation (src literal/equate sweep + build/list label sweep,
+both clean — the >a2f2/>a2ff hits are the equ comment itself + tv.free's own
+definition line). Word-stored per the SAMS page-#04 constraint; tv.reset
+seeds all three to 0 beside the stage-1 block; check_structs reports 218
+fields, no stale .free markers. Reset self-heal holds: fb.init restores the
+image base, tv.reset zeroes the words, mode=0.
+
+**DEFECT FIX (probe-proven, latent since stage 1): refusal hints rendered
+GARBAGE.** Mechanism: info.display/error.display run in BANK 6; the bank-9
+stub hop swaps banks BEFORE the callee dereferences @parm1 — a pointer at
+split.msg.* (bank-9 ROM, e.g. >7770) then reads BANK-6 ROM at the same
+offset. Measured: after a need2 refusal, tv.error.msg held
+`...r.I.K..0.`...` glyphs instead of the hint (probe:
+scratch/splitview-s1/probe-hint.cjs + the node -e variant). Latent because
+the hint TEXT was never asserted until this stage's suite. Fix: stage the
+message into RAM at the split.engage.hint chokepoint (all four hints flow
+through it) using edk.act.save.all's proven shape for this exact consumer
+([len][chars] at rambuf+24, len = char count, error.display's movb/srl-8
+read idiom mirrored verbatim), with the module's flat-copy r11 discipline
+(xpym2m's aligned-copy return path does not preserve r11 — nothing between
+the bl and the frame exit relies on it; bl @info.display re-establishes it;
+.popregs reads the stack slot) and the odd-source CONFIG bit-0 clear. The
+split.msg.* literals gained `even` alignment (the idiom is proven against
+even-aligned txt.* stria). Committed pin: need2 hint text (PROVISIONAL
+wording marked in both the module and the test — owner taste ratification
+pending). The other three hint paths share the fixed chokepoint (mechanics
+source-verified; producers dispositioned under Open-question closures).
+
+**Engage hides the line-number gutter (PROVISIONAL engineering call — owner
+ratification flagged).** D4-shaped dance extended: parm7 carries the ruler
+save (existing), parm8 the linenum save; the budget-refusal path restores
+BOTH. Rationale: the gutter composite numbers rows from topline+image-row,
+which cannot be correct for pane-B band rows while the mirror offset exists
+(wrong numbers = visible lies); the ruler precedent (D4) is the sanctioned
+shape; calc.budget does not read linenum.visible, so budgets are unaffected.
+Disclosed corner: the user can re-toggle the gutter mid-split (no toggle
+gate tonight — same exposure class the ruler D4 accepted); the gut copier
+receives the dst offset defensively (text lands row-correct) but numbering
+stays wrong until S2.
+
+**Strip event-tracking closure (task item "typing-path refresh currently
+unwired"): resolved as NO NEW WIRING NEEDED.** Measurement: edk.fb.char and
+edk.fb.del already raise fb.status.dirty on every editing frame, and the
+dump section of pane.vdpdump raises it after every content dump — so every
+typing/move frame reaches the statlines pass, where the committed pane.topline
+gate (stage 3a) hands row-0 ownership to split.strip.task. With the mirror
+pipeline carrying band content through the STANDARD dump paths (bounded
+refresh + dst-offset partials + full-dump base override), the remaining
+roles of the unwired split.refresh.task (alpha glyph, botline, strips,
+flag consumption) are all covered by existing machinery. split.refresh.task
+(slot 22 export) and split.copy.pane are hereby marked SUPERSEDED in their
+banners — S2 cleanup-pass removal candidates (registry slot left stable
+tonight; removal = registry surgery not warranted mid-arc).
+
+**Strip-B ownership decision (§16.6 item 5, "pending measurement"): option
+(a) flag-exclusion CONFIRMED by construction + empirically.** Window-relative
+flags can never index the strip-B row (pane-A flags span 0..budA−1; pane-B
+flags span imgoff..imgoff+budB−1 = posa+1.. — posa itself unreachable from
+either pane). The residual exposure is the FULL-dump path copying the stale
+image row posa over the on-screen strip: self-healing WITHIN THE SAME FRAME
+(the dump section raises fb.status.dirty unconditionally → the statlines pass
+redraws both strips immediately after) — observed in probes, no extra
+machinery needed. Option (b) (mirror strip bytes into the image) stays
+available if full-dump frequency ever argues for it.
+
+**Binding reality (test-authoring fact, measured):** the engage dance binds
+pane A = the CURRENT slot (the LAST opened file) and pane B = the first other
+occupied slot — so with ONE-then-TWO fixtures, band A shows TWO/'BBB'. The
+stage-2 suite's own strip pins (stripA includes DSK1.TWO) already encoded
+this; the 3b suite derives every needle from tv.split.aSlot/bslot via
+contentOfSlot() instead of hardcoding bands. Future suites: derive, don't
+assume.
+
+**Probe hygiene lesson (new, for the skills-append bank):** machine.peek8
+reads through the RAW byte decoder (memory.cjs getByte without the CPU
+context) while peek16/respects SAMS+banking — framebuffer/image probes at
+>d000 via peek8 returned garbage that briefly masqueraded as "image not
+rendered". peek16 (or memory.readText) is the correct lens for CPU-memory
+forensics in mapped regions. Caught by cross-checking against screen truth;
+cost one diagnostic round-trip. Recorded here so the next lane does not
+re-learn it expensively.
+
+**Verification trail (freshness-gated throughout).** Build gates: zero
+error-signature hits per §5 checklist on every build cited below; composites
+131072 B ×3 each; gen_vectors check "src matches registry" + check_structs OK
+after every rebuild; main-checkout build/ leakage checks empty. Freshness
+protocol note (this session ran A/B isolation cycles that temporarily
+reverted/restored sources via pathspec stashes — mtime ordering alone could
+not certify the batteries mid-cycle): every headline number below is cited
+against the FINAL shipping composite, rebuilt after the last source touch
+(zero src files newer than the composites, verified by find -newer), md5s
+recorded in scratch/splitview-s1/bins-post-stage3b-final.md5; the pre-stash
+batteries ran against composites from byte-identical sources (clean stash
+pop + diff inspection) and agreed with the final-composite re-runs.
+- splitview family: 18 tests × {2480,3080,6080} = **54/54 green** on the
+  final composite (stage1 4 · stage2 4 · stage3 5 · stage3b 6-new; the
+  stage-2 honest-blank pin flipped to a mirror-content pin — disclosed
+  interim closed, supersession commented in-file; the stage-3 KNOWN INTERIM
+  header note resolved).
+- Golden capture: **IDENTICAL ×3 modes** vs scratch/splitview-s1/golden-baseline.txt
+  (final composite; the mode=0 byte-compat invariant holds through every hunk
+  above — the unconditional-zero-add design paid off exactly as intended).
+- Regression batteries (pre-stash composites, byte-identical sources; the
+  stash cycles were content-neutral — clean pops + diff inspection): batch A
+  boot/editing/multifile/replace/quitdialog = 90/90/88 applicable, **0 fail**
+  all modes; batch B dirtyrow/gutterdump/errpane/pool/hscroll/linenum =
+  38/38/38, **0 fail except the single pre-existing linenum '^N cursor' red
+  @6080** (Reds ledger item 2 — branch-pre-existing, A/B-proven today);
+  final combined re-run on the shipping composite (batch A + dirtyrow/
+  gutterdump/errpane/pool/hscroll, linenum excluded per its disclosed red) =
+  117/117/115 applicable, **0 fail** all modes.
+- kbd-timing membership sweep (final-composite era): 2480 = {:125,:196,:213}
+  5/3 ✓ §16.7 record; 3080 = {:196,:213} 6/2 ✓ record; 6080 = {:196,:213}
+  6/2 — **:196@6080 is a NEW floor member, caused by THIS stage** (see Reds).
+
+**REDS LEDGER (updated membership — morning queue).**
+1. NEW, CAUSED BY 3b, DISCLOSED-UNEDITED: kbd-timing :196 'short taps drop
+   deterministically' @6080. Causality chain: pristine stage-3a head GREEN
+   today (detached A/B build, single-test run) AND green in the §16.7 closure
+   record on this same machine; this build RED deterministic ×3 (plus the
+   full-battery run). Mechanism hypothesis (leading): the draw-load-scaled
+   scan-sample pin class — the test's own lore records the identical break
+   history ("the old 3-frame assert missed by one frame at 6080 after the
+   #133-era dump changes moved retirement lag"); this stage adds 2–4
+   instructions to the per-frame dump/cursor hot paths (b4/b6), slowing
+   frames enough to flip sample attribution. Quantified sensitivity: the tap
+   scenario lands 'TEUCBONOJM' vs pinned 'TEUCBONOJMS' (one trailing char);
+   the fast-seq pin shifts more widely ('TEIKONXUS'). Alternative hypothesis
+   kept alive for the morning: code-layout/presence effects (:125's unresolved
+   class). Discriminator lever recorded: capture the KBD-LATENCY release-lag
+   log lines on both builds (pristine vs 3b) at 6080 — inflated lag confirms
+   the draw-cost class directly. Pin NOT edited (timing-contract fixture;
+   rebaseline needs owner/orchestrator ruling — :125 precedent stands).
+   Guardrail note: this red touches NO b8 byte (bank-8 end position identical
+   pre/post); it originates in b4/b6 hot-path cost, not the trigger region.
+2. PRE-EXISTING ON BRANCH, newly characterized, NOT caused by 3b: linenum
+   '^N leaves the cursor on the row it was on' @6080 (25 !== 24 on the
+   gutter-OFF toggle; deterministic). A/B chain today: origin/dev GREEN ·
+   stage-1 (355dbd47) GREEN · stage-3a head (31fdeda8) RED identical signature
+   · this build RED identical signature ⇒ introduced somewhere in the
+   stage-2/stage-3a commits — the b8-intercept presence/timing era, sharing
+   the :125 suspect class. Not edited, not excused; morning-review material
+   alongside :125 (the two may share a root cause — worth one bisect session:
+   stage-2 33d485bd was NOT tested tonight; it is the natural next probe).
+3. Unchanged disclosed floor: :125@2480 (stage-2-caused, mechanism open,
+   address-brittleness excluded per §16.7 refinement) · :196/:213@3080 ·
+   :213@6080 baseline members.
+
+**§16.6 open-question closures.**
+- **4c hook site: FOUND.** The ONLY writer that SETS edb.special.file is
+  tib.uncrunch.prg.asm:299 (`mov tmp0,@edb.special.file` at
+  tib.uncrunch.prg.done — TI BASIC programs loaded through uncrunch); every
+  other site CLRs (edk.act.cmdb.load.buf:360, edk.cmdb.file.load:110,
+  fm.callbacks.edb:453) or reads. The site is NOT fence-bound. Auto-collapse
+  implementation DEFERRED to the stage-4 lane with two options on the table:
+  (i) hook at the set site (call a bank-9 collapse entry through the registry
+  — framed-hop law applies to whatever context uncrunch runs in); (ii) lazy
+  detection at paint/refresh (no new hook, but per-frame coverage needs a
+  chokepoint and the bank-1 gate problem resurfaces). G3's refusal stays the
+  honest interim either way. Recommendation for the 4-lane: measure option
+  (i)'s context first.
+- **Room-hint reachability: computed UNREACHABLE by construction at every
+  mode.** Refusal needs text-pool < 2×floor = 8; text pool = scrrows.max+1
+  − deductions − 2 strips ⇒ required deductions > 13 (2480) / > 19 (3080) /
+  > 39 (6080); the maximum plausible deduction stack (ruler 1 + special 1 +
+  error.rows ~3–5) tops out near 7. The room guard is defensive-only — no
+  user-producible state can fire it, so no committed pin can exist (house
+  rule: user-producible states only). Mechanics remain source-reviewed;
+  disclosure replaces testing.
+- **Pane-hint (G2) producer:** needs a message pane raised before FCTN+N;
+  the cheap emulated producers (I/O-failure injection, quit-guard dialogs)
+  carry semantics entangled with §7 coexistence proper (stage-4c) — pinning
+  them tonight would pin unratified behavior. Dispositioned to hardware
+  smoke + the 4c lane.
+- **Spec-hint (G3) producer:** requires a tokenized TI BASIC program on the
+  fixture disk; no BASIC-token fixture precedent exists in tests/harness
+  (checked). Hardware-smoke item; mechanics source-reviewed.
+- **need2 hint: PINNED** (first hint-path coverage this family has ever had
+  — and it immediately earned its keep by exposing the garbage-render
+  defect above).
+
+**Stage-3c carry-forward inventory (cursor/band bound clamping — the named
+gap behind the test-suite's mid-band discipline).** Today a move key can
+walk fb.row past the active pane's band: up from pane B's first row reaches
+the strip-B exclusion row and then pane-A rows; down from pane A's last row
+crosses into pane B. Typing at an escaped position writes the WRONG band's
+mirror rows (data-plane corruption, visually coherent-looking). The clamp
+cluster, all bank 4 (222 B spare — room exists but each site needs a
+red-green): fb.cursor.up/down (scroll-trigger threshold + row clamps:
+threshold becomes the cached band bound, not fb.scrrows−1), fb.cursor.
+top/bot/topscr/botscr (file/window jumps land outside bands), edk.fb.
+mov.paging (page math assumes window height), fb.goto.nextmatch/prevmatch/
+toprow (match rows can land anywhere — need clamp-or-scroll-to-match),
+fb.keep.cursor (snapshot rows stay window-relative ✓ consistent once the
+others clamp). Strip-row resting is flag-safe (marks never fire there from
+a pane's own walk) but a cursor parked ON the strip row is unpolished.
+Estimated 6–10 sites, ~4–10 B each + tests; sized as its own stage
+(stage-3c) rather than rushed into 3b's review surface.
+
+**Remaining stage-4 dispositions (capacity honesty).** 4b FCTN+Q detach:
+the chord intercept home IS the b8 trigger region (edk.key.repeat dispatcher)
+— guardrail 2 puts ANY touch there behind STOP-and-escalate, and b8 sits at
+10 B spare (further growth is relocation territory per §16.7's ALT data
+point). NOT ATTEMPTED; escalation memo goes in the stage report. 4a open-B
+routing: touches the widest fenced surface (#179/#180 dialog.bufs +
+load.buf machinery — read/run only tonight); the seam is identified (the
+activate-gate foreign-fallback becomes rebind-active-pane semantics in
+split.paint's mismatch branch, where the unstage+fallback currently lives)
+but the confirm-semantics routing needs the fenced surfaces' behavior pinned
+first — designed-for-now inventory in the report. 4c coexistence math
+(D5 clamp policy, shrink-eats-B-first): split.calc.budget extension is
+well-understood (b9 bytes cheap) but belongs with the errpane-transition
+audit (§16.6: "audit pane.errline show/hide flows for transitions that
+bypass paint/switch") — inventory in the report; NOT half-implemented
+tonight (a partially-ratable clamp policy is worse than a clean
+carry-forward).
+
+**Hardware-smoke checklist (updated for owner acceptance — supersedes the
+digest's 5-item list; detach entry joins when 4b wires it).**
+1. FCTN+N engage scancode arrival on real metal (unchanged — P5 emulator
+   limitation; stage-3 behavioral pin stands as the emulated proxy).
+2. Switch cycle + hold-no-flap + release/re-press (unchanged).
+3. VISUAL, UPDATED for 3b: both bands render their OWN buffers at engage and
+   survive switch rounds (the blank-band interim item is RETIRED — replaced
+   by: band content correctness under sustained typing in BOTH panes; strip
+   B survival across full-dump frames with no visible flicker — the
+   same-frame smear+self-heal is microsecond-scale in emulation, confirm on
+   metal; cursor TAT cell lands INSIDE the active band at both lenses and
+   after every switch).
+4. Refusal-hint wording taste (UNCHANGED subject, CHANGED state: hints now
+   actually render — owner can finally taste the provisional stria; need2
+   wording is test-pinned, so a taste change updates split.msg.* + the test
+   constant together).
+5. Ruler behavior across engage/refusal cycles post-G5-fix (unchanged) PLUS
+   the NEW provisional gutter-hide: confirm the D4-style linenum hide on
+   engage feels right and the refusal-path restore works on metal.
+6. (NEW) Typing feel at 60-row mode with the split up — the :196@6080 pin
+   drift is an emulator-timing measurement; on real metal, confirm ordinary
+   typing cadence is unaffected (draw-cost delta is 2–4 instructions/frame;
+   expected imperceptible — verify, don't trust).
+(FCTN+Q/detach chord entry joins when stage-4b lands.)
+
+**Headroom ledger continuation (measured tool tables, clean final builds).**
+b1 38 (unchanged; the stage-3a −4 B residual stays unattributed/open) ·
+b2 6 · b3 70 · b4 342→**222** (refresh bounded path −~96, vdpdump staging +
+base override −~24) · b5 266 · b6 38→**14** (CRITICAL — see hunks above;
+next b6 need = relocation-or-cut conversation FIRST) · b7 138 · b8 **10**
+(untouched this stage — end >7F7E identical) · b9 1486→**1426** (paint
+rebuild + staging + hint fix − blank.b removal) · a–d 7998 · bE 3474 ·
+bF 5776. Version stays 2.4.7. Zero artifact commits (working-tree bin/list/
+.buildinfo churn left for the orchestrator's realign chore per fence #6).
+
+— End of WIP plan (v6, post-S1-stage-3b). S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
-indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–2 landed
-(§16): engage wiring, dual strips, lens round-trip, honest blank band; stages 3–4 pending.
+indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 stages 1–3b landed
+(§16): engage wiring, dual strips, lens round-trip, FCTN+N switch, mirror-image band pipeline
+(pane B genuinely usable), hint-defect fix. Remaining original-S1 scope: stage-3c band clamping
+(inventoried §16.8), stage 4a/4b/4c-impl (dispositions + 4c hook-site FOUND in §16.8).
 D2–D7/Q4/Q5 ratified ORCHI-ENDORSED (provisional at PR review). Next lane: S1 stage 3.

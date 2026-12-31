@@ -15,10 +15,12 @@ const {symbolAddress} = require('../harness/symbols.cjs');
 
 // ---------------------------------------------------------------------------
 // Geometry, resolved from build/list so a moved struct fails loudly.
-// equ.asm ground truth (S1 stage 1): tv.struct >a200; the split words occupy
-// the audited unused tail >a2e8..>a2f1 (five WORD fields — the region is
-// SAMS page #04 where MOVB drops, so everything is word-stored at even
-// offsets), tv.free advanced to +242 (>a2f2).
+// equ.asm ground truth (S1 stage 1, extended stage 3b): tv.struct >a200;
+// the split words occupy the audited unused tail >a2e8..>a2f7 (eight WORD
+// fields — the region is SAMS page #04 where MOVB drops, so everything is
+// word-stored at even offsets), tv.free advanced to +248 (>a2f8). The three
+// stage-3b mirror words (wxyoff/dstooff/budlim) were re-audited unused at
+// allocation time (src sweep + build/list label sweep, WIP §16.8).
 // ---------------------------------------------------------------------------
 const SPLIT_SYMBOLS = {
     mode: 'tv.split.mode',
@@ -26,6 +28,9 @@ const SPLIT_SYMBOLS = {
     aSlot: 'tv.split.aslot',
     bSlot: 'tv.split.bslot',
     posA: 'tv.split.posa',
+    wxyoff: 'tv.split.wxyoff',   // stage 3b: imgoff << 8 (cursor-TAT row offset)
+    dstoff: 'tv.split.dstoff',   // stage 3b: imgoff * colrow (dumpdirty SIT dst offset)
+    budlim: 'tv.split.budlim',   // stage 3b: active-band render bound
     free: 'tv.free',
 };
 
@@ -35,7 +40,10 @@ const EXPECTED_ADDRS = {
     aSlot: 0xa2ec,
     bSlot: 0xa2ee,
     posA: 0xa2f0,
-    free: 0xa2f2,
+    wxyoff: 0xa2f2,
+    dstoff: 0xa2f4,
+    budlim: 0xa2f6,
+    free: 0xa2f8,
 };
 
 const FCB_SYMBOLS = {
@@ -80,7 +88,7 @@ function resolveGuarded() {
     return addr;
 }
 
-/** Snapshot of the five split words (+ the error-pane terms the calculator reads). */
+/** Snapshot of the split words (+ the error-pane terms the calculator reads). */
 function readSplitState(machine, addr = resolveGuarded()) {
     const peek = (a) => machine.peek16(a);
     return {
@@ -89,6 +97,9 @@ function readSplitState(machine, addr = resolveGuarded()) {
         aSlot: peek(addr.aSlot),
         bSlot: peek(addr.bSlot),
         posA: peek(addr.posA),
+        wxyoff: peek(addr.wxyoff),   // stage 3b mirror staging
+        dstoff: peek(addr.dstoff),
+        budlim: peek(addr.budlim),
         rulerVisible: peek(symbolAddress('tv.ruler.visible')),
         errorVisible: peek(symbolAddress('tv.error.visible')),
         errorRows: peek(symbolAddress('tv.error.rows')),

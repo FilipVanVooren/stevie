@@ -372,7 +372,8 @@ tv.pane.type     equ  tv.struct + 230 ; Message-pane type: 0 = error pane (red),
 ; SAMS page #04 and byte-sized CPU stores (MOVB) into it silently drop —
 ; every field below is a WORD at an even offset, read-modify-written whole.
 ; That forces five words (10 bytes), not the five packed bytes the S0 plan
-; first sketched; 14 bytes still spare above posA.
+; first sketched; the stage-3b mirror words below consume three more
+; (6 bytes), leaving 8 spare above budlim.
 ;
 ; Initialisation: tv.reset seeds these next to the rowdirty clear (same
 ; power-on-garbage rationale); nothing else writes mode/active outside the
@@ -389,7 +390,29 @@ tv.split.bslot   equ  tv.struct + 238 ; Slot index into edb.table (>ffff = unbou
 tv.split.posa    equ  tv.struct + 240 ; Pane-A text-row budget — THE single source
                                        ; of truth for the splitter (§9); v1 writes
                                        ; the nominal half at engage time
-tv.free           equ  tv.struct + 242 ; End of structure
+;--- stage-3b mirror-pipeline words (WIP §16.6/§16.8). ALL THREE default
+; to 0 and are staged/unstaged exclusively by split.paint on every gated
+; activate (reset self-heal: tv.reset seeds 0, fb.init restores the image
+; base). Word-stored — SAMS page #04 constraint above. Region re-audited
+; unused at stage 3b (src sweep + build/list label sweep, both clean).
+tv.split.wxyoff  equ  tv.struct + 242 ; imgoff << 8 — row offset added to the
+                                       ; cursor YX before TAT addressing in
+                                       ; vdp.cursor.tat.fb (imgoff = posa+1 when
+                                       ; the lens is pane B, else 0). Adding zero
+                                       ; when off keeps mode=0 behaviour identical.
+tv.split.dstoff  equ  tv.struct + 244 ; imgoff * colrow — SIT dst-row offset the
+                                       ; dumpdirty partial path adds to its target
+                                       ; seed. Staged ACROSS the farjump by
+                                       ; fb.vdpdump into @parm2 (the §9.1 sanctioned
+                                       ; crossing pattern — bank 6 does not read
+                                       ; tv.* on the dump path, WIP-dirtyrow L7).
+tv.split.budlim  equ  tv.struct + 246 ; Text-row bound of the ACTIVE lens band —
+                                       ; fb.refresh's split render path stops here
+                                       ; (staged by split.paint from split.calc.
+                                       ; budget's outparm2/3; foreign-activate and
+                                       ; degenerate paths stage fb.scrrows so the
+                                       ; bounded render degrades to the full window).
+tv.free           equ  tv.struct + 248 ; End of structure
 
 ; Split-view values (@tv.split.*)
 split.mode.off   equ  0                ; No split — today's single-pane behaviour

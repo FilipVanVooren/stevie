@@ -26,10 +26,11 @@
 //   - G5 ruler wart fixed: the budget-refusal path restores the ruler
 //     flag as found (parm7 carrier).
 //
-// KNOWN INTERIM (stage 3b, next commit): with pane B ACTIVE, typed text
-// and the cursor render at single-view coordinates until the mirror-image
-// band pipeline lands. Tests therefore pin A-active typing only; B-active
-// coordinate correctness gets its own pins in the 3b suite update.
+// RESOLVED (stage 3b): the KNOWN INTERIM noted here at stage 3 ("B-active
+// typing renders at single-view coordinates until the mirror-image band
+// pipeline lands") is closed by the 3b mirror pipeline; B-active coordinate
+// correctness carries its own pins in splitview.stage3b.test.cjs. This file
+// keeps the switch/flap/liveness/net coverage below unchanged.
 //
 // User-producible states only (house rule); white-box peeks assert, they
 // never fabricate. Runs per mode via STEVIE_TEST_MODE like the family.

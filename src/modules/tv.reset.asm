@@ -62,6 +62,14 @@ tv.reset.clearflags:
         mov   tmp0,@tv.split.aslot
         mov   tmp0,@tv.split.bslot
         clr   @tv.split.posa        ; Budget written at engage time (§9)
+        ; Stage-3b mirror words: every consumer treats 0 as "off" (the
+        ; offset-adds in vdp.cursor.tat.fb / fb.dumpdirty add zero and the
+        ; bounded refresh bound degrades to the full window when staged
+        ; that way), so seeding 0 here + fb.init's image-base restore make
+        ; resets self-heal the shift AND the staging words together.
+        clr   @tv.split.wxyoff      ; Cursor-TAT row offset (imgoff << 8)
+        clr   @tv.split.dstoff      ; Dumpdirty SIT dst offset (imgoff * colrow)
+        clr   @tv.split.budlim      ; Active-band render bound
         ;------------------------------------------------------
         ; Remove markers and shortcuts
         ;------------------------------------------------------

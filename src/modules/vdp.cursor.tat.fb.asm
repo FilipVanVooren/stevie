@@ -34,8 +34,16 @@ vdp.cursor.tat.fb:
         ai    tmp0,>0100             ; Add ruler line
         ;------------------------------------------------------
         ; Step 1: Hide cursor on previous position
+        ; Split gate (stage 3b): add the mirror row offset (imgoff<<8,
+        ; zero when off/split-A) so the TAT cell rides the ACTIVE pane's
+        ; band. The add sits BEHIND the merge label: both the ruler-skip
+        ; jump and the fall-through land here, one hunk covers both.
+        ; Native tv.* read — this module already reads tv.linenum.visible/
+        ; tv.ruler.visible/tv.curcolor natively (the L7 staging rule is
+        ; dump-path-specific, WIP-dirtyrow-redraw §9.1).
         ;------------------------------------------------------
 vdp.cursor.tat.fb.hide:
+        a     @tv.split.wxyoff,tmp0
         dect  stack                 ; \ Push cursor position
         mov   @wyx,*stack           ; /
         mov   tmp0,@wyx             ; Set cursor position
@@ -107,6 +115,7 @@ vdp.cursor.tat.fb.show.rec2:
         ;------------------------------------------------------
         mov   @wyx,tmp0             ; Get cursor YX
         ai    tmp0,>0200            ; Topline + ruler adjustment
+        a     @tv.split.wxyoff,tmp0 ; + mirror row offset (stage 3b; 0 when off)
         mov   tmp0,@wyx             ; Save cursor YX
         jmp   vdp.cursor.tat.fb.show.gutter
         ;------------------------------------------------------
@@ -115,6 +124,7 @@ vdp.cursor.tat.fb.show.rec2:
 vdp.cursor.tat.fb.show.noruler:
         mov   @wyx,tmp0             ; Get cursor YX
         ai    tmp0,>0100            ; Topline adjustment
+        a     @tv.split.wxyoff,tmp0 ; + mirror row offset (stage 3b; 0 when off)
         mov   tmp0,@wyx             ; Save cursor YX
 vdp.cursor.tat.fb.show.gutter:
         mov   @tv.linenum.visible,tmp0

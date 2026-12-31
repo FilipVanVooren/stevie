@@ -111,13 +111,13 @@ test('FCTN+N engages the split: bindings, strips, honest band, lens preserved', 
     assert.ok(stripA.includes('(here)'), 'the active pane strip marks (here) at column 70');
     assert.ok(!stripB.includes('(here)'), 'the inactive pane strip carries no (here) (v1)');
 
-    // Honest band: pane B's text region shows blanks — never stale
-    // single-view rows disguised as content (stage-3 renders it).
+    // Mirror band (stage 3b supersedes the stage-2 honest-blank
+    // interim, disclosed then): pane B's text region renders the BOUND
+    // buffer's own content — here DSK1.ONE's 'AAA' lines — under its
+    // strip. Deep band pins live in splitview.stage3b.test.cjs.
     const band = rows.slice(st.posA + 2, geom.botrow);
-    for (const [i, row] of band.entries()) {
-        assert.equal(row.trim(), '',
-                     `pane B band row ${st.posA + 2 + i} must be blank in stage 2 (got ${JSON.stringify(row.slice(0, 24))})`);
-    }
+    assert.ok(band.some(r => r.includes('AAA')),
+              `pane B's band must show the bound buffer's content (${JSON.stringify(band.map((r) => r.slice(0, 10)))})`);
 });
 
 test('a second engage chord SWITCHES panes (stage-3 supersedes idempotence)', async () => {
@@ -144,13 +144,15 @@ test('post-engage editing keeps the layout honest (band semantics disclosed)', a
     machine.combo('fctn+n').run(30);
     const st = sv.readSplitState(machine);
 
-    // (a) Immediately post-engage and through settle: pane B's band is
-    // BLANK — the stage-2 honesty measure (content rendering lands with
-    // the stage-3b mirror pipeline). Deterministic: probed through 100
-    // settle frames at every mode.
-    for (const row of sv.rows(machine).slice(st.posA + 2, geom.botrow)) {
-        assert.equal(row.trim(), '', 'pane B band starts blank after engage');
-    }
+    // (a) Immediately post-engage and through settle: pane B's band shows
+    // the OTHER buffer's content — the stage-3b mirror-image pipeline
+    // supersedes the stage-2 honest-blank interim (disclosed then; flipped
+    // here when the pipeline landed, WIP §16.8). Deep band pins live in
+    // splitview.stage3b.test.cjs.
+    const rowsEngaged = sv.rows(machine);
+    const bandBEngaged = rowsEngaged.slice(st.posA + 2, geom.botrow);
+    assert.ok(bandBEngaged.some(r => r.includes('AAA')),
+              `pane B's band must show its own buffer post-engage (${JSON.stringify(bandBEngaged.map((r) => r.slice(0, 10)))})`);
 
     machine.alphaLock(true).type('XYZ').run(20);   // edit inside pane A's view
     assertNoCrash(machine, 'after typing post-engage');
@@ -167,12 +169,15 @@ test('post-engage editing keeps the layout honest (band semantics disclosed)', a
 
     const rows = sv.rows(machine);
     assert.ok(rows[0].startsWith(`#${st.aSlot + 1}`), 'pane A strip survives editing');
-    // DISCLOSED INTERIM (formalized by stage 3b): after an EDIT event the
-    // pre-existing full-dump passes may repaint pane B's band from the
-    // ACTIVE lens's framebuffer image (single-view mapping — measured:
-    // active-buffer rows appearing under pane B post-edit). Band
-    // ownership/mirror semantics belong to the both-halves pipeline;
-    // neither blank nor content is asserted here either way.
+    // Mirror semantics (stage 3b): the image IS the layout, so edit-driven
+    // partial dumps and the full-dump path (base overridden to the image
+    // origin while engaged) both repaint each band from its OWN rows —
+    // the disclosed interim (active-buffer rows smearing under pane B
+    // post-edit) is closed. The typed XYZ above must therefore still sit
+    // in pane A's band with pane B's content intact underneath its strip.
+    const rowsPost = sv.rows(machine);
+    assert.ok(rowsPost.slice(st.posA + 2, geom.botrow).some(r => r.includes('AAA')),
+              "pane B's band must keep its own buffer's content through pane-A edits");
     const stAfter = sv.readSplitState(machine);
     assert.equal(stAfter.mode, 1, 'still engaged');
     assert.equal(stAfter.posA, st.posA, 'budget anchor unchanged by editing');
