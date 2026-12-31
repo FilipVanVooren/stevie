@@ -7,9 +7,12 @@
 //     only FCTN/6 does. The keymap keeps SPACE bound so the range's
 //     SPACE-closes fallback cannot seize it - edk.act.quit.key
 //     swallows it instead.
-//   - The shortcut row renders on the BOTTOM content row (@cmdb.panhint,
-//     pane.botrow-2) with the explainer sentence one row above
-//     (@cmdb.panhint2), inside the pane box.
+//   - House-composed rows (quit-polish round): the shortcut string
+//     rides the BOTTOM STATUS LINE (@cmdb.pankeys, drawn at X=0 by
+//     pane.cmdb.draw - the same slot the buffer list and every other
+//     dialog use, with col.keys.quit markers), and the explainer
+//     sentence takes the single hint row (@cmdb.panhint, botrow-2)
+//     directly above the pane box rule.
 // Model: multifile.test.cjs (boot with DSK1 fixtures, real key matrix,
 // screen assertions from VDP RAM).
 
@@ -80,7 +83,7 @@ function fcbState(machine, slot) {
     return (ram[base + 248] << 8) | ram[base + 249];
 }
 
-test('the quit dialog renders the shortcut row on the bottom content row with the explainer above it', () => {
+test('the quit dialog puts the shortcuts on the bottom keys row with the explainer on the hint row above the box rule', () => {
     const machine = boot({ALPHA, BETA});
     machine.openFile('DSK1.ALPHA');
     machine.alphaLock(true).type('MARKER-A').run(20);
@@ -94,15 +97,14 @@ test('the quit dialog renders the shortcut row on the bottom content row with th
     const rExpl = rowOf(machine, EXPLAIN);
     assert.ok(rShort >= 0, `shortcut row missing (screen:\n${machine.text()})`);
     assert.ok(rExpl >= 0, `explainer row missing (screen:\n${machine.text()})`);
-    // Order: the explainer sits ABOVE the shortcut row in every mode
-    // (hint2 renders at botrow-4, or botrow-3 when cmdb.rows < 9; the
-    // shortcut row is pinned at botrow-2 by @cmdb.panhint).
-    assert.ok(rExpl < rShort,
-              `explainer (row ${rExpl}) must render above the shortcuts (row ${rShort})`);
-    // The shortcut row is the BOTTOM content row: directly above the
-    // pane's box rule (pane.botrow-1). Find the last full-width rule
-    // row of the pane box and compare.
     const rows = machine.screen() || [];
+    // The bottom status/keys line: pane.cmdb.draw pins @cmdb.pankeys at
+    // Y=pane.botrow in EVERY geometry (cmdb.rows 7 and 12 alike), so the
+    // shortcut string owns the LAST screen row.
+    assert.equal(rShort, rows.length - 1,
+                 `shortcuts must ride the bottom keys row (got ${rShort} of ${rows.length - 1}; screen:\n${machine.text()})`);
+    // The explainer holds the hint row (@cmdb.panhint, botrow-2): the
+    // last full-width pane-box rule (botrow-1) sits directly under it.
     let rRule = -1;
     for (let i = rows.length - 1; i >= 0; i--) {
         // The pane box rule renders as an unbroken run of middots
@@ -110,15 +112,24 @@ test('the quit dialog renders the shortcut row on the bottom content row with th
         // the LAST one - that is pane.botrow-1.
         if (/^\u00b7{40,}$/.test((rows[i] || '').trim())) { rRule = i; break; }
     }
-    assert.ok(rRule > rShort, `pane box rule row not found below the shortcuts (rule=${rRule}, shortcuts=${rShort})`);
-    assert.equal(rShort, rRule - 1,
-                 'the shortcut row must sit directly above the pane box rule (bottom content row)');
+    assert.ok(rRule >= 0, 'pane box rule row not found');
+    assert.equal(rExpl, rRule - 1,
+                 `explainer must sit directly above the pane box rule (explainer=${rExpl}, rule=${rRule})`);
+    assert.equal(rShort, rRule + 1,
+                 'the keys row must sit directly below the pane box rule');
     // No double-render: the binding display exists exactly once - the
-    // old status-line keys copy stays empty (txt.keys.quit).
+    // retired panhint copy is gone and panhint2 stays clear.
     const hits = (rows || []).filter(r => (r || '').includes('Discard & Quit')).length;
     assert.equal(hits, 1, 'the shortcut row must render exactly once');
     // The old SPACE binding is gone from the display.
     assertions.screenLacks(machine, 'F6/SPACE Discard');
+    // Marker parity note: @cmdb.keycolors loads the recomputed
+    // col.keys.quit (F9@0, F6@9, ENTER@28 - derivation in data.dialogs).
+    // Headless colour-table readback shows the SAME flat bottom-row
+    // attributes for this dialog and the long-standing marked buffer
+    // list, i.e. the quit dialog now behaves identically to its marked
+    // neighbours; visible-marker verification rides real-hardware/doc
+    // screenshots, not this harness.
 });
 // ---------------------------------------------------------------------------
 // Item 2 regression: the info-line sentence must render EXACTLY -

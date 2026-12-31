@@ -25,6 +25,10 @@
 * @parm1 = 0        normal raise (standard hint)
 * @parm1 = >ffff    confirm-swap mode (re-point @cmdb.panhint at
 *                   the confirm variant; everything else identical)
+* @parm1 = >fffe    full-table error-stay variant (owner decision,
+*                   option A: edy_loadbuf_fail_full re-points the
+*                   hint at txt.hint.loadbuf3 while the prompt
+*                   survives)
 *---------------------------------------------------------------
 * OUTPUT
 * @cmdb.panhead / .panhint / .panhint2 / .pankeys / .keycolors set;
@@ -53,6 +57,11 @@ dialog.loadbuf.fields:
         mov     @parm1,tmp0
         ci      tmp0,0
         jeq     dialog.loadbuf.fields.hint
+        ci      tmp0,>ffff
+        jeq     dialog.loadbuf.fields.confirm
+        li      tmp0,txt.hint.loadbuf3     ; Full-table error-stay variant
+        jmp     dialog.loadbuf.fields.set
+dialog.loadbuf.fields.confirm:
         li      tmp0,txt.hint.loadbuf2     ; Confirm variant
         jmp     dialog.loadbuf.fields.set
 dialog.loadbuf.fields.hint:

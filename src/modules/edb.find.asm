@@ -17,15 +17,28 @@
 ********|*****|*********************|**************************
 edb.find.init:
         .pushregs 2                 ; Push return address and registers on stack
-        ;------------------------------------------------------        
+        ;------------------------------------------------------
         ; Initialisation
-        ;------------------------------------------------------ 
-        bl    @film
-              data edb.srch.idx.rtop
-              data >ff
-              data edb.srch.idx.rsize + edb.srch.idx.csize
-                                    ; Clear search results index for rows and
-                                    ; columns. Using >ff as "unset" value
+        ;------------------------------------------------------
+        ; The shared match index (edb.srch.idx.rtop/.ctop, fixed
+        ; CPU RAM >f100->f6ff) deliberately SURVIVES this init.
+        ; It used to be filled with >ff here, but edb.find.init
+        ; also runs from tv.reset inside the file-open/carve tail
+        ; (_edb.file.prepare.windows): that fill wiped the index
+        ; of whatever buffer held an active search while a NEW
+        ; file was opened or a free slot carved elsewhere. The
+        ; count fields ride the 222-byte struct snapshot in the
+        ; FCB slot and came back intact on the round-trip, so the
+        ; symptom was a visible match count over a dead index -
+        ; every nav chord read a >ffff line number and landed on
+        ; EOF/the file's last line instead of the next match.
+        ; Nothing needs the fill: every reader (fb.goto.nextmatch/
+        ; prevmatch, edb.find.replace.*, pane.topline/botline,
+        ; edb.file.slottag) gates on srch.matches <> 0 and only
+        ; inspects entries below matches, and edb.find.scan
+        ; refills the index entry-by-entry on every scan, so stale
+        ; entries beyond a shorter rescan stay unreachable behind
+        ; the same gate.
 
         clr   @edb.srch.offset      ; Reset offset into search results row index
         clr   @edb.srch.matches     ; Reset matches counter

@@ -26,12 +26,27 @@
 //                          nested shape; the freed slot keeps its index)
 //       F9              -> cancel everything, editor untouched
 //       invalid char    -> error-stay: prompt survives for a correction
-//   - Conditional failure-surface (T1 table-full -> picker instead of
-//     'Too many files.') is DEFERRED to a follow-up lane paired with
-//     same-slot replace semantics (orchestrator ruling option (a));
-//     full-table opens keep their honest error.
+//   - Full-table routing (owner decision, option A - the deferred T1
+//     follow-up lane): when the configured cap (edb.table.limit,
+//     STEVCFG FILES; boot default edb.table.max) is reached, every
+//     entry flow that funnels through edb.file.prepare's fail.noslot
+//     (Open-dialog bare ENTER, Recent-files pick, Favorites pick) is
+//     ROUTED INTO THIS PICKER with the picked file staged, instead of
+//     the dead-end 'Too many files.' pane:
+//       fresh open under a full table -> the prompt raises (the same
+//         staging+raise plumbing edk.act.cmdb.load.pick uses);
+//       digit -> occupied slot -> confirm -> ENTER under a full table
+//         completes as a SAME-SLOT TAKEOVER (release the outgoing slot
+//         first via the M2.4 teardown, then load into it - a beside
+//         load needs a free slot to coexist and there is none);
+//       bare ENTER (auto) under a full table -> error-stay: the prompt
+//         SURVIVES with an honest message (no silent re-raise loop);
+//       F9 cancels cleanly, pending RAM stays clean.
+//     'Index full.' (SAMS-pool exhaustion, fail.out) is a DIFFERENT
+//     failure and keeps its own path untouched.
 // Observables: the resident mirror edb.slot.num (>ada4), the top status
-// line, Ctrl+digit buffer jumps, and the absence of the CPU crash screen.
+// line, Ctrl+digit buffer jumps, the white-box FCB slot states, and the
+// absence of the CPU crash screen.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -46,6 +61,7 @@ const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
 const ALPHA = ['ALPHA LINE ONE', 'ALPHA LINE TWO'];
 const BETA = ['BETA LINE ONE', 'BETA LINE TWO'];
 const GAMMA = ['GAMMA LINE ONE', 'GAMMA LINE TWO'];
+const DELTA = ['DELTA LINE ONE', 'DELTA LINE TWO'];
 
 /** Boot with DSK1 holding the given files. */
 function boot(files) {
@@ -275,6 +291,309 @@ test('invalid input keeps the prompt alive (error-stay v1)', () => {
     machine.press('enter').run(30);
     waitLoaded(machine, 'DSK1.BETA');
     noCrash(machine, 'recovery after invalid input');
+});
+
+// ===================================================================
+// Full-table routing (owner decision, option A): the configured cap is
+// reached -> choosing/opening a file routes into the Load-into-buffer
+// picker instead of the dead-end 'Too many files.' pane. The cap is
+// config-driven (STEVCFG FILES -> edb.table.limit, boot default
+// edb.table.max); these tests LOWER the runtime cap by poking the
+// resident word so the table fills fast, and read the cap back rather
+// than hardcoding any count.
+// ===================================================================
+
+const LIMIT_ADDR_CACHE = {};
+function limitAddress() {
+    if (!LIMIT_ADDR_CACHE.addr) {
+        LIMIT_ADDR_CACHE.addr = symbolAddress('edb.table.limit');
+        assert.notEqual(LIMIT_ADDR_CACHE.addr, null,
+                        'edb.table.limit is not in build/list.');
+    }
+    return LIMIT_ADDR_CACHE.addr;
+}
+
+/** Lower the runtime cap (edb.table.limit) so the table fills fast.
+ *  The word is seeded at boot from the config; poking it afterwards
+ *  overrides the seed for this session only. */
+function setTableCap(machine, n) {
+    machine.poke16(limitAddress(), n);
+    assert.equal(machine.peek16(limitAddress()), n, 'the cap poke must stick');
+}
+
+/** White-box: the filename staged for the prompt. loadbuf.pending.desc
+ *  points at heap.top, which carries the [len][path] descriptor copied
+ *  from the command line by both edk.act.cmdb.load and
+ *  edk.act.cmdb.load.pick. Null when no session is pending. */
+function stagedName(machine) {
+    const descAddr = symbolAddress('loadbuf.pending.desc');
+    assert.notEqual(descAddr, null, 'loadbuf.pending.desc is not in build/list.');
+    const p = machine.peek16(descAddr);
+    if (!p) return null;
+    const len = machine.peek8(p);
+    let s = '';
+    for (let i = 1; i <= len; i++) s += String.fromCharCode(machine.peek8(p + i));
+    return s;
+}
+
+/** Fill the table to the current cap: each distinct file straight-loads
+ *  until every slot below the cap is in use. (The first open may ride
+ *  the Q4 [New file] reuse; the count still climbs per distinct file.) */
+function fillToCap(machine, files) {
+    const cap = machine.peek16(limitAddress());
+    for (const f of files) {
+        submitStraight(machine, f);
+        waitLoaded(machine, f);
+    }
+    assert.equal(slotsInUse(machine), cap,
+                 `fill: expected the cap (${cap}) of slots in use`);
+    return machine;
+}
+
+test('full table: Open bare-ENTER routes into the picker with the file staged', () => {
+    const machine = boot({ALPHA, BETA, GAMMA, DELTA});
+    setTableCap(machine, 3);
+    fillToCap(machine, ['DSK1.ALPHA', 'DSK1.BETA', 'DSK1.GAMMA']);
+
+    // Regression guard inside the setup: the auto-chain carved WITHOUT
+    // the picker while slots remained (contract line 1).
+    // Today's behaviour (red baseline): the >ffff auto load dies in
+    // prepare's fail.noslot with the bare 'Too many files.' pane.
+    submitStraight(machine, 'DSK1.DELTA');
+    assert.ok(promptUp(machine),
+              `full-table open must route into the picker, not the error pane:\n${machine.text().split('\n').slice(0, 10).join('\n')}`);
+    assert.equal(stagedName(machine), 'DSK1.DELTA',
+                 'the routed picker must stage the picked file');
+    assert.equal(slotsInUse(machine), 3, 'the failed open must allocate nothing');
+    noCrash(machine, 'full-table reroute (Open ENTER)');
+});
+
+test('full table: digit->occupied->confirm completes as a same-slot takeover', () => {
+    const machine = boot({ALPHA, BETA, GAMMA, DELTA});
+    setTableCap(machine, 3);
+    fillToCap(machine, ['DSK1.ALPHA', 'DSK1.BETA', 'DSK1.GAMMA']);
+    // Slot layout after the fill: #1 ALPHA (Q4-reused boot slot 0),
+    // #2 BETA, #3 GAMMA - all occupied, table at the cap.
+
+    submitStraight(machine, 'DSK1.DELTA');
+    assert.ok(promptUp(machine), 'the routed picker must be up');
+    machine.type('1').run(5);            // buffer #1 = ALPHA (occupied)
+    machine.press('enter').run(30);
+    assert.ok(confirmUp(machine), 'an occupied target must raise the confirm');
+    machine.press('enter').run(30);      // discard-and-proceed
+
+    // Crux outcome (ii): under a FULL table the beside-load has no free
+    // slot to coexist in, so the replace must take over the target slot
+    // itself - release it first (M2.4 teardown), then load into it.
+    waitLoaded(machine, 'DSK1.DELTA');
+    machine.waitForText('DELTA LINE ONE', {timeout: 1000});
+    assert.equal(slotNum(machine), 1,
+                 'the takeover must land in the digit-targeted slot #1');
+    assert.ok(!/ALPHA LINE/.test(machine.text()),
+              'the confirmed outgoing buffer must be gone');
+    assert.equal(slotsInUse(machine), 3,
+                 'the slot count must stay stable at the cap (takeover, not growth)');
+    // Editability smoke: the replaced buffer accepts typing.
+    machine.type('ZZZ').run(20);
+    assert.match(machine.text(), /ZZZ/, 'the takeover buffer must be editable');
+    noCrash(machine, 'full-table same-slot takeover');
+});
+
+// Owner-hardware repro (decayed into the matrix as the mandatory case):
+// FCTN-B chord -> digit at an occupied (here DIRTY) slot -> confirm ENTER.
+// Pre-fix, under a full table this left the user with BOTH a cleared slot
+// AND the 'Too many files.' pane (the deferred close ran after the failed
+// beside-load; with the target active, close case B also jumped the editor
+// to the next in-use slot). Post-fix the same-slot takeover must complete:
+// activation lands on the TRUE target, nothing errors, count stays at cap.
+test('full table: chord + dirty occupied target + confirm completes the takeover (owner repro)', () => {
+    const machine = boot({ALPHA, BETA, GAMMA, DELTA});
+    setTableCap(machine, 3);
+
+    // Seed a DIRTY buffer: load ALPHA (Q4-reuses boot slot #1) and type.
+    submitStraight(machine, 'DSK1.ALPHA');
+    waitLoaded(machine, 'DSK1.ALPHA');
+    machine.type('EDITME').run(20);
+
+    // Fill to the cap (the opens snapshot the dirty row - edits preserved).
+    submitStraight(machine, 'DSK1.BETA');
+    waitLoaded(machine, 'DSK1.BETA');
+    submitStraight(machine, 'DSK1.GAMMA');
+    waitLoaded(machine, 'DSK1.GAMMA');
+    assert.equal(slotsInUse(machine), 3, 'the table must be at the cap');
+
+    // The owner's exact shape: explicit chord raise (works under a full
+    // table today and after the fix), digit at the occupied dirty #1,
+    // confirm ENTER.
+    raisePicker(machine, 'DSK1.DELTA');
+    assert.ok(promptUp(machine), 'the chord must raise the picker under a full table');
+    machine.type('1').run(5);              // #1 = ALPHA (occupied, was dirty)
+    machine.press('enter').run(30);
+    assert.ok(confirmUp(machine),
+              'the occupied target must raise the confirm (D2 gates clean AND dirty)');
+    machine.press('enter').run(60);        // discard-and-proceed
+
+    // The takeover must COMPLETE: DELTA lands in the true target #1, the
+    // confirmed-outgoing content is gone, no dead-end error survives, and
+    // the count stays stable at the cap.
+    waitLoaded(machine, 'DSK1.DELTA');
+    machine.waitForText('DELTA LINE ONE', {timeout: 1000});
+    assert.equal(slotNum(machine), 1,
+                 'activation must land on the TRUE target slot, not the next in-use one');
+    assert.ok(!/ALPHA LINE|EDITME/.test(machine.text()),
+              'the confirmed outgoing buffer (and its edits) must be gone');
+    assert.ok(!/Too many files/i.test(machine.text()),
+              'a completed replace must not leave the dead-end error pane');
+    assert.equal(slotsInUse(machine), 3,
+                 'the slot count must stay stable at the cap (takeover, not growth)');
+    noCrash(machine, 'owner-repro takeover (chord, dirty target, full table)');
+});
+
+test('full table: F9 cancels the routed prompt cleanly and state recovers', () => {
+    const machine = boot({ALPHA, BETA, GAMMA, DELTA});
+    setTableCap(machine, 3);
+    fillToCap(machine, ['DSK1.ALPHA', 'DSK1.BETA', 'DSK1.GAMMA']);
+    const heldSlot = slotNum(machine);
+
+    submitStraight(machine, 'DSK1.DELTA');
+    assert.ok(promptUp(machine), 'the routed picker must be up');
+    machine.press('f9').run(30);
+    assert.ok(!promptUp(machine), 'F9 must dismiss the routed prompt');
+    assert.ok(!confirmUp(machine));
+    assert.match(topLineContent(machine), /GAMMA/, 'the cancel must leave the editor untouched');
+    assert.equal(slotNum(machine), heldSlot);
+    assert.equal(slotsInUse(machine), 3, 'the cancel must allocate/release nothing');
+    const inflightAddr = symbolAddress('loadbuf.inflight');
+    if (inflightAddr) {
+        assert.equal(machine.peek16(inflightAddr), 0,
+                     'a cancelled session must leave no in-flight marker');
+    }
+    assert.equal(stagedName(machine), null, 'cancel must clear the staged descriptor');
+
+    // Recovery: a LATER routed open still works through clean state.
+    submitStraight(machine, 'DSK1.DELTA');
+    assert.ok(promptUp(machine), 'a later full-table open must still route');
+    machine.press('f9').run(30);
+    noCrash(machine, 'full-table F9 cancel + recovery');
+});
+
+test('full table: bare ENTER inside the routed picker error-stays (no silent loop)', () => {
+    const machine = boot({ALPHA, BETA, GAMMA, DELTA});
+    setTableCap(machine, 3);
+    fillToCap(machine, ['DSK1.ALPHA', 'DSK1.BETA', 'DSK1.GAMMA']);
+
+    submitStraight(machine, 'DSK1.DELTA');
+    assert.ok(promptUp(machine), 'the routed picker must be up');
+
+    // Bare ENTER = auto target; under a full table the auto load cannot
+    // allocate. It must NOT silently re-route back into a fresh picker:
+    // the prompt survives with an honest message (wording flagged for
+    // owner review - matches txt.hint.loadbuf3 in data.dialogs.asm).
+    machine.press('enter').run(40);
+    assert.ok(promptUp(machine),
+              `the prompt must SURVIVE the failed auto attempt:\n${machine.text().split('\n').slice(0, 10).join('\n')}`);
+    assert.match(machine.text(), /No free buffers/i,
+                 'the error-stay must carry the honest full-table message');
+    assert.ok(!/loaded|DELTA LINE/i.test(topLineContent(machine)),
+              'the failed auto attempt must not load anything');
+    assert.equal(slotsInUse(machine), 3);
+
+    // A second retry behaves identically (user-driven cycle, not a loop):
+    // prompt alive, message shown, nothing allocated, no crash.
+    machine.press('enter').run(40);
+    assert.ok(promptUp(machine), 'retrying must keep the prompt alive');
+    assert.match(machine.text(), /No free buffers/i);
+    assert.equal(slotsInUse(machine), 3);
+
+    // Digits still work after the error-stay (the prompt never died):
+    machine.type('1').run(5);
+    machine.press('enter').run(30);
+    assert.ok(confirmUp(machine), 'a digit after the error-stay must still gate on occupancy');
+    machine.press('f9').run(30);
+    assert.ok(!promptUp(machine), 'F9 must escape the error-stay cleanly');
+    assert.match(topLineContent(machine), /GAMMA/);
+    noCrash(machine, 'full-table error-stay');
+});
+
+// Shared setup for the picker-routing tests: fill the table to the cap,
+// then route DELTA in as a SAME-SLOT takeover of #3 (GAMMA). GAMMA leaves
+// the table but stays in the history (cfg.hist.add records every successful
+// load); the slot count stays at the cap. The result: a genuine
+// not-open-in-memory history entry (GAMMA) while the table stays full -
+// picking it must hit fail.noslot and route, not the dedupe switch.
+// (A save-based seeding does NOT work: saving renames the resident buffer,
+// so the history entry stays open under its new name and dedupes.)
+function freeAHistoryEntryViaTakeover(machine) {
+    submitStraight(machine, 'DSK1.DELTA');
+    assert.ok(promptUp(machine), 'the routed picker must be up');
+    machine.type('3').run(5);              // #3 = GAMMA
+    machine.press('enter').run(30);
+    assert.ok(confirmUp(machine), 'an occupied target must raise the confirm');
+    machine.press('enter').run(60);
+    waitLoaded(machine, 'DSK1.DELTA');
+    assert.equal(slotsInUse(machine), 3, 'the takeover keeps the table at the cap');
+}
+
+test('full table: the Recent-files picker selection routes identically', () => {
+    const machine = boot({ALPHA, BETA, GAMMA, DELTA});
+    setTableCap(machine, 3);
+    fillToCap(machine, ['DSK1.ALPHA', 'DSK1.BETA', 'DSK1.GAMMA']);
+    freeAHistoryEntryViaTakeover(machine);
+
+    // ^Y opens Recent files; the list runs most-recent-first:
+    // DELTA (just loaded, still open -> would dedupe-switch), GAMMA
+    // (closed by the takeover, NOT open), ... One 'down' lands on GAMMA.
+    // ENTER goes through edk.act.cmdb.load - the same shared chain the
+    // Open dialog uses - so the full table must route it into the picker.
+    machine.combo('ctrl+y').run(60);
+    machine.press('down').run(30);         // selection: DELTA -> GAMMA
+    machine.press('enter').run(90);
+    assert.ok(promptUp(machine),
+              `a full-table Recent pick must route into the picker:\n${machine.text().split('\n').slice(0, 10).join('\n')}`);
+    const staged = stagedName(machine);
+    assert.ok(staged && /GAMMA/i.test(staged),
+              `the picker must stage the recent pick (got ${JSON.stringify(staged)})`);
+    machine.press('f9').run(30);
+    assert.ok(!promptUp(machine));
+    assert.equal(slotsInUse(machine), 3);
+    assert.match(topLineContent(machine), /DELTA/, 'the cancel leaves the editor on DELTA');
+    noCrash(machine, 'full-table Recent-files routing');
+});
+
+test('full table: the Favorites picker selection routes identically', () => {
+    const machine = boot({ALPHA, BETA, GAMMA, DELTA});
+    setTableCap(machine, 3);
+    fillToCap(machine, ['DSK1.ALPHA', 'DSK1.BETA', 'DSK1.GAMMA']);
+    freeAHistoryEntryViaTakeover(machine);
+
+    // White-box seeding: the interactive flag flow (^K on a catalog pick)
+    // needs catalog-browsing choreography; the ROUTING under test is the
+    // dialog's ENTER -> edk.act.cmdb.load chain, which is identical to the
+    // Recent-files binding (data.keymap.actions.asm: id.dialog.fav ENTER).
+    // Seed cfg.fav's RAM list directly: one 62-byte entry, [len][path].
+    const favCount = symbolAddress('cfg.fav.count');
+    const favList = symbolAddress('cfg.fav.list');
+    assert.notEqual(favCount, null, 'cfg.fav.count is not in build/list.');
+    assert.notEqual(favList, null, 'cfg.fav.list is not in build/list.');
+    const path = 'DSK1.GAMMA';
+    machine.poke8(favList, path.length);
+    for (let i = 0; i < path.length; i++) machine.poke8(favList + 1 + i, path.charCodeAt(i));
+    machine.poke16(favCount, 1);
+
+    // FCTN-Y opens Favorites; the single entry is the selection; ENTER
+    // must route through the same central reroute.
+    machine.combo('fctn+y').run(60);
+    machine.press('enter').run(90);
+    assert.ok(promptUp(machine),
+              `a full-table Favorites pick must route into the picker:\n${machine.text().split('\n').slice(0, 10).join('\n')}`);
+    const staged = stagedName(machine);
+    assert.ok(staged && /GAMMA/i.test(staged),
+              `the picker must stage the favorite pick (got ${JSON.stringify(staged)})`);
+    machine.press('f9').run(30);
+    assert.ok(!promptUp(machine));
+    assert.equal(slotsInUse(machine), 3);
+    assert.match(topLineContent(machine), /DELTA/, 'the cancel leaves the editor on DELTA');
+    noCrash(machine, 'full-table Favorites routing');
 });
 
 test('the chord with an empty command line raises nothing and keeps the dialog alive', () => {

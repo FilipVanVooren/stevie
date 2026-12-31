@@ -24,6 +24,22 @@ cmdb.refresh_prompt:
         dect  stack
         mov   @wyx,*stack           ; Push cursor position
         ;------------------------------------------------------
+        ; The two pickers are pure pickers: never draw their
+        ; prompt line, no matter who asks for a refresh - stray
+        ; pane-scope actions (the catalog paging chords and the
+        ; like) reach this routine while another dialog owns the
+        ; pane. The dialog-ID gate lives here as well as in
+        ; pane.cmdb.draw and edkey.key.process so no redraw path
+        ; can resurrect the field.
+        ;------------------------------------------------------
+        mov   @cmdb.dialog,tmp0
+        li    tmp1,id.dialog.fav
+        c     tmp0,tmp1
+        jeq   cmdb.refresh_prompt.exit
+        li    tmp1,id.dialog.hist
+        c     tmp0,tmp1
+        jeq   cmdb.refresh_prompt.exit
+        ;------------------------------------------------------
         ; Show command buffer prompt
         ;------------------------------------------------------
         mov   @cmdb.yxprompt,@wyx

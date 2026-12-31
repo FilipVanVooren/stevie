@@ -18,6 +18,7 @@ autorepeat: cursor motion is fast, catalog browsing repeats gently enough to sto
 on the marked range. Copy and move refuse a destination inside it.
 
 **Search** — Find scans the whole buffer into a match index; `^,` and `^.` walk the matches.
+Results stay with their buffer across buffer switches.
 `^C` toggles case sensitivity in Find and Replace. Replace (`^R`) reuses the same match index
 and the M1/M2 range: replace one match, skip it, or replace all that follow.
 
@@ -49,7 +50,7 @@ those operations. `HISTFILE = DSK2.OLDSTUFF` stores it elsewhere. Re-opening a f
 the front instead of listing it twice; the file is read back at startup, so the list grows
 across sessions. `^Y` in the editor, or menu **File → Recent/Favorites** (E), picks from that list: one path
 per line, `^E`/`^X` to choose, ENTER to open, FCTN/1 to drop the selected file from the list —
-the chosen path also appears in the input line, so you can type over it. `RESUME = ON` opens the
+the picker carries no input field of its own; ENTER opens the highlighted path. `RESUME = ON` opens the
 most recent file of the list automatically at startup (off by default, and only while history is
 tracked); hold the space bar down while Stevie boots to skip it.
 
