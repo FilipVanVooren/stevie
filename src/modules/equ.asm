@@ -740,7 +740,13 @@ dialog.quitretry    equ  2                  ; Retry-raise marker for dialog.quit
 loadbuf.pending.desc    equ  >a6ec          ; Descriptor pointer preserved across prompt raise
 loadbuf.pending.slot    equ  >a6ee          ; Parsed target slot index (0-8, 9=#10; bare ENTER = 0)
 loadbuf.confirm         equ  >a6f0          ; Occupied-slot confirm flag (0=normal, >ffff=pending)
-loadbuf.outgoing        equ  >a6f2          ; Deferred-close marker: outgoing slot idx on the replace path (>fffe/zero = none); ledger gap a6f2..a6fe per WIP-open-into-buffer Pending-RAM status
+loadbuf.outgoing        equ  >a6f2          ; Deferred-close marker: outgoing slot idx on the replace path (>fffe/zero = none)
+loadbuf.inflight        equ  >a6f4          ; Session marker: >ffff while a loadbuf-routed load is
+                                            ; in flight (proceed sets it; the bank-8 table-full
+                                            ; reroute discriminates fresh raises from in-session
+                                            ; error-stay with it; plain-open entries, init-on-entry
+                                            ; and cancel clear it). Ledger gap now a6f6..a6fe per
+                                            ; WIP-open-into-buffer Pending-RAM status
 
 ;-------------------------------------------------------------------------------
 ; Command buffer structure             @>a700-a7ff                   (256 bytes)
