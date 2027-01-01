@@ -36,7 +36,7 @@ const assert = require('node:assert/strict');
 const {bootStevie, topLineContent} = require('../harness/stevie.cjs');
 const disk = require('../harness/disk.cjs');
 const config = require('../harness/config.cjs');
-const {colorRows} = require('../harness/screen.cjs');
+const {colorRows, screenRows} = require('../harness/screen.cjs');
 const {symbolAddress} = require('../harness/symbols.cjs');
 
 const mode = process.env.STEVIE_TEST_MODE || config.DEFAULT_MODE;
@@ -121,6 +121,53 @@ function deviantCellsAbovePane(machine) {
     return out;
 }
 
+/**
+ * Residue census with the Item A legitimate-geometry exclusion (default-
+ * select lane): the fresh-raise highlight bar paints TAT cols 1..79 of
+ * the selected panel row while col 0 stays MARGIN by design (rowxy's
+ * ori tmp0,1 - the dialog.bufs.paint extent), so the single cell class
+ * (selected row, col 0) deviating from its row modal is expected geometry.
+ * EXCLUSION SCOPE (deliberately narrow per review condition): ONLY that
+ * one cell on the row @cmdb.dialog.var selects; every other cell keeps
+ * full detection power - partial spans, wrong rows and picker-colbar
+ * residue anywhere else still fail the verdict exactly as before. When no
+ * valid selection exists (sentinel/corrupt/past-cap) NOTHING is excluded.
+ * Non-vacuity guard: when the exclusion applies, the selected row must
+ * actually carry a modal paper distinct from another rendered panel row -
+ * a 'clean' verdict without a painted bar fails loudly instead of passing
+ * vacuously (mirrors loadbuf-residue.test.cjs's anti-vacuous-pass rule).
+ */
+function selBarScreenRow(machine) {
+    const rows = screenRows(machine, {trim: false}).slice(0, GEOM.paneTop);
+    const origin = rows.findIndex((r) => /^ {2}#\d+\s/.test(r));
+    if (origin < 0) return null;
+    const cap = word(machine, 'edb.table.limit');
+    const sel = word(machine, 'cmdb.dialog.var');
+    if (!(sel >= 0 && sel < cap)) return null; // unselected/corrupt: no exclusion
+    return origin + sel;
+}
+
+function deviantCellsAbovePaneSelBar(machine) {
+    const deviants = deviantCellsAbovePane(machine);
+    const selRow = selBarScreenRow(machine);
+    if (selRow === null) return deviants;
+    const census = colorRows(machine, {trim: false});
+    const modalPaper = (r) => {
+        const counts = {};
+        for (const b of census[r] || []) counts[b & 0x0f] = (counts[b & 0x0f] || 0) + 1;
+        let modal = -1, best = -1;
+        for (const [k, n] of Object.entries(counts)) if (n > best) { modal = +k; best = n; }
+        return modal;
+    };
+    const rows = screenRows(machine, {trim: false}).slice(0, GEOM.paneTop);
+    const neighbour = rows.findIndex((r, i) => i !== selRow && /^ {2}#\d+\s/.test(r));
+    assert.ok(neighbour >= 0 && modalPaper(selRow) !== modalPaper(neighbour),
+              `selection-bar exemption requested but row ${selRow} shows no distinct `
+              + `highlight (modal paper >${modalPaper(selRow).toString(16)} vs neighbour `
+              + `>${modalPaper(neighbour).toString(16)}) - refusing a vacuous clean verdict`);
+    return deviants.filter((d) => !d.startsWith(`r${selRow}c0(`));
+}
+
 function noCrash(machine, label) {
     assert.ok(!/crash/i.test(machine.text()),
                 `${label} crashed the CPU:\n${machine.text().split('\n').slice(0, 4).join('\n')}`);
@@ -176,7 +223,14 @@ test('confirmed occupied target: the file lands IN the replaced slot (true same-
     // cursor cell at r1c0 (full >11, paper 1 - NOT the bar's paper e) was
     // measured in settled-editor states and belongs to machinery outside
     // this lane's contract; this flow never paints a colbar anyway.)
-    const raiseResidue = deviantCellsAbovePane(machine);
+    // Item A note (default-select lane): the raised prompt now carries its
+    // legitimate default highlight bar, whose col-0 margin cell is expected
+    // geometry - the census runs through the narrowly-scoped exclusion
+    // (selected row's col 0 only; all other cells keep full detection
+    // power, see deviantCellsAbovePaneSelBar). The BUG-A class this
+    // census guards - picker-colbar attribute cells surviving the raise -
+    // is measured across cols 0..24 of OTHER rows and still fails here.
+    const raiseResidue = deviantCellsAbovePaneSelBar(machine);
     assert.deepEqual(raiseResidue, [],
                      `attribute residue inside the raised dialog:\n${raiseResidue.join('\n')}`);
     machine.type('1').run(5);                  // buffer #1 = ALPHA (occupied)

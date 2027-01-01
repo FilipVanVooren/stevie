@@ -106,6 +106,55 @@ function deviantCellsAbovePane(machine) {
 }
 
 /**
+ * Residue census with the Item A legitimate-geometry exclusion (default-
+ * select lane): the fresh-raise highlight bar paints TAT cols 1..79 of
+ * the selected panel row while col 0 stays MARGIN by design (rowxy's
+ * ori tmp0,1 - the dialog.bufs.paint extent), so the single cell class
+ * (selected row, col 0) deviating from its row modal is expected geometry.
+ * EXCLUSION SCOPE (deliberately narrow per review condition): ONLY that
+ * one cell on the row @cmdb.dialog.var selects; every other cell keeps
+ * full detection power - partial spans, wrong rows and picker-colbar
+ * residue anywhere else still fail the verdict exactly as before. When no
+ * valid selection exists (sentinel/corrupt/past-cap) NOTHING is excluded.
+ * Non-vacuity guard: when the exclusion applies, the selected row must
+ * actually carry a modal paper distinct from another rendered panel row -
+ * a 'clean' verdict without a painted bar fails loudly instead of passing
+ * vacuously (the suite's own anti-vacuous-pass discipline).
+ */
+function selBarScreenRow(machine) {
+    const rows = screenRows(machine, {trim: false}).slice(0, GEOM.paneTop);
+    const origin = rows.findIndex((r) => /^ {2}#\d+\s/.test(r));
+    if (origin < 0) return null;
+    const cap = word(machine, 'edb.table.limit');
+    const sel = word(machine, 'cmdb.dialog.var');
+    if (!(sel >= 0 && sel < cap)) return null; // unselected/corrupt: no exclusion
+    return origin + sel;
+}
+
+function deviantCellsAbovePaneSelBar(machine) {
+    const deviants = deviantCellsAbovePane(machine);
+    const selRow = selBarScreenRow(machine);
+    if (selRow === null) return deviants;
+    // Non-vacuity: the bar must be VISIBLY distinct from a neighbour panel
+    // row before its margin cell may be excused.
+    const census = colorRows(machine, {trim: false});
+    const modalPaper = (r) => {
+        const counts = {};
+        for (const b of census[r] || []) counts[b & 0x0f] = (counts[b & 0x0f] || 0) + 1;
+        let modal = -1, best = -1;
+        for (const [k, n] of Object.entries(counts)) if (n > best) { modal = +k; best = n; }
+        return modal;
+    };
+    const rows = screenRows(machine, {trim: false}).slice(0, GEOM.paneTop);
+    const neighbour = rows.findIndex((r, i) => i !== selRow && /^ {2}#\d+\s/.test(r));
+    assert.ok(neighbour >= 0 && modalPaper(selRow) !== modalPaper(neighbour),
+              `selection-bar exemption requested but row ${selRow} shows no distinct `
+              + `highlight (modal paper >${modalPaper(selRow).toString(16)} vs neighbour `
+              + `>${modalPaper(neighbour).toString(16)}) - refusing a vacuous clean verdict`);
+    return deviants.filter((d) => !d.startsWith(`r${selRow}c0(`));
+}
+
+/**
  * Cells within the given screen rows whose paper nibble deviates from
  * their row-modal baseline (same metric as deviantCellsAbovePane, row-
  * scoped). The self-heal pins use it over the BAR'S OWN ROWS - derived
@@ -194,8 +243,12 @@ test('chord raise from a browsed picker leaves NO highlight-bar residue above th
     machine.run(40);
 
     // VERDICT: no picker-decoration attribute cell survives inside the
-    // dialog frame - the band above the pane is uniformly base-attributed.
-    const dlgDeviants = deviantCellsAbovePane(machine);
+    // dialog frame. Under the default-select lane the raised prompt ALSO
+    // carries its own legitimate highlight bar (owner ruling), so the
+    // census runs through the narrowly-scoped exclusion: only the selected
+    // row's col-0 margin cell is exempt, everything else keeps full
+    // detection power (see deviantCellsAbovePaneSelBar).
+    const dlgDeviants = deviantCellsAbovePaneSelBar(machine);
     assert.deepEqual(dlgDeviants, [],
                      `highlight-bar attribute residue inside the raised dialog:\n${dlgDeviants.join('\n')}`);
     // Bar bookkeeping retired with the bar itself: a stale cat.barpos would
@@ -216,7 +269,10 @@ test('chord raise from a browsed picker leaves NO highlight-bar residue above th
     machine.type('1').run(5);
     machine.press('enter').run(30);
     assert.ok(confirmUp(machine), 'an occupied target must raise the confirm');
-    const confirmDeviants = deviantCellsAbovePane(machine);
+    // Same narrow exclusion: the confirm repaint preserves the selection
+    // and re-marks its bar (fields -> panel strip-clear -> mark), so the
+    // selected row's col-0 margin cell is expected geometry here too.
+    const confirmDeviants = deviantCellsAbovePaneSelBar(machine);
     assert.deepEqual(confirmDeviants, [],
                      `residue after the confirm repaint:\n${confirmDeviants.join('\n')}`);
     machine.press('f9').run(60);
@@ -284,7 +340,10 @@ test('table-full reroute raise is residue-free as well (self-heal path locked in
     assert.ok(promptUp(machine), 'the full-table open must route into the picker');
     machine.run(40);
 
-    const rerouted = deviantCellsAbovePane(machine);
+    // Item A note: under a FULL table the fresh-raise default highlight
+    // falls back to row #1 (owner ruling), so this up-time census carries
+    // the same narrowly-scoped exclusion as the chord-raise verdict.
+    const rerouted = deviantCellsAbovePaneSelBar(machine);
     assert.deepEqual(rerouted, [],
                      `attribute residue inside the routed dialog:\n${rerouted.join('\n')}`);
     machine.press('f9').run(60);

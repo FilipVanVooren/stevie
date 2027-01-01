@@ -11,9 +11,16 @@
 *            into the SAME occupancy-gate machinery the digits feed (free ->
 *            straight proceed; occupied -> D2 confirm -> #179 same-slot
 *            replace). Typed digits keep their shipped semantics and win
-*            over the highlight when present. A fresh prompt opens
-*            UNSELECTED (@cmdb.dialog.var = >ffff sentinel), so bare ENTER
-*            keeps the auto-#1 canonicalisation route untouched.
+*            over the highlight when present.
+*            Default-select lane (owner ruling): a FRESH raise pre-highlights
+*            the FIRST FREE slot scanning 1->10, or #1 when every slot is
+*            occupied (dialog.loadbuf.defaultsel computes it at init; the
+*            raise sequence marks the bar after the panel render). ENTER
+*            therefore ALWAYS follows the visible highlight - the old
+*            ">ffff sentinel opens unselected + bare-ENTER auto-#1"
+*            divergence is retired. The sentinel/past-limit guards in
+*            dialog.loadbuf.move/mark/unmark and in edy_loadbuf_no_digits
+*            survive ONLY as disclosed-unreachable corruption defence.
 *
 * Caller history (open-flow-autoslot lane): the stage-2b gate in
 * edk.act.cmdb.load used to reach the raise through the bank-8
@@ -117,17 +124,23 @@ edy_loadbuf_init:
                                            ; (0 is a VALID slot index - the
                                            ; digit-'1'-at-slot-0 case!)
                 ;-----------------------------------------------------------
-                ; Nav lane: open UNSELECTED. @cmdb.dialog.var is the picker
-                ; family's shared selected-row field (dialog.bufs/.hist/.fav);
-                ; the picker that preceded this prompt leaves ITS entry's
-                ; selection behind, and a File-Buffers-style mirror would
-                ; read that stale word as a highlight. The sentinel keeps
-                ; the bar-less start honest AND pins bare ENTER to the
-                ; shipped auto-#1 route (#179): a visible pre-selection at
-                ; raise would contradict it. First arrow press creates the
-                ; highlight (edy_loadbuf_move.* / dialog.loadbuf.move).
+                ; Default-select lane (owner ruling): a fresh raise
+                ; PRE-HIGHLIGHTS the first free slot scanning 1->10, or #1
+                ; when every slot is occupied. @cmdb.dialog.var is the
+                ; picker family's shared selected-row field (dialog.bufs/
+                ; .hist/.fav); the picker that preceded this prompt leaves
+                ; ITS entry's selection behind, so the word is recomputed
+                ; here unconditionally - never inherited. Compute-only:
+                ; the bar is painted after the panel render below (the
+                ; render strip-clears TAT, an earlier mark would be wiped).
+                ; CONFIRM-REPAINT discipline: this init runs on the fresh
+                ; raise paths ONLY - the confirm swap and the error-stay
+                ; reroute re-enter through dialog.loadbuf.fields WITHOUT
+                ; re-initialising, so they preserve the live selection and
+                ; their existing mark calls repaint the preserved bar.
                 ;-----------------------------------------------------------
-                seto    @cmdb.dialog.var
+                bl      @dialog.loadbuf.defaultsel ; Same-bank (bank 9): scan via
+                                           ; the registered slotsDirty stub
                 
                 ;===========================================================
                 ; Capture current descriptor pointer from heap.top
@@ -154,6 +167,12 @@ edy_loadbuf_init:
                 clr     @parm1                     ; Normal raise (not confirm mode)
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: wire the pane
                                            ; fields to the SAMS-page dialog strings
+                bl      @dialog.loadbuf.mark       ; Paint the default-highlight bar
+                                           ; over the freshly rendered panel (the
+                                           ; render strip-clears TAT). Guarded and
+                                           ; idempotent - the same fields->mark
+                                           ; order the confirm swap and the
+                                           ; error-stay reroute use.
                 
                 ; Clear command buffer (no 'A' preset per condition iv approved drop)
                 ; Clear command buffer (no 'A' preset per condition iv approved drop)
@@ -290,13 +309,17 @@ edy_parse_bad:
 
 edy_loadbuf_no_digits:
                 ;=== NO TYPED TARGET (nav lane) ===
-                ; Command line empty: the HIGHLIGHTED slot picks when one
-                ; exists (cursor-key navigation mirrors the File Buffers
-                ; dialog), routed INTO the identical occupancy gate the
-                ; digits feed - free slot loads straight in, occupied slot
-                ; raises the D2 confirm and the confirmed ENTER takes the
-                ; #179 same-slot replace path. With no highlight, the
-                ; shipped auto-#1 route stands (#179 spec §6).
+                ; Command line empty: the HIGHLIGHTED slot picks, routed
+                ; INTO the identical occupancy gate the digits feed - free
+                ; slot loads straight in, occupied slot raises the D2
+                ; confirm and the confirmed ENTER takes the #179 same-slot
+                ; replace path. Under the default-select invariant the
+                ; highlight ALWAYS exists here (init computed it), so the
+                ; jle branch below is UNREACHABLE DEFENCE: a corrupted
+                ; selection word must never reach the gate as an
+                ; out-of-window slot index; the auto-#1 canonicalisation
+                ; route is its safe landing (#179 spec §6 behaviour,
+                ; retained verbatim as the defensive fallback).
                 mov     @cmdb.dialog.var,tmp0
                 c       @edb.table.limit,tmp0 ; Sentinel (>ffff) or past
                 jle     edy_loadbuf_auto_slot1 ; the cap? -> auto (the
@@ -318,9 +341,14 @@ edy_loadbuf_slot_ten:
                 b       @edy_loadbuf_check_occupied
 
 edy_loadbuf_auto_slot1:
-                ; Bare ENTER / 'A': auto target = today's behaviour.
-                ; >ffff rides fm.loadfile.slot's canonicalisation into
-                ; the normal (dedupe + first-free) prepare flow - spec §6.
+                ; Auto target fallback: >ffff rides fm.loadfile.slot's
+                ; canonicalisation into the normal (dedupe + first-free)
+                ; prepare flow - spec §6. Under the default-select
+                ; invariant the visible-bare-ENTER route here is
+                ; UNREACHABLE DEFENCE (the no_digits guard above);
+                ; >ffff pending.slot ALSO still serves the internal
+                ; resets (fail_full retry shape, case-C reseed) which do
+                ; not go through this dispatch.
                 seto    @loadbuf.pending.slot
 
 edy_loadbuf_check_occupied:
@@ -340,41 +368,41 @@ edy_loadbuf_check_occupied:
                 
 edy_loadbuf_raise_confirm:
                 ;=== CONFIRM DIALOG STATE (mirror dialog.bufs confirm pattern) ===
-                ; Swap hint to warning naming the target slot
-                ; Compose "#N FILENAME has unsaved changes - ENTER discard F9 cancel"
-                
-                ; First get filename via edb.file.name (@parm2 convention again!)
-                mov     @loadbuf.pending.slot,@parm2
-                bl      @edb.file.name             ; Outputs rambuf+32=[len][filename], @outparm1=0 success
-                
-                ; Check if name retrieval succeeded (free slot shouldn't reach here due to gate above)
-                mov     @outparm1,tmp1
-                ci      tmp1,0
-                jne     edy_loadbuf_confirm_setup   ; Failure -> generic confirm anyway
-                
-                ; Compose confirmation hint text dynamically
-                ; Format: "#<slot+1> <FILENAME> unsaved - ENTER discard F9 cancel"
-                ; This requires string concatenation into scratch area... complex.
-                ; SIMPLIFICATION FOR V1: Use static generic message without filename
-                ; Rationale: Most users understand which buffer they selected; 
-                ; adding dynamic composition adds ~50-80B complexity for marginal UX gain.
-                ; Can enhance in future iteration if needed.
+                ; C2(b) owner addition: the confirm NAMES THE INCOMING FILE -
+                ; the file that will actually load into the in-use buffer.
+                ; Composition rides dialog.loadbuf.confirmmsg (bank 9): the
+                ; staged [len][path] carrier at loadbuf.pending.desc feeds a
+                ; '<INCOMING> -> #N Buffer in use - ENTER replace F9 cancel'
+                ; sentence into the tv.unsaved.msg reservation (WIP §38 third
+                ; tenant - see the equ.asm RAMBUF TENANT MAP row), over the
+                ; static >ffff hint fields wires below.
+                ; The retired V1 plan fetched the OUTGOING slot name via
+                ; edb.file.name for an unrealized "#N <OUTGOING> unsaved"
+                ; message - the fetch died with the plan: the outgoing
+                ; identity is already visible on the panel (its row carries
+                ; the name AND the selection bar marks it), and the owner's
+                ; wording names the INCOMING file, whose carrier needs no
+                ; table query at all. One fewer cross-bank call per confirm.
 edy_loadbuf_confirm_setup:
                 seto    @parm1                     ; Confirm mode
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: re-point the
                                            ; hint at the confirm variant string
+                bl      @dialog.loadbuf.confirmmsg ; C2(b): overwrite the static
+                                           ; hint with the composed incoming-file
+                                           ; sentence (skips defensively on a
+                                           ; zero-length stage - disclosed:
+                                           ; user paths cannot produce one)
                 bl      @dialog.loadbuf.mark       ; The fields call re-rendered the
                                            ; whole panel snapshot and wiped the
                                            ; highlight bar - repaint it. Guarded:
-                                           ; an unselected prompt (the bare-ENTER
-                                           ; auto-route confirm) stays bar-free.
+                                           ; the sentinel/past-cap path is now
+                                           ; unreachable defence under the
+                                           ; default-select invariant (every
+                                           ; prompt carries a selection).
                 bl      @pane.cmdb.draw            ; Repaint so the swapped hint is
                                            ; visible without waiting for a cycle
                 ; Set confirm-pending flag (swallow-all-other-keys discipline kicks in next dispatch)
                 seto    @loadbuf.confirm           ; >ffff = confirm active
-                
-                ; Redraw pane to show new hint immediately
-                ; (In v1 relying on natural refresh cycle rather than forcing immediate redraw)
                 
                 ; Return — wait for next keypress (ENTER=discard+proceed, F9=cancel-all)
                 .popregs 2
