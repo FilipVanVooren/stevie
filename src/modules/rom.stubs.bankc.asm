@@ -725,24 +725,34 @@ pane.cursor.blink:
         b     *r11                  ; Return to caller
 
 ***************************************************************
-* Stub for "edkey.keyscan.hook.debounce"
-* bank1 vec.12
+* Stub for "edkey.keyscan.hook.debounce" - tail-safe mirror
+* bank1 vec.18
 ********|*****|*********************|**************************
 edkey.keyscan.hook.debounce:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank 1
+        ; Tail-safe debounce mirror (S2 wave-1 ALT-1 pilot;
+        ; replaces the push-framed inline form at this registry
+        ; position): moved bank-C actions reach this local label
+        ; by bare tail (b @edkey.keyscan.hook.debounce), so no
+        ; frame may be pushed here - the inline form's saved-r11
+        ; word stranded on every tail entry (deficit word #5 of
+        ; the sealed 9-word arithmetic). The farjump now lands
+        ; on bank-1 slot 18 - the SP-repair landing shim - NOT
+        ; slot 12/tmgr1 directly: tmgr1 is the immortal kernel
+        ; scheduler loop (timers_tmgr.asm tmgr12 -> jmp tmgr1)
+        ; and never unwinds through rom.farjump.return, so the
+        ; landing shim must restore R9 and the farjump stack
+        ; BEFORE the multi-frame kthread walk starts, or the
+        ; KSCAN leak assertion fires at the next frame boundary.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank 1
               data bank1.rom        ; | i  p0 = bank address
-              data vec.12           ; | i  p1 = Vector with target address
+              data vec.18           ; | i  p1 = SP-repair landing (slot 18)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.top"
@@ -852,6 +862,55 @@ _trampoline.bank3:
         ;------------------------------------------------------
         b     @edk.act.cmdb.show
                                     ; Show dialog in CMDB pane
+
+***************************************************************
+* Stub for "Show buffer list in CMDB pane" - SP-repair shim
+* bankc vec.49
+********|*****|*********************|**************************
+edk.act.cmdb.show.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved show action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 49 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.show       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "Close dialog" action - SP-repair shim
+* bankc vec.9
+********|*****|*********************|**************************
+edk.act.cmdb.close.dialog.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved close-dialog action
+        ; hook-exits (tail -> debounce -> tmgr1) and never
+        ; unwinds, so repair both leaks here, then bare-tail to
+        ; the real action with a pristine-equivalent stack.
+        ; Slot 9 is retargeted from the action label to this
+        ; shim via the registry. Sole consumer: the bank-1 raw
+        ; tail-safe stub bank1-10-edk.act.cmdb.close.dialog.blk.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.close.dialog ; Bare-tail to the moved action
 
 ***************************************************************
 * Stub for "pane.cursor.hide"

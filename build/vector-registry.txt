@@ -23,7 +23,7 @@
 #   helper bank<D>                       shared tail-jump trampoline
 #   raw  <name.blk> [bank<D> vec.<N>]   verbatim block
 
-@vectors bank1   # 13/52 slots used
+@vectors bank1   # 14/52 slots used
 slot  1 mem.sams.setup.stevie
 slot  2 tv.clock.start  Start clock task
 slot  3 edb.line.pack.fb
@@ -41,7 +41,7 @@ slot 14 edk.act.up  Move cursor up one line (bank 9 calls it)
 slot 15 edk.act.top  Goto top of file (bank-C cmdb handlers tail into it after the move)
 slot 16 edkey.fb.goto.toprow  Position cursor at @parm1 line/@parm2 row (bank-C cmdb handlers)
 slot 17 edk.act.goto  Goto the line numbered in @parm1 (bank-C find-search no-match path)
-slot 18 TRAP
+slot 18 edk.act.cmdb.debounce.via  S2 ALT-1 pilot: SP-repair landing for the bank-C debounce-mirror farjump (tmgr1 never unwinds); bare-tails to the resident debounce entry
 slot 19 TRAP
 slot 20 TRAP
 slot 21 TRAP
@@ -455,7 +455,7 @@ slot  5 edk.act.cmdb.char
 slot  6 edk.act.cmdb.clear
 slot  7 edk.act.cmdb.clock
 slot  8 edk.act.cmdb.close.about
-slot  9 edk.act.cmdb.close.dialog
+slot  9 edk.act.cmdb.close.dialog.via  S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 slot 10 edk.act.cmdb.del_char
 slot 11 edk.act.cmdb.end
 slot 12 edk.act.cmdb.file.delete
@@ -495,7 +495,7 @@ slot 45 edk.act.cmdb.print
 slot 46 edk.act.cmdb.proceed
 slot 47 edk.act.cmdb.right
 slot 48 edk.act.cmdb.save
-slot 49 edk.act.cmdb.show
+slot 49 edk.act.cmdb.show.via  S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 slot 50 edk.act.cmdb.unlock
 slot 51 edk.act.cmdb.updir
 slot 52 TRAP
@@ -816,6 +816,7 @@ stub edk.act.cmdb.save bankc vec.48 inline variant=plain
 raw  bank1-09-edk.act.cmdb.show.blk bankc vec.49
 stub edk.act.cmdb.unlock bankc vec.50 inline variant=plain
 stub edk.act.cmdb.updir bankc vec.51 inline variant=plain
+raw  bank1-11-edk.act.cmdb.debounce.via.blk
 @stubs bank2
 helper bank1
 stub edb.line.unpack bank1 vec.4 lean form=jmp
@@ -1124,11 +1125,13 @@ stub tv.set.font bank6 vec.7 inline variant=plain
 stub vdp.cursor.tat bank6 vec.5 inline variant=plain
 stub fm.delfile.guard bank8 vec.13 inline variant=regs
 stub pane.cursor.blink bank9 vec.14 inline variant=plain
-stub edkey.keyscan.hook.debounce bank1 vec.12 inline variant=plain
+raw  bankc-05-edk.keyscan.hook.debounce.blk bank1 vec.18
 stub edk.act.top bank1 vec.15 inline variant=plain
 stub edkey.fb.goto.toprow bank1 vec.16 inline variant=plain
 stub edk.act.goto bank1 vec.17 inline variant=plain
 stub edb.line.pack.fb bank1 vec.3 inline variant=regs
 raw  bankc-01-dialog.unsaved.blk bank3 vec.7
 raw  bankc-02-_trampoline.bank3.blk
+raw  bankc-03-edk.act.cmdb.show.via.blk
+raw  bankc-04-edk.act.cmdb.close.dialog.via.blk
 stub pane.cursor.hide bank9 vec.15 inline variant=plain

@@ -22,7 +22,7 @@ vec.14  data  edk.act.up            ; Move cursor up one line (bank 9 calls it)
 vec.15  data  edk.act.top           ; Goto top of file (bank-C cmdb handlers tail into it after the move)
 vec.16  data  edkey.fb.goto.toprow  ; Position cursor at @parm1 line/@parm2 row (bank-C cmdb handlers)
 vec.17  data  edk.act.goto          ; Goto the line numbered in @parm1 (bank-C find-search no-match path)
-vec.18  data  cpu.crash             ;
+vec.18  data  edk.act.cmdb.debounce.via ; S2 ALT-1 pilot: SP-repair landing for the bank-C debounce-mirror farjump (tmgr1 never unwinds); bare-tails to the resident debounce entry
 vec.19  data  cpu.crash             ;
 vec.20  data  cpu.crash             ;
 vec.21  data  cpu.crash             ;

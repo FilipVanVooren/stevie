@@ -13,7 +13,7 @@ vec.5   data  edk.act.cmdb.char     ;
 vec.6   data  edk.act.cmdb.clear    ;
 vec.7   data  edk.act.cmdb.clock    ;
 vec.8   data  edk.act.cmdb.close.about
-vec.9   data  edk.act.cmdb.close.dialog
+vec.9   data  edk.act.cmdb.close.dialog.via ; S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 vec.10  data  edk.act.cmdb.del_char ;
 vec.11  data  edk.act.cmdb.end      ;
 vec.12  data  edk.act.cmdb.file.delete
@@ -58,7 +58,7 @@ extvec.45 data  edk.act.cmdb.print  ;
 extvec.46 data  edk.act.cmdb.proceed
 extvec.47 data  edk.act.cmdb.right  ;
 extvec.48 data  edk.act.cmdb.save   ;
-extvec.49 data  edk.act.cmdb.show   ;
+extvec.49 data  edk.act.cmdb.show.via ; S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 extvec.50 data  edk.act.cmdb.unlock ;
 extvec.51 data  edk.act.cmdb.updir  ;
 extvec.52 data  cpu.crash           ;
