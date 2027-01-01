@@ -922,6 +922,15 @@ split.strip.one.bdone:
         mov   @parm4,tmp1
         mov   tmp1,@parm2
         bl    @vdp.colors.line
+        ;--- S1 de-smear gate (F1 lane): pane-B renders keep the image's
+        ; exclusion row canonical — see split.sync.imageB. The defensive
+        ; blank keeps the invariant too (cheap; the path is validation-
+        ; unreachable post-bind, but a stale image[posA] would resurrect
+        ; the smear on its first dump).
+        abs   @parm3
+        jeq   split.strip.one.bexit
+        bl    @split.sync.imageB
+split.strip.one.bexit:
         .popregs 4                   ; Pop registers and return to caller
 split.strip.one.named:
         ;------------------------------------------------------
@@ -1106,6 +1115,75 @@ split.strip.one.hereGate:
         bl    @xutst0
         jmp   split.strip.one.exit
 split.strip.one.exit:
+        ;------------------------------------------------------
+        ; S1 DE-SMEAR GATE (F1 lane, diagnosis REPORT §1.6-S1):
+        ; every pane-B render leaves image row posA canonically equal to
+        ; the strip's just-rendered SIT row, so the full dump's
+        ; unconditional image->SIT pass REPRODUCES the strip instead of
+        ; smearing stale band bytes onto it (§1.3 mechanism). Pane A
+        ; renders skip it — row 0 is never covered by content dumps.
+        ;------------------------------------------------------
+        abs   @parm3
+        jeq   split.strip.one.retn
+        bl    @split.sync.imageB
+split.strip.one.retn:
+        .popregs 4                   ; Pop registers and return to caller
+
+***************************************************************
+* split.sync.imageB
+* S1 de-smear copy: image row posA := strip B's current SIT row
+***************************************************************
+* bl @split.sync.imageB   (LOCAL; called from BOTH strip.one exits,
+*                          gated on parm3 != 0 — every pane-B render
+*                          path: render.strips' B leg, engage, paint,
+*                          and the S2-scoped strip.task active-B leg)
+*--------------------------------------------------------------
+* INVARIANT (maintenance law, diagnosis REPORT §8-3): any consumer that
+* writes screen row posa+1 through the layout mirror must leave canonical
+* bytes at image row posA, or the next full dump reintroduces the smear.
+* This routine IS that maintenance point for the strip-B row.
+*
+* Primitive choice (DISCLOSED per brief): SIT READ-BACK variant —
+*   xpyv2m(SIT row posa+1 -> image row posA, 80 bytes)
+* — over the emit-twice alternative: one proven copy primitive (the
+* spectra2 copy_vram_cpu sibling of the xpym2v blank idiom this module
+* already uses; tree-proven callers fh.file.common/edb.find.replace)
+* versus doubling the segment emitter. Address forms mirror this
+* module's own idioms: SIT src = vdp.sit.base + row*colrow via the
+* strip.one dloop adds; image dst pitch = mpy @fb.colsline (house
+* convention: 16-bit product lands in the NEXT register — fb.refresh's
+* erase_eob comment), base the UNSHIFTED fb.top — the same origin
+* fb.vdpdump's split gate dumps from — so the copy is lens-independent
+* and correct even mid-dance intermediates.
+* Register usage: tmp0-tmp4 (.pushregs 4; xpyv2m eats tmp0-2, dst
+* parks in tmp4 across the src loop). r11 caveat per the engage.hint
+* discipline: nothing between bl @xpyv2m and .popregs relies on r11
+* (popregs reloads it from the stack slot).
+********|*****|*********************|**************************
+split.sync.imageB:
+        .pushregs 4
+        ;--- dst: image row posA = fb.top + posa * colsline ---
+        mov   @tv.split.posa,tmp0
+        mpy   @fb.colsline,tmp0      ; product -> tmp1 (next-register rule)
+        li    tmp0,fb.top
+        a     tmp1,tmp0              ; sum lands in op2 (stage.b idiom)
+        mov   tmp0,tmp4              ; park dst across the src loop
+        ;--- src: SIT address of row posa+1 (strip.one dloop idiom) ---
+        mov   @tv.split.posa,tmp3
+        inc   tmp3                   ; row = posa + 1
+        li    tmp1,vdp.sit.base
+        li    tmp2,colrow
+split.sync.imageB.sloop:
+        abs   tmp3
+        jeq   split.sync.imageB.sdone
+        a     tmp2,tmp1
+        dec   tmp3
+        jmp   split.sync.imageB.sloop
+split.sync.imageB.sdone:
+        mov   tmp1,tmp0              ; xpyv2m: tmp0 = VDP source address
+        mov   tmp4,tmp1              ;               tmp1 = RAM target address
+        li    tmp2,80                ;               tmp2 = bytes to copy
+        bl    @xpyv2m                ; spectra2 copy_vram_cpu (VRAM->CPU)
         .popregs 4                   ; Pop registers and return to caller
 
 ***************************************************************
