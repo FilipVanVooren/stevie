@@ -339,3 +339,39 @@ test('F6 on the retry-raised dialog still discards everything and quits to the m
     machine.waitForText('PRESS ANY KEY', {timeout: 600});   // tv.quit -> console
     assertions.screenLacks(machine, 'Unsaved changes');
 });
+
+test('save-all pairs every named dirty buffer with its own file - no cross-writing', () => {
+    const machine = boot({ALPHA, BETA});
+    machine.openFile('DSK1.ALPHA');                            // #1
+    machine.alphaLock(true).type('MARKER-A').run(20);          // #1 dirty, named
+    machine.openFile('DSK1.BETA');                             // #2 activates (own slot)
+    machine.alphaLock(true).type('MARKER-B').run(20);          // #2 dirty, named
+
+    raiseQuit(machine);                                        // both slots listed
+    machine.press('enter').run(300);                           // save-all walk over BOTH
+
+    // Outcome proof: each file carries ITS edit and NEITHER carries the
+    // other's - the pairing itself, not merely "something saved". Every
+    // prior save-integrity case in this suite had exactly one savable
+    // candidate (the second buffer was deliberately unsavable), so a walk
+    // off-by-one would have passed all of them.
+    disk.flushWrites(machine);
+    const recsA = disk.records(machine, 'ALPHA');
+    const recsB = disk.records(machine, 'BETA');
+    assert.ok(recsA.some(r => r.includes('ALPHA LINE ONE')) &&
+              recsA.some(r => r.includes('MARKER-A')),
+              `ALPHA must keep its seed lines and carry its own edit, got ${JSON.stringify(recsA)}`);
+    assert.ok(recsB.some(r => r.includes('BETA LINE ONE')) &&
+              recsB.some(r => r.includes('MARKER-B')),
+              `BETA must keep its seed lines and carry its own edit, got ${JSON.stringify(recsB)}`);
+    assert.ok(!recsA.some(r => r.includes('MARKER-B')),
+              `ALPHA must NOT contain BETA's edit (cross-write), got ${JSON.stringify(recsA)}`);
+    assert.ok(!recsB.some(r => r.includes('MARKER-A')),
+              `BETA must NOT contain ALPHA's edit (cross-write), got ${JSON.stringify(recsB)}`);
+
+    // Clean-completion bonus: nothing unsavable remained, so the walk ends
+    // by quitting - no re-raise, straight to the console prompt (the same
+    // terminal idiom as the F6 discard-all case above).
+    machine.waitForText('PRESS ANY KEY', {timeout: 600});
+    assertions.screenLacks(machine, 'Unsaved changes');
+});

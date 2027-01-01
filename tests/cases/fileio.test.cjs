@@ -385,3 +385,37 @@ test('typing on the row below the last line survives a save', () => {
     assert.deepEqual(saved, ['LINE ONE', 'LINE TWO', 'BELOW'],
                      assertions.describe(machine, 'The new last line must reach the file.'));
 });
+
+test('rename-save lands the new name and leaves the original untouched', () => {
+    const SEED = ['RENAME SEED ONE', 'RENAME SEED TWO'];
+    const machine = boot({ALPHA: SEED});
+    machine.openFile('DSK1.ALPHA');                     // opens under its own name
+    machine.alphaLock(true).type('MARKER-R').run(20);   // dirty the buffer
+
+    machine.saveFile('DSK1.GAMMA');                     // UI-driven save-as path
+    disk.flushWrites(machine);
+
+    // The new name landed WITH the edit...
+    const recsG = disk.records(machine, 'GAMMA');
+    assert.ok(recsG.some(r => r.includes('RENAME SEED ONE')) &&
+              recsG.some(r => r.includes('MARKER-R')),
+              `GAMMA must carry the buffer content, got ${JSON.stringify(recsG)}`);
+    // ...the original file on disk is untouched (the load-time copy, never
+    // re-saved by the rename)... ...
+    assert.deepEqual(disk.records(machine, 'ALPHA'), SEED,
+                     assertions.describe(machine, 'Rename-save must not touch the original file.'));
+    // ...and the buffer now answers to the new name (File Buffers dialog).
+    machine.combo('ctrl+k').run(60);
+    machine.waitForText(/\u00b7\s*File Buffers/);
+    assertions.screenContains(machine, 'GAMMA');
+    machine.press('esc').run(120);
+
+    // NOTE (source-cited, deliberately NOT asserted): neither save path
+    // writes the history list - fm.savefile.asm and edk.act.save.all.asm
+    // contain no history-record call (the 'hist' hit in save.all is a
+    // comment about message-buffer overflow). History records LOADS only
+    // (the history.test contract), so Recent keeps listing DSK1.ALPHA and
+    // never learns GAMMA. Consequence flagged to the orchestrator: RESUME
+    // = ON after a rename-save reopens the OLD name (theory-not-proven:
+    // no cross-boot run performed in this lane).
+});
