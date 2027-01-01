@@ -50,13 +50,23 @@ edb.line.pack.vector:
 
 ***************************************************************
 * Stub for "edk.act.cmdb.show"
-* bank1 vec.5
+* bankc vec.49
 ********|*****|*********************|**************************
 edk.act.cmdb.show:
-        mov   @edk.act.cmdb.show.vector,@trmpvector
-        jmp   _trampoline.bank1.ret ; Longjump
-edk.act.cmdb.show.vector:
-        data  vec.5
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+32  ; | i  p1 = Vector in bankx.exttab (slot 49)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
 
 ***************************************************************
 * Stub for "cmdb.dialog.close"

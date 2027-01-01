@@ -5,38 +5,63 @@
 * ROM C: Vectors 1-32 (main table, bankx.vectab)
 *--------------------------------------------------------------
         aorg  bankx.vectab
-vec.1   data  cpu.crash             ;
-vec.2   data  cpu.crash             ;
-vec.3   data  cpu.crash             ;
-vec.4   data  cpu.crash             ;
-vec.5   data  cpu.crash             ;
-vec.6   data  cpu.crash             ;
-vec.7   data  cpu.crash             ;
-vec.8   data  cpu.crash             ;
-vec.9   data  cpu.crash             ;
-vec.10  data  cpu.crash             ;
-vec.11  data  cpu.crash             ;
-vec.12  data  cpu.crash             ;
-vec.13  data  cpu.crash             ;
-vec.14  data  cpu.crash             ;
-vec.15  data  cpu.crash             ;
-vec.16  data  cpu.crash             ;
-vec.17  data  cpu.crash             ;
-vec.18  data  cpu.crash             ;
-vec.19  data  cpu.crash             ;
-vec.20  data  cpu.crash             ;
-vec.21  data  cpu.crash             ;
-vec.22  data  cpu.crash             ;
-vec.23  data  cpu.crash             ;
-vec.24  data  cpu.crash             ;
-vec.25  data  cpu.crash             ;
-vec.26  data  cpu.crash             ;
-vec.27  data  cpu.crash             ;
-vec.28  data  cpu.crash             ;
-vec.29  data  cpu.crash             ;
-vec.30  data  cpu.crash             ;
-vec.31  data  cpu.crash             ;
-vec.32  data  cpu.crash             ;
+vec.1   data  edk.act.cmdb.am.toggle
+vec.2   data  edk.act.cmdb.append   ;
+vec.3   data  edk.act.cmdb.autoinsert
+vec.4   data  edk.act.cmdb.cfg.clip ;
+vec.5   data  edk.act.cmdb.char     ;
+vec.6   data  edk.act.cmdb.clear    ;
+vec.7   data  edk.act.cmdb.clock    ;
+vec.8   data  edk.act.cmdb.close.about
+vec.9   data  edk.act.cmdb.close.dialog
+vec.10  data  edk.act.cmdb.del_char ;
+vec.11  data  edk.act.cmdb.end      ;
+vec.12  data  edk.act.cmdb.file.delete
+vec.13  data  edk.act.cmdb.file.directory.1
+vec.14  data  edk.act.cmdb.file.directory.2
+vec.15  data  edk.act.cmdb.file.directory.3
+vec.16  data  edk.act.cmdb.file.directory.4
+vec.17  data  edk.act.cmdb.file.directory.5
+vec.18  data  edk.act.cmdb.file.directory.6
+vec.19  data  edk.act.cmdb.file.directory.7
+vec.20  data  edk.act.cmdb.file.directory.8
+vec.21  data  edk.act.cmdb.file.directory.9
+vec.22  data  edk.act.cmdb.file.directory.ide1
+vec.23  data  edk.act.cmdb.file.directory.ide2
+vec.24  data  edk.act.cmdb.file.directory.ide3
+vec.25  data  edk.act.cmdb.file.directory.scs1
+vec.26  data  edk.act.cmdb.file.directory.scs2
+vec.27  data  edk.act.cmdb.file.directory.scs3
+vec.28  data  edk.act.cmdb.file.directory.tipi
+vec.29  data  edk.act.cmdb.file.new ;
+vec.30  data  edk.act.cmdb.file.run ;
+vec.31  data  edk.act.cmdb.find.search
+vec.32  data  edk.act.cmdb.font1    ;
+*--------------------------------------------------------------
+* ROM C: Vectors 33-52 (extension island, bankx.exttab)
+*           Referenced from other banks as bankx.exttab+offset
+*--------------------------------------------------------------
+        aorg  bankx.exttab
+extvec.33 data  edk.act.cmdb.font2  ;
+extvec.34 data  edk.act.cmdb.goto   ;
+extvec.35 data  edk.act.cmdb.home   ;
+extvec.36 data  edk.act.cmdb.insert ;
+extvec.37 data  edk.act.cmdb.left   ;
+extvec.38 data  edk.act.cmdb.linelen
+extvec.39 data  edk.act.cmdb.lineterm.toggle
+extvec.40 data  edk.act.cmdb.load   ;
+extvec.41 data  edk.act.cmdb.load.pick
+extvec.42 data  edk.act.cmdb.lock   ;
+extvec.43 data  edk.act.cmdb.pick.next
+extvec.44 data  edk.act.cmdb.pick.prev
+extvec.45 data  edk.act.cmdb.print  ;
+extvec.46 data  edk.act.cmdb.proceed
+extvec.47 data  edk.act.cmdb.right  ;
+extvec.48 data  edk.act.cmdb.save   ;
+extvec.49 data  edk.act.cmdb.show   ;
+extvec.50 data  edk.act.cmdb.unlock ;
+extvec.51 data  edk.act.cmdb.updir  ;
+extvec.52 data  cpu.crash           ;
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

@@ -1794,3 +1794,1030 @@ fb.dumpdirty:
         b     @_trampoline.bank6.ret ; pane.vdpdump: try a partial dump of the flagged rows before falling back to the full dump (WIP-dirtyrow-redraw)
 fb.dumpdirty.vector:
         data  bankx.exttab+0
+
+***************************************************************
+* Stub for "edk.act.cmdb.am.toggle"
+* bankc vec.1
+********|*****|*********************|**************************
+edk.act.cmdb.am.toggle:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.1            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.append"
+* bankc vec.2
+********|*****|*********************|**************************
+edk.act.cmdb.append:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.2            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.autoinsert"
+* bankc vec.3
+********|*****|*********************|**************************
+edk.act.cmdb.autoinsert:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.3            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.cfg.clip"
+* bankc vec.4
+********|*****|*********************|**************************
+edk.act.cmdb.cfg.clip:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.4            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.char"
+* bankc vec.5
+********|*****|*********************|**************************
+edk.act.cmdb.char:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.5            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.clear"
+* bankc vec.6
+********|*****|*********************|**************************
+edk.act.cmdb.clear:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.6            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.clock"
+* bankc vec.7
+********|*****|*********************|**************************
+edk.act.cmdb.clock:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.7            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.close.about"
+* bankc vec.8
+********|*****|*********************|**************************
+edk.act.cmdb.close.about:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.8            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "Close dialog" action
+* bankc vec.9
+********|*****|*********************|**************************
+edk.act.cmdb.close.dialog:
+        ;------------------------------------------------------
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.9            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit - unreachable while the hook-exit contract holds
+        ;------------------------------------------------------
+        b     @cpu.crash            ; Loud failure if the contract breaks
+
+***************************************************************
+* Stub for "edk.act.cmdb.del_char"
+* bankc vec.10
+********|*****|*********************|**************************
+edk.act.cmdb.del_char:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.10           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.end"
+* bankc vec.11
+********|*****|*********************|**************************
+edk.act.cmdb.end:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.11           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.delete"
+* bankc vec.12
+********|*****|*********************|**************************
+edk.act.cmdb.file.delete:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.12           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.1"
+* bankc vec.13
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.1:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.13           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.2"
+* bankc vec.14
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.2:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.14           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.3"
+* bankc vec.15
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.3:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.15           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.4"
+* bankc vec.16
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.4:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.16           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.5"
+* bankc vec.17
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.5:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.17           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.6"
+* bankc vec.18
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.6:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.18           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.7"
+* bankc vec.19
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.7:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.19           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.8"
+* bankc vec.20
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.8:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.20           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.9"
+* bankc vec.21
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.9:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.21           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.ide1"
+* bankc vec.22
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.ide1:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.22           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.ide2"
+* bankc vec.23
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.ide2:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.23           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.ide3"
+* bankc vec.24
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.ide3:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.24           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.scs1"
+* bankc vec.25
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.scs1:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.25           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.scs2"
+* bankc vec.26
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.scs2:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.26           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.scs3"
+* bankc vec.27
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.scs3:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.27           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.tipi"
+* bankc vec.28
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.tipi:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.28           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.new"
+* bankc vec.29
+********|*****|*********************|**************************
+edk.act.cmdb.file.new:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.29           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.run"
+* bankc vec.30
+********|*****|*********************|**************************
+edk.act.cmdb.file.run:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.30           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.find.search"
+* bankc vec.31
+********|*****|*********************|**************************
+edk.act.cmdb.find.search:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.31           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.font1"
+* bankc vec.32
+********|*****|*********************|**************************
+edk.act.cmdb.font1:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.32           ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.font2"
+* bankc vec.33
+********|*****|*********************|**************************
+edk.act.cmdb.font2:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+0   ; | i  p1 = Vector in bankx.exttab (slot 33)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.goto"
+* bankc vec.34
+********|*****|*********************|**************************
+edk.act.cmdb.goto:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+2   ; | i  p1 = Vector in bankx.exttab (slot 34)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.home"
+* bankc vec.35
+********|*****|*********************|**************************
+edk.act.cmdb.home:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+4   ; | i  p1 = Vector in bankx.exttab (slot 35)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.insert"
+* bankc vec.36
+********|*****|*********************|**************************
+edk.act.cmdb.insert:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+6   ; | i  p1 = Vector in bankx.exttab (slot 36)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.left"
+* bankc vec.37
+********|*****|*********************|**************************
+edk.act.cmdb.left:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+8   ; | i  p1 = Vector in bankx.exttab (slot 37)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.linelen"
+* bankc vec.38
+********|*****|*********************|**************************
+edk.act.cmdb.linelen:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+10  ; | i  p1 = Vector in bankx.exttab (slot 38)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.lineterm.toggle"
+* bankc vec.39
+********|*****|*********************|**************************
+edk.act.cmdb.lineterm.toggle:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+12  ; | i  p1 = Vector in bankx.exttab (slot 39)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.load"
+* bankc vec.40
+********|*****|*********************|**************************
+edk.act.cmdb.load:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+14  ; | i  p1 = Vector in bankx.exttab (slot 40)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.load.pick"
+* bankc vec.41
+********|*****|*********************|**************************
+edk.act.cmdb.load.pick:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+16  ; | i  p1 = Vector in bankx.exttab (slot 41)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.lock"
+* bankc vec.42
+********|*****|*********************|**************************
+edk.act.cmdb.lock:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+18  ; | i  p1 = Vector in bankx.exttab (slot 42)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.pick.next"
+* bankc vec.43
+********|*****|*********************|**************************
+edk.act.cmdb.pick.next:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+20  ; | i  p1 = Vector in bankx.exttab (slot 43)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.pick.prev"
+* bankc vec.44
+********|*****|*********************|**************************
+edk.act.cmdb.pick.prev:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+22  ; | i  p1 = Vector in bankx.exttab (slot 44)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.print"
+* bankc vec.45
+********|*****|*********************|**************************
+edk.act.cmdb.print:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+24  ; | i  p1 = Vector in bankx.exttab (slot 45)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.proceed"
+* bankc vec.46
+********|*****|*********************|**************************
+edk.act.cmdb.proceed:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+26  ; | i  p1 = Vector in bankx.exttab (slot 46)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.right"
+* bankc vec.47
+********|*****|*********************|**************************
+edk.act.cmdb.right:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+28  ; | i  p1 = Vector in bankx.exttab (slot 47)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.save"
+* bankc vec.48
+********|*****|*********************|**************************
+edk.act.cmdb.save:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+30  ; | i  p1 = Vector in bankx.exttab (slot 48)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "Show buffer list in CMDB pane"
+* bankc vec.49
+********|*****|*********************|**************************
+edk.act.cmdb.show:
+        ;------------------------------------------------------
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; every caller reaches the moved action by bare tail
+        ; (keymap data-word dispatch through `b *tmp2`, and the
+        ; dialog trampolines' trailing branch), and the moved
+        ; action hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+32  ; | i  p1 = Vector in bankx.exttab (slot 49)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit - unreachable while the hook-exit contract holds
+        ;------------------------------------------------------
+        b     @cpu.crash            ; Loud failure if the contract breaks
+
+***************************************************************
+* Stub for "edk.act.cmdb.unlock"
+* bankc vec.50
+********|*****|*********************|**************************
+edk.act.cmdb.unlock:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+34  ; | i  p1 = Vector in bankx.exttab (slot 50)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "edk.act.cmdb.updir"
+* bankc vec.51
+********|*****|*********************|**************************
+edk.act.cmdb.updir:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call function in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data bankx.exttab+36  ; | i  p1 = Vector in bankx.exttab (slot 51)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller

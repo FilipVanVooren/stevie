@@ -23,12 +23,12 @@
 #   helper bank<D>                       shared tail-jump trampoline
 #   raw  <name.blk> [bank<D> vec.<N>]   verbatim block
 
-@vectors bank1   # 11/52 slots used
+@vectors bank1   # 13/52 slots used
 slot  1 mem.sams.setup.stevie
 slot  2 tv.clock.start  Start clock task
 slot  3 edb.line.pack.fb
 slot  4 edb.line.unpack.fb
-slot  5 edk.act.cmdb.show
+slot  5 TRAP  Wave-1 cmdb reorg (S2): moved to bank C; inbound bank-3 record retargeted there
 slot  6 TRAP
 slot  7 fb.vdpdump
 slot  8 pane.errline.hide
@@ -38,9 +38,9 @@ slot 11 pane.errline.show
 slot 12 edkey.keyscan.hook.debounce  Keyboard scanning hook
 slot 13 edk.act.home  Move cursor to the start of the line (bank 9 calls it)
 slot 14 edk.act.up  Move cursor up one line (bank 9 calls it)
-slot 15 TRAP
-slot 16 TRAP
-slot 17 TRAP
+slot 15 edk.act.top  Goto top of file (bank-C cmdb handlers tail into it after the move)
+slot 16 edkey.fb.goto.toprow  Position cursor at @parm1 line/@parm2 row (bank-C cmdb handlers)
+slot 17 edk.act.goto  Goto the line numbered in @parm1 (bank-C find-search no-match path)
 slot 18 TRAP
 slot 19 TRAP
 slot 20 TRAP
@@ -446,39 +446,59 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bankc   # 0/52 slots used
-slot  1 TRAP
-slot  2 TRAP
-slot  3 TRAP
-slot  4 TRAP
-slot  5 TRAP
-slot  6 TRAP
-slot  7 TRAP
-slot  8 TRAP
-slot  9 TRAP
-slot 10 TRAP
-slot 11 TRAP
-slot 12 TRAP
-slot 13 TRAP
-slot 14 TRAP
-slot 15 TRAP
-slot 16 TRAP
-slot 17 TRAP
-slot 18 TRAP
-slot 19 TRAP
-slot 20 TRAP
-slot 21 TRAP
-slot 22 TRAP
-slot 23 TRAP
-slot 24 TRAP
-slot 25 TRAP
-slot 26 TRAP
-slot 27 TRAP
-slot 28 TRAP
-slot 29 TRAP
-slot 30 TRAP
-slot 31 TRAP
-slot 32 TRAP
+@vectors bankc   # 51/52 slots used  [extension island]
+slot  1 edk.act.cmdb.am.toggle
+slot  2 edk.act.cmdb.append
+slot  3 edk.act.cmdb.autoinsert
+slot  4 edk.act.cmdb.cfg.clip
+slot  5 edk.act.cmdb.char
+slot  6 edk.act.cmdb.clear
+slot  7 edk.act.cmdb.clock
+slot  8 edk.act.cmdb.close.about
+slot  9 edk.act.cmdb.close.dialog
+slot 10 edk.act.cmdb.del_char
+slot 11 edk.act.cmdb.end
+slot 12 edk.act.cmdb.file.delete
+slot 13 edk.act.cmdb.file.directory.1
+slot 14 edk.act.cmdb.file.directory.2
+slot 15 edk.act.cmdb.file.directory.3
+slot 16 edk.act.cmdb.file.directory.4
+slot 17 edk.act.cmdb.file.directory.5
+slot 18 edk.act.cmdb.file.directory.6
+slot 19 edk.act.cmdb.file.directory.7
+slot 20 edk.act.cmdb.file.directory.8
+slot 21 edk.act.cmdb.file.directory.9
+slot 22 edk.act.cmdb.file.directory.ide1
+slot 23 edk.act.cmdb.file.directory.ide2
+slot 24 edk.act.cmdb.file.directory.ide3
+slot 25 edk.act.cmdb.file.directory.scs1
+slot 26 edk.act.cmdb.file.directory.scs2
+slot 27 edk.act.cmdb.file.directory.scs3
+slot 28 edk.act.cmdb.file.directory.tipi
+slot 29 edk.act.cmdb.file.new
+slot 30 edk.act.cmdb.file.run
+slot 31 edk.act.cmdb.find.search
+slot 32 edk.act.cmdb.font1
+slot 33 edk.act.cmdb.font2
+slot 34 edk.act.cmdb.goto
+slot 35 edk.act.cmdb.home
+slot 36 edk.act.cmdb.insert
+slot 37 edk.act.cmdb.left
+slot 38 edk.act.cmdb.linelen
+slot 39 edk.act.cmdb.lineterm.toggle
+slot 40 edk.act.cmdb.load
+slot 41 edk.act.cmdb.load.pick
+slot 42 edk.act.cmdb.lock
+slot 43 edk.act.cmdb.pick.next
+slot 44 edk.act.cmdb.pick.prev
+slot 45 edk.act.cmdb.print
+slot 46 edk.act.cmdb.proceed
+slot 47 edk.act.cmdb.right
+slot 48 edk.act.cmdb.save
+slot 49 edk.act.cmdb.show
+slot 50 edk.act.cmdb.unlock
+slot 51 edk.act.cmdb.updir
+slot 52 TRAP
 
 @vectors bankd   # 0/52 slots used
 slot  1 TRAP
@@ -740,6 +760,62 @@ stub cart.fg99.mgr bank7 vec.8 inline variant=exitlabel
 stub rom.dialogs2ram banke vec.1 inline variant=exitlabel
 stub fb.dumpdirty bank6 vec.33 lean form=bindirect comment="pane.vdpdump: try a partial dump of the flagged rows before falling back to the full dump (WIP-dirtyrow-redraw)"
 
+
+# --- Wave-1 cmdb reorg (S2): bank-1 side of the 51
+# external entries of the moved edk.cmdb.* cluster.
+# helper bankc + 51 lean records (forms per the
+# gen_vectors reach rule: helper at cluster head).
+stub edk.act.cmdb.am.toggle bankc vec.1 inline variant=plain
+stub edk.act.cmdb.append bankc vec.2 inline variant=plain
+stub edk.act.cmdb.autoinsert bankc vec.3 inline variant=plain
+stub edk.act.cmdb.cfg.clip bankc vec.4 inline variant=plain
+stub edk.act.cmdb.char bankc vec.5 inline variant=plain
+stub edk.act.cmdb.clear bankc vec.6 inline variant=plain
+stub edk.act.cmdb.clock bankc vec.7 inline variant=plain
+stub edk.act.cmdb.close.about bankc vec.8 inline variant=plain
+raw  bank1-10-edk.act.cmdb.close.dialog.blk bankc vec.9
+stub edk.act.cmdb.del_char bankc vec.10 inline variant=plain
+stub edk.act.cmdb.end bankc vec.11 inline variant=plain
+stub edk.act.cmdb.file.delete bankc vec.12 inline variant=plain
+stub edk.act.cmdb.file.directory.1 bankc vec.13 inline variant=plain
+stub edk.act.cmdb.file.directory.2 bankc vec.14 inline variant=plain
+stub edk.act.cmdb.file.directory.3 bankc vec.15 inline variant=plain
+stub edk.act.cmdb.file.directory.4 bankc vec.16 inline variant=plain
+stub edk.act.cmdb.file.directory.5 bankc vec.17 inline variant=plain
+stub edk.act.cmdb.file.directory.6 bankc vec.18 inline variant=plain
+stub edk.act.cmdb.file.directory.7 bankc vec.19 inline variant=plain
+stub edk.act.cmdb.file.directory.8 bankc vec.20 inline variant=plain
+stub edk.act.cmdb.file.directory.9 bankc vec.21 inline variant=plain
+stub edk.act.cmdb.file.directory.ide1 bankc vec.22 inline variant=plain
+stub edk.act.cmdb.file.directory.ide2 bankc vec.23 inline variant=plain
+stub edk.act.cmdb.file.directory.ide3 bankc vec.24 inline variant=plain
+stub edk.act.cmdb.file.directory.scs1 bankc vec.25 inline variant=plain
+stub edk.act.cmdb.file.directory.scs2 bankc vec.26 inline variant=plain
+stub edk.act.cmdb.file.directory.scs3 bankc vec.27 inline variant=plain
+stub edk.act.cmdb.file.directory.tipi bankc vec.28 inline variant=plain
+stub edk.act.cmdb.file.new bankc vec.29 inline variant=plain
+stub edk.act.cmdb.file.run bankc vec.30 inline variant=plain
+stub edk.act.cmdb.find.search bankc vec.31 inline variant=plain
+stub edk.act.cmdb.font1 bankc vec.32 inline variant=plain
+stub edk.act.cmdb.font2 bankc vec.33 inline variant=plain
+stub edk.act.cmdb.goto bankc vec.34 inline variant=plain
+stub edk.act.cmdb.home bankc vec.35 inline variant=plain
+stub edk.act.cmdb.insert bankc vec.36 inline variant=plain
+stub edk.act.cmdb.left bankc vec.37 inline variant=plain
+stub edk.act.cmdb.linelen bankc vec.38 inline variant=plain
+stub edk.act.cmdb.lineterm.toggle bankc vec.39 inline variant=plain
+stub edk.act.cmdb.load bankc vec.40 inline variant=plain
+stub edk.act.cmdb.load.pick bankc vec.41 inline variant=plain
+stub edk.act.cmdb.lock bankc vec.42 inline variant=plain
+stub edk.act.cmdb.pick.next bankc vec.43 inline variant=plain
+stub edk.act.cmdb.pick.prev bankc vec.44 inline variant=plain
+stub edk.act.cmdb.print bankc vec.45 inline variant=plain
+stub edk.act.cmdb.proceed bankc vec.46 inline variant=plain
+stub edk.act.cmdb.right bankc vec.47 inline variant=plain
+stub edk.act.cmdb.save bankc vec.48 inline variant=plain
+raw  bank1-09-edk.act.cmdb.show.blk bankc vec.49
+stub edk.act.cmdb.unlock bankc vec.50 inline variant=plain
+stub edk.act.cmdb.updir bankc vec.51 inline variant=plain
 @stubs bank2
 helper bank1
 stub edb.line.unpack bank1 vec.4 lean form=jmp
@@ -793,7 +869,7 @@ stub fm.browse.fname.set bank3 vec.42 trmp helper=_trampoline.bank3.ret form=jmp
 helper bank1
 stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.pack bank1 vec.3 lean form=jmp
-stub edk.act.cmdb.show bank1 vec.5 lean form=jmp
+stub edk.act.cmdb.show bankc vec.49 inline variant=plain
 stub cmdb.dialog.close bank6 vec.19 lean form=bindirect
 helper bank4
 stub fb.refresh bank4 vec.7 lean form=jmp
@@ -1008,3 +1084,51 @@ stub edb.file.winrestore bank8 vec.10 lean form=jmp comment="quit-dialog ENTER q
 # Bank C: home of the cmdb keyboard-action cluster from reorg stage S2
 # onward (WIP-bank-reorg.md section 6/S1); intentionally empty until S2.
 @stubs bankc
+# --- Wave-1 cmdb reorg (S2): bank-C outbound mirroring the
+# bank-1 records the movers used, grouped per target bank;
+# plus the five new wirings and the dialog.unsaved raw
+# twin pair (verbatim clones of the bank-1 blocks).
+stub fm.directory bank2 vec.6 inline variant=plain
+stub fm.insertfile bank2 vec.2 inline variant=regs
+stub fm.loadfile.slot bank2 vec.20 inline variant=regs
+stub fm.newfile bank2 vec.5 inline variant=plain
+stub fm.run.ea5 bank2 vec.3 inline variant=plain
+stub fm.savefile bank2 vec.4 inline variant=plain
+stub cmdb.cfg.fname bank3 vec.29 inline variant=plain
+stub cmdb.cmd.clear bank3 vec.22 inline variant=plain
+stub cmdb.cmd.cursor_eol bank3 vec.26 inline variant=plain
+stub cmdb.cmd.delete bank3 vec.35 inline variant=plain
+stub cmdb.cmd.getlength bank3 vec.23 inline variant=plain
+stub cmdb.cmd.insert bank3 vec.34 inline variant=plain
+stub cmdb.cmd.preset bank3 vec.24 inline variant=plain
+stub cmdb.refresh_prompt bank3 vec.21 inline variant=plain
+stub fm.browse.fname.next bank3 vec.41 inline variant=plain
+stub fm.browse.fname.prev bank3 vec.40 inline variant=plain
+stub fm.browse.updir bank3 vec.43 inline variant=plain
+stub fm.lineterm bank3 vec.30 inline variant=plain
+stub tibasic.am.toggle bank3 vec.28 inline variant=plain
+stub tv.autoinsert.toggle bank3 vec.31 inline variant=plain
+stub tv.clock.toggle bank3 vec.32 inline variant=plain
+stub tv.linelen.toggle bank3 vec.33 inline variant=plain
+stub fb.keep.cursor bank4 vec.42 inline variant=plain
+stub fb.refresh bank4 vec.7 inline variant=plain
+stub pane.cmdb.hide bank4 vec.36 inline variant=plain
+stub pane.cmdb.show bank4 vec.41 inline variant=plain
+stub pane.filebrowser.hilight bank4 vec.38 inline variant=plain
+stub edb.find.search bank5 vec.14 inline variant=plain
+stub edb.lock bank5 vec.11 inline variant=plain
+stub edb.unlock bank5 vec.12 inline variant=plain
+stub cmdb.dialog.close bank6 vec.19 inline variant=plain
+stub error.display bank6 vec.36 inline variant=regs
+stub tv.set.font bank6 vec.7 inline variant=plain
+stub vdp.cursor.tat bank6 vec.5 inline variant=plain
+stub fm.delfile.guard bank8 vec.13 inline variant=regs
+stub pane.cursor.blink bank9 vec.14 inline variant=plain
+stub edkey.keyscan.hook.debounce bank1 vec.12 inline variant=plain
+stub edk.act.top bank1 vec.15 inline variant=plain
+stub edkey.fb.goto.toprow bank1 vec.16 inline variant=plain
+stub edk.act.goto bank1 vec.17 inline variant=plain
+stub edb.line.pack.fb bank1 vec.3 inline variant=regs
+raw  bankc-01-dialog.unsaved.blk bank3 vec.7
+raw  bankc-02-_trampoline.bank3.blk
+stub pane.cursor.hide bank9 vec.15 inline variant=plain

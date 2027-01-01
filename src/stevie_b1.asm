@@ -101,34 +101,15 @@ main:
         copy  "edk.fb.find.reset.asm"     ; Reset results of find operation
         copy  "edk.fb.char.asm"           ; Process character
         ;-----------------------------------------------------------------------
-        ; Keyboard actions - Command Buffer
+        ; Keyboard actions - Command Buffer (wave-1 exception)
         ;-----------------------------------------------------------------------
-        copy  "edk.cmdb.mov.asm"          ; Actions for movement keys
-        copy  "edk.cmdb.mod.asm"          ; Actions for modifier keys
-        copy  "edk.cmdb.misc.asm"         ; Miscelanneous actions
-        copy  "edk.cmdb.cfg.clip.asm"     ; Configure clipboard
-        copy  "edk.cmdb.file.new.asm"     ; New file
-        copy  "edk.cmdb.file.load.asm"    ; Open file
-        copy  "edk.cmdb.file.insert.asm"  ; Insert file
-        copy  "edk.cmdb.file.append.asm"  ; Append file
+        ; The 25 sibling edk.cmdb.* modules moved to bank C in the wave-1
+        ; cmdb reorg; this leaf stays. Census miss cause + proof + slot
+        ; ledger: WIP-bank-reorg.md §10 addendum. Its three colon-less alias
+        ; labels (edk.act.cmdb.clip.1/2/3) are keymap-bound and the bank-C
+        ; vector island has no free slots for them (54 externals vs 52);
+        ; inbound is keymap-only, deps are common-lib routines + equates.
         copy  "edk.cmdb.file.clip.asm"    ; Copy clipboard to line
-        copy  "edk.cmdb.file.save.asm"    ; Save file
-        copy  "edk.cmdb.file.print.asm"   ; Print file
-        copy  "edk.cmdb.file.delete.asm"  ; Delete file
-        copy  "edk.cmdb.file.dir.asm"     ; Drive/Directory listing
-        copy  "edk.cmdb.file.run.asm"     ; Run program image (EA5)
-        copy  "edk.cmdb.pick.prev.asm"    ; Pick previous file in catalog
-        copy  "edk.cmdb.pick.next.asm"    ; Pick next file in catalog
-        copy  "edk.cmdb.updir.asm"        ; Go up one directory level
-        copy  "edk.cmdb.dialog.asm"       ; Dialog specific actions
-        copy  "edk.cmdb.autoinsert.asm"   ; Auto insert toggle
-        copy  "edk.cmdb.linelen.asm"      ; Line length display toggle
-        copy  "edk.cmdb.goto.asm"         ; Goto line
-        copy  "edk.cmdb.font.asm"         ; Set font
-        copy  "edk.cmdb.clock.asm"        ; Show clock
-        copy  "edk.cmdb.find.search.asm"  ; Search operation for find dialog
-        copy  "edk.cmdb.lock.asm"         ; Lock editor buffer
-        copy  "edk.cmdb.unlock.asm"       ; Unlock editor buffer
         ;-----------------------------------------------------------------------
         ; Logic for Editor Buffer
         ;-----------------------------------------------------------------------
