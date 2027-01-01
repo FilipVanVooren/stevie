@@ -22,6 +22,17 @@
 *            TAT-only (attribute memory): no row shifts, nothing
 *            resizes - the #173 golden geometry stands.
 *
+*            Default-select lane follow-on (C2(b), owner addition):
+*            the D2 'Buffer in use' confirm NAMES THE INCOMING FILE -
+*            dialog.loadbuf.confirmmsg below composes
+*            '<INCOMING> -> #N Buffer in use - ENTER replace F9 cancel'
+*            into the tv.unsaved.msg reservation (WIP §38 third tenant,
+*            see the equ.asm RAMBUF TENANT MAP row) and re-points
+*            @cmdb.panhint at it. The legacy literals survive verbatim:
+*            'Buffer in use' is a cross-suite detector contract
+*            (confirmUp() regexes) and 'ENTER replace F9 cancel' is the
+*            standing affordance wording.
+*
 *---------------------------------------------------------------
 * Architecture (owner-approved shape, two study precedents)
 *---------------------------------------------------------------
@@ -600,6 +611,192 @@ dialog.loadbuf.defaultsel.set:
         .popregs 2                  ; Restore and return
 
 ***************************************************************
+* dialog.loadbuf.confirmmsg
+* Compose the D2 confirm sentence naming the INCOMING file
+* (owner addition C2(b)):
+*   '<INCOMING> -> #N Buffer in use - ENTER replace F9 cancel'
+* where <INCOMING> is the staged path from the raise-context
+* carrier (@loadbuf.pending.desc -> heap.top [len][path]), clamped
+* by the pin-locked rule: over 26 chars it renders first-26 + '..'
+* (honest visible marker, never overflow).
+***************************************************************
+* bl  @dialog.loadbuf.confirmmsg
+*--------------------------------------------------------------
+* INPUT
+* @loadbuf.pending.desc = staged descriptor ([len][path])
+* @loadbuf.pending.slot = target slot index (0-based)
+*--------------------------------------------------------------
+* OUTPUT
+* [len][sentence] at tv.unsaved.msg; @cmdb.panhint -> it.
+* DEFENSIVE (disclosed): a zero-length stage skips composition and
+* leaves fields' static >ffff hint standing - user paths cannot
+* produce an empty stage (both raisers guard), so the branch is
+* unreachable-defence, not a UX state.
+*--------------------------------------------------------------
+* Register usage
+* tmp0-tmp4 (.pushregs 4). The compose cursor advances in tmp1;
+* the length byte is written LAST, reconstructed term-by-term from
+* the same stable words the phases consume (the dialog.unsaved
+* "length derived at exit" discipline - no carry-prone arithmetic
+* mid-stream). Copies are BYTE loops in the panel's own
+* namecopyloop idiom: immune to the word/parity hazard classes the
+* pair-copy loops and tpl.* even-pin rituals exist for, because
+* the sources here are stria/heap bytes read one at a time.
+*--------------------------------------------------------------
+* Notes
+* Destination: tv.unsaved.msg (rambuf+120..255) is the sanctioned
+* stable compose store - pane.cmdb.draw stages padded rows through
+* rambuf BASE (+0..75) while reading pan* pointers, so anything in
+* the +32 compose area gets eaten by its own renderer (WIP §38 P1).
+* Modality: the reservation's tenants are temporally exclusive -
+* the loadbuf dialog scope owns every key while its confirm is up,
+* so the quit/unsaved flows cannot compose here concurrently (see
+* the equ.asm tenant-map row).
+********|*****|*********************|**************************
+dialog.loadbuf.confirmmsg:
+        .pushregs 4                 ; Preserve R11 + tmp0-tmp4
+        ;-------------------------------------------------------
+        ; Staged carrier: pending.desc -> heap.top [len][path].
+        ; Zero length -> skip (defensive, see banner). The guards
+        ; branch to the LOCAL popret trampoline (short-range safe)
+        ; and the live path bypasses it with the long b @ - the
+        ; documented range-relay discipline, since the normal
+        ; epilogue sits a full routine away.
+        ;-------------------------------------------------------
+        mov     @loadbuf.pending.desc,tmp0
+        ci      tmp0,0
+        jeq     dialog.loadbuf.confirmmsg.popret
+        movb    *tmp0,tmp4          ; length byte (MOVB high half)
+        srl     tmp4,8              ; tmp4 = plain staged length
+        jeq     dialog.loadbuf.confirmmsg.popret
+        b       @dialog.loadbuf.confirmmsg.stageok
+dialog.loadbuf.confirmmsg.popret:   ; disclosed-defensive exit: nothing staged
+        .popregs 4                  ; the static >ffff hint stands
+dialog.loadbuf.confirmmsg.stageok:
+        ;-------------------------------------------------------
+        ; Name field: copy min(len,26) chars from the carrier.
+        ; tmp0 = src, tmp1 = dst cursor, tmp2 = counter,
+        ; tmp3 = char scratch; tmp4 (len) survives the loop -
+        ; the clamp re-test below depends on it.
+        ;-------------------------------------------------------
+        mov     tmp4,tmp2           ; candidate count = len
+        ci      tmp4,>001a          ; vs the 26 ceiling
+        jle     dialog.loadbuf.confirmmsg.docopysetup ; fits whole: keep len
+        li      tmp2,>001a          ; clamped: copy exactly 26
+dialog.loadbuf.confirmmsg.docopysetup:
+        mov     @loadbuf.pending.desc,tmp0
+        ai      tmp0,1              ; source chars past the length byte
+        li      tmp1,tv.unsaved.msg+1 ; dst (msg[0] takes the length byte LAST)
+        ; LOOP HEAD ON THE FIRST BODY INSTRUCTION - the label must NOT sit
+        ; above the src/dst setup: a loop-back that re-runs the setup resets
+        ; src and cursor every iteration and rewrites one cell forever
+        ; (MEASURED: the composed sentence carried a single character while
+        ; the length term still counted the full name - probe-c2-msg2.cjs).
+        ; The panel's namecopyloop keeps its label on the movb for the same
+        ; reason.
+dialog.loadbuf.confirmmsg.docopy:
+        movb    *tmp0+,tmp3
+        movb    tmp3,*tmp1
+        inc     tmp1
+        dec     tmp2
+        jne     dialog.loadbuf.confirmmsg.docopy
+        ;---- clamp marker: '..' only when the ceiling cut in ----
+        ci      tmp4,>001a
+        jle     dialog.loadbuf.confirmmsg.arrow
+        li      tmp3,>2e00          ; '.' packed high (movb stores it)
+        movb    tmp3,*tmp1
+        inc     tmp1
+        movb    tmp3,*tmp1
+        inc     tmp1
+        ;-------------------------------------------------------
+        ; Arrow separator: ' -> #' (verbatim template below)
+        ;-------------------------------------------------------
+dialog.loadbuf.confirmmsg.arrow:
+        li      tmp0,tpl.confirm.arrow+1
+        li      tmp2,confirm.arrow.len
+dialog.loadbuf.confirmmsg.arrowloop:
+        movb    *tmp0+,tmp3
+        movb    tmp3,*tmp1
+        inc     tmp1
+        dec     tmp2
+        jne     dialog.loadbuf.confirmmsg.arrowloop
+        ;-------------------------------------------------------
+        ; Slot number: N = pending.slot + 1 rendered 1..10 -
+        ; the panel prefix writer's idiom verbatim (the '#N ' field
+        ; in panel.loop). A corrupt selection word riding the
+        ; disclosed-unreachable defence path would render its own
+        ; garbage here; no extra guard is added for it.
+        ;-------------------------------------------------------
+        mov     @loadbuf.pending.slot,tmp0
+        inc     tmp0                ; N (1-based)
+        ci      tmp0,>000a
+        jhe     dialog.loadbuf.confirmmsg.twodigits
+        sla     tmp0,8
+        li      tmp3,>3000          ; '0'
+        a       tmp0,tmp3           ; tmp3 <- '0' + N (high-half char math)
+        movb    tmp3,*tmp1
+        inc     tmp1
+        b       @dialog.loadbuf.confirmmsg.tailphase
+dialog.loadbuf.confirmmsg.twodigits:
+        li      tmp3,>3100          ; '1' (N is 10)
+        movb    tmp3,*tmp1
+        inc     tmp1
+        ai      tmp0,-10
+        sla     tmp0,8
+        li      tmp3,>3000
+        a       tmp0,tmp3
+        movb    tmp3,*tmp1
+        inc     tmp1
+        ;-------------------------------------------------------
+        ; Legacy tail: ' Buffer in use - ENTER replace F9 cancel'
+        ; - the txt.hint.loadbuf2 wording VERBATIM with a leading
+        ; space, so the composed sentence ends with the exact
+        ; string every detector regex and the standing affordance
+        ; wording know. Local copy (not a data.dialogs reference):
+        ; reading the SAMS-page stria would depend on transient
+        ; >b000 mapping state at confirm time; the renderer-private
+        ; literal keeps the residency rule clean (literals-block
+        ; note below).
+        ;-------------------------------------------------------
+dialog.loadbuf.confirmmsg.tailphase:
+        li      tmp0,tpl.confirm.tail+1
+        li      tmp2,confirm.tail.len
+dialog.loadbuf.confirmmsg.tailloop:
+        movb    *tmp0+,tmp3
+        movb    tmp3,*tmp1
+        inc     tmp1
+        dec     tmp2
+        jne     dialog.loadbuf.confirmmsg.tailloop
+        ;-------------------------------------------------------
+        ; Length byte LAST, term-by-term (mirrors the phase order
+        ; above; the pin in loadbuf-nav.test.cjs locks the rendered
+        ; result against drift between the two):
+        ;   field = 28 when clamped else len | arrow 5 | digits 1-2 | tail 40
+        ;-------------------------------------------------------
+        mov     tmp4,tmp0           ; start from the staged length
+        ci      tmp4,>001a
+        jle     dialog.loadbuf.confirmmsg.lenfield
+        li      tmp0,>001c          ; 28 = 26 copied + 2 marker
+dialog.loadbuf.confirmmsg.lenfield:
+        ai      tmp0,confirm.arrow.len
+        mov     @loadbuf.pending.slot,tmp3
+        inc     tmp3                ; N
+        ci      tmp3,>000a
+        jlt     dialog.loadbuf.confirmmsg.lendigit
+        ai      tmp0,2              ; two digits (N == 10)
+        jmp     dialog.loadbuf.confirmmsg.lendone
+dialog.loadbuf.confirmmsg.lendigit:
+        ai      tmp0,1              ; one digit
+dialog.loadbuf.confirmmsg.lendone:
+        ai      tmp0,confirm.tail.len
+        sla     tmp0,8              ; MSB-aligned for the movb store
+        li      tmp1,tv.unsaved.msg
+        movb    tmp0,*tmp1          ; [len] covers the sentence
+        mov     tmp1,@cmdb.panhint  ; the drawer reads the composed sentence
+dialog.loadbuf.confirmmsg.done:
+        .popregs 4                  ; Restore and return
+
+***************************************************************
 * Panel-local literals
 ***************************************************************
 * Read only by this bank-9 renderer (no cross-bank drawer ever
@@ -608,5 +805,15 @@ dialog.loadbuf.defaultsel.set:
 * through @cmdb.pan* pointers, not renderer-private stria.
 * '(free)' is NOT duplicated: txt.bufs.free (data.strings, resolved
 * in every bank image) keeps the one spelling of that concept.
+* The confirmmsg templates follow the same rule: the COMPOSED
+* sentence (what panhint points at) lives in common RAM
+* (tv.unsaved.msg); these stria are consumed by the bank-9 composer
+* alone. tpl.confirm.tail intentionally mirrors txt.hint.loadbuf2
+* verbatim (plus a leading space) - change one, change both, or the
+* detector contract and the affordance wording drift apart.
 ***************************************************************
 txt.loadbuf.here    stri '(here)'
+confirm.arrow.len   equ  5                      ; ' -> #'
+confirm.tail.len    equ  40                     ; ' Buffer in use - ENTER replace F9 cancel'
+tpl.confirm.arrow   stri ' -> #'
+tpl.confirm.tail    stri ' Buffer in use - ENTER replace F9 cancel'

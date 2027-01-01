@@ -461,6 +461,72 @@ test('F9 after navigation cancels cleanly and the next raise re-highlights the d
     noCrash(machine, 'F9 cancel + re-raise default hygiene');
 });
 
+// ----------------------------------------------------------------------------
+// C2(b) pin (default-select lane follow-on): the D2 'Buffer in use' confirm
+// must NAME THE INCOMING FILE - the file that will actually load into the
+// in-use buffer (owner addition) - while preserving the legacy literal
+// 'Buffer in use' verbatim (cross-suite confirmUp() detector contract used
+// by ten-plus suites, including read-only ones) and the 'ENTER replace
+// F9 cancel' affordance wording. Composed format (locked here):
+//   <INCOMING> -> #N Buffer in use - ENTER replace F9 cancel
+// where <INCOMING> is the full staged path, clamped to 28 chars as
+// first-26 + '..' (honest visible-marker truncation, never overflow) when
+// longer. Carrier verified empirically pre-implementation: the staged
+// [len][path] lives at loadbuf.pending.desc -> heap.top and survives to
+// the confirm (scratch probe-c2-carrier.cjs measurement).
+// ----------------------------------------------------------------------------
+
+/** The hint-row content between the pane's edge markers, trimmed. */
+function hintContent(machine) {
+    const row = screenRows(machine, {trim: false})[GEOM.hint] || '';
+    // Observed shape: leading '·' marker cell, content, pad spaces,
+    // trailing '·' marker. The markers are pane chrome; composed content
+    // never carries a '·', so stripping them is exact.
+    return row.split('\u00b7').join('').trim();
+}
+
+test('C2(b): the D2 confirm names the incoming file and keeps the affordances', () => {
+    // Short name: full staged path shown verbatim.
+    const m1 = boot({ALPHA, BETA});
+    openAuto(m1, 'DSK1.ALPHA');                 // #1 = ALPHA (occupied target)
+    waitLoaded(m1, 'DSK1.ALPHA');
+    raisePicker(m1, 'DSK1.BETA');
+    waitPrompt(m1);
+    m1.press('up').run(8);                      // default row #2 -> wrap to... 
+    // NOTE: from the default highlight (row index 1) one UP steps to row 0
+    // (#1 = ALPHA, occupied) - no wrap involved.
+    assert.equal(selVar(m1), 0, 'setup: the bar sits on the occupied row #1');
+    m1.press('enter').run(30);
+    assert.ok(confirmUp(m1), 'an occupied highlighted slot must raise the D2 confirm');
+    assert.equal(hintContent(m1),
+                 'DSK1.BETA -> #1 Buffer in use - ENTER replace F9 cancel',
+                 'the confirm hint must compose the incoming name into the legacy string');
+
+    // Long name: honest clamping with the visible '..' marker, budget kept.
+    const LONG = 'DSK1.THISNAMEISEXTRAORDINARILYLONG.BETA';   // 39 chars
+    const m2 = boot({ALPHA});
+    openAuto(m2, 'DSK1.ALPHA');
+    waitLoaded(m2, 'DSK1.ALPHA');
+    // The staged name need not exist on disk for the confirm step (typing
+    // is the user action; the gate runs on the slot, not the media) - and
+    // a typed-overlong name IS user-producible on the command line.
+    raisePicker(m2, LONG);
+    waitPrompt(m2);
+    m2.press('up').run(8);
+    m2.press('enter').run(30);
+    assert.ok(confirmUp(m2), 'the confirm must raise for the long-name staging too');
+    const content = hintContent(m2);
+    assert.equal(content,
+                 'DSK1.THISNAMEISEXTRAORDINA.. -> #1 Buffer in use - ENTER replace F9 cancel',
+                 'overlong names clamp to first-26 + ".." (28-char field)');
+    assert.ok(content.length <= 76,
+                `the composed hint must respect the 76-char info-line budget: ${content.length}`);
+    // The legacy detector contract holds on BOTH variants.
+    assert.ok(/Buffer in use/.test(content), 'the cross-suite literal must survive verbatim');
+    noCrash(m1, 'C2(b) confirm composition (short)');
+    noCrash(m2, 'C2(b) confirm composition (truncated)');
+});
+
 test('the hint and legend rows describe the combined interaction honestly', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
     raisePicker(machine, 'DSK1.BETA');
