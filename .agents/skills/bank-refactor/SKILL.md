@@ -1,6 +1,6 @@
 ---
 name: bank-refactor
-description: Move a cohesive module cluster between the 8 KB ROM banks of the Stevie cartridge image and rewire the cross-bank vector/stub layer. Use when a bank fails its `.ifge` size guard ("cartridge program too large") in any of the four VDP modes — especially overflow that appears only in 4880/6080 — when rebalancing headroom between tight banks, or before adding code to a bank with under ~128 bytes spare. Covers per-mode overflow diagnosis, the dependency audit, vector-registry surgery, trampoline twins, generator regeneration, and scoped binary-diff verification. Read docs/devs/function-bank-overview.md (rebalancing playbook, farjump tmp-register contract, data residency rules) alongside this skill; it explains why, this explains how.
+description: Move a cohesive module cluster between the 8 KB ROM banks of the Stevie cartridge image and rewire the cross-bank vector/stub layer. Use when a bank fails its `.ifge` size guard ("cartridge program too large") in any of the three VDP modes — especially overflow that appears only in 6080 — when rebalancing headroom between tight banks, or before adding code to a bank with under ~128 bytes spare. Covers per-mode overflow diagnosis, the dependency audit, vector-registry surgery, trampoline twins, generator regeneration, and scoped binary-diff verification. Read docs/devs/function-bank-overview.md (rebalancing playbook, farjump tmp-register contract, data residency rules) alongside this skill; it explains why, this explains how.
 ---
 
 # Bank refactor: moving a module cluster between ROM banks
@@ -27,12 +27,12 @@ Two rules frame everything below:
 
 ## Phase 0 — Diagnose before moving anything
 
-**Always build all four modes.** Bank sizes vary by a few tens of bytes per
+**Always build all three modes.** Bank sizes vary by a few tens of bytes per
 mode (mode-conditional blocks such as the `.ifge cmdb.rows,9` marker rows in
-`pane.cmdb.draw.asm`), so a bank can pass 2480/3080 and overflow 4880/6080:
+`pane.cmdb.draw.asm`), so a bank can pass 2480/3080 and overflow 6080:
 
 ```bash
-./build/build.sh 2480 3080 4880 6080      # the guard fires per mode
+./build/build.sh 2480 3080 6080           # the guard fires per mode
 python3 build/tools/bank_report.py        # headroom census; <128 B spare = LOW
 ```
 
@@ -50,7 +50,7 @@ docker run --rm -d --name bka --mount type=bind,source="$PWD/../",target=/worksp
   --workdir /workspace/stevie/src easyxdt99:3.6.5-cpython3.14-slim sleep infinity
 INC='../../spectra2/src/equates,../../spectra2/src/modules,../../spectra2/src,../src/modules/,../src,../build/.buildinfo,../src/assets/'
 docker exec bka sh -c 'cd /workspace/stevie/src && sed "s/\.ifge \$, >7f60/.ifge \$, >7fff/" stevie_b3.asm > /tmp/b3x.asm'
-for m in 2480 3080 4880 6080; do
+for m in 2480 3080 6080; do
   docker exec -e include="$INC" bka sh -c "xas99.py --quiet-unused-syms --quiet-opts \
     --listing-file /tmp/b3_\$m.lst -S -b -o /tmp /tmp/b3x.asm -I \"\$include\" \
     -D build_date=analysis -D vdpmode=\$m"
@@ -170,7 +170,7 @@ Checklist, in order:
 
 ## Phase 3 — Verify
 
-1. **All four modes build:** `./build/build.sh 2480 3080 4880 6080`. The
+1. **All three modes build:** `./build/build.sh 2480 3080 6080`. The
    assembler resolving every label across the new wiring is itself a strong
    proof — a missed stub is a hard error, not silent corruption. Read the
    headroom report: relief should appear where planned, and no bank should
@@ -187,7 +187,7 @@ Checklist, in order:
    new `@stubs` section rendered with correct helpers.
 4. **Emulator tests** where the environment allows:
    `JS99ER_HOME=<js99er checkout> ./tests/run.sh 3080 boot picker history
-   favorites` (add `4880 picker` when the overflow was tall-mode-only — that
+   favorites` (add `6080 picker` when the overflow was tall-mode-only — that
    is the mode that was broken). Known environment drift: the harness imports
    `emulator/classes/ti994a.ts` while some js99er checkouts ship
    `emulator/devices/ti994a.ts`; that is a checkout/harness mismatch, not a
@@ -218,7 +218,7 @@ Checklist, in order:
 ## Pitfalls catalogue (all hit or narrowly missed in practice)
 
 - Mode-conditional `.ifge` blocks make tall-screen images bigger; "builds on
-  my mode" means nothing until all four pass.
+  my mode" means nothing until all three pass.
 - xas99 emits no listing on `.error` — analyse failing modes with a
   relaxed-guard *copy*, never by editing the repo file.
 - `save >6000,>8000` covers `>6000..>7FFF` only; `>B000` includes cost zero
@@ -254,3 +254,13 @@ eight outbound stubs, two dead bank-3 stub records pruned, and
 `gen_vectors.py` extended to treat bank 9 as a stub bank. Result: 34 B →
 922 B spare in bank 3 across all modes; binary diff confined to banks 1/2/3/9
 (+ bank E's build stamp).
+
+## Dated notes
+
+- 2026-12-31: VDP mode 4880 was dropped from the source tree by owner
+  directive (PR #148); the census is THREE modes {2480, 3080, 6080} and
+  build.sh fails loud on 4880. Recovery recipe: docs/devs/building.md
+  §Restoring VDP mode 4880. The four-mode citations above were corrected
+  surgically (frontmatter, Phase 0, Phase 3, pitfalls); the 2026-12-26
+  worked example keeps its original 4880 references verbatim as history.
+  Queued since PR #174's disclosure section; night-batch docs lane.

@@ -498,3 +498,28 @@ These join the §3 gates and override any older assumption they touch.
   dispatch carries an explicit model override until the configs are fixed;
   planning-doc base routing: check origin/dev merge status FIRST; docs-only
   branches skip builds entirely. Branch skill-growth-log-1229, docs-only.
+- 2026-12-31 (session: night-batch peer-C docs lane - harness frame-timeout
+  lesson + pin taxonomy, two items): (1) HARNESS WAITS COUNT FRAMES, NOT
+  SECONDS. machine.waitFor/waitForText advance emulated VDP/GPU frames until
+  the predicate holds - "No wall-clock time is involved" (machine.cjs header) -
+  and the failure is literally `Timed out after ${timeout} frames waiting for`
+  with a DEFAULT timeout of 600 (tests/harness/machine.cjs:160-166). Large
+  frame budgets are FINE from a cold boot (the picker's {timeout:180000} idiom,
+  tests/cases/picker.test.cjs:160) but TOXIC post-flow: measured incident - a
+  60000-frame browser wait burned ~245 s at 3080 until NODE ITSELF cancelled
+  the test file through an event-loop-drain abort (the runner's close: "Promise
+  resolution is still pending but the event loop has already resolved", TAP
+  cancelled 1; quoted from the incident record - MORNING-DIGEST FINDINGS
+  ROUTED item 3 - not re-measured here). tests/run.sh carries NO timeout
+  machinery (grepped), so nothing catches an oversized wait earlier. Rule of
+  thumb: keep waits <= ~600 frames (the harness default embodies it) OR use
+  real-time-bounded settles in transplant contexts. (Provenance: night batch
+  2026-12-31, pin-lane outcome-coverage incident.) (2) PIN TAXONOMY (same
+  audit's housekeeping note): STRUCTURAL pins that READ documented workspace
+  addresses - check_structs-guarded field offsets, symbolAddress() preconditions
+  like #179's FILES-cap read (loadbuf-targeting.test.cjs), the favorites /
+  history selection-word peeks (favorites.test.cjs, committed) - are NOT
+  memory-poke violations; the user-producible-states law (shipping skill §9)
+  binds WRITES fabricating conditions the UI cannot reach, not reads of the
+  layout the product itself documents. Branch docs-skill-night-lessons,
+  docs-only.
