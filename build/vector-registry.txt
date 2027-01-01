@@ -38,9 +38,9 @@ slot 11 pane.errline.show
 slot 12 edkey.keyscan.hook.debounce  Keyboard scanning hook
 slot 13 edk.act.home  Move cursor to the start of the line (bank 9 calls it)
 slot 14 edk.act.up  Move cursor up one line (bank 9 calls it)
-slot 15 edk.act.top  Goto top of file (bank-C cmdb handlers tail into it after the move)
-slot 16 edkey.fb.goto.toprow  Position cursor at @parm1 line/@parm2 row (bank-C cmdb handlers)
-slot 17 edk.act.goto  Goto the line numbered in @parm1 (bank-C find-search no-match path)
+slot 15 edk.act.top.via  S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edk.act.top (goto top of file)
+slot 16 edkey.fb.goto.toprow.via  S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edkey.fb.goto.toprow (position cursor at @parm1/@parm2)
+slot 17 edk.act.goto.via  S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edk.act.goto (goto line numbered in @parm1)
 slot 18 edk.act.cmdb.debounce.via  S2 ALT-1 pilot: SP-repair landing for the bank-C debounce-mirror farjump (tmgr1 never unwinds); bare-tails to the resident debounce entry
 slot 19 TRAP
 slot 20 TRAP
@@ -817,6 +817,9 @@ raw  bank1-09-edk.act.cmdb.show.blk bankc vec.49
 raw  bank1-57-edk.act.cmdb.unlock.blk bankc vec.50
 raw  bank1-44-edk.act.cmdb.updir.blk bankc vec.51
 raw  bank1-11-edk.act.cmdb.debounce.via.blk
+raw  bank1-61-edk.act.top.via.blk
+raw  bank1-62-edkey.fb.goto.toprow.via.blk
+raw  bank1-63-edk.act.goto.via.blk
 @stubs bank2
 helper bank1
 stub edb.line.unpack bank1 vec.4 lean form=jmp
@@ -1126,9 +1129,9 @@ stub vdp.cursor.tat bank6 vec.5 inline variant=plain
 stub fm.delfile.guard bank8 vec.13 inline variant=regs
 stub pane.cursor.blink bank9 vec.14 inline variant=plain
 raw  bankc-05-edk.keyscan.hook.debounce.blk bank1 vec.18
-stub edk.act.top bank1 vec.15 inline variant=plain
-stub edkey.fb.goto.toprow bank1 vec.16 inline variant=plain
-stub edk.act.goto bank1 vec.17 inline variant=plain
+raw  bankc-55-edk.act.top.blk bank1 vec.15
+raw  bankc-56-edkey.fb.goto.toprow.blk bank1 vec.16
+raw  bankc-57-edk.act.goto.blk bank1 vec.17
 stub edb.line.pack.fb bank1 vec.3 inline variant=regs
 raw  bankc-01-dialog.unsaved.blk bank3 vec.7
 raw  bankc-02-_trampoline.bank3.blk

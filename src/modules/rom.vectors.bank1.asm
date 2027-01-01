@@ -19,9 +19,9 @@ vec.11  data  pane.errline.show     ;
 vec.12  data  edkey.keyscan.hook.debounce ; Keyboard scanning hook
 vec.13  data  edk.act.home          ; Move cursor to the start of the line (bank 9 calls it)
 vec.14  data  edk.act.up            ; Move cursor up one line (bank 9 calls it)
-vec.15  data  edk.act.top           ; Goto top of file (bank-C cmdb handlers tail into it after the move)
-vec.16  data  edkey.fb.goto.toprow  ; Position cursor at @parm1 line/@parm2 row (bank-C cmdb handlers)
-vec.17  data  edk.act.goto          ; Goto the line numbered in @parm1 (bank-C find-search no-match path)
+vec.15  data  edk.act.top.via       ; S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edk.act.top (goto top of file)
+vec.16  data  edkey.fb.goto.toprow.via ; S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edkey.fb.goto.toprow (position cursor at @parm1/@parm2)
+vec.17  data  edk.act.goto.via      ; S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edk.act.goto (goto line numbered in @parm1)
 vec.18  data  edk.act.cmdb.debounce.via ; S2 ALT-1 pilot: SP-repair landing for the bank-C debounce-mirror farjump (tmgr1 never unwinds); bare-tails to the resident debounce entry
 vec.19  data  cpu.crash             ;
 vec.20  data  cpu.crash             ;

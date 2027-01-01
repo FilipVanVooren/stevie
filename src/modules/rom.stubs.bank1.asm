@@ -2991,3 +2991,75 @@ edk.act.cmdb.debounce.via:
         ai    tmp0,>4                  ;   (r11 + source-bank address)
         mov   tmp0,@tv.fj.stackpnt
         b     @edkey.keyscan.hook.debounce ; equ -> hookok -> tmgr1
+
+***************************************************************
+* Stub for "edk.act.top SP-repair landing" - S2 fleet V-a
+* bank1 vec.15
+********|*****|*********************|**************************
+edk.act.top.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 fleet V-a; ALT-1 pilot pattern):
+        ; the bank-C tail-safe mirror for edk.act.top (goto top of
+        ; file) farjmps HERE instead of straight at the resident
+        ; action. The resident target never unwinds through
+        ; rom.farjump.return (tail-exit class), so repair the
+        ; value-stack temps (+8) and consume the farjump-stack words
+        ; (+4) BEFORE the action runs; then bare-tail to the resident
+        ; label with pristine-equivalent stack state. Slot 15 was
+        ; retargeted from the resident label to this shim via the
+        ; registry (address level; resident bank-1 consumers branch
+        ; by label and are unaffected).
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.top             ; Bare-tail to the resident action
+
+***************************************************************
+* Stub for "edkey.fb.goto.toprow SP-repair landing" - S2 fleet V-a
+* bank1 vec.16
+********|*****|*********************|**************************
+edkey.fb.goto.toprow.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 fleet V-a; ALT-1 pilot pattern):
+        ; the bank-C tail-safe mirror for edkey.fb.goto.toprow
+        ; (position cursor at @parm1 line/@parm2 row) farjmps HERE
+        ; instead of straight at the resident routine. The resident
+        ; target never unwinds through rom.farjump.return (tail-exit
+        ; class), so repair the value-stack temps (+8) and consume
+        ; the farjump-stack words (+4) BEFORE the routine runs; then
+        ; bare-tail to the resident label with pristine-equivalent
+        ; stack state. Slot 16 was retargeted from the resident label
+        ; to this shim via the registry (address level; resident
+        ; bank-1 consumers branch by label and are unaffected).
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edkey.fb.goto.toprow    ; Bare-tail to the resident routine
+
+***************************************************************
+* Stub for "edk.act.goto SP-repair landing" - S2 fleet V-a
+* bank1 vec.17
+********|*****|*********************|**************************
+edk.act.goto.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 fleet V-a; ALT-1 pilot pattern):
+        ; the bank-C tail-safe mirror for edk.act.goto (goto the line
+        ; numbered in @parm1; find-search no-match path) farjmps HERE
+        ; instead of straight at the resident action. The resident
+        ; target never unwinds through rom.farjump.return (tail-exit
+        ; class), so repair the value-stack temps (+8) and consume the
+        ; farjump-stack words (+4) BEFORE the action runs; then
+        ; bare-tail to the resident label with pristine-equivalent
+        ; stack state. Slot 17 was retargeted from the resident label
+        ; to this shim via the registry (address level; resident
+        ; bank-1 consumers branch by label and are unaffected).
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.goto            ; Bare-tail to the resident action

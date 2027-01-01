@@ -755,64 +755,95 @@ edkey.keyscan.hook.debounce:
         b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
-* Stub for "edk.act.top"
+* Stub for "edk.act.top" - tail-safe mirror (S2 fleet V-a)
 * bank1 vec.15
 ********|*****|*********************|**************************
 edk.act.top:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank 1
+        ; Tail-safe mirror (S2 fleet V-a; replaces the push-framed
+        ; inline form at this registry position): moved bank-C
+        ; handlers reach this label by bare tail (b @edk.act.top -
+        ; six sites: cfg.clip, file.delete, file.load, file.new,
+        ; lock, unlock), so no frame may be pushed here - the
+        ; inline form's saved-r11 word would strand on every tail
+        ; entry. The farjump lands on bank-1 slot 15 - the SP-repair
+        ; landing shim - NOT the resident action directly: the
+        ; resident target is a tail-exit callee (never unwinds
+        ; through rom.farjump.return), so the landing shim must
+        ; restore R9 and the farjump stack BEFORE the action runs,
+        ; or the KSCAN leak assertion fires at the next frame
+        ; boundary. Resident bank-1 consumers branch to the label
+        ; directly and are unaffected (retarget is slot-address
+        ; level only; external-name set unchanged).
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank 1
               data bank1.rom        ; | i  p0 = bank address
-              data vec.15           ; | i  p1 = Vector with target address
+              data vec.15           ; | i  p1 = SP-repair landing (slot 15)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
-* Stub for "edkey.fb.goto.toprow"
+* Stub for "edkey.fb.goto.toprow" - tail-safe mirror (S2 fleet V-a)
 * bank1 vec.16
 ********|*****|*********************|**************************
 edkey.fb.goto.toprow:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank 1
+        ; Tail-safe mirror (S2 fleet V-a; replaces the push-framed
+        ; inline form at this registry position): moved bank-C
+        ; handlers reach this label by bare tail (b @edkey.fb.goto.toprow
+        ; - three sites: file.append, file.insert, goto), so no frame
+        ; may be pushed here - the inline form's saved-r11 word would
+        ; strand on every tail entry. The farjump lands on bank-1 slot
+        ; 16 - the SP-repair landing shim - NOT the resident routine
+        ; directly: the resident target is a tail-exit callee (never
+        ; unwinds through rom.farjump.return), so the landing shim
+        ; must restore R9 and the farjump stack BEFORE the routine
+        ; runs, or the KSCAN leak assertion fires at the next frame
+        ; boundary. Resident bank-1 consumers branch to the label
+        ; directly and are unaffected (retarget is slot-address level
+        ; only; external-name set unchanged).
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank 1
               data bank1.rom        ; | i  p0 = bank address
-              data vec.16           ; | i  p1 = Vector with target address
+              data vec.16           ; | i  p1 = SP-repair landing (slot 16)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
-* Stub for "edk.act.goto"
+* Stub for "edk.act.goto" - tail-safe mirror (S2 fleet V-a)
 * bank1 vec.17
 ********|*****|*********************|**************************
 edk.act.goto:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank 1
+        ; Tail-safe mirror (S2 fleet V-a; replaces the push-framed
+        ; inline form at this registry position): the moved bank-C
+        ; find-search handler reaches this label by bare tail (b
+        ; @edk.act.goto - one site: find.search no-match path), so
+        ; no frame may be pushed here - the inline form's saved-r11
+        ; word would strand on every tail entry. The farjump lands
+        ; on bank-1 slot 17 - the SP-repair landing shim - NOT the
+        ; resident action directly: the resident target is a
+        ; tail-exit callee (never unwinds through rom.farjump.return),
+        ; so the landing shim must restore R9 and the farjump stack
+        ; BEFORE the action runs, or the KSCAN leak assertion fires
+        ; at the next frame boundary. Resident bank-1 consumers
+        ; branch to the label directly and are unaffected (retarget
+        ; is slot-address level only; external-name set unchanged).
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank 1
               data bank1.rom        ; | i  p0 = bank address
-              data vec.17           ; | i  p1 = Vector with target address
+              data vec.17           ; | i  p1 = SP-repair landing (slot 17)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edb.line.pack.fb"
