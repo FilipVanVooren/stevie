@@ -2125,3 +2125,37 @@ one-line correction when the doc next ships); '(here)' col 70-vs-72 comment stal
   at b2ac9102; this section is an uncommitted working-tree note (commit decision deferred to owner).
   Resume protocol: on GO, commission F1 (S1→S2 order, S3 forensic-first) and F2 (clamp + pin +
   sibling worklist) as disjoint lanes per shipping §2 brief law; red-green pins mandatory.
+
+### §17.5 INTEGRATION RECORD — central assembly of the fork-A landing lineage (orchestrator, 2027-01-01 night; committed with the F3 ratification hunk)
+Lineage (all LOCAL, push-gated behind recert): b2ac9102 (former PR-head) → b4e3fffa
+(§17 ledger harvest — backup at scratch/integration/WIP-preintegration-backup.md, md5
+d0727d32…) → cherry-picked copies, authors/messages preserved, lane branches kept intact
+as provenance: e793c183→d004854f, 7c462cc1→afc33cb0, 988721f7→7474c415 (F1 scrollscope
+trio) · 390c1877→e57ea156, c6b05e4f→db9b4406 (F2 enterband pair). Cumulative surface vs
+b2ac9102: FIVE files, +697/−0 — WIP-split-view.md +74 · edk.fb.mod.asm +30 (band clamp) ·
+split.engine.asm +78 (S1 de-smear) · splitview.enterband.test.cjs +251 ·
+splitview.scrollscope.test.cjs +264. File-disjointness blob-proven (no lane touched
+another's surface; WIP untouched by both lanes).
+Build attestation @ db9b4406: exit 0 recorded NEVER trusted · verify-by-grep ci-group 0
+hits · gen-group 0 hits UNFILTERED (no FINALGROM triage needed) · composites 131072×3
+fresh · gen_vectors "src matches registry". Post-docs-commit rebuild = final-tip
+attestation (receipts appended to the integration log when run).
+Recert expectations (locked for the dispatched lane): family total 40 tests (34 baseline
++ scrollscope 2 + enterband 4) ×3 modes · mode-0 editing subset 8 · goldens compare per
+§16.10 pattern · b9 headroom measured (≈1188 expected excluding detach; ≈1130 if the
+owner opts inclusion — detach branch fix-splitview-detach @22ee6f17 rebases under
+988721f7; cherry-pick of its two commits onto this tip expects NIL conflicts) ·
+WATCHLIST LINE carried verbatim: "edk.act.newline band-bound hunk LANDED +10 B, tightest
+spare 3080=20B" (b1 spares like-modes 26/20/28; old 38B ledger figure was 6080-class).
+F3 RATIFICATION FLIP: the OUTPUT-comment PROVISIONAL marker (engage routine header) is
+now RATIFIED per owner ruling 2027-01-01 ("accept v1 + queue picker"); picker-targeted
+open-B remains the staged destination queued as fast-follow. The OTHER two PROVISIONAL
+markers (:286 restore-dance engineering call, :1332 strings taste note) are deliberately
+UNTOUCHED — separate owner items, scope discipline. Comment-only change, zero code bytes.
+Artifact realignment: DEFERRED to the merge-prep pass alongside the registry EOF
+union-resolve — branch lineage stays source-minimal for reviewability; the 28-file
+unstaged build-artifact churn in this tree is NOT part of any commit here.
+Push-gate law: origin/fix-splitview-strips updates ONLY after integrated recert GREEN;
+then fast-forward push (linear descendant of b2ac9102 ✓), PR-body refresh with all
+receipts, #189 flips READY; #184 central prep (registry union-resolve + body) proceeds
+independently. Detach inclusion = owner call (default D2: fast-follow immediately after).

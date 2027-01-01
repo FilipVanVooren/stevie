@@ -104,8 +104,9 @@
 *   tv.error.visible / tv.ruler.visible
 * OUTPUT
 * engaged: tv.split.mode=1, aslot=current slot, bslot=first other
-* occupied slot (deterministic v1 rule — PROVISIONAL, owner may
-* revisit; the picker-targeted open-B flow lands at stage 4),
+* occupied slot (deterministic v1 rule — RATIFIED per owner ruling
+* 2027-01-01: accept v1; picker-targeted open-B stays the staged
+* destination, queued as fast-follow),
 * posa=budgetA, active=0 (focus stays where the user was), both
 * pane regions painted, both strips drawn. Refusals leave mode=0
 * untouched and raise an honest info-pane hint (§7 refusal rule).
