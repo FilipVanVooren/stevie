@@ -2067,180 +2067,207 @@ edk.act.cmdb.file.delete:
 * bankc vec.13
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.1:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.13           ; | i  p1 = Vector with target address
+              data vec.13            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.2"
 * bankc vec.14
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.2:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.14           ; | i  p1 = Vector with target address
+              data vec.14            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.3"
 * bankc vec.15
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.3:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.15           ; | i  p1 = Vector with target address
+              data vec.15            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.4"
 * bankc vec.16
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.4:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.16           ; | i  p1 = Vector with target address
+              data vec.16            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.5"
 * bankc vec.17
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.5:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.17           ; | i  p1 = Vector with target address
+              data vec.17            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.6"
 * bankc vec.18
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.6:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.18           ; | i  p1 = Vector with target address
+              data vec.18            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.7"
 * bankc vec.19
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.7:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.19           ; | i  p1 = Vector with target address
+              data vec.19            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.8"
 * bankc vec.20
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.8:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.20           ; | i  p1 = Vector with target address
+              data vec.20            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.9"
 * bankc vec.21
 ********|*****|*********************|**************************
 edk.act.cmdb.file.directory.9:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
-              data vec.21           ; | i  p1 = Vector with target address
+              data vec.21            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.file.directory.ide1"
@@ -2639,20 +2666,23 @@ edk.act.cmdb.load:
 * bankc vec.41
 ********|*****|*********************|**************************
 edk.act.cmdb.load.pick:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
               data bankx.exttab+16  ; | i  p1 = Vector in bankx.exttab (slot 41)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.lock"
@@ -2679,40 +2709,46 @@ edk.act.cmdb.lock:
 * bankc vec.43
 ********|*****|*********************|**************************
 edk.act.cmdb.pick.next:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
               data bankx.exttab+20  ; | i  p1 = Vector in bankx.exttab (slot 43)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.pick.prev"
 * bankc vec.44
 ********|*****|*********************|**************************
 edk.act.cmdb.pick.prev:
-        dect  stack
-        mov   r11,*stack            ; Save return address
         ;------------------------------------------------------
-        ; Call function in bank C
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
         ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
               data bankx.exttab+22  ; | i  p1 = Vector in bankx.exttab (slot 44)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
-        ; Exit
+        ; Exit - unreachable while the hook-exit contract holds
         ;------------------------------------------------------
-        mov   *stack+,r11           ; Pop r11
-        b     *r11                  ; Return to caller
+        b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
 * Stub for "edk.act.cmdb.print"

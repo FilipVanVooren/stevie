@@ -17,15 +17,15 @@ vec.9   data  edk.act.cmdb.close.dialog.via ; S2 ALT-1 pilot: SP-repair shim lan
 vec.10  data  edk.act.cmdb.del_char.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.11  data  edk.act.cmdb.end.via  ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.12  data  edk.act.cmdb.file.delete
-vec.13  data  edk.act.cmdb.file.directory.1
-vec.14  data  edk.act.cmdb.file.directory.2
-vec.15  data  edk.act.cmdb.file.directory.3
-vec.16  data  edk.act.cmdb.file.directory.4
-vec.17  data  edk.act.cmdb.file.directory.5
-vec.18  data  edk.act.cmdb.file.directory.6
-vec.19  data  edk.act.cmdb.file.directory.7
-vec.20  data  edk.act.cmdb.file.directory.8
-vec.21  data  edk.act.cmdb.file.directory.9
+vec.13  data  edk.act.cmdb.file.directory.1.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.14  data  edk.act.cmdb.file.directory.2.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.15  data  edk.act.cmdb.file.directory.3.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.16  data  edk.act.cmdb.file.directory.4.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.17  data  edk.act.cmdb.file.directory.5.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.18  data  edk.act.cmdb.file.directory.6.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.19  data  edk.act.cmdb.file.directory.7.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.20  data  edk.act.cmdb.file.directory.8.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+vec.21  data  edk.act.cmdb.file.directory.9.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 vec.22  data  edk.act.cmdb.file.directory.ide1
 vec.23  data  edk.act.cmdb.file.directory.ide2
 vec.24  data  edk.act.cmdb.file.directory.ide3
@@ -50,10 +50,10 @@ extvec.37 data  edk.act.cmdb.left.via ; S2 fleet B1: SP-repair landing; bare-tai
 extvec.38 data  edk.act.cmdb.linelen.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.39 data  edk.act.cmdb.lineterm.toggle
 extvec.40 data  edk.act.cmdb.load   ;
-extvec.41 data  edk.act.cmdb.load.pick
+extvec.41 data  edk.act.cmdb.load.pick.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 extvec.42 data  edk.act.cmdb.lock   ;
-extvec.43 data  edk.act.cmdb.pick.next
-extvec.44 data  edk.act.cmdb.pick.prev
+extvec.43 data  edk.act.cmdb.pick.next.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+extvec.44 data  edk.act.cmdb.pick.prev.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 extvec.45 data  edk.act.cmdb.print  ;
 extvec.46 data  edk.act.cmdb.proceed
 extvec.47 data  edk.act.cmdb.right.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action

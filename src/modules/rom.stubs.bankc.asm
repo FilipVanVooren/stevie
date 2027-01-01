@@ -1256,3 +1256,303 @@ edk.act.cmdb.right.via:
         ai    tmp0,>4                  ;   (r11 + source-bank address)
         mov   tmp0,@tv.fj.stackpnt
         b     @edk.act.cmdb.right       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.pick.next" - SP-repair shim
+* bankc vec.43
+********|*****|*********************|**************************
+edk.act.cmdb.pick.next.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 43 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.pick.next       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.pick.prev" - SP-repair shim
+* bankc vec.44
+********|*****|*********************|**************************
+edk.act.cmdb.pick.prev.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 44 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.pick.prev       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.load.pick" - SP-repair shim
+* bankc vec.41
+********|*****|*********************|**************************
+edk.act.cmdb.load.pick.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 41 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.load.pick       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.1" - SP-repair shim
+* bankc vec.13
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.1.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 13 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.1       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.2" - SP-repair shim
+* bankc vec.14
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.2.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 14 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.2       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.3" - SP-repair shim
+* bankc vec.15
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.3.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 15 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.3       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.4" - SP-repair shim
+* bankc vec.16
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.4.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 16 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.4       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.5" - SP-repair shim
+* bankc vec.17
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.5.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 17 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.5       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.6" - SP-repair shim
+* bankc vec.18
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.6.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 18 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.6       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.7" - SP-repair shim
+* bankc vec.19
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.7.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 19 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.7       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.8" - SP-repair shim
+* bankc vec.20
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.8.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 20 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.8       ; Bare-tail to the moved action
+
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.9" - SP-repair shim
+* bankc vec.21
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.9.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot):
+        ; rom.farjump pushes tmp0-tmp3 onto the VALUE stack and
+        ; r11+source-bank onto the FARJUMP stack (tv.fj.stackpnt),
+        ; expecting an UNWINDING target to pop them via
+        ; rom.farjump.return. The moved action hook-exits
+        ; (tail -> debounce -> tmgr1) and never unwinds, so
+        ; repair both leaks here, then bare-tail to the real
+        ; action with a pristine-equivalent stack. Instruction
+        ; forms verified against tree idioms: ai r9 (spectra2
+        ; fio_dsrlnk.asm:70), @tv.fj.stackpnt access
+        ; (rom.farjump.asm:67/72). Slot 21 is retargeted from
+        ; the action label to this shim via the registry.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edk.act.cmdb.file.directory.9       ; Bare-tail to the moved action
