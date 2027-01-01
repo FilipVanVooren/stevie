@@ -806,7 +806,9 @@ split.copy.pane.exit:
 *              reused — one spelling per concept)
 *   zone: 67 wide when active ('(here)' owns 70-75), else 80.
 *   Active strip ALSO carries inverted-video TAT (primary
-*              indicator); inactive strips normal tv.topcolor.
+*              indicator); inactive strips the plain live tenant
+*              tv.color & >00ff (WIP §16.10: the dead tv.topcolor
+*              word was the pre-fix reader — black-on-black).
 * Unbound slots (defensive; validation forbids them post-engage)
 * blank their row.
 ********|*****|*********************|**************************
@@ -835,9 +837,9 @@ split.render.strips:
 * lives in a tmp register across any call.
 *--------------------------------------------------------------
 * Segment order: blank (xpym2v of the ROM space literal to the
-* row's SIT address, add-loop computed) -> TAT colour (inverted
-* nibble-swap of tv.topcolor when active) -> tag -> name ->
-* star -> '(here)'. Every segment repositions @wyx first. The
+* row's SIT address, add-loop computed) -> TAT colour (live tenant
+* tv.color & >00ff; inverted nibble-swap of it when active) -> tag ->
+* name -> star -> '(here)'. Every segment repositions @wyx first. The
 * dirty star comes from the RESIDENT @edb.dirty gated on
 * lens-match — no stub, no state word.
 ********|*****|*********************|**************************
@@ -892,7 +894,9 @@ split.strip.one.bdone:
         li    tmp1,split.spaces80
         li    tmp2,80
         bl    @xpym2v
-        mov   @tv.topcolor,@parm1
+        mov   @tv.color,tmp0         ; LIVE tenant — see the named-path
+        andi  tmp0,>00ff             ; TAT-colour note above (dead
+        mov   tmp0,@parm1            ; tv.topcolor retired reader-side)
         mov   @parm4,tmp1
         mov   tmp1,@parm2
         bl    @vdp.colors.line
@@ -925,13 +929,21 @@ split.strip.one.ddone:
         li    tmp2,80
         bl    @xpym2v
         ;------------------------------------------------------
-        ; TAT colour: active -> inverted video (swap the F18A
-        ; nibbles of tv.topcolor: high=ink, low=paper), else plain.
+        ; TAT colour: LIVE top-line tenant tv.color & >00ff — the
+        ; mode-0 pane.colorscheme.topline idiom (measured >1e on
+        ; fixtures). NOT the dead word tv.topcolor: no writer exists
+        ; tree-wide (measured >0 -> xfilv filled the attribute rows
+        ; >00 -> black-on-black strips; WIP §16.10 / diagnosis §1.3).
+        ; Active -> inverted video (swap the F18A nibbles: high=ink,
+        ; low=paper), else plain. The masked byte is computed ONCE and
+        ; consumed by both branches without crossing any call (tmp0
+        ; stays live across register-only ops — carry-convention safe).
         ;------------------------------------------------------
+        mov   @tv.color,tmp0
+        andi  tmp0,>00ff             ; the attribute-byte half of the tenant
         mov   @parm6,tmp1
         abs   tmp1
-        jeq   split.strip.one.plain
-        mov   @tv.topcolor,tmp0
+        jeq   split.strip.one.colored ; plain: tmp0 already holds the byte
         mov   tmp0,tmp1
         andi  tmp1,>000f             ; paper nibble
         sla   tmp1,4                 ; ... to the ink position
@@ -939,8 +951,6 @@ split.strip.one.ddone:
         sra   tmp0,4                 ; ... to the paper position
         a     tmp1,tmp0              ; disjoint nibbles: add == or
         jmp   split.strip.one.colored
-split.strip.one.plain:
-        mov   @tv.topcolor,tmp0
 split.strip.one.colored:
         mov   tmp0,@parm1
         mov   @parm4,tmp1            ; row
