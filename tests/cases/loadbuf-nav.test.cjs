@@ -535,12 +535,14 @@ test('the hint and legend rows describe the combined interaction honestly', () =
     const all = screenRows(machine, {trim: false});
     const hint = all[GEOM.hint] || '';
     const keys = all[GEOM.keys] || '';
-    // Structure, not full verbatim: the three interaction legs must all
-    // be advertised - cursor selection, the ENTER pick (with the bare
-    // auto fallback disclosed), the digit shortcuts, and F9.
+    // Structure, not full verbatim: the interaction legs must all be
+    // advertised - cursor selection, the ENTER pick, the default-selection
+    // disclosure ('free auto else #1' - the stale nav-era '(#1 auto if
+    // none)' clause described the retired sentinel behavior and was
+    // corrected in data.dialogs.asm), the digit shortcuts, and F9.
     assert.match(hint, /FE\/X/, `hint must name the cursor chords: ${JSON.stringify(hint)}`);
     assert.match(hint, /ENTER/, `hint must name ENTER: ${JSON.stringify(hint)}`);
-    assert.match(hint, /auto/i, `hint must disclose the bare-ENTER auto fallback: ${JSON.stringify(hint)}`);
+    assert.match(hint, /auto/i, `hint must disclose the default-selection behavior: ${JSON.stringify(hint)}`);
     assert.match(hint, /1-9,0/, `hint must keep the digit promise: ${JSON.stringify(hint)}`);
     assert.match(hint, /F9/, `hint must name F9: ${JSON.stringify(hint)}`);
     assert.match(keys, /FE\/X/, `legend must name the cursor chords: ${JSON.stringify(keys)}`);
