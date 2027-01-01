@@ -10,11 +10,17 @@
 *            .mark / .unmark / .paint / .rowxy below copy the
 *            dialog.bufs/dialog.hist vocabulary). The selection rides
 *            @cmdb.dialog.var - the picker family's shared selected-row
-*            field - with >ffff as this prompt's "no highlight yet"
-*            sentinel, so a fresh raise opens unselected and bare ENTER
-*            keeps the shipped auto-#1 behaviour (#179). Highlight
-*            rendering is TAT-only (attribute memory): no row shifts,
-*            nothing resizes - the #173 golden geometry stands.
+*            field. Default-select lane (owner ruling): a FRESH raise
+*            pre-highlights the FIRST FREE slot scanning 1->10, or #1
+*            when every slot is occupied (dialog.loadbuf.defaultsel
+*            below computes it; edk.act.cmdb.load.buf wires the raise).
+*            The old ">ffff opens unselected + bare-ENTER auto-#1"
+*            divergence is retired - ENTER always follows the
+*            highlight. The sentinel/past-limit branches in move/mark/
+*            unmark survive ONLY as disclosed-unreachable corruption
+*            defence (each carries the note). Highlight rendering is
+*            TAT-only (attribute memory): no row shifts, nothing
+*            resizes - the #173 golden geometry stands.
 *
 *---------------------------------------------------------------
 * Architecture (owner-approved shape, two study precedents)
@@ -359,10 +365,13 @@ dialog.loadbuf.width   equ  78          ; Bar fill width - the dialog.bufs.width
 * tmp0,tmp1,tmp2
 *--------------------------------------------------------------
 * Notes
-* Wraps around at both ends, like dialog.bufs.move. The selection
-* rides @cmdb.dialog.var with >ffff as the "no highlight yet"
-* sentinel: from it, DOWN enters at the first row and UP at the
-* last, like walking in from beyond either end.
+* Wraps around at both ends, like dialog.bufs.move.
+* SENTINEL DISPOSITION (default-select lane): the fresh raise now
+* pre-selects (dialog.loadbuf.defaultsel), so @cmdb.dialog.var is
+* always a valid row while this prompt is modal and the .fresh
+* branch below is UNREACHABLE DEFENCE - kept because a sane
+* walk-in-from-either-end fallback costs fewer bytes than the crash
+* surface a corrupted selection word would open in rowxy/paint.
 ********|*****|*********************|**************************
 dialog.loadbuf.move:
         .pushregs 3
@@ -418,10 +427,12 @@ dialog.loadbuf.move.set:
 *--------------------------------------------------------------
 * Notes
 * Guarded: the repaint callers (the confirm swap and the error-stay
-* reroute in edk.act.cmdb.load.buf) run on EVERY prompt path, and an
-* unselected prompt must stay bar-free - the sentinel/past-cap check
-* makes this idempotent. The dialog.bufs.mark shape otherwise, plus
-* the guard.
+* reroute in edk.act.cmdb.load.buf) run on EVERY prompt path, and the
+* raise path marks right after the panel render - the sentinel/past-cap
+* check makes mark idempotent AND keeps a corrupted selection word from
+* painting a bar BELOW the pane rows (rowxy would address pane chrome).
+* Under the default-select invariant the guard's negative path is
+* UNREACHABLE DEFENCE. The dialog.bufs.mark shape otherwise.
 ********|*****|*********************|**************************
 dialog.loadbuf.mark:
         .pushregs 3
@@ -456,9 +467,9 @@ dialog.loadbuf.unmark:
         .pushregs 3
         dect  stack
         mov   @wyx,*stack           ; Save the caller's cursor position
-        mov   @cmdb.dialog.var,tmp0 ; Same guard as mark: an unselected
-        c     @edb.table.limit,tmp0 ; prompt carries no bar to lift
-        jle   dialog.loadbuf.unmark.done
+        mov   @cmdb.dialog.var,tmp0 ; Same guard as mark: past-cap / sentinel
+        c     @edb.table.limit,tmp0 ; is unreachable defence under the
+        jle   dialog.loadbuf.unmark.done ; default-select invariant
         bl    @dialog.loadbuf.rowxy ; Cursor position of the selected row
         mov   @tv.color,tmp3        ; Color combination
         swpb  tmp3                  ; Swap to the colors of a normal row
@@ -524,6 +535,69 @@ dialog.loadbuf.rowxy:
                                     ; extent)
         mov   tmp0,@wyx             ; Set cursor position
         b     *r11                  ; Return to caller
+
+***************************************************************
+* dialog.loadbuf.defaultsel
+* Compute the fresh-raise default highlight (owner default-select
+* ruling): the FIRST FREE slot scanning 1->limit, or row #1 when
+* every slot is occupied
+***************************************************************
+* bl  @dialog.loadbuf.defaultsel
+*--------------------------------------------------------------
+* INPUT
+* none (reads @edb.table.limit; occupancy comes from the same
+*        bank-8 slotsDirty query the render loop uses)
+*--------------------------------------------------------------
+* OUTPUT
+* @cmdb.dialog.var = the default selected row (base 0). NO paint - the
+*        caller marks AFTER the panel render: the render strip-clears
+*        TAT, so an earlier bar would be wiped.
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1 (.pushregs 2)
+*--------------------------------------------------------------
+* Notes
+* Occupancy source: edb.file.slotsDirty (farjump: bank 8, slot 22 -
+* already REGISTERED in the vector registry, zero delta). No native
+* FCB-table window mapping exists for bank 9 (the table enter/exit
+* pair is bank-8-private), and adding a stub would touch
+* build/vector-registry.txt - the existing registered stub is the
+* brief-preferred route. Stub-result
+* stability in this exact modal context is pinned by the committed
+* suite cross-checking the computed selection against the white-box
+* FCB state word across boot-empty, partial-fill and full-table
+* states. Call discipline copied verbatim from the render loop:
+* the slot index lives in @parm2 (it SURVIVES the stub round trip;
+* scratch registers do NOT - measured, see the loop's tmp4 note),
+* and the state is read from @outparm1 immediately after each call
+* with nothing in between that could clobber it. The active-slot
+* resident-dirty exception inside slotsDirty colors only the
+* dirty-vs-clean split - the FREE verdict (>fffe) comes from the
+* edb.fcb.state word, the same one the white-box oracle reads.
+* Context parity: this runs inside the very raise flow whose
+* fields -> panel render has called slotsDirty + edb.file.name per
+* row since #179/#180 shipped - no new framed-hop exposure.
+********|*****|*********************|**************************
+dialog.loadbuf.defaultsel:
+        .pushregs 2                 ; Preserve R11 + tmp0-tmp2
+        clr     @parm2              ; Scan starts at slot 0 (#1)
+dialog.loadbuf.defaultsel.loop:
+        bl      @edb.file.slotsDirty ; i @parm2 = slot; o @outparm1 state
+        mov     @outparm1,tmp1      ; State, read IMMEDIATELY after the call
+        ci      tmp1,>fffe
+        jeq     dialog.loadbuf.defaultsel.set ; First free slot wins - the
+                                              ; INDEX rides @parm2, NOT the
+                                              ; state word (>fffe is the
+                                              ; FREE MARKER, not a row!)
+        inc     @parm2              ; The index survived the round trip
+        mov     @edb.table.limit,tmp0
+        c       @parm2,tmp0         ; C-compare: jlt = @parm2 < limit
+        jlt     dialog.loadbuf.defaultsel.loop
+        clr     @parm2              ; Scan exhausted: every slot occupied ->
+                                    ; row #1 (owner ruling)
+dialog.loadbuf.defaultsel.set:
+        mov     @parm2,@cmdb.dialog.var
+        .popregs 2                  ; Restore and return
 
 ***************************************************************
 * Panel-local literals
