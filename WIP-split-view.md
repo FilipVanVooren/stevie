@@ -2051,3 +2051,77 @@ indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 
 (pane B genuinely usable), hint-defect fix. Remaining original-S1 scope: stage-3c band clamping
 (inventoried §16.8), stage 4a/4b/4c-impl (dispositions + 4c hook-site FOUND in §16.8).
 D2–D7/Q4/Q5 ratified ORCHI-ENDORSED (provisional at PR review). Next lane: S1 stage 3.
+
+## §17. Owner field-trial round 2 — DIAG-2 verdicts; fix commissions ON HOLD (2027-01-01 evening)
+
+Owner tested the FIXED-build binaries (PR #189 handoff set) and reported three items: (1) flicker —
+"both header rows are cleared and content rewritten on each scroll ... seems a buffer row too many
+is written. Is there a need to clear and refresh both header lines?"; (2) "pressing ENTER confuses
+splitview and cursor then does not longer respect view boundaries"; (3) question — with 6 buffers
+open, how is the split pair chosen?
+
+Diagnostic lane #2 (read-only; dual-tree attribution PRE fa712972 vs FIXED b2ac9102; composites
+proven code-identical — cmp -l 3-byte diff = build timestamp) resolved all three. Report of record:
+`/Users/filipvv/github/ti994a/wip-splitview-diag2/REPORT.md` (534 lines; probes untracked in that
+worktree; logs preserved). Attribution headline: **none of the three was caused by the fix commits**
+— the strips now render, so pre-existing write-churn and cursor escapes became VISIBLE for the first
+time (PRE-EXISTING-but-now-VISIBLE class; censuses byte-identical on both trees).
+
+### §17.1 F1 — scroll flicker / "row too many": REPRODUCED, PRE-EXISTING, made visible
+Measured frame-by-frame: (a) SMEAR — image row posA canonically holds stale bytes; every event frame
+the full dump writes them onto strip-B's screen row (content-match proven: "AAA 14" == image[13]);
+(b) POLICY — `split.render.strips` (split.engine.asm:831-841) unconditionally clears+rewrites BOTH
+strips per event (strip.task deliberately state-free), though the minimal correct scope for a pure
+scroll is ZERO repaints (invariance argument: strip pixels depend only on tag#/name/active-flag/
+dirty-star-gate, none of which a scroll changes; measured: no strip endpoint ever changed).
+Jump-events additionally fully blank strip-A row 0 for one tick (~16 ms — the visible flicker); that
+writer is NOT instruction-attributed (withheld; do-not-commission-blind rule stands). "Row too many"
+adjudicated literally: no geometry row is written that shouldn't exist (off-by-one candidate classes
+refuted except separator double-write, CONFIRMED as a class), but two extra rows take write traffic
+per event that shouldn't be touched at all. Fix sketches READY, NOT COMMISSIONED (owner hold):
+S1 de-smear (keep image row posA holding strip-B's rendered SIT bytes so the dump reproduces instead
+of smearing; ~+20-30 B, bank 9) → S2 scope the event pass to the ACTIVE strip only (~±0-10 B b9;
+requires S1 first; engage/paint keep dual renders); combined ~+30-50 B all bank 9 (1294 B spare).
+S3 (jump-blank) forensic-first. Pin sketch `splitview.scrollscope`: bounded single-cell polls, RED
+today on both trees, green expected under S1(+S2), modes ×3.
+
+### §17.2 F2 — ENTER boundary escape: REPRODUCED + ROOT-CAUSED, PRE-EXISTING
+Root cause (file:line): `edk.act.newline` (edk.fb.mod.asm:53-75, BANK 1) bounds its row-walk against
+raw `@fb.scrrows` (window), missing the stage-3c band clamp (@tv.split.budlim) that fb.cursor.down /
+fb.goto.toprow / paint-entry carry. Trigger pinned: ENTER with cursor at fb.row == budlim−1 →
+escapes to budlim (drawn block measured ON strip-B's row); repeated ENTER walks the logical cursor
+across pane B's ENTIRE band to scrrows−1 while down-keys stick-scroll the window beneath it;
+recovery via pane-switch or up-key measured empirically. Isolation SEQ A-D deterministic on BOTH
+trees. Keymap binds edk.act.enter twice (fast-repeat :16 + :62) — both routes share the defect.
+Fix sketch READY, NOT COMMISSIONED: fb.cursor.down idiom verbatim (~+8 B) — lands against bank 1's
+38 B LOW-watchlist spare (fits ~30 B over; if bank-reorg S2 proceeds the pressure evaporates);
+scrolled-branch semantics + the second @fb.scrrows read at :64 belong to the commissioned lane;
+mode-0 behaviour provably unchanged (gate reads 0 → classic bound). Pin `splitview.enterband`:
+red-green, user-producible positioning only, fails today on both trees. Same-family audit: 10
+further tenants read @fb.scrrows with zero budlim reads (edk.fb.del/goto/mov.paging/mov.word/
+mov.leftright, fb.cursor.up/home, goto.nextmatch/prevmatch, edk.fb.ruler) — VERIFICATION WORKLIST,
+not findings (some plausibly indirectly protected).
+
+### §17.3 F3 — pane-B pairing rule: ANSWERED (probe-confirmed, 5 setups × both trees)
+Implemented rule (split.engine.asm:221-268/:325-347, engage G4 walk): scan slots ASCENDING; in-use
+iff raw FCB state == >ffff via native table read (NOT slotsDirty — measured phantom-slot corruption);
+**pane B = FIRST in-use slot != current**; pane A = current slot; focus stays A. With 6 buffers open
+(#1..#6 in slots 0..5): sitting on #3 splits **#3 vs #1** (lowest-numbered occupied ≠ current — NOT
+the neighbour); on #6 likewise #1. Refusal hint "Split needs two open buffers." when <2 in-use. The
+bind comment marks the rule PROVISIONAL ("deterministic v1 — owner may revisit; picker-targeted
+open-B flow lands at stage 4") → owner acceptance-or-redesign is a pending product decision
+(interacts with the survivor-choice item: collapse survivor is FLOW-driven; the binding choice has
+no influence on it). Doc divergences flagged: WIP:752 slotsDirty oracle superseded (ledger drift;
+one-line correction when the doc next ships); '(here)' col 70-vs-72 comment staleness (actual 72-77).
+
+### §17.4 Parked alongside + HOLD state
+- Dirty-marker finding (owner, during S1-testing): "file changed marker of the first buffer is not
+  on row 0, near row 12". Triage so far: dirtyrow suite 3/3 green @3080 on dev-equivalent tree;
+  fb.rowdirty = internal partial-dump flag block (invisible plumbing); the visible dirty '*' lives
+  in the strip identity line cols 65-66 (lock 'L' 67-68); **bank-reorg S1 is byte-proven inert**
+  (#188 acceptance: all bins identical ×3 modes except stamps) ⇒ cannot be S1-caused on any build.
+  Awaiting owner: surface identification, producing state, build provenance.
+- **OWNER HOLD (Jan 1 evening): "Do not proceed."** No fix lane commissioned; PR #189 stays draft
+  at b2ac9102; this section is an uncommitted working-tree note (commit decision deferred to owner).
+  Resume protocol: on GO, commission F1 (S1→S2 order, S3 forensic-first) and F2 (clamp + pin +
+  sibling worklist) as disjoint lanes per shipping §2 brief law; red-green pins mandatory.
