@@ -1,6 +1,6 @@
 ---
 name: shipping
-description: How Stevie work ships today — the owner ↔ orchestrator ↔ worker lane split, bounded lane briefs, isolated worktrees, verify-by-grep build gates, tracked-artifact realignment, version-bump ceremony, manual/images/PDF pipeline, review gates against a known-red floor, central merge mechanics, and the working-digest ledger. Use when dispatching a worker lane, reviewing or accepting a diff, pushing/opening/merging a PR (especially stacked PRs), provisioning a fresh worktree, bumping the version, or arguing whether a red test is yours. This skill holds LAW; volatile state (headroom, current version, open PRs, which suites are mid-flux) lives in the digests named at the bottom — never hardcode it here.
+description: How Stevie work ships today — the owner ↔ orchestrator ↔ worker lane split, bounded lane briefs, isolated worktrees, verify-by-grep build gates, tracked-artifact realignment, version-bump ceremony, manual/images/PDF pipeline, review gates against a known-red floor, central merge mechanics, the working-digest ledger, and task-duration planning (predicted bands per complexity class). Use when dispatching a worker lane (including its duration prediction, §12), reviewing or accepting a diff, pushing/opening/merging a PR (especially stacked PRs), provisioning a fresh worktree, bumping the version, or arguing whether a red test is yours. This skill holds LAW; volatile state (headroom, current version, open PRs, which suites are mid-flux) lives in the digests named at the bottom — never hardcode it here.
 ---
 
 # Shipping: how work lands in this repo
@@ -45,7 +45,7 @@ dependent stacked before its base is proven merged (§3), violates the loop.
 
 ## 2. Lane brief template (dispatch contract)
 
-Every dispatch carries all six elements. A brief missing one is incomplete —
+Every dispatch carries all seven elements. A brief missing one is incomplete —
 the worker may ask, or proceed only on the parts that are stated.
 
 1. **Mission + why.** What ships and what problem it solves, one paragraph.
@@ -65,6 +65,9 @@ the worker may ask, or proceed only on the parts that are stated.
    vacuous test passes as vacuous; disclose stale artifacts you could not
    refresh. Candour kept reviews fast in practice; concealment cost extra
    rounds every time it happened.
+7. **Duration prediction.** The complexity class and predicted band from
+   §12, plus the separately-budgeted orchestrator overhead. A lane without a
+   stated prediction is unpriced.
 
 ## 3. Disjointness and stacking laws
 
@@ -332,6 +335,47 @@ Persistent ledgers live OUTSIDE the repo, in the working directory:
 Separation of concerns, non-negotiable: **skills hold law; digests hold
 state.** Never cross-contaminate — a volatile number does not belong in a
 skill, and a rule does not belong in a digest.
+
+## 12. Task-duration planning (law)
+
+Every dispatch predicts its own duration BEFORE launch, from the measured
+band table below; the actual is recorded at close-out and compared. Bands
+are law for estimates; the anchor lists are observed examples that grow
+with bookkeeping, never hardcoded volatile counts.
+
+| Complexity class | Predicted wall (worker clock) | Anchors observed (example) |
+|---|---|---|
+| Micro-probe / single traced question | 5–15m | skills-doc write-out |
+| Focused diagnostic — known suspect + repro specified | 15–25m | picker-marker probe, red-residue diag, loadbuf diag |
+| Open-ended forensic sweep — multi-hypothesis verdicts | 25–60m | ownerdiag, corruption diag, GC round-2 cycles |
+| Spike with design output (code + design docs/certs) | 25–35m | split-view S0 spike |
+| Single-defect fix lane — RED-proof → green → gates → PR | 35–50m | hint sidetask, errline fix, nav feature, loadbuf stack |
+| Stacked multi-commit feature | 50–90m, +~15m per additional clean commit | loadbuf 4-commit stack; engine-stage chain outlier |
+| New-subsystem stage package — design + impl + batteries + certs | 60–105m | split-view S1 stage packages |
+| Resume / correction cycle under a new ruling or sync | 10–15m | indicator sync→PR cycle |
+
+Three additive laws:
+
+1. **Orchestrator overhead is separate and real.** End-to-end lane latency =
+   worker clock + review/adjudicate/push overhead; budget +15–30m per lane.
+   Never quote worker clock as end-to-end latency.
+2. **Escalators are never absorbed into base rates.** When any of these is
+   present, price it separately and disclose it: bank-space pressure
+   (relocation sub-lane tax); timing-red discrimination runs (emulator-flake
+   retry tail); hardware-dependency discovery (unbounded until owner
+   knowledge applies); first-run provisioning of a fresh worktree/spectra2
+   copy (+5–10m, amortized once).
+3. **Calibration lives in the digest, not here.** Nightly bookkeeping records
+   predicted vs actual per lane; a band is restated only from repeated
+   observation of its class, and any citation of a band quotes its sample
+   size. Running anchors and n-counts are state — they belong in the digest
+   ledger; the bands themselves are the durable law.
+
+Measurement method (law for the bookkeeping): duration = run-input creation →
+report-write, cross-checked against commit/PR timestamps. Where the birth
+stamp is unreliable (resumed, pre-compaction, or long-runner lanes), anchor
+downstream on PR-open/merge or commit time and mark the row accordingly.
+Report times, not vibes.
 
 ## Provenance
 
