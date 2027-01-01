@@ -110,6 +110,34 @@ dialog.loadbuf.panel:
         bl    @filv
               data vdp.sit.base,32,vdp.sit.size - ((cmdb.rows + 1) * 80)
         ;------------------------------------------------------
+        ; Mirror the clear into TAT (the per-cell attribute memory).
+        ; The picker's selection highlight lives ONLY here: the filv
+        ; above fills pattern memory and xutst0 draws characters -
+        ; neither ever addresses TAT - so without this strip every
+        ; coloured cell under the raised band survives verbatim
+        ; (wip-loadbufdiag REPORT.md Bug A: a 25-cell bar measured
+        ; inside the dialog frame, row 3 cols 26..50 in the 3080
+        ; census). Same extent as the pattern clear; the fill byte
+        ; comes from the colourscheme shadow word exactly like
+        ; pane.colorscheme.load's fb-area dump does (scheme-driven,
+        ; never hardcoded; scheme-1 default reads ~>f4). cat.barpos
+        ; retires with the bar itself: a stale position would let a
+        ; later colbar.remove scribble nomarkers over the live
+        ; editor (pane.filebrowser.hilight / dialog.main call sites).
+        ; Runs on BOTH invoke paths (raise + confirm repaint) and is
+        ; idempotent; rendering-only - the pane band keeps its own
+        ; TAT via the same extent boundary the pattern clear uses.
+        ;------------------------------------------------------
+        li    tmp0,vdp.tat.base
+        mov   @tv.color,tmp1
+        srl   tmp1,8                  ; MSB to LSB (fb-area attribute)
+        li    tmp2,vdp.sit.size - ((cmdb.rows + 1) * 80)
+        bl    @xfilv                  ; Fill colors
+                                      ; i \  tmp0 = start address
+                                      ; i |  tmp1 = byte to fill
+                                      ; i /  tmp2 = number of bytes to fill
+        clr   @cat.barpos             ; Picker-bar bookkeeping retired
+        ;------------------------------------------------------
         ; NO SAMS page management in this routine - all three reasons
         ; hold independently:
         ;   - the compose literals are NOT behind >b000 (txt.loadbuf.here
