@@ -3,7 +3,7 @@
 
 The cross-bank call layer consists of:
   - vector tables: src/modules/rom.vectors.bank[0-f].asm  (slot -> target label)
-  - stubs:         src/modules/rom.stubs.bank[1-9].asm    (label -> bank+slot)
+  - stubs:         src/modules/rom.stubs.bank[1-9]+c.asm  (label -> bank+slot)
 
 Single source of truth after generation:
   - build/vector-registry.txt   (vector slots + ordered stub blocks)
@@ -54,8 +54,13 @@ REGISTRY = os.path.join(BUILD, "vector-registry.txt")
 RAWDIR = os.path.join(BUILD, "stub-raw")
 
 VECTOR_BANKS = [f"{i:x}" for i in range(1, 16)]        # bank1..bankf (0 excluded)
-STUB_BANKS = [str(i) for i in range(1, 10)]            # banks with stub content
-EMPTY_STUB_BANKS = [f"{i:x}" for i in range(10, 16)]   # placeholder stub files
+# 'c' promoted by bank-reorg S1 while still empty: generation must render its
+# (empty) registry section instead of the placeholder, so stage S2 only edits
+# the registry. EMPTY_STUB_BANKS derives from the remainder to keep the two
+# lists disjoint by construction.
+STUB_BANKS = [str(i) for i in range(1, 10)] + ["c"]    # banks with stub content
+EMPTY_STUB_BANKS = [b for b in (f"{i:x}" for i in range(10, 16))
+                    if b not in STUB_BANKS]            # placeholder stub files
 
 BANNER = "*" * 63
 SUBBAN = "********|*****|*********************|**************************"
@@ -161,7 +166,7 @@ REGISTRY_HEADER = [
     "#",
     "# Single source of truth for:",
     "#   vector slots -> src/modules/rom.vectors.bank[1-f].asm",
-    "#   stub blocks  -> src/modules/rom.stubs.bank[1-9].asm",
+    "#   stub blocks  -> src/modules/rom.stubs.bank[1-9]+c.asm",
     "# Block order within a @stubs section is significant: it fixes the",
     "# address of every stub and trampoline helper in the ROM image.",
     "#",
