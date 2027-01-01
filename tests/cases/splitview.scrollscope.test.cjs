@@ -7,29 +7,54 @@
 // and image row posA — the strip-B EXCLUSION row — historically held STALE
 // band bytes, so those bytes were SMEARED onto screen row posa+1 (strip B's
 // row) on every event and repaired by the next tick's dual-strip repaint.
-// Jump-family events additionally blanked strip-A row 0 for one tick (writer
-// NOT instruction-attributed — S3, deliberately NOT asserted here; measured
-// separately by the lane's observation probe and reported, not pinned).
 //
-// FIXES PINNED HERE (S1 de-smear + S2 event-pass scoping):
-//   S1 — image row posA canonically holds strip B's CURRENT rendered SIT
-//     bytes (split.sync.imageB after every pane-B render), so the full dump
-//     REPRODUCES the strip instead of smearing stale text onto it.
-//   S2 — the EVENT pass (split.strip.task) repaints ONLY the ACTIVE strip;
-//     engage/paint/switch keep the dual render.strips. Provably sufficient
-//     for pure scrolls by the §1.4 invariance argument (a strip row's pixels
-//     depend only on tag/name/active-flag/star/'(here)' — none of which a
-//     scroll changes); minimal correct scope for a pure scroll is ZERO strip
-//     repaints, and S1 makes the untouched inactive row dump-stable.
+// FIX PINNED HERE — S1 DE-SMEAR: image row posA canonically holds strip B's
+// CURRENT rendered SIT bytes (split.sync.imageB after every pane-B render),
+// so the full dump REPRODUCES the strip instead of smearing stale text onto
+// it. (The companion sketch S2 — event-pass scoping to the active strip —
+// was ANALYZED AND HELD by this lane on measurement: the per-event dual
+// repaint is also the sole repair writer for NON-SCROLL disturbances of the
+// inactive strip's TAT row — a ^K dialog round-trip overlays both strip rows
+// and cancel restores TEXT but leaves the inactive row's attributes at the
+// dialog background permanently under active-only scoping (probe-dialog.cjs
+// receipts: >f4x80 residue surviving +120 frames and movement keys, healed
+// only by the switch/paint dual path); the family pin "strip attrs survive a
+// ^K dialog round-trip" red-proves the regression. Escalated per the
+// tripwire rule — see scratch/f1-scrollscope/LANE-LOG.md.)
 //
-// USER-VISIBLE ASSERTION: across a real 1-line boundary scroll driven with
-// frame-accurate raw-key capture, NEITHER strip row may show ANY disturbance
-// in ANY sampled frame — no all-space row, no stale-image prefix ('AAA'
-// band text) at row posa+1, no text churn at all — and the settled state
-// must equal the pre-event baseline on both rows (text + attribute grids).
-// On the pristine base this suite is RED: the measured smear tick (§1.3:
-// row 14 "#2 DSK1.TWO" -> "AAA 14..." for one observable tick) trips the
-// per-frame equality.
+// USER-VISIBLE ASSERTION (refined by in-lane measurement — see below):
+// across a real 1-line boundary scroll driven with frame-accurate raw-key
+// capture, BOTH strip rows are held to a SUBSTATE contract in EVERY sampled
+// frame — no foreign/stale glyph at any column (the smeared-text class, the
+// pristine RED driver) — all four fixed attribute cells hold their derived
+// theme values every frame, and the SETTLED state equals the pre-event
+// baseline on both rows (text + attribute grids).
+//
+// MEASUREMENT-DRIVEN REFINEMENT (disclosed per house honesty law): the
+// dispatch sketch's blanket "no all-space row 0" window clause encoded the
+// diagnosis's jump-only characterisation of the row-0 blank. The lane probes
+// (scratch/f1-scrollscope/probe-row0.cjs + probe-dialog.cjs, untracked
+// receipts) REFUTE that characterisation: a ONE-TICK strip-row transient
+// fires on plain scroll events TOO, on BOTH trees (pristine-composite A/B
+// proven), and it FOLLOWS WHICHEVER STRIP THE EVENT PASS REPAINTS (dual pass
+// => both rows eligible; measured on the S1-only build: the pane-B leg's
+// inactive row 0 exposes a '' frame at post+1). Classification: the "mystery
+// blank writer" of diagnosis §6 is NOT an independent writer — it is
+// strip.one's own blank-then-refill phase exposed across a capture frame
+// when the repaint chain straddles a task-scheduler slice (two deterministic
+// capture phases observed: '' between blank and first segment, and "<k
+// spaces> + baseline tail" mid blank-transfer — e.g. 3080 pane-A reproduces
+// "<72sp>(here)" 3/3 runs). It self-repairs within one tick in every
+// observed leg (scroll/jump × pane A/B), is UNCHANGED by S1, and is S3
+// territory (render-order work, not commissioned). The committed pin
+// therefore tolerates the erosion SYMMETRICALLY on both rows and reports the
+// transient as an observation — never papering over it, never asserting an
+// uncommissioned fix.
+//
+// On the pristine base this suite is RED on both legs: the measured smear
+// tick (§1.3: row 14 "#2 DSK1.TWO" -> "AAA 14..." for one observable tick)
+// violates the substate contract on both legs ('A'@col0 vs '#'@col0), every
+// mode (receipts: "AAA 11"@2480 / "AAA 14"@3080 / "AAA 29"@6080).
 //
 // DISCIPLINE (fix-lane incident classes honoured):
 //   - Event-precision leg via input.holdKey + manual run(1) captures —
@@ -131,6 +156,14 @@ function stripBaseline(machine, st, tag) {
  * The event-precision leg + bounded disturbance window + settled comparison.
  * activeScreenRow: 0 when pane A owns focus, st.posA+1 when pane B does —
  * decides which strip row carries the inverted attribute + '(here)'.
+ *
+ * Window contract (see header refinement note): BOTH strip rows are held to
+ * the SUBSTATE contract every frame — no foreign/stale glyph at any column
+ * (the pristine RED driver: smeared band bytes violate it on both legs);
+ * space-erosion states from the measured pre-existing repaint choreography
+ * are tolerated SYMMETRICALLY because the transient follows whichever strip
+ * the event pass repaints (dual pass today; would be the active strip under
+ * any future S2). Strictness lives in the settled comparison + attribute polls.
  */
 function scrollEventLeg(machine, st, base, activeScreenRow, tag) {
     const vdp = machine.vdp();
@@ -143,20 +176,22 @@ function scrollEventLeg(machine, st, base, activeScreenRow, tag) {
 
     const checkFrame = (fTag) => {
         const rowsRaw = machine.text({trim: false}).split('\n');
-        const tA = rowsRaw[0].replace(/\s+$/, '');
-        const tB = rowsRaw[rowB].replace(/\s+$/,'');
-        // All-space signatures (the jump-blank class on row 0; the
-        // clear+rewrite churn class on row posa+1) — forbidden every frame.
-        assert.notEqual(tA, '', `${tag}/${fTag}: strip-A row went ALL-SPACE`);
-        assert.notEqual(tB, '', `${tag}/${fTag}: strip-B row went ALL-SPACE`);
-        // Text equality against the settled baseline: catches the smear
-        // (stale image[posA] band bytes 'AAA..' landing on row posa+1) and
-        // any other per-event strip churn, in any sampled frame.
-        assert.equal(tA, base.textA,
-            `${tag}/${fTag}: strip-A text disturbed during the event window (pre-fix churn class: blank+repaint)`);
-        assert.equal(tB, base.textB,
-            `${tag}/${fTag}: strip-B text disturbed during the event window — SMEAR signature ` +
-            `(image[posA] stale bytes dumped onto the strip-B row; got "${tB.slice(0, 24)}")`);
+        // SUBSTATE contract on BOTH strip rows: every non-space glyph must
+        // agree with that row's baseline at its column. Catches the smear
+        // class ('A'@col0 vs '#'@col0 — the pristine red, every mode), any
+        // stale-image prefix, foreign segments, dialog-residue text; admits
+        // only the measured self-healing space-erosion transients.
+        for (const [r, baseText] of [[0, base.textA], [rowB, base.textB]]) {
+            const t = rowsRaw[r].replace(/\s+$/, '');
+            for (let c = 0; c < t.length; c++) {
+                if (t[c] !== ' ') {
+                    assert.equal(t[c], baseText[c],
+                        `${tag}/${fTag}: strip row ${r} carries a FOREIGN/STALE glyph at col ${c}: ` +
+                        `got ${JSON.stringify(t[c])}, baseline wants ${JSON.stringify(baseText[c] ?? ' ')} ` +
+                        `(row ${JSON.stringify(t.slice(0, 40))}) — S1 de-smear regression`);
+                }
+            }
+        }
         // Bounded single-cell attribute polls — four FIXED cells only.
         for (const [r, c] of [[0, 0], [0, 72], [rowB, 0], [rowB, 72]]) {
             assert.equal(cellAttr(r, c), attrOf(r),
