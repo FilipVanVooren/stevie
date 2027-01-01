@@ -345,6 +345,38 @@ test('F9 after navigation cancels cleanly and the next raise opens unselected ag
     noCrash(machine, 'F9 cancel + re-raise hygiene');
 });
 
+test('a bare arrow chord ONLY moves the highlight - it never commits (outcome-coverage pin)', () => {
+    // Owner field-report class: "arrow-up highlights the last slot AND the
+    // picker opens without ENTER." The harness never reproduced it (scratch
+    // probes: four injection variants x three VDP modes + a timing-race
+    // bracket), so this pin locks the healthy contract instead of a fix:
+    // after ONE bare chord the prompt must still be up, the dialog ID
+    // untouched, no load started, no confirm raised, and only the selection
+    // word moved. Disclosed: green by construction on pristine dev - it is
+    // a regression lock for the reported class, not a seen-red defect pin.
+    for (const chord of ['up', 'down']) {
+        const machine = boot({ALPHA, BETA, GAMMA});
+        raisePicker(machine, 'DSK1.BETA');
+        waitPrompt(machine);
+        const cap = filesCap(machine);
+        assert.equal(word(machine, 'cmdb.dialog'), 61, 'id.dialog.loadbuf owns the scope');
+        const topBefore = topLineContent(machine);
+
+        machine.press(chord).run(30);
+
+        assert.ok(promptUp(machine), `the prompt must SURVIVE a bare ${chord} chord`);
+        assert.equal(word(machine, 'cmdb.dialog'), 61, `dialog scope must not change after a bare ${chord}`);
+        assert.equal(word(machine, 'loadbuf.pending.slot'), 0, `no target may be staged by a bare ${chord}`);
+        assert.equal(word(machine, 'loadbuf.confirm'), 0, `no confirm may arm on a bare ${chord}`);
+        assert.equal(word(machine, 'loadbuf.inflight'), 0, `no load may start on a bare ${chord}`);
+        assert.ok(!/BETA LINE/.test(machine.text()), `a bare ${chord} chord must not load the file`);
+        assert.equal(topLineContent(machine), topBefore, 'the status line must not move');
+        const sel = selVar(machine);
+        assert.ok(sel >= 0 && sel < cap, `selection must stay in range after a bare ${chord}: ${sel}`);
+        noCrash(machine, `bare-${chord}-no-commit`);
+    }
+});
+
 test('the hint and legend rows describe the combined interaction honestly', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
     raisePicker(machine, 'DSK1.BETA');
