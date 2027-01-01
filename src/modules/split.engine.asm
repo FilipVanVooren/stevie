@@ -44,8 +44,9 @@
 *      values to RESIDENT words (tv.split.*) before any later
 *      phase can squat the carriers.
 *   3. SINGLE-WORD STACK PARK — dect stack/mov now, *stack+ pop
-*      later (fb.restore's proven shape). Only split.paint uses
-*      it (the cursor YX across the body).
+*      later (fb.restore's proven shape). split.paint uses it (the
+*      cursor YX across the body) and, since WIP §16.10, so does
+*      render.strips (parking @wyx around strip segment draws).
 * ZERO new resident RAM is allocated anywhere in this module.
 *
 * Layout (S0-measured pools, D3 strip-styled separator, D5 floors):
@@ -784,6 +785,21 @@ split.copy.pane.exit:
 *                            the statlines gate replaces
 *                            pane.topline with this while mode!=0)
 *--------------------------------------------------------------
+* WYX CONTRACT (WIP §16.10 / diagnosis §3.5): strip.one repositions
+* @wyx before EVERY segment draw (tag/name/star/'(here)' — four
+* write points, last writer wins), so this routine PARKS the caller's
+* cursor YX on entry and RESTORES it on exit — the invariant the
+* replaced pane.topline.asm actively kept (:19/:233) and every
+* consumer assumes (@wyx = logical window-relative cursor YX:
+* vdp.cursor.tat.fb draws/hides the block from it, movement keys
+* increment it relatively, and an image-absolute residue plus the
+* wxyoff mirror offset double-counts onto the bottom chrome row at
+* 6080). The wrap sits HERE — not per-segment — so EVERY caller
+* (engage, paint, strip.task, any future one) and any later segment
+* stays covered. Single-word stack park = carry convention 3
+* (fb.restore/cmdb.refresh_prompt proven shape), balanced before
+* .popregs — farjump-target safe (strip.task rides it).
+*--------------------------------------------------------------
 * Plumbing: the PANE IDENTITY bit rides @parm3 (0 = A, 1 = B —
 * carry convention 2; no callee in strip.one's chain writes
 * parm3 contractually). strip.one derives row/slot/flag from
@@ -814,11 +830,17 @@ split.copy.pane.exit:
 ********|*****|*********************|**************************
 split.render.strips:
         .pushregs 4
+        dect  stack
+        mov   @wyx,*stack            ; park the caller's cursor YX (contract
+                                     ; above: strip.one's segment writes must
+                                     ; not leak into the cursor machinery)
         clr   @parm3                 ; pane A identity
         bl    @split.strip.one
         li    tmp0,1
         mov   tmp0,@parm3            ; pane B identity
         bl    @split.strip.one
+        mov   *stack+,@wyx           ; restore the caller's cursor YX
+                                     ; (dialog.bufs pop-to-memory form)
         .popregs 4                   ; Pop registers and return to caller
 
 ***************************************************************

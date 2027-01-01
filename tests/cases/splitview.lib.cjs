@@ -120,8 +120,10 @@ function rows(machine) {
 //   - themeAttr/invertAttr: the LIVE top-line tenant (tv.color & >00ff, the
 //     mode-0 pane.colorscheme.topline idiom) and its D7 inverted-video pair
 //     (F18A nibble swap) — computed from resident state, never hardcoded.
-//   - attrGrid/blinkCells: raw VRAM attribute-grid scrape (peekVdp8 through
-//     vdp().colorTable) + the frame-diff locator for the drawn cursor block.
+//   - attrGrid/attrRow/attrHist: raw VRAM attribute-grid scrape (peekVdp8
+//     through vdp().colorTable) + histogram aids for failure output.
+//   - cellBlinks: the deterministic drawn-cursor-block probe (poll ONE cell
+//     until its attribute alternates — the block's signature).
 //   - logicalCursorYX/expectedDrawnCell: the window-relative cursor words
 //     and the physical cell vdp.cursor.tat.fb must draw them into.
 // All reads are white-box OBSERVATION of user-producible states (house rule);
@@ -132,7 +134,6 @@ const FIX_SYMBOLS = {
     fbRow: 'fb.row',
     fbColumn: 'fb.column',
     tvColor: 'tv.color',
-    curToggle: 'fb.curtoggle',
 };
 
 function resolveFix() {
@@ -181,41 +182,26 @@ function attrHist(rowAttrs) {
 }
 
 /**
- * Locate the drawn (blinking) cursor cell by PHASE-FLIP sampling.
- *
- * Mechanism (measured, diagnosis-lane refinement): task.vdp.cursor drives
- * vdp.cursor.tat.fb, which INVERTS fb.curtoggle on every call and writes
- * the block cell on the flip-to-show call (hide restores the background on
- * the flip-to-hide call). Settled editor states flip on a ~15-FRAME
- * half-period — a short fixed-window frame diff is phase-LUCK (naive 6-frame
- * scans missed the cell outright after switch cycles). So: capture the
- * attribute grid, poll fb.curtoggle (cheap peek16 per frame, bounded) until
- * it flips, capture again — cells differing between the two phase grids ARE
- * the drawn block. Two grid captures instead of N; bounded and deterministic.
- *
- * Returns {cells: Map "r,c" -> ">before/>after", polled}.
+ * Poll ONE screen cell's VRAM attribute for up to maxPollFrames frames;
+ * returns {values, frames}. The drawn cursor block alternates the cell
+ * between block and background on every task.vdp.cursor call (measured
+ * half-period ~15 frames on settled editor states), so >=2 distinct values
+ * means "the block lives HERE". Deterministic replacement for a full-grid
+ * frame-diff scan, which races concurrent attribute writers (dump passes
+ * carrying mirror-image attrs, strip repaints) and can miss the cell
+ * outright. Early-exits on the second distinct value.
  */
-function drawnCursorCell(machine, rowCount, maxPollFrames = 48) {
-    const togAddr = resolveFix().curToggle;
-    const gridBefore = attrGrid(machine, rowCount);
-    let prev = machine.peek16(togAddr);
-    let polled = 0;
-    let flipped = false;
-    while (polled < maxPollFrames) {
+function cellBlinks(machine, row, col, maxPollFrames = 48) {
+    const vdp = machine.vdp();
+    const addr = vdp.colorTable + row * 80 + col;
+    const seen = new Set([machine.peekVdp8(addr)]);
+    let frames = 0;
+    while (frames < maxPollFrames && seen.size < 2) {
         machine.run(1);
-        polled++;
-        if (machine.peek16(togAddr) !== prev) { flipped = true; break; }
+        frames++;
+        seen.add(machine.peekVdp8(addr));
     }
-    const gridAfter = attrGrid(machine, rowCount);
-    const changed = new Map();
-    for (let r = 0; r < rowCount; r++) {
-        for (let c = 0; c < 80; c++) {
-            const b0 = gridBefore[r][c];
-            const b1 = gridAfter[r][c];
-            if (b0 !== b1) changed.set(`${r},${c}`, `>${b0.toString(16)}/>${b1.toString(16)}`);
-        }
-    }
-    return {cells: changed, polled, flipped};
+    return {values: [...seen].map(v => '>' + v.toString(16)), frames};
 }
 
 /** Logical cursor YX, window-relative (the fb.restore-tail @wyx invariant). */
@@ -243,5 +229,5 @@ module.exports = {
     SPLIT_SYMBOLS, FCB_SYMBOLS, GEOM, SENTINEL_UNBOUND, SPLIT_FLOOR, SPLIT_STRIPS,
     resolve, resolveGuarded, readSplitState, rows,
     FIX_SYMBOLS, resolveFix, themeAttr, invertAttr, attrGrid, attrRow, attrHist,
-    drawnCursorCell, logicalCursorYX, expectedDrawnCell,
+    cellBlinks, logicalCursorYX, expectedDrawnCell,
 };
