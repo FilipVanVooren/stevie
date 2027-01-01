@@ -104,22 +104,38 @@ col.keys.append    equ col.keys.default1
 ; to pages #2/#3 at boot by rom.dialogs2ram) are reachable from
 ; every bank. Bank 8 cannot include this file (residency rules:
 ; no further copies); dialog.loadbuf.fields in bank 9 wires them.
+;
+; Nav-lane wording revision (stacked on #179; owner directive "cursor
+; keys to move up down and enter to pick slot or use the jump shortcut
+; 1-9 and 0"): the hint names all three interaction legs - the FE/X
+; cursor chords (the house spelling, txt.hint.bufs' lead-in), the ENTER
+; pick WITH the bare-auto fallback disclosed (a fresh prompt opens
+; unselected, so bare ENTER still routes auto-#1), and the typed digit
+; shortcuts. Hint-honesty law: every clause matches implemented
+; behavior (edy_loadbuf_no_digits / edy_loadbuf_normal_parse).
 ;--------------------------------------------------------------
 txt.head.loadbuf     byte 20,4,1
                      text ' Load into buffer '
-txt.hint.loadbuf     stri 'ENTER=#1(auto) 1-9,0=slot F9=cancel'
+txt.hint.loadbuf     stri 'FE/X select slot  ENTER pick (#1 auto if none)  1-9,0=slot  F9 cancel'
                      even
 txt.hint.loadbuf2    stri 'Buffer in use - ENTER replace F9 cancel'
                      even
 ; Full-table error-stay hint (owner decision, option A): shown when the
 ; bare-ENTER auto target cannot allocate because every buffer is in use;
-; the prompt survives and steers toward a digit target or F9. WORDING
-; FLAGGED FOR OWNER REVIEW. Wired by dialog.loadbuf.fields' >fffe mode.
-txt.hint.loadbuf3    stri 'No free buffers - digit chooses a slot'
+; the prompt survives and steers toward an explicit slot pick or F9.
+; Nav-lane revision: FE/X navigation reaches the same D2 confirm-replace
+; path the digits feed, so the steer names both. WORDING STILL FLAGGED
+; FOR OWNER REVIEW. Wired by dialog.loadbuf.fields' >fffe mode.
+txt.hint.loadbuf3    stri 'No free buffers - FE/X or digit picks a slot to replace'
                      even
-txt.keys.loadbuf     stri 'ENTER Go  F9 Cancel'
+; Legend mirroring the File Buffers composition ('ENTER Switch  FE/X
+; Select  ...'): key tokens ENTER / FE/X / F9, marked below by their
+; (start-column, length) pairs - the col.keys.hist derivation rule.
+txt.keys.loadbuf     stri 'ENTER Pick  FE/X Select  F9 Cancel'
                      even
-col.keys.loadbuf     byte 0,2,>ff
+; Token spans in 'ENTER Pick  FE/X Select  F9 Cancel':
+;   ENTER @0 len 5 | FE/X @12 len 4 | F9 @25 len 2
+col.keys.loadbuf     byte 0,5,12,4,25,2,>ff
                      even
 
 ;--------------------------------------------------------------

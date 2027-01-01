@@ -3,6 +3,19 @@
 *            file-buffer slot rendered above the command pane while the
 *            picker waits for its target (slot-panel lane).
 *
+*            Cursor-key list navigation (nav lane, stacked on #179):
+*            FCTN E/X move a visible highlight through the rows and
+*            ENTER picks the highlighted slot - the File Buffers (^K)
+*            mechanism mirrored onto this panel (dialog.loadbuf.move /
+*            .mark / .unmark / .paint / .rowxy below copy the
+*            dialog.bufs/dialog.hist vocabulary). The selection rides
+*            @cmdb.dialog.var - the picker family's shared selected-row
+*            field - with >ffff as this prompt's "no highlight yet"
+*            sentinel, so a fresh raise opens unselected and bare ENTER
+*            keeps the shipped auto-#1 behaviour (#179). Highlight
+*            rendering is TAT-only (attribute memory): no row shifts,
+*            nothing resizes - the #173 golden geometry stands.
+*
 *---------------------------------------------------------------
 * Architecture (owner-approved shape, two study precedents)
 *---------------------------------------------------------------
@@ -317,6 +330,200 @@ dialog.loadbuf.panel.lengthset:
         ;------------------------------------------------------
 dialog.loadbuf.panel.reloop:
         b     @dialog.loadbuf.panel.loop
+
+***************************************************************
+* List-navigation helpers (nav lane) - the File Buffers mechanism
+* mirrored: dialog.bufs.move wraps at both ends over the same row
+* bound (@edb.table.limit), and mark/unmark/paint/rowxy copy the
+* dialog.hist/dialog.bufs colour-bar idiom cell-for-cell (same tv.color
+* vocabulary: low byte = the bar, swpb = the normal-row attribute that
+* matches this panel's strip-cleared background, fill extent col 1 ..
+* width over TAT only - pattern memory is never touched, so the rows
+* cannot shift or resize).
+***************************************************************
+dialog.loadbuf.width   equ  78          ; Bar fill width - the dialog.bufs.width vocabulary
+
+***************************************************************
+* dialog.loadbuf.move
+* Select the previous or next slot row of the panel
+***************************************************************
+* bl  @dialog.loadbuf.move
+*--------------------------------------------------------------
+* INPUT
+* @parm1 = >0000 select the previous row, >ffff the next one
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp2
+*--------------------------------------------------------------
+* Notes
+* Wraps around at both ends, like dialog.bufs.move. The selection
+* rides @cmdb.dialog.var with >ffff as the "no highlight yet"
+* sentinel: from it, DOWN enters at the first row and UP at the
+* last, like walking in from beyond either end.
+********|*****|*********************|**************************
+dialog.loadbuf.move:
+        .pushregs 3
+        mov   @cmdb.dialog.var,tmp1 ; Current row (>ffff = none yet)
+        ci    tmp1,>ffff
+        jeq   dialog.loadbuf.move.fresh ; Nothing marked - no bar to lift
+        bl    @dialog.loadbuf.unmark ; Normal colors again
+        mov   @parm1,tmp2           ; Direction of the move
+        jne   dialog.loadbuf.move.down
+        dec   tmp1                  ; One row up
+        ci    tmp1,0                ; Above the top of the list?
+        jlt   dialog.loadbuf.move.wrap ; Yes, wrap around (the
+        b     @dialog.loadbuf.move.set ; dialog.bufs.move idiom)
+dialog.loadbuf.move.wrap:
+        mov   @edb.table.limit,tmp1 ; Last selectable row = limit-1
+        dec   tmp1
+        b     @dialog.loadbuf.move.set
+dialog.loadbuf.move.down:
+        inc   tmp1                  ; One row down
+        mov   @edb.table.limit,tmp0 ; Past the last shown slot? (tmp0 free here)
+        c     tmp1,tmp0             ; C-compare: jlt = tmp1 < limit
+        jlt   dialog.loadbuf.move.set ; No, keep the new row
+        clr   tmp1                  ; Yes, continue at the first slot
+dialog.loadbuf.move.fresh:
+        ; The sentinel start: DOWN enters at the first row, UP at the
+        ; last (the wrap treats "none" as one step beyond each end).
+        mov   @parm1,tmp2
+        jne   dialog.loadbuf.move.fresh.down
+        mov   @edb.table.limit,tmp1
+        dec   tmp1
+        b     @dialog.loadbuf.move.set
+dialog.loadbuf.move.fresh.down:
+        clr   tmp1
+dialog.loadbuf.move.set:
+        mov   tmp1,@cmdb.dialog.var ; Selected row
+        bl    @dialog.loadbuf.mark  ; Color bar on the new row
+        .popregs 3                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.loadbuf.mark
+* Color bar on the selected row
+***************************************************************
+* bl  @dialog.loadbuf.mark
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog.var = Selected row (base 0); >ffff / >= limit = none
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp3
+*--------------------------------------------------------------
+* Notes
+* Guarded: the repaint callers (the confirm swap and the error-stay
+* reroute in edk.act.cmdb.load.buf) run on EVERY prompt path, and an
+* unselected prompt must stay bar-free - the sentinel/past-cap check
+* makes this idempotent. The dialog.bufs.mark shape otherwise, plus
+* the guard.
+********|*****|*********************|**************************
+dialog.loadbuf.mark:
+        .pushregs 3
+        dect  stack
+        mov   @wyx,*stack           ; Save the caller's cursor position
+        mov   @cmdb.dialog.var,tmp0 ; Selection guard: no bar while
+        c     @edb.table.limit,tmp0 ; unselected (sentinel) or past the
+        jle   dialog.loadbuf.mark.done ; cap (bufs idiom: jle = sel >= limit)
+        bl    @dialog.loadbuf.rowxy ; Cursor position of the selected row
+        mov   @tv.color,tmp3        ; Color combination (low byte is the bar)
+        bl    @dialog.loadbuf.paint ; Paint the row
+dialog.loadbuf.mark.done:
+        mov   *stack+,@wyx          ; Restore the caller's cursor position
+        .popregs 3                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.loadbuf.unmark
+* Remove the color bar from the selected row
+***************************************************************
+* bl  @dialog.loadbuf.unmark
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog.var = Selected row (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* none
+*--------------------------------------------------------------
+* Register usage
+* tmp0,tmp1,tmp3
+********|*****|*********************|**************************
+dialog.loadbuf.unmark:
+        .pushregs 3
+        dect  stack
+        mov   @wyx,*stack           ; Save the caller's cursor position
+        mov   @cmdb.dialog.var,tmp0 ; Same guard as mark: an unselected
+        c     @edb.table.limit,tmp0 ; prompt carries no bar to lift
+        jle   dialog.loadbuf.unmark.done
+        bl    @dialog.loadbuf.rowxy ; Cursor position of the selected row
+        mov   @tv.color,tmp3        ; Color combination
+        swpb  tmp3                  ; Swap to the colors of a normal row
+        bl    @dialog.loadbuf.paint ; Paint the row
+dialog.loadbuf.unmark.done:
+        mov   *stack+,@wyx          ; Restore the caller's cursor position
+        .popregs 3                  ; Pop registers and return to caller
+
+***************************************************************
+* dialog.loadbuf.paint
+* Paint one row - entered from mark and unmark (dialog.hist's
+* shared-body shape, minus its pop contract: each caller restores
+* and pops its own frame, which keeps the guards above local)
+***************************************************************
+* @wyx = Position of the row, tmp3 = color combination
+*--------------------------------------------------------------
+* Notes
+* Its OWN register frame (.pushregs 0): the two internal BLs leave
+* R11 pointing at whatever instruction follows them - a bare
+* 'b *r11' tail after bl @xfilv would jump INTO ITSELF (measured:
+* the CPU pinned at that instruction, every later key dead). The
+* frame restores the caller's R11 before returning, the way
+* dialog.hist's shared paint body does through its POPREGS.
+********|*****|*********************|**************************
+dialog.loadbuf.paint:
+        .pushregs 0                 ; Save the caller's R11 across the BLs
+        bl    @yx2pnt               ; Get VDP PNT address for current YX pos.
+                                    ; \ i  @wyx = Cursor position
+                                    ; / o  tmp0 = VDP target address
+        ai    tmp0,vdp.tat.base     ; Position in the color table
+        mov   tmp3,tmp1             ; Color combination (low byte is used)
+        li    tmp2,dialog.loadbuf.width+1
+                                    ; One row plus the column on the left
+        bl    @xfilv                ; Fill colors
+                                    ; i \  tmp0 = Start address in VDP memory
+                                    ; i |  tmp1 = Byte to fill with
+                                    ; i /  tmp2 = Number of bytes to fill
+        .popregs 0                  ; Restore R11 and return to mark/unmark
+
+***************************************************************
+* dialog.loadbuf.rowxy
+* Screen position of the selected row
+***************************************************************
+* bl  @dialog.loadbuf.rowxy
+*--------------------------------------------------------------
+* INPUT
+* @cmdb.dialog.var = Selected row (base 0)
+*--------------------------------------------------------------
+* OUTPUT
+* @wyx = Position of that row
+*--------------------------------------------------------------
+* Register usage
+* tmp0
+********|*****|*********************|**************************
+dialog.loadbuf.rowxy:
+        mov   @cmdb.dialog.var,tmp0 ; Selected row
+        ai    tmp0,dialog.list.first ; Golden first-list row (equ.asm) -
+                                    ; the bar tracks the rendered rows and
+                                    ; nothing moves
+        sla   tmp0,8                ; Row in the MSB of the YX position
+        ori   tmp0,1                ; First column of the bar span (col 0
+                                    ; stays margin, the dialog.bufs.paint
+                                    ; extent)
+        mov   tmp0,@wyx             ; Set cursor position
+        b     *r11                  ; Return to caller
 
 ***************************************************************
 * Panel-local literals

@@ -4,6 +4,17 @@
 *            parse digit target (#1-#9, #10='0'); gate occupied slots with
 *            confirm-replace; proceed via fm.loadfile.slot(@parm7=target).
 *
+*            Cursor-key navigation (nav lane, stacked on #179): FCTN E/X
+*            move a visible highlight through the slot panel (the File
+*            Buffers mechanism mirrored - dialog.loadbuf.move/mark) and
+*            ENTER picks the HIGHLIGHTED slot by feeding @loadbuf.pending.slot
+*            into the SAME occupancy-gate machinery the digits feed (free ->
+*            straight proceed; occupied -> D2 confirm -> #179 same-slot
+*            replace). Typed digits keep their shipped semantics and win
+*            over the highlight when present. A fresh prompt opens
+*            UNSELECTED (@cmdb.dialog.var = >ffff sentinel), so bare ENTER
+*            keeps the auto-#1 canonicalisation route untouched.
+*
 * Caller history (open-flow-autoslot lane): the stage-2b gate in
 * edk.act.cmdb.load used to reach the raise through the bank-8
 * pristine probe when state was non-pristine; skip-by-default made
@@ -105,6 +116,18 @@ edy_loadbuf_init:
                 seto    @loadbuf.outgoing        ; >ffff = no outgoing slot pending
                                            ; (0 is a VALID slot index - the
                                            ; digit-'1'-at-slot-0 case!)
+                ;-----------------------------------------------------------
+                ; Nav lane: open UNSELECTED. @cmdb.dialog.var is the picker
+                ; family's shared selected-row field (dialog.bufs/.hist/.fav);
+                ; the picker that preceded this prompt leaves ITS entry's
+                ; selection behind, and a File-Buffers-style mirror would
+                ; read that stale word as a highlight. The sentinel keeps
+                ; the bar-less start honest AND pins bare ENTER to the
+                ; shipped auto-#1 route (#179): a visible pre-selection at
+                ; raise would contradict it. First arrow press creates the
+                ; highlight (edy_loadbuf_move.* / dialog.loadbuf.move).
+                ;-----------------------------------------------------------
+                seto    @cmdb.dialog.var
                 
                 ;===========================================================
                 ; Capture current descriptor pointer from heap.top
@@ -164,8 +187,51 @@ edk.act.loadbuf.key:
                 ci      tmp0,key.fctn.9
                 jeq     edy_loadbuf_cancel_entry
                 
+                ;---------------------------------------------------
+                ; Cursor-key list navigation (nav lane): FCTN E/X are
+                ; the house cursor-up/down chords - the same scan-code
+                ; class dialog.bufs binds under its own ID (equ.keys
+                ; key.fctn.e/key.fctn.x), dispatched through the
+                ; dialog-scoped keymap entries. One dispatch action
+                ; serves every dialog-scoped key and reads @keycode1
+                ; itself - the dialog.bufs.key convention.
+                ;---------------------------------------------------
+                ci      tmp0,key.fctn.e
+                jeq     edy_loadbuf_move.up
+                ci      tmp0,key.fctn.x
+                jeq     edy_loadbuf_move.down
+                
                 ; Otherwise assume ENTER (or any other bound key) -> enter path
                 jmp     edy_loadbuf_enter_dispatch
+                
+                ;===========================================================
+                ; ARROW HANDLERS (nav lane)
+                ;===========================================================
+edy_loadbuf_move.up:
+                ; Confirm pending? Every key except the ENTER/F9 pair is
+                ; swallowed (the dialog.bufs M2.4 discipline: moving under
+                ; a pending confirm would act on a slot the user is not
+                ; looking at).
+                mov     @loadbuf.confirm,tmp0
+                ci      tmp0,0
+                jne     edy_loadbuf_key_exit
+                clr     @parm1                ; Move up in the list
+                b       @edy_loadbuf_move.do
+edy_loadbuf_move.down:
+                mov     @loadbuf.confirm,tmp0
+                ci      tmp0,0
+                jne     edy_loadbuf_key_exit
+                seto    @parm1                ; Move down in the list
+edy_loadbuf_move.do:
+                ; Typed text is deliberately NOT cleared here: digits keep
+                ; priority over the highlight (edy_loadbuf_normal_parse),
+                ; and the visible command-line text is what explains the
+                ; next ENTER's outcome - hidden state mutation would lie.
+                bl      @dialog.loadbuf.move  ; Same-bank (bank 9) panel helper:
+                                              ; wrap-at-both-ends move + repaint
+                                              ; of the TAT-only color bar
+edy_loadbuf_key_exit:
+                .popregs 2
                 
                 ;===========================================================
                 ; INTERNAL HANDLER IMPLEMENTATIONS BELOW
@@ -191,10 +257,10 @@ edy_loadbuf_cancel_entry:
                 
 edy_loadbuf_normal_parse:
                 ;=== NORMAL PARSE PATH (not in confirm mode) ===
-                ; Get command length; empty -> auto-load into #1
+                ; Get command length; empty -> highlighted slot or auto (#1)
                 bl      @cmdb.cmd.getlength        ; Bank3 vec.N via existing stub
                 mov     @outparm1,tmp0
-                jeq     edy_loadbuf_auto_slot1     ; Length==0 -> auto (#1 default behavior)
+                jeq     edy_loadbuf_no_digits      ; Length==0 -> nav/auto route below
 
                 ;---------------------------------------------------
                 ; Parse the typed target with the resident packer
@@ -221,6 +287,23 @@ edy_loadbuf_normal_parse:
 
 edy_parse_bad:
                 b       @edy_loadbuf_invalid_error
+
+edy_loadbuf_no_digits:
+                ;=== NO TYPED TARGET (nav lane) ===
+                ; Command line empty: the HIGHLIGHTED slot picks when one
+                ; exists (cursor-key navigation mirrors the File Buffers
+                ; dialog), routed INTO the identical occupancy gate the
+                ; digits feed - free slot loads straight in, occupied slot
+                ; raises the D2 confirm and the confirmed ENTER takes the
+                ; #179 same-slot replace path. With no highlight, the
+                ; shipped auto-#1 route stands (#179 spec §6).
+                mov     @cmdb.dialog.var,tmp0
+                c       @edb.table.limit,tmp0 ; Sentinel (>ffff) or past
+                jle     edy_loadbuf_auto_slot1 ; the cap? -> auto (the
+                                              ; bufs/cfg.fav idiom: jle =
+                                              ; sel >= limit)
+                mov     tmp0,@loadbuf.pending.slot
+                b       @edy_loadbuf_check_occupied
 
 edy_loadbuf_slot_ten:
                 ; '0' maps to buffer #10 = slot index 9
@@ -280,6 +363,11 @@ edy_loadbuf_confirm_setup:
                 seto    @parm1                     ; Confirm mode
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: re-point the
                                            ; hint at the confirm variant string
+                bl      @dialog.loadbuf.mark       ; The fields call re-rendered the
+                                           ; whole panel snapshot and wiped the
+                                           ; highlight bar - repaint it. Guarded:
+                                           ; an unselected prompt (the bare-ENTER
+                                           ; auto-route confirm) stays bar-free.
                 bl      @pane.cmdb.draw            ; Repaint so the swapped hint is
                                            ; visible without waiting for a cycle
                 ; Set confirm-pending flag (swallow-all-other-keys discipline kicks in next dispatch)
@@ -485,6 +573,9 @@ edy_loadbuf_fail_full:
                 li      tmp0,>fffe
                 mov     tmp0,@parm1                ; fields: full-table hint variant
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: swap the hint
+                bl      @dialog.loadbuf.mark       ; Repaint the surviving highlight
+                                           ; (error-stay keeps the selection; guarded
+                                           ; for the unselected prompt)
                 bl      @pane.cmdb.show            ; Re-show: proceed hid the pane
                 bl      @pane.cmdb.draw            ; before the load attempt
                 bl      @pane.cursor.blink

@@ -764,13 +764,26 @@ keymap_actions.cmdb:
         ;-------------------------------------------------------
         ; Dialog: Load into buffer (stage-2b WIP §6 shape ii)
         ; Post-pick prompt for targeting specific buffer slot.
-        ; ENTER parses digit/proceeds; F9 cancels entirely.
-        ; Both keys route through single dispatcher reading @keycode1.
+        ; ENTER parses digit/picks the highlighted slot/proceeds;
+        ; F9 cancels entirely. All keys route through the single
+        ; dispatcher reading @keycode1 - the dialog.bufs convention.
         ;-------------------------------------------------------
         byte  key.enter, id.dialog.loadbuf
         data  edk.act.loadbuf.key
         
         byte  key.fctn.9, id.dialog.loadbuf
+        data  edk.act.loadbuf.key
+        
+        ; Cursor-key slot navigation (nav lane, stacked on #179): the
+        ; File Buffers mechanism mirrored - FCTN E/X (the house
+        ; cursor-up/down chords, key.fctn.e/key.fctn.x in equ.keys)
+        ; move the panel highlight, ENTER picks it. Dialog-scoped
+        ; entries only: zero new global bindings, and the editor-scope
+        ; FCTN E/X cursor chords stay untouched outside this ID.
+        byte  key.fctn.e, id.dialog.loadbuf
+        data  edk.act.loadbuf.key
+
+        byte  key.fctn.x, id.dialog.loadbuf
         data  edk.act.loadbuf.key
         ;-------------------------------------------------------
         ; Dialog: find
