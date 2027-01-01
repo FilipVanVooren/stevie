@@ -458,7 +458,7 @@ slot  8 edk.act.cmdb.close.about
 slot  9 edk.act.cmdb.close.dialog.via  S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 slot 10 edk.act.cmdb.del_char.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot 11 edk.act.cmdb.end.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
-slot 12 edk.act.cmdb.file.delete
+slot 12 edk.act.cmdb.file.delete.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
 slot 13 edk.act.cmdb.file.directory.1.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
 slot 14 edk.act.cmdb.file.directory.2.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
 slot 15 edk.act.cmdb.file.directory.3.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
@@ -468,15 +468,15 @@ slot 18 edk.act.cmdb.file.directory.6.via  S2 fleet B2: SP-repair landing; bare-
 slot 19 edk.act.cmdb.file.directory.7.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
 slot 20 edk.act.cmdb.file.directory.8.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
 slot 21 edk.act.cmdb.file.directory.9.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
-slot 22 edk.act.cmdb.file.directory.ide1
-slot 23 edk.act.cmdb.file.directory.ide2
-slot 24 edk.act.cmdb.file.directory.ide3
-slot 25 edk.act.cmdb.file.directory.scs1
-slot 26 edk.act.cmdb.file.directory.scs2
-slot 27 edk.act.cmdb.file.directory.scs3
-slot 28 edk.act.cmdb.file.directory.tipi
-slot 29 edk.act.cmdb.file.new
-slot 30 edk.act.cmdb.file.run
+slot 22 edk.act.cmdb.file.directory.ide1.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 23 edk.act.cmdb.file.directory.ide2.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 24 edk.act.cmdb.file.directory.ide3.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 25 edk.act.cmdb.file.directory.scs1.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 26 edk.act.cmdb.file.directory.scs2.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 27 edk.act.cmdb.file.directory.scs3.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 28 edk.act.cmdb.file.directory.tipi.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 29 edk.act.cmdb.file.new.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
+slot 30 edk.act.cmdb.file.run.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
 slot 31 edk.act.cmdb.find.search
 slot 32 edk.act.cmdb.font1
 slot 33 edk.act.cmdb.font2
@@ -486,7 +486,7 @@ slot 36 edk.act.cmdb.insert.via  S2 fleet B1: SP-repair landing; bare-tails to m
 slot 37 edk.act.cmdb.left.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot 38 edk.act.cmdb.linelen.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot 39 edk.act.cmdb.lineterm.toggle
-slot 40 edk.act.cmdb.load
+slot 40 edk.act.cmdb.load.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
 slot 41 edk.act.cmdb.load.pick.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
 slot 42 edk.act.cmdb.lock
 slot 43 edk.act.cmdb.pick.next.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
@@ -497,7 +497,7 @@ slot 47 edk.act.cmdb.right.via  S2 fleet B1: SP-repair landing; bare-tails to mo
 slot 48 edk.act.cmdb.save
 slot 49 edk.act.cmdb.show.via  S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 slot 50 edk.act.cmdb.unlock
-slot 51 edk.act.cmdb.updir
+slot 51 edk.act.cmdb.updir.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
 slot 52 TRAP
 
 @vectors bankd   # 0/52 slots used
@@ -776,7 +776,7 @@ stub edk.act.cmdb.close.about bankc vec.8 inline variant=plain
 raw  bank1-10-edk.act.cmdb.close.dialog.blk bankc vec.9
 raw  bank1-18-edk.act.cmdb.del_char.blk bankc vec.10
 raw  bank1-19-edk.act.cmdb.end.blk bankc vec.11
-stub edk.act.cmdb.file.delete bankc vec.12 inline variant=plain
+raw  bank1-47-edk.act.cmdb.file.delete.blk bankc vec.12
 raw  bank1-28-edk.act.cmdb.file.directory.1.blk bankc vec.13
 raw  bank1-29-edk.act.cmdb.file.directory.2.blk bankc vec.14
 raw  bank1-30-edk.act.cmdb.file.directory.3.blk bankc vec.15
@@ -786,15 +786,15 @@ raw  bank1-33-edk.act.cmdb.file.directory.6.blk bankc vec.18
 raw  bank1-34-edk.act.cmdb.file.directory.7.blk bankc vec.19
 raw  bank1-35-edk.act.cmdb.file.directory.8.blk bankc vec.20
 raw  bank1-36-edk.act.cmdb.file.directory.9.blk bankc vec.21
-stub edk.act.cmdb.file.directory.ide1 bankc vec.22 inline variant=plain
-stub edk.act.cmdb.file.directory.ide2 bankc vec.23 inline variant=plain
-stub edk.act.cmdb.file.directory.ide3 bankc vec.24 inline variant=plain
-stub edk.act.cmdb.file.directory.scs1 bankc vec.25 inline variant=plain
-stub edk.act.cmdb.file.directory.scs2 bankc vec.26 inline variant=plain
-stub edk.act.cmdb.file.directory.scs3 bankc vec.27 inline variant=plain
-stub edk.act.cmdb.file.directory.tipi bankc vec.28 inline variant=plain
-stub edk.act.cmdb.file.new bankc vec.29 inline variant=plain
-stub edk.act.cmdb.file.run bankc vec.30 inline variant=plain
+raw  bank1-37-edk.act.cmdb.file.directory.ide1.blk bankc vec.22
+raw  bank1-38-edk.act.cmdb.file.directory.ide2.blk bankc vec.23
+raw  bank1-39-edk.act.cmdb.file.directory.ide3.blk bankc vec.24
+raw  bank1-40-edk.act.cmdb.file.directory.scs1.blk bankc vec.25
+raw  bank1-41-edk.act.cmdb.file.directory.scs2.blk bankc vec.26
+raw  bank1-42-edk.act.cmdb.file.directory.scs3.blk bankc vec.27
+raw  bank1-43-edk.act.cmdb.file.directory.tipi.blk bankc vec.28
+raw  bank1-45-edk.act.cmdb.file.new.blk bankc vec.29
+raw  bank1-46-edk.act.cmdb.file.run.blk bankc vec.30
 stub edk.act.cmdb.find.search bankc vec.31 inline variant=plain
 stub edk.act.cmdb.font1 bankc vec.32 inline variant=plain
 stub edk.act.cmdb.font2 bankc vec.33 inline variant=plain
@@ -804,7 +804,7 @@ raw  bank1-21-edk.act.cmdb.insert.blk bankc vec.36
 raw  bank1-22-edk.act.cmdb.left.blk bankc vec.37
 raw  bank1-23-edk.act.cmdb.linelen.blk bankc vec.38
 stub edk.act.cmdb.lineterm.toggle bankc vec.39 inline variant=plain
-stub edk.act.cmdb.load bankc vec.40 inline variant=plain
+raw  bank1-48-edk.act.cmdb.load.blk bankc vec.40
 raw  bank1-27-edk.act.cmdb.load.pick.blk bankc vec.41
 stub edk.act.cmdb.lock bankc vec.42 inline variant=plain
 raw  bank1-25-edk.act.cmdb.pick.next.blk bankc vec.43
@@ -815,7 +815,7 @@ raw  bank1-24-edk.act.cmdb.right.blk bankc vec.47
 stub edk.act.cmdb.save bankc vec.48 inline variant=plain
 raw  bank1-09-edk.act.cmdb.show.blk bankc vec.49
 stub edk.act.cmdb.unlock bankc vec.50 inline variant=plain
-stub edk.act.cmdb.updir bankc vec.51 inline variant=plain
+raw  bank1-44-edk.act.cmdb.updir.blk bankc vec.51
 raw  bank1-11-edk.act.cmdb.debounce.via.blk
 @stubs bank2
 helper bank1
@@ -1162,3 +1162,16 @@ raw  bankc-27-edk.act.cmdb.file.directory.6.via.blk
 raw  bankc-28-edk.act.cmdb.file.directory.7.via.blk
 raw  bankc-29-edk.act.cmdb.file.directory.8.via.blk
 raw  bankc-30-edk.act.cmdb.file.directory.9.via.blk
+# --- S2 fleet B3: 12 SP-repair landing shims (ALT-1 pattern, registry-retargeted slots) ---
+raw  bankc-31-edk.act.cmdb.file.directory.ide1.via.blk
+raw  bankc-32-edk.act.cmdb.file.directory.ide2.via.blk
+raw  bankc-33-edk.act.cmdb.file.directory.ide3.via.blk
+raw  bankc-34-edk.act.cmdb.file.directory.scs1.via.blk
+raw  bankc-35-edk.act.cmdb.file.directory.scs2.via.blk
+raw  bankc-36-edk.act.cmdb.file.directory.scs3.via.blk
+raw  bankc-37-edk.act.cmdb.file.directory.tipi.via.blk
+raw  bankc-38-edk.act.cmdb.updir.via.blk
+raw  bankc-39-edk.act.cmdb.file.new.via.blk
+raw  bankc-40-edk.act.cmdb.file.run.via.blk
+raw  bankc-41-edk.act.cmdb.file.delete.via.blk
+raw  bankc-42-edk.act.cmdb.load.via.blk

@@ -16,7 +16,7 @@ vec.8   data  edk.act.cmdb.close.about
 vec.9   data  edk.act.cmdb.close.dialog.via ; S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 vec.10  data  edk.act.cmdb.del_char.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.11  data  edk.act.cmdb.end.via  ; S2 fleet B1: SP-repair landing; bare-tails to moved action
-vec.12  data  edk.act.cmdb.file.delete
+vec.12  data  edk.act.cmdb.file.delete.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
 vec.13  data  edk.act.cmdb.file.directory.1.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 vec.14  data  edk.act.cmdb.file.directory.2.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 vec.15  data  edk.act.cmdb.file.directory.3.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
@@ -26,15 +26,15 @@ vec.18  data  edk.act.cmdb.file.directory.6.via ; S2 fleet B2: SP-repair landing
 vec.19  data  edk.act.cmdb.file.directory.7.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 vec.20  data  edk.act.cmdb.file.directory.8.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 vec.21  data  edk.act.cmdb.file.directory.9.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
-vec.22  data  edk.act.cmdb.file.directory.ide1
-vec.23  data  edk.act.cmdb.file.directory.ide2
-vec.24  data  edk.act.cmdb.file.directory.ide3
-vec.25  data  edk.act.cmdb.file.directory.scs1
-vec.26  data  edk.act.cmdb.file.directory.scs2
-vec.27  data  edk.act.cmdb.file.directory.scs3
-vec.28  data  edk.act.cmdb.file.directory.tipi
-vec.29  data  edk.act.cmdb.file.new ;
-vec.30  data  edk.act.cmdb.file.run ;
+vec.22  data  edk.act.cmdb.file.directory.ide1.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.23  data  edk.act.cmdb.file.directory.ide2.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.24  data  edk.act.cmdb.file.directory.ide3.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.25  data  edk.act.cmdb.file.directory.scs1.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.26  data  edk.act.cmdb.file.directory.scs2.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.27  data  edk.act.cmdb.file.directory.scs3.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.28  data  edk.act.cmdb.file.directory.tipi.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.29  data  edk.act.cmdb.file.new.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
+vec.30  data  edk.act.cmdb.file.run.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
 vec.31  data  edk.act.cmdb.find.search
 vec.32  data  edk.act.cmdb.font1    ;
 *--------------------------------------------------------------
@@ -49,7 +49,7 @@ extvec.36 data  edk.act.cmdb.insert.via ; S2 fleet B1: SP-repair landing; bare-t
 extvec.37 data  edk.act.cmdb.left.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.38 data  edk.act.cmdb.linelen.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.39 data  edk.act.cmdb.lineterm.toggle
-extvec.40 data  edk.act.cmdb.load   ;
+extvec.40 data  edk.act.cmdb.load.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
 extvec.41 data  edk.act.cmdb.load.pick.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 extvec.42 data  edk.act.cmdb.lock   ;
 extvec.43 data  edk.act.cmdb.pick.next.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
@@ -60,7 +60,7 @@ extvec.47 data  edk.act.cmdb.right.via ; S2 fleet B1: SP-repair landing; bare-ta
 extvec.48 data  edk.act.cmdb.save   ;
 extvec.49 data  edk.act.cmdb.show.via ; S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 extvec.50 data  edk.act.cmdb.unlock ;
-extvec.51 data  edk.act.cmdb.updir  ;
+extvec.51 data  edk.act.cmdb.updir.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
 extvec.52 data  cpu.crash           ;
 
 *--------------------------------------------------------------
