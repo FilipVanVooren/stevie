@@ -1004,3 +1004,7 @@ stub edb.file.saveall bank8 vec.26 lean form=jmp comment="quit-dialog ENTER: bul
 stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3.ret form=bindirect comment="quit-dialog ENTER retry re-raise: plain call+return form (NOT the bank1 show-stub - its tail edk.act.cmdb.show hook-exits without returning; dialog.bufs draws everything itself and consumes dialog.quitmode on the way)"
 stub edb.file.dirty.list bank8 vec.24 lean form=jmp comment="quit-dialog ENTER: dirty-slot count after the save-all walk"
 stub edb.file.winrestore bank8 vec.10 lean form=jmp comment="quit-dialog ENTER quit tail: windows to the active file mapping before tv.quit"
+
+# Bank C: home of the cmdb keyboard-action cluster from reorg stage S2
+# onward (WIP-bank-reorg.md section 6/S1); intentionally empty until S2.
+@stubs bankc
