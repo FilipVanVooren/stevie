@@ -19,10 +19,13 @@
 * File: stevie_bc.asm
 *
 * Bank C "Q"
-* CMDB keyboard actions (wave-1 cmdb reorg S2: 25 of the 26 edk.cmdb.*
+* CMDB keyboard actions (wave-1 cmdb reorg S2: 23 of the 26 edk.cmdb.*
 * handler modules moved here from bank 1; bank 1 reaches them through
-* the vector stub layer. The exception edk.cmdb.file.clip.asm stays in
-* bank 1 — see WIP-bank-reorg.md §10 addendum. Banks B and D remain
+* the vector stub layer. THREE residents-by-exception stay in bank 1:
+* edk.cmdb.file.clip.asm (census miss, WIP-bank-reorg.md §10 addendum),
+* edk.cmdb.file.load.asm (F-C nested-farjump ruling) and
+* edk.cmdb.dialog.asm (proceed rerun-contract revert —
+* delegations/f6-regression/ROOT-CAUSE-REPORT.md). Banks B and D remain
 * reserved to extend A and C later.
 ********************************************************************************
         copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
@@ -91,7 +94,6 @@ main:
         copy  "edk.cmdb.pick.prev.asm"    ; Pick previous file in catalog
         copy  "edk.cmdb.pick.next.asm"    ; Pick next file in catalog
         copy  "edk.cmdb.updir.asm"        ; Go up one directory level
-        copy  "edk.cmdb.dialog.asm"       ; Dialog specific actions
         copy  "edk.cmdb.autoinsert.asm"   ; Auto insert toggle
         copy  "edk.cmdb.linelen.asm"      ; Line length display toggle
         copy  "edk.cmdb.goto.asm"         ; Goto line

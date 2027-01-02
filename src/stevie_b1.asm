@@ -131,6 +131,28 @@ main:
         ; had been "the uniformity argument + build gates" only).
         copy  "edk.cmdb.file.load.asm"    ; Open file (+ FCTN/B explicit picker raise)
         ;-----------------------------------------------------------------------
+        ; Keyboard actions - Command Buffer (wave-1 exception #3 - proceed
+        ; rerun contract; delegations/f6-regression/ROOT-CAUSE-REPORT.md)
+        ;-----------------------------------------------------------------------
+        ; edk.cmdb.dialog.asm RETURNS TO RESIDENT bank 1 per orchestrator ruling
+        ; seq-49 OPTION A. Cause: proceed is the product's ONLY save-and-rerun
+        ; handler - the bank-1 dispatcher stores the pending action as a bank-1
+        ; address (edk.key.process.asm:166) and proceed re-executes it with a
+        ; bare cross-bank `b *tmp0` (edk.cmdb.dialog.asm:35). From bank C that
+        ; branch lands in the bank's zero-padding gap (measured target >74EC
+        ; vs program end >6F76) -> silent residue (multifile.test.cjs:1417 red
+        ; since the #192 merge; standalone pin tests/cases/unsaved-proceed
+        ; .test.cjs committed ahead of this fix per pins-first). Resident
+        ; placement restores the mechanics proven green pre-move byte-for-byte
+        ; (placement-only law, third application; every code ref to this
+        ; module's labels is keymap data-word- or bank-1-code-bound in THIS
+        ; bank - inbound census: ROOT-CAUSE-REPORT.md E11 + OPTION-A-DESIGN.md
+        ; §2). Precedent shape: cfg.clip (census-miss) and file.load (F-C
+        ; nesting) above; cause differs - invalidated cross-bank rerun
+        ; contract. Dead label rides along, flagged NOT deleted:
+        ; edk.act.cmdb.preset (zero tree-wide refs; future cleanup candidate).
+        copy  "edk.cmdb.dialog.asm"       ; Dialog specific actions (proceed etc.)
+        ;-----------------------------------------------------------------------
         ; Logic for Editor Buffer
         ;-----------------------------------------------------------------------
         copy  "edb.line.pack.fb.asm"        ; Pack line into editor buffer

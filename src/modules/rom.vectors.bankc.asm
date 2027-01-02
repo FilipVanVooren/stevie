@@ -5,15 +5,15 @@
 * ROM C: Vectors 1-32 (main table, bankx.vectab)
 *--------------------------------------------------------------
         aorg  bankx.vectab
-vec.1   data  edk.act.cmdb.am.toggle.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
+vec.1   data  cpu.crash             ;
 vec.2   data  edk.act.cmdb.append.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.3   data  edk.act.cmdb.autoinsert.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.4   data  edk.act.cmdb.cfg.clip.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
 vec.5   data  edk.act.cmdb.char.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.6   data  edk.act.cmdb.clear.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.7   data  edk.act.cmdb.clock.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
-vec.8   data  edk.act.cmdb.close.about.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
-vec.9   data  edk.act.cmdb.close.dialog.via ; S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
+vec.8   data  cpu.crash             ;
+vec.9   data  cpu.crash             ;
 vec.10  data  edk.act.cmdb.del_char.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.11  data  edk.act.cmdb.end.via  ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 vec.12  data  edk.act.cmdb.file.delete.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
@@ -48,14 +48,14 @@ extvec.35 data  edk.act.cmdb.home.via ; S2 fleet B1: SP-repair landing; bare-tai
 extvec.36 data  edk.act.cmdb.insert.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.37 data  edk.act.cmdb.left.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.38 data  edk.act.cmdb.linelen.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
-extvec.39 data  edk.act.cmdb.lineterm.toggle.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
+extvec.39 data  cpu.crash           ;
 extvec.40 data  cpu.crash           ;
 extvec.41 data  cpu.crash           ;
 extvec.42 data  edk.act.cmdb.lock.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
 extvec.43 data  edk.act.cmdb.pick.next.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 extvec.44 data  edk.act.cmdb.pick.prev.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 extvec.45 data  edk.act.cmdb.print.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
-extvec.46 data  edk.act.cmdb.proceed.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
+extvec.46 data  cpu.crash           ;
 extvec.47 data  edk.act.cmdb.right.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.48 data  edk.act.cmdb.save.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
 extvec.49 data  edk.act.cmdb.show.via ; S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
