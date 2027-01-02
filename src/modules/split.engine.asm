@@ -669,8 +669,10 @@ split.collapse.exit:
 * 1 evening #2 — survivor = tv.split.active read BY VALUE).
 ***************************************************************
 * bl @split.detach.user      (LOCAL; reached ONLY from the G1'
-*                            retarget relay, which dispatches on
-*                            mode!=0 — the engaged fresh press)
+*                            retarget relay — see FRAME DISCIPLINE
+*                            note in the body: unlinked entry, exit
+*                            routes through split.engage's balanced
+*                            epilogue, never a bare b *r11)
 *--------------------------------------------------------------
 * ORDERING LAW (ruling 2): survivor-slot activation happens BEFORE
 * mode clears. While mode==1 edb.file.activate routes through the
@@ -705,7 +707,19 @@ split.collapse.exit:
 * slot at entry, then the fb.restore cursor-YX contract.
 ********|*****|*********************|**************************
 split.detach.user:
-        .pushregs 1
+        ; FRAME DISCIPLINE (green-mission fix, worker6 Jan 2): this routine is
+        ; entered through the UNLINKED G1' relay (b, not bl), so r11 carries the
+        ; bank-8 intercept's return address. A self-frame (.pushregs/.popregs +
+        ; b *r11) would therefore bypass split.engage's BALANCED .popregs 4
+        ; epilogue on every user close — measured consequence: the key/task
+        ; pipeline wedges permanently (fb.dirty never consumed; keycode1 and
+        ; kb.repeat.key frozen at >c4; screen never repainted), body-content-
+        ; independent (bisect-proven: mode-clear-only variant wedges identically).
+        ; The body is tmp-self-sufficient per carry convention 1 (every value
+        ; re-derived from resident words after each call; parm1 owned at each
+        ; consumption point), so it runs WITHOUT its own frame and exits THROUGH
+        ; split.engage's balanced epilogue — the same idiom the dormant switch
+        ; machinery's exit uses. Frame chain stays balanced for every close.
         mov   @tv.split.active,tmp0    ; survivor = the FOCUSED pane, BY VALUE
         abs   tmp0
         jeq   split.detach.noact       ; active==A: the lens already rests there
@@ -723,7 +737,8 @@ split.detach.noact:
         mov   tmp0,@parm1              ; @parm1 = cursor YX (fb.restore contract)
         bl    @fb.restore              ; bank-9 stub record: full-window repaint,
                                        ; strips + split chrome die with it
-        .popregs 1
+        b     @split.engage.exit       ; BALANCED epilogue: pops engage's frame,
+                                       ; returns to the intercept cleanly
 
 ***************************************************************
 * split.copy.pane
