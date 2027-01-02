@@ -350,7 +350,11 @@ VEC_RE = re.compile(r"^(vec|extvec)\.(\d+)\s+data\s+(\S+)\s*(?:;\s?(.*))?\s*$")
 
 # Bank-specific table quirks (the aorg itself always comes from bankx.vectab:
 # every bank must place its table at the same address for vec.N to work).
-BANK_META = {"8": {"trapfill": "0"}}
+# The former bank-8 quirk {"trapfill": "0"} is REMOVED per the owner rule
+# (Jan 2 2027): a vector is never 0 — undefined/TRAP-filled slots emit
+# cpu.crash like every other bank. Tracked in delegations/vector-zero-audit/.
+BANK_META = {}
+ZERO_OPERANDS = {"0", ">0", "0000", ">0000"}   # never emittable slot words
 
 
 def parse_vectors(path):
@@ -390,6 +394,10 @@ def parse_vectors(path):
 def render_vectors(bank, slots):
     meta = BANK_META.get(bank, {})
     trapfill = meta.get("trapfill", "cpu.crash")
+    if trapfill.strip().lower() in ZERO_OPERANDS:
+        sys.exit(f"error: bank{bank} trapfill {trapfill!r} would emit zero "
+                 f"slot words; owner rule (Jan 2 2027): a vector is NEVER 0, "
+                 f"undefined slots point at cpu.crash")
     hexb = bank.upper()
 
     def slot_lines(lo, hi):
