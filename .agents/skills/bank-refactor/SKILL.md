@@ -226,6 +226,15 @@ Checklist, in order:
 - Freed slots must TRAP-fill, not vanish: slot numbers are addresses; gaps
   are fine, re-use by a different label under an old number is a bug farm.
   `gen_vectors.py compact --reap` renumbers properly when you want packing.
+  The EMITTED WORD for a TRAP-filled slot is a separate question — never
+  zero (next bullet).
+- Vector tables must never carry `data 0` slot words: a zero vector makes
+  any stray jump a silent wrap to >0000. Undefined/TRAP-filled slots point
+  at `cpu.crash` — same word size, address stability preserved, faults
+  loud. Found live in rom.vectors.bank8.asm (vec.23/vec.28, historical
+  reclaim-lane TRAP padding) on owner inspection Jan 2 2027; generator
+  enforcement + migration tracked in `delegations/vector-zero-audit/`;
+  standing grep gate lives in shipping §5 item 5.
 - The build-date string in bank E poisons naive whole-image byte diffs.
 - Raw trampoline blocks are per-target-bank by construction (hard-coded p0);
   copying one and forgetting the `data bank<N>.rom` operand silently jumps
@@ -263,4 +272,16 @@ eight outbound stubs, two dead bank-3 stub records pruned, and
   §Restoring VDP mode 4880. The four-mode citations above were corrected
   surgically (frontmatter, Phase 0, Phase 3, pitfalls); the 2026-12-26
   worked example keeps its original 4880 references verbatim as history.
+- 2027-01-02: Owner inspection of `rom.vectors.bank8.asm` caught
+  `vec.23 data 0` (comment cites the bank-8 overflow reclaim lane's
+  TRAP-padding "for ladder stability") and a bare `vec.28 data 0`.
+  OWNER RULE DECLARED: a vector is NEVER 0; undefined ⇒ `cpu.crash`.
+  Full inventory at declaration time: bank8-only ×2; the other fifteen
+  vector files clean. Context worth knowing: `gen_vectors.py` today
+  normalizes explicit `cpu.crash` registry targets to TRAP and TRAP-fills
+  unused slots (all-or-nothing extension islands) — emission-path mapping,
+  consumer audit, auto-substitution prototype and the migration plan are
+  tracked by the vector-zero-audit lane (`delegations/vector-zero-audit/
+  AUDIT-REPORT.md`). The address-stability rationale SURVIVES the rule
+  change: the sentinel word is the same size as zero.
   Queued since PR #174's disclosure section; night-batch docs lane.
