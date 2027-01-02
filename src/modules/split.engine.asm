@@ -444,10 +444,13 @@ split.engage.exit:
 *     lens into its band of the layout mirror. The dump paths carry
 *     the image to the screen (dumpdirty dst-offset hunk + the
 *     full-dump base override);
-*   - FOREIGN activate: unstage to full-window degradation, then the
-*     standard fb.restore full repaint (interim gap until the stage-4a
-*     routing layer gives foreign activates rebind-active-pane
-*     semantics);
+*   - FOREIGN activate: STAGE 4a pane-target (SEAM-ANALYSIS §4 Option 1):
+*     classify the foreign target with the NATIVE eligibility idiom and,
+*     when it resolves, commit the FOCUSED pane's binding word to the
+*     target slot so the rebind stages through the normal path below —
+*     activation acts INTO the focused pane without dropping the split;
+*     anything unresolvable keeps the pre-4a honest degradation (unstage
+*     to full-window addressing + standard fb.restore full repaint);
 *   - degenerate budgets mid-session: same honest degradation as the
 *     foreign path (§7 coexistence proper is stage-4c territory).
 *--------------------------------------------------------------
@@ -477,12 +480,13 @@ split.paint:
         ;------------------------------------------------------
         ; Binding-match decision (moved here from the bank-8 gate
         ; to keep that bank inside its guard). Match -> paint the
-        ; region below. MISMATCH (foreign activate mid-split — the
-        ; interim gap until the stage-3 routing layer covers
-        ; editor-family actions) -> graceful degradation: hand the
-        ; cursor YX back to the standard single-view full restore
-        ; via the existing bank-4 export (direct farjump form), so
-        ; the screen never lies about which buffer is resident.
+        ; region below. MISMATCH (foreign activate mid-split) ->
+        ; STAGE 4a pane-target classification (below): a resolvable
+        ; in-use target rebinds the FOCUSED pane and stages normally;
+        ; anything else degrades gracefully — hand the cursor YX back
+        ; to the standard single-view full restore via the existing
+        ; bank-4 export, so the screen never lies about which buffer
+        ; is resident.
         ;------------------------------------------------------
         mov   @edb.slot.num,tmp0
         dec   tmp0
@@ -490,13 +494,69 @@ split.paint:
         jeq   split.paint.go
         c     tmp0,@tv.split.bslot
         jeq   split.paint.go
-        ; MISMATCH (foreign activate mid-split — stage 4a will give this
-        ; rebind-active-pane semantics; until then honest degradation):
+        ;------------------------------------------------------
+        ; MISMATCH — STAGE 4a PANE-TARGET (delegations/stage4a/
+        ; SEAM-ANALYSIS.md §4 Option 1; owner contract: activation acts
+        ; INTO the focused pane without dropping the split). Classify
+        ; the foreign target with the NATIVE eligibility idiom — the
+        ; engage G4 walk's mapped-table shape; NEVER slotsDirty from
+        ; here: paint runs AS a farjump target and the cross-bank stub
+        ; return corrupts in this nested context (L2 lesson, engage
+        ; comment above). Then commit the FOCUSED pane's binding word
+        ; := target slot (DP-1): ONE word moves per operation — "never
+        ; auto-rebind both panes" holds structurally; the evicted buffer
+        ; stays alive in its old slot (activate already snapshotted it
+        ; out; no close calls on this path). Staging re-derives every
+        ; term from resident words afterwards (carry convention 1).
+        ;------------------------------------------------------
+        li    tmp0,edb.table.page
+        li    tmp1,edb.table.win
+        bl    @xsams.page.set           ; engage G4 precedent: bank-9 reach proven
+        mov   @edb.slot.num,tmp0        ; re-derive cur — nothing rides a
+        dec   tmp0                      ; carrier across the page.set call
+        sla   tmp0,8                    ; slot * 256
+        li    tmp1,edb.table.win + edb.table.slot0
+        a     tmp0,tmp1                 ; &slot record (sum lands in op2)
+        ai    tmp1,edb.fcb.state
+        mov   *tmp1,tmp0                ; raw FCB state word
+        dect  stack
+        mov   tmp0,*stack               ; [state] — park across the unmap hop
+                                        ; (buf.jump's table-read parking idiom)
+        mov   @tv.sams.b000,tmp0        ; unmap MUST precede every verdict
+        li    tmp1,edb.table.win        ; path — a stuck-mapped window
+        bl    @xsams.page.set           ; corrupts later draws (engage G4 law)
+        mov   *stack+,tmp0              ; the state word
+        ci    tmp0,>ffff
+        jne   split.paint.foreign       ; not in use: honest degradation stands
+        ;--- B2 FIX (informative-red attribution, delegations/stage4a/
+        ;B2-RECEIPT.md §1): re-derive the TARGET SLOT INDEX after the
+        ;verdict — tmp0 carries the raw STATE word now, and the commit
+        ;below must never consume it as an index (carry convention 1:
+        ;nothing rides a carrier across the mapped-table reads). The
+        ;re-derivation shape is the engage-G4 walk's own (same two
+        ;instructions, same source word).
+        mov   @edb.slot.num,tmp0
+        dec   tmp0                      ; cur = target slot index
+        ;--- DP-1 commit: the FOCUSED pane follows the target ---
+        mov   @tv.split.active,tmp1
+        jeq   split.paint.rebind.a
+        mov   tmp0,@tv.split.bslot      ; focus B: pane B's binding moves
+        b     @split.paint.rejoin
+split.paint.rebind.a:
+        mov   tmp0,@tv.split.aslot      ; focus A: pane A's binding moves
+split.paint.rejoin:
+        b     @split.paint.go           ; staging re-derives lens identity,
+                                        ; budgets and mirror geometry as usual
+        ;------------------------------------------------------
+        ; Honest degradation (the pre-4a default path, kept as the
+        ; fallback for anything the classification cannot resolve):
         ; unstage the mirror to full-window addressing, THEN hand the
         ; cursor YX to the standard single-view full restore via the
         ; existing bank-9 stub record, so the screen never lies about
         ; which buffer is resident. Our parked YX word must still come
         ; off our frame: pop-and-discard.
+        ;------------------------------------------------------
+split.paint.foreign:
         bl    @split.paint.unstage   ; LOCAL: full-window degradation staging
         bl    @fb.restore            ; bank-9 stub record (registry:
         ; fb.restore -> bank-4 slot 6, same target as the existing
