@@ -120,33 +120,31 @@ test('P1 auto-second-pane: one-buffer dead-end provisions the next free slot and
     assert.equal(st.active, 0, 'focus stays pane A (locked no-focus-move semantics)');
     console.log('[OBS P1] split state:', JSON.stringify({mode: st.mode, active: st.active, aSlot: st.aSlot, bSlot: st.bSlot, posA: st.posA}), 'census:', JSON.stringify(ringCensus(machine, limitWord(machine))));
     console.log('[OBS P1] strip rows:', JSON.stringify(sv.rows(machine).slice(0, st.posA + 3)));
-    // BINDING DIRECTION (measured + source-derived, 2027-01-02 correction): prepare's
-    // target path leaves cur ON the carved slot, so the re-entered walk's scan
-    // (split.engine.asm :289-302) pairs A=created / B=original. Ground truth:
-    // {active:0, aSlot:1, bSlot:0} with census [1,1,0,...].
-    assert.equal(st.aSlot, 1, 'pane A bound to the CREATED next slot (walk pairs from post-prepare cur)');
-    assert.equal(st.bSlot, 0, 'pane B bound to the ORIGINAL buffer slot');
-    // ADJUDICATION-PENDING OBSERVATION (disclosed in IMPL-RECEIPT): prep-stage design
-    // premise "provisioning never moves focus" FACTUALLY DIVERGED — prepare's target path
-    // leaves cur ON the carved slot and the dance ends "lens back on A" (= created here),
-    // so the resident lens lands on the NEW pane. Measured: edb.slot.num == 2 post-
-    // trigger (was expected 1). NOT asserted either way pending orchestrator ruling:
-    //   (a) accept created-focus semantics (amend this obs into a pin), or
-    //   (b) commission a tail activate(original) ≈ 4-8B to hold original focus.
-    console.log(`[OBS P1 adjudication-pending] resident lens edb.slot.num=${machine.peek16(symbolAddress('edb.slot.num'))} (design-premise said unchanged==1)`);
+    // BINDING DIRECTION — ROUND 3 (seq-87/89 focus-hold tail landed): the detour now
+    // restores the resident lens to the ORIGINAL BEFORE walk re-entry, so pairing sees
+    // cur=original ⇒ A=original / B=created canonically. Ground truth (obs-tailfix@3080):
+    // {active:0, aSlot:0, bSlot:1}, census [1,1,0,...], strip A '#1  DSK1.ALPHA (here)'.
+    assert.equal(st.aSlot, 0, 'pane A bound to the ORIGINAL buffer slot (focus-hold canon)');
+    assert.equal(st.bSlot, 1, 'pane B bound to the CREATED next slot');
+    // LENS PIN — promoted from [OBS] under seq-89 option-(b): the ratified premise
+    // "provisioning never moves focus" is now PRODUCT truth (tail activate(original)
+    // restores cur pre-pairing). Hard assert; P8 owns the full focus-hold contract.
+    assert.equal(machine.peek16(symbolAddress('edb.slot.num')), 1,
+        'resident lens stays on the ORIGINAL — spec-conformance per seq-87/89');
     const created = fcbSlot(machine, 1);
     assert.ok(created.inUse, 'created slot must be ALLOCATED (raw FCB >ffff eligibility)');
     assert.equal(created.nameLen, 0,
         'created buffer stores an EMPTY name (storage contract); the [New file] TOKEN lives on the '
         + 'bufinfo/list surface only (edb.file.bufinfo.asm:40) — split strips render tag + blank');
     // Band paints via the engage dance (stage-3b mirror pipeline — zero extra paint code
-    // by design), corrected mapping: CREATED = band A strip (row 0, tag '#2', blank name,
-    // '(here)' since focus owns pane A); ORIGINAL = band B strip proving BOTH bands render.
+    // by design), round-3 mapping: ORIGINAL = band A strip (row 0, '#1', name, '(here)'
+    // since focus owns pane A); CREATED = band B strip (tag '#2', blank) proving BOTH
+    // bands render through the dance.
     const rows = sv.rows(machine);
-    assert.ok((rows[0] || '').trimStart().startsWith('#2'),
-        `band-A strip carries the created slot's tag (#2 display number), got: ${JSON.stringify(rows[0])}`);
-    assert.ok((rows[st.posA + 1] || '').includes('DSK1.ALPHA'),
-        `band-B strip must render the ORIGINAL buffer identity through the dance, got: ${JSON.stringify(rows[st.posA + 1])}`);
+    assert.ok((rows[0] || '').trimStart().startsWith('#1') && (rows[0] || '').includes('DSK1.ALPHA'),
+        `band-A strip carries the ORIGINAL identity + tag, got: ${JSON.stringify(rows[0])}`);
+    assert.ok((rows[st.posA + 1] || '').trimStart().startsWith('#2'),
+        `band-B strip renders the created slot's tag (#2), got: ${JSON.stringify(rows[st.posA + 1])}`);
     assert.ok(!messageOnScreen(machine), 'legacy refusal message must be ABSENT post-fix');
     assertNoCrash(machine, 'through P1 provision+engage');
 });
@@ -187,18 +185,21 @@ test('P2 auto-second-pane wraps at the FILES cap to slot #1', async () => {
     triggerFctnN(m2);
     const st = sv.readSplitState(m2);
     assert.equal(st.mode, 1, 'wrap-path must engage (message reserved for truly-stuck only)');
-    // Binding direction per the P1 correction law: A=created, B=original.
-    assert.equal(st.aSlot, 0,
+    // Binding direction — ROUND 3 (focus-hold canon, PREDICTION LOCKED pre-run from
+    // the obs-tailfix failure text '1 !== 0'): cur restored to #2(idx1) pre-pairing ⇒
+    // A=ORIGINAL(#2/BETA), B=CREATED(#1 blank). The WRAP INDEX itself is proven by the
+    // created side landing at slot #1 (census below + band-B tag).
+    assert.equal(st.aSlot, 1, 'pane A bound to the ORIGINAL (#2/BETA) — focus-hold canon');
+    assert.equal(st.bSlot, 0,
         'WRAP INDEX: (cur+1 mod limit) = (1+1 mod 2) = 0 ⇒ created at slot #1 — the "#1 if max" clause literally');
-    assert.equal(st.bSlot, 1, 'pane B bound to the surviving original (#2/BETA)');
-    // Corrected render law (measured): unnamed buffers render TAG + BLANK on split
-    // strips — no '[New file]' token on this surface (that belongs to edb.file.bufinfo).
+    // Render law (measured): unnamed buffers render TAG + BLANK on split strips — no
+    // '[New file]' token on this surface (that belongs to edb.file.bufinfo).
     const r2 = sv.rows(m2);
-    assert.ok((r2[0] || '').trimStart().startsWith('#1'),
-        `wrap-created slot renders as tag '#1' (display number) on band A, got: ${JSON.stringify(r2[0])}`);
-    assert.ok(!(r2[0] || '').includes('BETA'), 'band A is the created slot — no original name leaked onto it');
-    assert.ok((r2[st.posA + 1] || '').includes('BETA'),
-        `band B carries the surviving original through the dance, got: ${JSON.stringify(r2[st.posA + 1])}`);
+    assert.ok((r2[0] || '').includes('BETA'),
+        `band-A strip carries the ORIGINAL identity through the wrap path, got: ${JSON.stringify(r2[0])}`);
+    assert.ok((r2[st.posA + 1] || '').trimStart().startsWith('#1'),
+        `band-B strip renders the WRAP-CREATED slot as tag '#1', got: ${JSON.stringify(r2[st.posA + 1])}`);
+    assert.ok(!(r2[st.posA + 1] || '').includes('BETA'), 'band B is the created slot — no original name leaked onto it');
     assert.ok(!messageOnScreen(m2), 'legacy message absent on the wrap-success path');
     assertNoCrash(m2, 'through P2 wrap-provision');
     void machine; // (unused fixture kept for idiom symmetry; P2 stages on m2)

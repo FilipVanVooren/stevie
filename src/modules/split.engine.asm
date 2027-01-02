@@ -412,6 +412,12 @@ split.engage.autosec.idx:
         mov   tmp0,@parm2                  ; carve request (@parm1 unused
                                            ; on the target path -
                                            ; dialog.bufs.asm:455 precedent)
+        mov   @parm5,tmp2                  ; FOCUS-HOLD park (seq-84 ruling b,
+                                           ; spec-conformance): stash the pre-
+                                           ; provision cur. tmp2 — NOT tmp0/tmp1:
+                                           ; the sentinel idiom below rewrites
+                                           ; both. prepare's .pushregs 4 protects
+                                           ; workspace regs across the far call.
         bl    @edb.file.prepare            ; home: bank 8, slot 7 - called
                                            ; via the bank-9 trmp stub
                                            ; record (WIP §15
@@ -429,6 +435,16 @@ split.engage.autosec.idx:
         li    tmp1,>ffff
         c     tmp0,tmp1
         jeq   split.engage.need2.refuse
+        ; Restore the resident lens to the ORIGINAL buffer BEFORE re-entering:
+        ; prepare's target path leaves cur ON the carved slot, which would make
+        ; the walk pair A=created. Restoring first keeps the ratified premise
+        ; "provisioning never moves focus" TRUE structurally: cur=original at
+        ; pairing ⇒ A=original/B=created, the dance ends "lens back on A",
+        ; and the cursor stays where the user was editing. Index re-derived
+        ; from the parked word only - no state-word-as-index anywhere (DP-1
+        ; discipline); the bank-9 activate stub record already exists.
+        mov   tmp2,@parm1                  ; the ORIGINAL slot (parked above)
+        bl    @edb.file.activate           ; lens back where the user edits
         ; Provisioned: re-enter the walk head, which re-initializes
         ; every carrier (:265-272) and lets the pairing loop discover
         ; the new slot by recount - zero pairing logic duplicated, and
