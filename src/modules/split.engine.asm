@@ -737,6 +737,28 @@ split.detach.noact:
         mov   tmp0,@parm1              ; @parm1 = cursor YX (fb.restore contract)
         bl    @fb.restore              ; bank-9 stub record: full-window repaint,
                                        ; strips + split chrome die with it
+        ;--- row-0 re-theme: classic top-line tenant over the old strip attrs ---
+        ; Root cause (worker6 green mission, Jan 2; probe seq5 evidence):
+        ; the classic pipeline treats row-0 ATTRIBUTES as boot-stable —
+        ; statlines refreshes row-0 TEXT only, and the sole row-0 attr painter
+        ; is the colorscheme-load theme pass (no self-heal exists: measured
+        ; persistent through 200 frames, editor events, and a full info-pane
+        ; raise/dismiss cycle). Engage's strip paint themed row 0 INVERTED
+        ; (active-strip language, D1); without this restore the inversion
+        ; persists forever after close — a visible inverted-header artifact.
+        ; Fix = the SAME live-tenant idiom the D1 strip fix uses and that
+        ; pane.colorscheme.topline's own first block applies (load.asm:251-262:
+        ; tv.color&>00ff -> vdp.colors.line row 0). Done INLINE because
+        ; pane.colorscheme.topline has no bank-9-reachable vector/stub (slot
+        ; census: cycle/load/botline/index only) and vdp.colors.line IS
+        ; already bank-9 stubbed (D1-era record; the strip renderer calls it
+        ; from this very module today). parm1/parm2 re-staged fresh per carry
+        ; convention 1.
+        mov   @tv.color,tmp0
+        andi  tmp0,>00ff
+        mov   tmp0,@parm1              ; color combination (classic tenant)
+        clr   @parm2                   ; row 0 on the physical screen
+        bl    @vdp.colors.line         ; bank-9 stub: theme row 0 classic
         b     @split.engage.exit       ; BALANCED epilogue: pops engage's frame,
                                        ; returns to the intercept cleanly
 
