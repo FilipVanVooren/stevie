@@ -171,6 +171,16 @@ Gate checklist after every build (run them, do not skim):
    pre-flight guards; run them standalone too.)
 4. Cross-worktree leakage check: after ANY docker/toolchain build anywhere,
    `git -C <main-checkout> status --short -- build/` must come back empty.
+5. Zero-vector prohibition (owner rule, Jan 2 2027): generated
+   `src/modules/rom.vectors.*.asm` must NEVER contain a zero-valued slot
+   word — run
+   `grep -nE 'data[[:space:]]+0([[:space:];]|$)' src/modules/rom.vectors.*.asm`
+   and require ZERO hits in every receipt. A zero vector turns any stray
+   execution into a silent wrap to >0000; an undefined slot points at
+   `cpu.crash` instead — same word size, stability preserved, faults loud
+   and diagnosable. Generator-side enforcement (auto-substitution +
+   rejecting hand-requested zeros) is tracked in
+   `delegations/vector-zero-audit/`; until it lands, THIS GREP IS THE GATE.
 
 Cross-bank calls go ONLY through stubs/trampolines + the vector registry +
 the generator; `build/vector-registry.txt` is hand-maintained source of
