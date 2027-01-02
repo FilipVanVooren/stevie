@@ -446,7 +446,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bankc   # 51/52 slots used  [extension island]
+@vectors bankc   # 49/52 slots used  [extension island]
 slot  1 edk.act.cmdb.am.toggle.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot  2 edk.act.cmdb.append.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot  3 edk.act.cmdb.autoinsert.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
