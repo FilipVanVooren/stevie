@@ -198,17 +198,26 @@ test('T2 replace-dialog ^N skip-match SURVIVES while split engaged (layer-order 
     // and matches on dialog scope while the prompt walks (focus stays fb),
     // so skip-match wins over the later fb-scope cycle record REGARDLESS of
     // split state. Proven end-to-end here, never assumed.
-    // Green-by-design at base (precedence predates the lane); must STAY
-    // green through implementation. Vacuity: any scoping mistake that lets
-    // the cycle record win under the prompt fails the mode/active invariants
-    // or the walk-advance evidence below.
-    const machine = await bootFixture();
+    // Green-by-design at base (precedence predates the lane; confirmed by
+    // the pre-impl diagnostic trace: post-^N armed persisted, dialog word
+    // 0x70 = id.dialog.replace.confirm, split words untouched, offer walked
+    // on) and MUST STAY green through implementation.
+    // Fixture design note (diagnostic-driven correction, disclosed): the
+    // walk brings offered matches to the TOP OF VIEW, so on a 30-line buffer
+    // screen-windowing confounds content-count assertions. This leg uses a
+    // SMALL fully-visible two-buffer fixture (identical contents — required
+    // so the shared engage needle shows in BOTH panes) and the proven
+    // skip-then-^A-then-dismiss shape of replace.test.cjs ('skipping a match
+    // keeps it out of ^A') — deterministic line-level assertions, no window
+    // dependence. Vacuity: any scoping mistake letting the cycle record win
+    // under the prompt fails the mode/active invariants or the walk evidence.
+    const SML = Array.from({length: 5}, (_, i) => `BBB ${String(i + 1).padStart(2, '0')}`);
+    const machine = await bootFixture({ONE: SML, TWO: [...SML]});
     engage(machine);
     const stPre = sv.readSplitState(machine);
 
-    // Arm the replace prompt on the current buffer (TWO: 'BBB nn' lines;
-    // 'BBB 0' matches 01..09 — plenty of walk room). Producer idiom:
-    // replace.test.cjs (ctrl+r -> search -> replacement -> ARMED regex).
+    // Arm the replace prompt on the current buffer (five 'BBB 0x' matches,
+    // all visible). Producer idiom: replace.test.cjs.
     machine.combo('ctrl+r').run(20);
     machine.waitForText(/Enter text to replace/, {timeout: 200});
     machine.type('BBB 0').press('enter').run(20);
@@ -216,10 +225,10 @@ test('T2 replace-dialog ^N skip-match SURVIVES while split engaged (layer-order 
     machine.type('ZZZ').press('enter').run(60);
     machine.waitForText(ARMED, {timeout: 400});
 
-    const firstMatchLine = machine.text().split('\n')
-        .find(r => /BBB \d\d/.test(r));
-    assert.ok(firstMatchLine, 'a BBB 0x match is offered while armed');
-    const firstNeedle = /BBB \d\d/.exec(firstMatchLine)[0];   // unique line identity
+    const firstOffer = sv.rows(machine).find(r => /BBB \d\d/.test(r));
+    assert.ok(firstOffer && /BBB 0\d/.test(firstOffer),
+        `an BBB 0x match is offered while armed, got ${JSON.stringify((firstOffer||'').slice(0,20))}`);
+    const firstNeedle = /BBB 0\d/.exec(firstOffer)[0];   // the skipped match's identity
 
     machine.combo('ctrl+n').run(30);                     // SKIP under split
     assert.ok(ARMED.test(machine.text()),
@@ -230,22 +239,24 @@ test('T2 replace-dialog ^N skip-match SURVIVES while split engaged (layer-order 
     assert.equal(stPost.active, stPre.active,
         'LAYER ORDER: focus untouched — ^N skipped, it did not cycle');
 
-    // Walk-advance behavioural proof: replacing now must hit a LATER match,
-    // leaving the originally-offered first match's content intact.
-    machine.combo('ctrl+r').run(30);                     // replace the offered match
-    machine.waitForText(ARMED, {timeout: 400});
+    // Walk-advance behavioural proof via the ^A terminator (proven shape):
+    // everything EXCEPT the skipped first match gets replaced.
+    machine.combo('ctrl+a').run(60);                     // replace all remaining
+    machine.press('f9').run(30);                         // dismiss the walk cleanly
+    machine.waitFor((mm) => !ARMED.test(mm.text()), {timeout: 400,
+        message: 'the replace prompt to close after ^A+dismiss'});
     const rows = sv.rows(machine);
     const zzz = rows.filter(r => r.includes('ZZZ'));
-    assert.equal(zzz.length, 1, 'exactly one replacement applied');
-    assert.ok(!zzz[0].includes(firstNeedle),
-        `the skip ADVANCED the walk (replacement landed past the first match ${firstNeedle}) — got ${JSON.stringify(zzz[0])}`);
+    assert.equal(zzz.length, 4,
+        `exactly the four post-skip matches replaced (got ${zzz.length})`);
     assert.ok(rows.some(r => r.includes(firstNeedle)),
-        `the skipped first match ${firstNeedle} still unreplaced`);
+        `the skipped first match ${firstNeedle} survived unreplaced`);
+    assert.ok(!rows.some(r => r.includes(firstNeedle) && r.includes('ZZZ')),
+        'skip and replace never touched the same match');
 
-    machine.press('f9').run(30);                         // leave the prompt cleanly
     const stEnd = sv.readSplitState(machine);
     assert.equal(stEnd.mode, 1, 'split survives the whole replace interaction');
-    assertNoCrash(machine, 'through skip+replace under an engaged split');
+    assertNoCrash(machine, 'through skip+^A under an engaged split');
 });
 
 test('T2b conservatism: ^N under the info/error pane does not cycle (gate companion)', async () => {
@@ -283,7 +294,8 @@ test('T3 ^N still toggles the gutter when split NOT engaged; displaced while eng
     const vis0 = machine.peek16(lv);
 
     machine.combo('ctrl+n').run(30);                     // legacy role outside split
-    assert.equal(machine.peek16(lv), vis0 === 0 ? 1 : 0,
+    // House boolean idiom measured (diagnostic trace): 0 <-> >ffff, NOT 0/1.
+    assert.notEqual(machine.peek16(lv), vis0,
         'mode 0: ^N toggles the gutter (non-displacement guard)');
     machine.combo('ctrl+n').run(30);
     assert.equal(machine.peek16(lv), vis0, 'mode 0: second press restores (toggle parity)');
