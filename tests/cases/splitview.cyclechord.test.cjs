@@ -161,13 +161,32 @@ test('T1b cross-contract: cycle then FCTN+N closes with the FOCUSED pane survivi
     assert.equal(mid.active, 1, 'cycled to pane B');
     assert.equal(mid.mode, 1, 'still engaged pre-close');
 
+    // Instrument correction (diagnostic-proven twice, disclosed): the
+    // fixture's file->pane-slot mapping is NOT safe to hardcode (probe:
+    // pane B bound to DSK1.ONE while the test assumed TWO), AND the
+    // engaged screen renders BOTH buffer families at once (dual panes),
+    // so neither a global-unique nor an ordered-first token works. Derive
+    // from REGIONAL dominance instead: pre-close, the LOWER half of the
+    // screen is pane B's region — whichever family dominates there is
+    // the survivor's content; require that same family post-close.
+    // Vacuity holds: a close that kept showing A's buffer fails the
+    // positive check (regions carry different families by fixture).
+    const rowsMid = sv.rows(machine);
+    const lowHalf = rowsMid.slice(Math.floor(rowsMid.length / 2)).join('\n');
+    const aaaLow = (lowHalf.match(/AAA/g) || []).length;
+    const bbbLow = (lowHalf.match(/BBB/g) || []).length;
+    assert.notEqual(aaaLow, bbbLow,
+        `pane-B region carries one dominant family pre-close (got AAA=${aaaLow} BBB=${bbbLow})`);
+    const bToken = aaaLow > bbbLow ? 'AAA' : 'BBB';
+
     machine.combo('fctn+n').run(40);                     // TOGGLE-CLOSE
     const post = sv.readSplitState(machine);
     assert.equal(post.mode, 0, 'FCTN+N closed after the cycle (role intact)');
     assert.equal(machine.peek16(addrs().slotNum) - 1, mid.bSlot,
         'survivor = the FOCUSED pane (B) after cycle-then-close');
     const rows = sv.rows(machine);
-    assert.ok(rows.some(r => r.includes('BBB')), 'survivor B content visible post-close');
+    assert.ok(rows.some(r => r.includes(bToken)),
+        `survivor B content (${bToken}) visible post-close`);
     assert.ok(!rows.some(r => r.includes('(here)')), 'no split residue post-close');
     assertNoCrash(machine, 'through cycle-then-close');
     // st0 retained for ledger clarity (bindings were committed at engage).
