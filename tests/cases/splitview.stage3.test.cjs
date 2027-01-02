@@ -65,9 +65,14 @@ function assertNoCrash(machine, where) {
               `no cpu.crash dump may appear ${where}`);
 }
 
-test('SWITCH arrival pin: one chord from clean engaged state flips tv.split.active', async () => {
-    // P5 carried-forward obligation (f): engage-intercept arrival was
-    // evidenced in stage 2; this is the SWITCH-behind-G1 arrival pin.
+test('CLOSE arrival pin: one chord from clean engaged state reaches the toggle-close path', async () => {
+    // P5 carried-forward obligation (f) PRESERVED: positive behavioural
+    // arrival evidence that an engaged-state FCTN+N press reaches the
+    // engine — now against the RATIFIED toggle-close contract (owner
+    // ruling Jan 1: FCTN+N = OPEN/CLOSE; switch-on-second-press superseded;
+    // cycling revived as a split-gated ^N contextual binding (Jan-2 owner
+    // ruling; fast-follow lane post-green) — arrival-pin duty for
+    // focus-flips transfers to that lane).
     // Behavioural by necessity — keycode1 peeks read 0 post-release in
     // the emulator; hardware smoke remains recommended at acceptance.
     const machine = await bootFixture();
@@ -78,49 +83,61 @@ test('SWITCH arrival pin: one chord from clean engaged state flips tv.split.acti
 
     machine.combo('fctn+n').run(30);
     const post = sv.readSplitState(machine);
-    assert.equal(post.mode, 1, 'the chord must NOT re-engage or detach');
-    assert.equal(post.active, 1, 'ARRIVAL PIN: tv.split.active flipped 0 -> 1');
-    assertNoCrash(machine, 'after the switch chord');
+    assert.equal(post.mode, 0,
+        'ARRIVAL PIN: the chord reached split.detach.user (mode cleared)');
+    assertNoCrash(machine, 'after the close chord');
 });
 
-test('switch follows the lens and moves (here) between strips', async () => {
+test('close tears the identity language down: (here) leaves every strip', async () => {
+    // Strip-identity coverage PRESERVED in its currently-producible half:
+    // engage marks pane A ('(here)' row 0); the ratified toggle-close
+    // (owner ruling Jan 1 — switch-on-second-press superseded) must tear
+    // the whole identity language down: no '(here)' anywhere, strip-B row
+    // loses its split tag, classic chrome owns the screen. Cycling revives
+    // as a split-gated ^N contextual binding (Jan-2 owner ruling;
+    // fast-follow lane post-green) — when that lane lands, restore the
+    // lens-follow / '(here)-moves-between-strips' legs THERE (the dormant
+    // switch machinery stays DORMANT-BUT-WIRED as its routing target).
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);
     const st = sv.readSplitState(machine);
-    const lensAddr = symbolAddress('edb.slot.num');
-    const lensOf = (slot) => machine.peek16(lensAddr) === slot + 1;
-
-    assert.ok(lensOf(st.aSlot), 'engaged: lens rests on pane A');
     let rows = sv.rows(machine);
-    assert.ok(rows[0].includes('(here)'), 'pane A strip marked before the switch');
+    assert.ok(rows[0].includes('(here)'), 'pane A strip marked while engaged');
 
-    machine.combo('fctn+n').run(30);      // -> pane B
-    assert.ok(lensOf(st.bSlot), 'switched: lens followed to pane B');
+    machine.combo('fctn+n').run(30);      // -> CLOSE (toggle contract)
     rows = sv.rows(machine);
-    assert.ok(!rows[0].includes('(here)'), 'pane A strip lost (here)');
-    assert.ok(rows[st.posA + 1].includes('(here)'), 'pane B strip carries (here) now');
-
-    machine.combo('fctn+n').run(30);      // -> back to pane A
-    assert.ok(lensOf(st.aSlot), 'switched back: lens returned to pane A');
-    rows = sv.rows(machine);
-    assert.ok(rows[0].includes('(here)'), 'pane A strip carries (here) again');
-    assertNoCrash(machine, 'through the full switch cycle');
+    assert.ok(!rows.some(r => r.includes('(here)')),
+        'no strip keeps (here) after close');
+    assert.ok(!/^\s*#\d+\s/.test(rows[st.posA + 1]),
+        `strip-B row torn down (no split tag at posa+1), got ${JSON.stringify((rows[st.posA + 1] || '').slice(0, 40))}`);
+    assertNoCrash(machine, 'through the close chord');
 });
 
-test('a held chord toggles exactly once (flap guard)', async () => {
+test('a held chord fires the toggle exactly once (flap guard)', async () => {
+    // Flap-guard PROTECTION PRESERVED under the ratified toggle contract
+    // (owner ruling Jan 1; the Jan-2 split-gated ^N contextual binding —
+    // fast-follow lane post-green — may extend hold-parity coverage to
+    // focus-flips when it lands).
+    // Exactly-once evidence, strengthened shape: a double-fire within one
+    // hold would visibly RE-ENGAGE (mode back to 1), so mode-after-hold is
+    // a direct single-transition proof; the second cycle pins parity.
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);
     const base = sv.readSplitState(machine);
+    assert.equal(base.mode, 1, 'engaged baseline');
 
     machine.combo('fctn+n', {hold: 40, gap: 4});   // 40-frame hold
     const held = sv.readSplitState(machine);
-    assert.equal(held.mode, 1, 'still engaged through the hold');
-    assert.notEqual(held.active, base.active, 'the hold toggled at least once');
-    // Exactly-once proof: a second identical hold must land back on the
-    // original owner (even-flap bugs would leave parity wrong or crash).
+    assert.equal(held.mode, 0,
+        'the hold fired CLOSE exactly once (a double-fire would re-engage)');
+    assert.equal(held.active, base.active, 'focus owner untouched by close');
+
+    // Parity across cycles: fresh press re-engages; another hold closes once.
+    machine.combo('fctn+n').run(30);
+    assert.equal(sv.readSplitState(machine).mode, 1, 'fresh press re-engages (parity)');
     machine.combo('fctn+n', {hold: 40, gap: 4});
     const held2 = sv.readSplitState(machine);
-    assert.equal(held2.active, base.active, 'two holds = two toggles = original owner');
+    assert.equal(held2.mode, 0, 'second hold closes exactly once (parity holds)');
     assertNoCrash(machine, 'through held chords');
 });
 

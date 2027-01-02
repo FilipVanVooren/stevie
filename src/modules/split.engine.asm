@@ -154,18 +154,34 @@ split.engage:
         b     @split.engage.exit     ; not the editor: silent skip (B carries it)
 split.engage.g0ok:
         ;------------------------------------------------------
-        ; (G1) Already engaged? STAGE 3: SWITCH panes — the ratified
-        ; FCTN+N behaviour. Fresh-press-only firing is structural:
-        ; the intercept lives at the repeat engine's new-press label,
-        ; so a hold cannot flap the toggle. Error/info pane up =
-        ; silent skip (§7: the transient region owns the screen; no
-        ; lens swap beneath it).
+        ; (G1) Already engaged? TOGGLE-CLOSE — owner ruling Jan 1
+        ; evening: FCTN+N is an OPEN/CLOSE toggle; a fresh press at
+        ; mode!=0 collapses the split through split.detach.user
+        ; below. SUPERSEDES the stage-3 SWITCH ratification that
+        ; used to live here (the old banner recorded switch as THE
+        ; ratified FCTN+N behaviour; the owner overrode that —
+        ; supersession logged in the detach lane prep notes §0).
+        ; Fresh-press-only firing stays structural: the intercept
+        ; lives at the repeat engine's new-press label with the
+        ; kb.repeat.key dedup, so a hold cannot flap the toggle.
+        ; NO error/info-pane gate on this branch — a deliberate
+        ; deviation from the old G1' silent skip, which guarded
+        ; SWITCH lens-dance semantics only (§7 rationale); close is
+        ; the escape hatch and WORKS under the info/error pane
+        ; (detach lane LANE-PREP §5, disclosed deviation).
         ;------------------------------------------------------
         abs   @tv.split.mode
         jeq   split.engage.go         ; mode==0 -> ENGAGE path (short forward)
-        abs   @tv.error.visible       ; nonzero-visible reads >ffff OR 1 (§7)
-        jeq   split.switch.go         ; pane clear: proceed (short forward)
-        b     @split.engage.exit      ; pane up: silent skip (B carries it)
+        b     @split.detach.user      ; mode!=0 -> USER CLOSE (B carries the distance)
+        ;------------------------------------------------------
+        ; DORMANT SWITCH MACHINERY — owner deferral record: KEPT
+        ; VERBATIM below, UNREACHABLE BY CONSTRUCTION since the G1'
+        ; retarget (nothing branches to split.switch.* any more).
+        ; Focus-cycling is DEFERRED ('toggle-only v1', Jan 1 ruling):
+        ; the bottom pane is intentionally VIEW-ONLY until a future
+        ; ruling; deletion only under byte pressure (none expected
+        ; at bank 9's spare).
+        ;------------------------------------------------------
         ;--- toggle tv.split.active, then dance the lens onto it ---
 split.switch.go:
         mov   @tv.split.active,tmp0
@@ -645,6 +661,106 @@ split.collapse:
         bl    @split.paint.unstage    ; LOCAL: full-window degradation staging
 split.collapse.exit:
         .popregs 1
+
+***************************************************************
+* split.detach.user
+* User-close tail of the FCTN+N open/close toggle: collapse the
+* engaged split keeping the FOCUSED pane alive (owner ruling Jan
+* 1 evening #2 — survivor = tv.split.active read BY VALUE).
+***************************************************************
+* bl @split.detach.user      (LOCAL; reached ONLY from the G1'
+*                            retarget relay — see FRAME DISCIPLINE
+*                            note in the body: unlinked entry, exit
+*                            routes through split.engage's balanced
+*                            epilogue, never a bare b *r11)
+*--------------------------------------------------------------
+* ORDERING LAW (ruling 2): survivor-slot activation happens BEFORE
+* mode clears. While mode==1 edb.file.activate routes through the
+* bank-8 gate into split.paint (edb.file.switch.asm split-gate),
+* so the survivor's view anchors land via the REAL FCB snapshot
+* round-trip before split.collapse unstages the mirror — zero
+* duplicated swap logic, the same reuse argument as the engage
+* dance. active==0 needs NO activate: the engage dance ends with
+* lens == pane A (module header) and nothing moves the lens while
+* the cycle chord stays deferred (toggle-only v1).
+* REPAINT duty: after unstage the image still wears the last
+* frame's split layout — something must repaint or the screen
+* keeps showing the two-pane picture. The tib auto-collapse flow
+* repaints through its OWN fb.refresh after its hook
+* (tib.uncrunch.asm); this tail owns the same duty itself via
+* fb.restore with the standard §24 YX rebuild (fb.row<<8 |
+* fb.column, the edb.file.activate contract): full-window classic
+* render of the survivor lens + colorlines + status.dirty +
+* cursor tail. The identity strips tear down AS A CONSEQUENCE of
+* that full repaint (row 0 is overwritten with buffer content;
+* the statlines pass returns to classic pane.topline because
+* mode==0 now gates it away from split.strip.task) — no dedicated
+* strip erase exists or is needed.
+* Idempotence note: the G1' dispatch guarantees mode!=0 at entry,
+* and split.collapse's own mode guard covers any future caller.
+* Bindings stay committed exactly like the auto-collapse path
+* (mode gates every reader; the next engage overwrites).
+* Register usage: tmp0 (.pushregs 1 — the macro parks tmp0+r11,
+* the split.paint.unstage shape); every value re-derived from
+* resident words after each call (carry convention 1). parm1 is
+* owned by this chain at each consumption point: activate's target
+* slot at entry, then the fb.restore cursor-YX contract.
+********|*****|*********************|**************************
+split.detach.user:
+        ; FRAME DISCIPLINE (green-mission fix, worker6 Jan 2): this routine is
+        ; entered through the UNLINKED G1' relay (b, not bl), so r11 carries the
+        ; bank-8 intercept's return address. A self-frame (.pushregs/.popregs +
+        ; b *r11) would therefore bypass split.engage's BALANCED .popregs 4
+        ; epilogue on every user close — measured consequence: the key/task
+        ; pipeline wedges permanently (fb.dirty never consumed; keycode1 and
+        ; kb.repeat.key frozen at >c4; screen never repainted), body-content-
+        ; independent (bisect-proven: mode-clear-only variant wedges identically).
+        ; The body is tmp-self-sufficient per carry convention 1 (every value
+        ; re-derived from resident words after each call; parm1 owned at each
+        ; consumption point), so it runs WITHOUT its own frame and exits THROUGH
+        ; split.engage's balanced epilogue — the same idiom the dormant switch
+        ; machinery's exit uses. Frame chain stays balanced for every close.
+        mov   @tv.split.active,tmp0    ; survivor = the FOCUSED pane, BY VALUE
+        abs   tmp0
+        jeq   split.detach.noact       ; active==A: the lens already rests there
+        mov   @tv.split.bslot,tmp0
+        mov   tmp0,@parm1
+        bl    @edb.file.activate       ; bank-9 stub; the mode gate band-paints B
+                                       ; through split.paint while mode still 1
+split.detach.noact:
+        bl    @split.collapse          ; LOCAL: mode:=0 + mirror unstage — AFTER
+                                       ; any activate, per the ordering law above
+        ;--- classic full redraw over the survivor lens ---
+        mov   @fb.row,tmp0            ; §24 YX rebuild (edb.file.activate's own
+        sla   tmp0,8                   ; formula): window-relative invariant holds
+        a     @fb.column,tmp0         ; because unstage zeroed the mirror offsets
+        mov   tmp0,@parm1              ; @parm1 = cursor YX (fb.restore contract)
+        bl    @fb.restore              ; bank-9 stub record: full-window repaint,
+                                       ; strips + split chrome die with it
+        ;--- row-0 re-theme: classic top-line tenant over the old strip attrs ---
+        ; Root cause (worker6 green mission, Jan 2; probe seq5 evidence):
+        ; the classic pipeline treats row-0 ATTRIBUTES as boot-stable —
+        ; statlines refreshes row-0 TEXT only, and the sole row-0 attr painter
+        ; is the colorscheme-load theme pass (no self-heal exists: measured
+        ; persistent through 200 frames, editor events, and a full info-pane
+        ; raise/dismiss cycle). Engage's strip paint themed row 0 INVERTED
+        ; (active-strip language, D1); without this restore the inversion
+        ; persists forever after close — a visible inverted-header artifact.
+        ; Fix = the SAME live-tenant idiom the D1 strip fix uses and that
+        ; pane.colorscheme.topline's own first block applies (load.asm:251-262:
+        ; tv.color&>00ff -> vdp.colors.line row 0). Done INLINE because
+        ; pane.colorscheme.topline has no bank-9-reachable vector/stub (slot
+        ; census: cycle/load/botline/index only) and vdp.colors.line IS
+        ; already bank-9 stubbed (D1-era record; the strip renderer calls it
+        ; from this very module today). parm1/parm2 re-staged fresh per carry
+        ; convention 1.
+        mov   @tv.color,tmp0
+        andi  tmp0,>00ff
+        mov   tmp0,@parm1              ; color combination (classic tenant)
+        clr   @parm2                   ; row 0 on the physical screen
+        bl    @vdp.colors.line         ; bank-9 stub: theme row 0 classic
+        b     @split.engage.exit       ; BALANCED epilogue: pops engage's frame,
+                                       ; returns to the intercept cleanly
 
 ***************************************************************
 * split.copy.pane

@@ -88,26 +88,27 @@ test('engage paints both strip TAT rows with the live theme colour (active strip
     assertNoCrash(machine, 'after engage with themed strips');
 });
 
-test('switch moves the inverted-video indicator to the newly active strip (D7 language)', async () => {
-    // The inversion is the PRIMARY active-pane indicator (§16.2 column map):
-    // after FCTN+N the OTHER strip must be themed plain and the now-active
-    // one inverted — both derived from the same live tenant word.
+test('close restores the classic single-theme chrome over the old strip rows (D7 language teardown)', async () => {
+    // Inversion-tenant coverage PRESERVED at attribute level in its
+    // currently-producible half: engage themes strip A inverted / B plain
+    // (pinned by this suite's engage legs); the ratified toggle-close
+    // (owner ruling Jan 1 — switch-on-second-press superseded; cycling
+    // revives as a split-gated ^N contextual binding (Jan-2 owner ruling;
+    // fast-follow lane post-green) — flip-active-strip legs return THERE
+    // when it lands)
+    // must replace BOTH split-chrome rows with classic single-tenant paint:
+    // row 0 back to the plain live-theme byte across all 80 columns.
     const machine = await bootFixture();
     const theme = sv.themeAttr(machine);
     machine.combo('fctn+n').run(30);          // engage
-    machine.combo('fctn+n').run(30);          // switch -> pane B
+    machine.combo('fctn+n').run(30);          // CLOSE (toggle contract)
     const st = sv.readSplitState(machine);
-    assert.equal(st.mode, 1, 'still engaged');
-    assert.equal(st.active, 1, 'pane B owns focus after the switch');
+    assert.equal(st.mode, 0, 'closed baseline for the teardown check');
 
-    const expActive = sv.invertAttr(theme);
     const rowA = sv.attrRow(machine, 0);
-    const rowB = sv.attrRow(machine, st.posA + 1);
     assert.equal(rowA.filter(b => b === theme).length, 80,
-        `strip A (now INACTIVE) must carry the plain theme byte >${theme.toString(16)} — got ${sv.attrHist(rowA)}`);
-    assert.equal(rowB.filter(b => b === expActive).length, 80,
-        `strip B (now ACTIVE) must carry the inverted theme byte >${expActive.toString(16)} — got ${sv.attrHist(rowB)}`);
-    assertNoCrash(machine, 'after the switch with re-inverted strips');
+        `row 0 must wear the plain CLASSIC theme byte >${theme.toString(16)} across all columns — got ${sv.attrHist(rowA)}`);
+    assertNoCrash(machine, 'after close with re-themed chrome');
 });
 
 test('strip attrs survive a ^K dialog round-trip (event-pass repaint keeps the tenant)', async () => {
@@ -200,39 +201,54 @@ test('engage leaves @wyx and the drawn cursor cell on the logical position (resi
     assertNoCrash(machine, 'after engage with the wyx park/restore');
 });
 
-test('switch x2: drawn cell tracks the logical cursor across lens flips (6080 bottom-row class explicit)', async () => {
-    // The 6080 leg IS the owner's "background cursor on bottom row" signature:
-    // pre-fix the switch residue carried the image-absolute strip row AND the
-    // wxyoff mirror offset re-added it => the block landed on the shared
-    // bottom chrome row (59,72) measured. Post-fix every switch ends with the
-    // block on the freshly activated band's logical cell.
+test('toggle cycle keeps the drawn cell on the logical cursor (6080 bottom-row class explicit)', async () => {
+    // Cursor-truth coverage PRESERVED across the event passes that remain
+    // interactive under the ratified toggle contract (owner ruling Jan 1;
+    // switch-on-second-press superseded): engage (strip-repaint dance),
+    // close (teardown repaint + fb.restore's §24 YX hand-off), re-engage.
+    // The switch-cycle shape this leg replaced belonged to the superseded
+    // semantics; cycling revives as a split-gated ^N contextual binding
+    // (Jan-2 owner ruling; fast-follow lane post-green) — extend cycle legs
+    // THERE when it lands.
+    // The 6080 botrow landing zone stays explicitly in scope: the helper's
+    // derivation sanity rejects any expected cell on the shared chrome row.
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);          // engage
-    for (let i = 1; i <= 2; i++) {
-        machine.combo('fctn+n').run(30);      // switch -> B, then back -> A
-        const st = sv.readSplitState(machine);
-        assertCursorIntegrity(machine, st, `switch #${i}`);
-    }
-    assertNoCrash(machine, 'after the switch cycle');
+    let st = sv.readSplitState(machine);
+    assertCursorIntegrity(machine, st, 'engage');
+    machine.combo('fctn+n').run(30);          // CLOSE
+    st = sv.readSplitState(machine);
+    assert.equal(st.mode, 0, 'closed between cycles');
+    assertCursorIntegrity(machine, st, 'close');
+    machine.combo('fctn+n').run(30);          // re-engage
+    st = sv.readSplitState(machine);
+    assertCursorIntegrity(machine, st, 're-engage');
+    assertNoCrash(machine, 'through the toggle cycle');
 });
 
-test('navigate-after-switch: movement keys keep the drawn cell on the logical cursor', async () => {
-    // Relative-move idiom safety: movement keys increment @wyx FROM its
-    // current value — pre-fix that base was strip residue, so every move
-    // carried the offset (diag: column stuck at 72, blocks deep in the wrong
-    // band or off-grid entirely). Post-fix the base is the logical YX.
+test('navigate-after-close: movement keys keep the drawn cell on the logical cursor', async () => {
+    // Relative-move idiom safety PRESERVED in its currently-producible half:
+    // movement keys increment @wyx FROM its current value — pre-fix that base
+    // was strip residue, so every move carried the offset (diag: column stuck
+    // at 72, blocks deep in the wrong band or off-grid entirely). The close
+    // chord's teardown repaint + fb.restore §24 YX hand-off leave the base
+    // logical; moves immediately after must land the block on the logical
+    // cell. Switch-context navigation returns with the Jan-2 split-gated ^N
+    // contextual binding (fast-follow lane post-green).
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);          // engage
-    machine.combo('fctn+n').run(30);          // switch -> pane B
-    machine.press('down').run(6);
-    machine.press('down').run(6);
-    machine.press('down').run(6);
+    machine.combo('fctn+n').run(30);          // CLOSE (toggle contract)
     let st = sv.readSplitState(machine);
-    assertCursorIntegrity(machine, st, 'B: down x3');
+    assert.equal(st.mode, 0, 'closed baseline');
+    machine.press('down').run(6);
+    machine.press('down').run(6);
+    machine.press('down').run(6);
+    st = sv.readSplitState(machine);
+    assertCursorIntegrity(machine, st, 'classic: down x3');
     machine.press('up').run(6);
     st = sv.readSplitState(machine);
-    assertCursorIntegrity(machine, st, 'B: up x1');
-    assertNoCrash(machine, 'after navigate-after-switch');
+    assertCursorIntegrity(machine, st, 'classic: up x1');
+    assertNoCrash(machine, 'after navigate-after-close');
 });
 
 test('typing under split leaves @wyx unpolluted through the event-pass strip repaint', async () => {

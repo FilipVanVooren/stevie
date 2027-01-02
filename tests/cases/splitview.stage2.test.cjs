@@ -120,21 +120,25 @@ test('FCTN+N engages the split: bindings, strips, honest band, lens preserved', 
               `pane B's band must show the bound buffer's content (${JSON.stringify(band.map((r) => r.slice(0, 10)))})`);
 });
 
-test('a second engage chord SWITCHES panes (stage-3 supersedes idempotence)', async () => {
-    // Owner-ratified evolution: FCTN+N while engaged is the pane SWITCH
-    // chord (WIP §5 census pick; §16 stage-3 log). The bindings and the
-    // budget anchor must survive the toggle untouched; the focus owner
-    // flips. Deep switch coverage lives in splitview.stage3.test.cjs.
+test('a second engage chord CLOSES the split (toggle contract; Jan-1 amendment)', async () => {
+    // Owner ruling Jan 1 evening: FCTN+N is an OPEN/CLOSE toggle — the
+    // second press collapses. SUPERSEDES the stage-3 switch-on-second-
+    // press semantics this leg originally pinned. Cycling revives as a split-gated ^N contextual binding (Jan-2 owner
+    // ruling; fast-follow lane post-green) — when that lane lands,
+    // focus-flip coverage returns THERE, not here.
+    // Protective intent preserved: bindings + budget anchor survive the
+    // chord untouched (collapse leaves them committed by design, WIP
+    // §16.9.3); no crash; the chord is never inert.
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);
     const first = sv.readSplitState(machine);
+    assert.equal(first.mode, 1, 'engaged baseline for the pin');
 
     machine.combo('fctn+n').run(20);
     assertNoCrash(machine, 'after the second engage chord');
     const second = sv.readSplitState(machine);
-    assert.equal(second.mode, 1, 'still engaged');
-    assert.notEqual(second.active, first.active, 'the chord toggled the focus owner');
-    assert.equal(second.aSlot, first.aSlot, 'pane A binding untouched');
+    assert.equal(second.mode, 0, 'TOGGLE CONTRACT: the second press closes');
+    assert.equal(second.aSlot, first.aSlot, 'pane A binding untouched (committed-by-design survives collapse)');
     assert.equal(second.bSlot, first.bSlot, 'pane B binding untouched');
     assert.equal(second.posA, first.posA, 'budget anchor untouched');
 });

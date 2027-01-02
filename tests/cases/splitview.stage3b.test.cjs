@@ -114,73 +114,82 @@ test('engage paints both bands from their OWN buffers (mirror pipeline)', async 
     assertNoCrash(machine, 'after engage with the mirror pipeline');
 });
 
-test("typing under pane-B focus lands in pane B's band and leaves pane A intact", async () => {
-    // Flips the stage-3 KNOWN INTERIM ("B-active typing renders at
-    // single-view coordinates"): after the switch chord the lens is pane
-    // B and typed characters must appear INSIDE pane B's band rows, with
-    // pane A's band and both strips untouched.
+test("typing after user-close lands in the classic view with zero split residue (pane-B-focus original deferred to the ^N lane)", async () => {
+    // SUPERSESSION RECORD (worker6 green mission, Jan 2): the original shape
+    // typed under pane-B FOCUS reached via the stage-3 SWITCH second-press.
+    // Lineage: FCTN+N engage -> switch-on-second-press superseded by
+    // toggle-close (Jan-1 amendment) -> cycling revived as split-gated ^N
+    // contextual binding (Jan-2 owner ruling, fast-follow lane post-green).
+    // RESTORE THEN: re-add the B-focus typing + coordinate-correct placement
+    // + A-integrity/strip asserts against the ^N binding once landed.
+    // INTERIM VALUE: the same liveness/landing net now guards the CLOSE
+    // path — typing after teardown must land in the classic view with no
+    // crash and no split residue anywhere (the dead-pipeline class this
+    // suite pioneered stays pinned through the new transition).
     const machine = await bootFixture();
-    machine.combo('fctn+n').run(30);
+    machine.combo('fctn+n').run(30);          // engage
+    machine.combo('fctn+n').run(30);          // CLOSE (toggle contract)
     const st = sv.readSplitState(machine);
-    machine.combo('fctn+n').run(30);          // switch -> pane B active
-    const post = sv.readSplitState(machine);
-    assert.equal(post.active, 1, 'pane B owns focus');
+    assert.equal(st.mode, 0, 'closed baseline');
 
     machine.alphaLock(true).type('ZZ').run(20);
-    assertNoCrash(machine, 'after B-active typing');
+    assertNoCrash(machine, 'after post-close typing');
     const rows = sv.rows(machine);
-    const bandB = rows.slice(st.posA + 2, geom.botrow);
-    assert.ok(bandB.some(r => r.includes('ZZ')),
-              `ZZ must land inside pane B's band (${JSON.stringify(bandB.map(r => r.slice(0, 10)))})`);
-    const bandA = rows.slice(1, st.posA + 1);
-    assert.ok(!bandA.some(r => r.includes('ZZ')),
-              "pane A's band must NOT receive pane-B keystrokes");
-    assert.ok(bandA.some(r => r.includes(contentOfSlot(st.aSlot))), 'pane A band still shows its buffer');
-    assert.ok(rows[0].startsWith(`#${st.aSlot + 1}`), 'strip A intact through B editing');
-    assert.ok(rows[st.posA + 1].startsWith(`#${st.bSlot + 1}`), 'strip B intact through B editing');
+    assert.ok(rows.some(r => r.includes('ZZ')),
+              `ZZ must land in the classic view (${JSON.stringify(rows.map(r => r.slice(0, 10)))})`);
+    assert.ok(!rows.some(r => r.includes('(here)')),
+              'no strip identity residue anywhere after close');
 });
 
-test("multi-line typing stays inside pane B's band (row machinery under the mirror)", async () => {
-    // ENTER between lines exercises fb.insert.line + the pack/refresh
-    // family against the shifted base: inserted rows must extend pane
-    // B's band downward without dragging pane A's mirror rows or the
-    // strips. Cursor stays mid-band (top clamp carry-forward excluded).
+test("multi-line typing after close extends the classic view correctly (pane-B insert-machinery walk deferred to the ^N lane)", async () => {
+    // SUPERSESSION RECORD + lineage (canonical): FCTN+N engage ->
+    // switch-on-second-press superseded by toggle-close (Jan-1 amendment)
+    // -> cycling revived as split-gated ^N contextual binding (Jan-2 owner
+    // ruling, fast-follow lane post-green). Original: ENTER-between-lines
+    // under lens-B staging exercised fb.insert.line + the pack/refresh
+    // family against the SHIFTED base. RESTORE THEN against the ^N binding
+    // (typeLines stays wired; bandB/bandA slice asserts reusable). INTERIM
+    // VALUE: the same row-machinery net now guards the UNSTAGED (classic)
+    // geometry through the close path — inserted rows extend the window
+    // without resurrecting any split structure.
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);
-    const st = sv.readSplitState(machine);
-    machine.combo('fctn+n').run(30);          // -> pane B
+    machine.combo('fctn+n').run(30);          // CLOSE (toggle contract)
 
-    // Move to a mid-band row first (down x3 from the parked position),
+    // Move to a mid-view row first (down x3 from the parked position),
     // then type three ENTER-separated lines there.
     machine.press('down').run(4);
     machine.press('down').run(4);
     machine.press('down').run(4);
     typeLines(machine, ['CCC 01', 'CCC 02', 'CCC 03']).run(30);
-    assertNoCrash(machine, 'after multi-line B typing');
+    assertNoCrash(machine, 'after post-close multi-line typing');
 
     const rows = sv.rows(machine);
-    const bandB = rows.slice(st.posA + 2, geom.botrow);
     for (const needle of ['CCC 01', 'CCC 02', 'CCC 03']) {
-        assert.ok(bandB.some(r => r.includes(needle)),
-                  `${needle} must live inside pane B's band (${JSON.stringify(bandB.map(r => r.slice(0, 10)))})`);
+        assert.ok(rows.some(r => r.includes(needle)),
+                  `${needle} must live in the classic view (${JSON.stringify(rows.map(r => r.slice(0, 10)))})`);
     }
-    const bandA = rows.slice(1, st.posA + 1);
-    assert.ok(!bandA.some(r => r.includes('CCC')), "inserted lines must not leak into pane A's band");
-    assert.ok(bandA.some(r => r.includes(contentOfSlot(st.aSlot))), 'pane A band still shows its buffer');
-    assert.ok(rows[0].startsWith(`#${st.aSlot + 1}`), 'strip A intact');
-    assert.ok(rows[st.posA + 1].startsWith(`#${st.bSlot + 1}`), 'strip B intact');
+    assert.ok(!rows.some(r => r.includes('(here)')),
+              'no strip residue after the inserts');
+    assert.equal(sv.readSplitState(machine).mode, 0,
+                 'still closed — inserts do not resurrect split state');
 });
 
-test('switch round-trip keeps pane-A typing live (liveness regression net)', async () => {
-    // Regression net for the stage-3 crash/dead-pipeline class through
-    // the new staging: engage -> B -> back to A -> type must land in
-    // pane A's band with no crash.
+test('toggle round-trip keeps typing live after re-engage (liveness regression net)', async () => {
+    // Regression net for the stage-3 crash/dead-pipeline class through the
+    // staging machinery — PRESERVED under the ratified contract: engage ->
+    // CLOSE -> re-engage -> type must land with no crash. (Original shape
+    // walked switch->B->back-to-A; lineage: FCTN+N engage ->
+    // switch-on-second-press superseded by toggle-close (Jan-1 amendment)
+    // -> cycling revived as split-gated ^N contextual binding (Jan-2 owner
+    // ruling, fast-follow lane post-green) — extend the B-leg here THEN.)
     const machine = await bootFixture();
-    machine.combo('fctn+n').run(30);
-    machine.combo('fctn+n').run(30);          // -> B
-    machine.combo('fctn+n').run(30);          // -> A
+    machine.combo('fctn+n').run(30);          // engage
+    machine.combo('fctn+n').run(30);          // CLOSE
+    machine.combo('fctn+n').run(30);          // re-engage
     const st = sv.readSplitState(machine);
-    assert.equal(st.active, 0, 'focus returned to pane A');
+    assert.equal(st.mode, 1, 're-engaged after the round trip');
+    assert.equal(st.active, 0, 'focus owner seeded on pane A');
     machine.alphaLock(true).type('QQ').run(20);
     assertNoCrash(machine, 'after the round-trip typing');
     const rows = sv.rows(machine);
@@ -208,32 +217,36 @@ test('single-buffer refusal fires the need2 hint path and stays alive', async ()
     assert.ok(rows.slice(1, geom.scrrowsMax).some(r => r.includes('QQ')),
               'the editor must still accept typing after a hinted refusal');
 });
-test('paint stages the mirror geometry words per lens (white-box, peek-only)', async () => {
+test('paint stages the mirror geometry words per lens (lens-A half LIVE; lens-B half deferred to the ^N lane)', async () => {
     // The staging contract between split.paint and the three machinery
-    // hunks: lens A -> zeroed offsets + budlim = budA; lens B ->
-    // wxyoff = imgoff<<8, dstoff = imgoff*colrow, budlim = budB with
-    // imgoff = posa+1. Peek-only assertions on resident words (house
-    // rule: states produced through public UI operations only).
+    // hunks: lens A -> zeroed offsets + budlim = budA (LIVE half below);
+    // lens B -> wxyoff = imgoff<<8, dstoff = imgoff*colrow, budlim = budB
+    // with imgoff = posa+1 (DEFERRED half — record below). Peek-only
+    // assertions on resident words (house rule: states produced through
+    // public UI operations only).
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);
     const st = sv.readSplitState(machine);
-    const {budA, budB} = budgetsFor(geom);
+    const {budA} = budgetsFor(geom);
     assert.equal(st.budlim, budA, 'engage ends on lens A: budlim = budA');
     assert.equal(st.wxyoff, 0, 'lens A: cursor-TAT offset zero');
     assert.equal(st.dstoff, 0, 'lens A: dumpdirty dst offset zero');
 
-    machine.combo('fctn+n').run(30);   // switch -> lens B
-    const imgoff = st.posA + 1;
+    // LENS-B STAGING ASSERTS — DEFERRED to the split-gated ^N cycle lane.
+    // Supersession lineage: FCTN+N engage -> switch-on-second-press
+    // superseded by toggle-close (Jan-1 amendment) -> cycling revived as
+    // split-gated ^N contextual binding (Jan-2 owner ruling, fast-follow
+    // lane post-green). RESTORE THEN: the post-switch block (active==1,
+    // budlim==budB slack-absorbed, wxyoff==imgoff<<8, dstoff==imgoff*colrow;
+    // imgoff = posa+1) plus the re-stage-back-to-A trip, against the ^N
+    // binding once landed.
+    // INTERIM VALUE: the close path's unstage contract is now pinned here —
+    // every mirror word back to its classic zero/window state.
+    machine.combo('fctn+n').run(30);   // CLOSE (toggle contract)
     const post = sv.readSplitState(machine);
-    assert.equal(post.active, 1, 'pane B active');
-    assert.equal(post.budlim, budB, 'lens B: budlim = budB (slack absorbed)');
-    assert.equal(post.wxyoff, (imgoff << 8) & 0xffff, 'lens B: wxyoff = imgoff << 8');
-    assert.equal(post.dstoff, imgoff * 80, 'lens B: dstoff = imgoff * colrow');
-
-    machine.combo('fctn+n').run(30);   // back -> lens A re-zeroes
-    const back = sv.readSplitState(machine);
-    assert.equal(back.budlim, budA, 'round trip re-stages lens A');
-    assert.equal(back.wxyoff, 0, 'round trip zeroes wxyoff');
-    assert.equal(back.dstoff, 0, 'round trip zeroes dstoff');
-    assertNoCrash(machine, 'through the staging round trip');
+    assert.equal(post.mode, 0, 'closed: mode cleared');
+    assert.equal(post.wxyoff, 0, 'close unstages the cursor-TAT offset');
+    assert.equal(post.dstoff, 0, 'close unstages the dump-dst offset');
+    assert.equal(post.budlim, post.scrrows, 'close restores the plain-window bound');
+    assertNoCrash(machine, 'through the staging teardown');
 });
