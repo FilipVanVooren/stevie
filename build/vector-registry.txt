@@ -873,6 +873,11 @@ stub fm.browse.fname.set bank3 vec.42 trmp helper=_trampoline.bank3.ret form=jmp
 helper bank1
 stub tv.clock.start bank1 vec.2 lean form=jmp
 stub edb.line.pack bank1 vec.3 lean form=jmp
+# ORPHAN-CLASS STUB - annotated Jan 2 per owner adopt-all-defaults (S2 review package section 6.1/Q-e):
+# classified orphan (dead wiring hosted in b3; fleet callers route via the edk.act.cmdb.show.via slot-49 shim).
+# Morning re-audit caveat: committed/generated surfaces still reference this external name
+# (rom.stubs.bank1.asm "b @edk.act.cmdb.show" x2; label remnant in edk.cmdb.misc.asm) -
+# deletion DEFERRED to hygiene-prune ratification carrying this evidence; record kept untouched until then.
 stub edk.act.cmdb.show bankc vec.49 inline variant=plain
 stub cmdb.dialog.close bank6 vec.19 lean form=bindirect
 helper bank4
