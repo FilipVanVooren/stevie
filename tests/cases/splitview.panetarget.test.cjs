@@ -141,10 +141,26 @@ test('T3 rebind routes through tv.split.active BY VALUE (focused-B leg, RED rece
     assert.equal(eng.aSlot, 3, '4-buffer derivation: pane A = #4');
     assert.equal(eng.bSlot, 0, '4-buffer derivation: pane B = #1');
 
-    machine.combo('fctn+n').run(30);                       // switch focus -> pane B (#1)
+    // ROUTE CORRECTION (B2 test-accounting, fwdel precedent, disclosed):
+    // this leg originally pressed FCTN+N a second time expecting stage-3
+    // SWITCH semantics (draft note N1 deliberately avoided any toggle
+    // dependency while the detach lineage was unmerged). #193 MERGED and
+    // ratified toggle-close: a second FCTN+N now CLOSES the split, which
+    // made this precondition drift on every post-#193 spine (measured: the
+    // leg failed here with active 0!=1 BEFORE any rebind assertion ran).
+    // The current user-producible A->B focus-move mechanism IS the ^N
+    // contextual cycle chord (#196, cycle-chord fast-follow lane) -- same
+    // engine dance, same tv.split.active flip, ratified surface.
+    // PREDICTIONS LOCKED PRE-RUN (fwdel falsifiability law):
+    //   pins-only composite : leg STILL RED -- the ^N hop succeeds (active
+    //                         flips to 1) but the rebind machinery does not
+    //                         exist yet, so the failure moves DOWN to the
+    //                         ARRIVAL-B binding assert (bSlot stays 0);
+    //   impl-state composite: leg fully GREEN.
+    machine.combo('ctrl+n').run(40);                       // CYCLE focus -> pane B (#1)
     const sw = sv.readSplitState(machine);
-    assert.equal(sw.active, 1, 'focus moved to pane B (stage-3 SWITCH semantics; dev-correct, ' +
-                               'no dependency on the unmerged toggle ruling)');
+    assert.equal(sw.active, 1, 'focus moved to pane B (^N contextual cycle; #193-era contract, ' +
+                               'route corrected from the superseded second-FCTN+N switch)');
 
     machine.combo('ctrl+2').run(60);                       // #2 = slot 1, foreign
     const st = sv.readSplitState(machine);
