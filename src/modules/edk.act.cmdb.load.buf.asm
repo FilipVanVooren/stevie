@@ -4,6 +4,24 @@
 *            parse digit target (#1-#9, #10='0'); gate occupied slots with
 *            confirm-replace; proceed via fm.loadfile.slot(@parm7=target).
 *
+*            Cursor-key navigation (nav lane, stacked on #179): FCTN E/X
+*            move a visible highlight through the slot panel (the File
+*            Buffers mechanism mirrored - dialog.loadbuf.move/mark) and
+*            ENTER picks the HIGHLIGHTED slot by feeding @loadbuf.pending.slot
+*            into the SAME occupancy-gate machinery the digits feed (free ->
+*            straight proceed; occupied -> D2 confirm -> #179 same-slot
+*            replace). Typed digits keep their shipped semantics and win
+*            over the highlight when present.
+*            Default-select lane (owner ruling): a FRESH raise pre-highlights
+*            the FIRST FREE slot scanning 1->10, or #1 when every slot is
+*            occupied (dialog.loadbuf.defaultsel computes it at init; the
+*            raise sequence marks the bar after the panel render). ENTER
+*            therefore ALWAYS follows the visible highlight - the old
+*            ">ffff sentinel opens unselected + bare-ENTER auto-#1"
+*            divergence is retired. The sentinel/past-limit guards in
+*            dialog.loadbuf.move/mark/unmark and in edy_loadbuf_no_digits
+*            survive ONLY as disclosed-unreachable corruption defence.
+*
 * Caller history (open-flow-autoslot lane): the stage-2b gate in
 * edk.act.cmdb.load used to reach the raise through the bank-8
 * pristine probe when state was non-pristine; skip-by-default made
@@ -105,6 +123,24 @@ edy_loadbuf_init:
                 seto    @loadbuf.outgoing        ; >ffff = no outgoing slot pending
                                            ; (0 is a VALID slot index - the
                                            ; digit-'1'-at-slot-0 case!)
+                ;-----------------------------------------------------------
+                ; Default-select lane (owner ruling): a fresh raise
+                ; PRE-HIGHLIGHTS the first free slot scanning 1->10, or #1
+                ; when every slot is occupied. @cmdb.dialog.var is the
+                ; picker family's shared selected-row field (dialog.bufs/
+                ; .hist/.fav); the picker that preceded this prompt leaves
+                ; ITS entry's selection behind, so the word is recomputed
+                ; here unconditionally - never inherited. Compute-only:
+                ; the bar is painted after the panel render below (the
+                ; render strip-clears TAT, an earlier mark would be wiped).
+                ; CONFIRM-REPAINT discipline: this init runs on the fresh
+                ; raise paths ONLY - the confirm swap and the error-stay
+                ; reroute re-enter through dialog.loadbuf.fields WITHOUT
+                ; re-initialising, so they preserve the live selection and
+                ; their existing mark calls repaint the preserved bar.
+                ;-----------------------------------------------------------
+                bl      @dialog.loadbuf.defaultsel ; Same-bank (bank 9): scan via
+                                           ; the registered slotsDirty stub
                 
                 ;===========================================================
                 ; Capture current descriptor pointer from heap.top
@@ -131,6 +167,12 @@ edy_loadbuf_init:
                 clr     @parm1                     ; Normal raise (not confirm mode)
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: wire the pane
                                            ; fields to the SAMS-page dialog strings
+                bl      @dialog.loadbuf.mark       ; Paint the default-highlight bar
+                                           ; over the freshly rendered panel (the
+                                           ; render strip-clears TAT). Guarded and
+                                           ; idempotent - the same fields->mark
+                                           ; order the confirm swap and the
+                                           ; error-stay reroute use.
                 
                 ; Clear command buffer (no 'A' preset per condition iv approved drop)
                 ; Clear command buffer (no 'A' preset per condition iv approved drop)
@@ -164,8 +206,51 @@ edk.act.loadbuf.key:
                 ci      tmp0,key.fctn.9
                 jeq     edy_loadbuf_cancel_entry
                 
+                ;---------------------------------------------------
+                ; Cursor-key list navigation (nav lane): FCTN E/X are
+                ; the house cursor-up/down chords - the same scan-code
+                ; class dialog.bufs binds under its own ID (equ.keys
+                ; key.fctn.e/key.fctn.x), dispatched through the
+                ; dialog-scoped keymap entries. One dispatch action
+                ; serves every dialog-scoped key and reads @keycode1
+                ; itself - the dialog.bufs.key convention.
+                ;---------------------------------------------------
+                ci      tmp0,key.fctn.e
+                jeq     edy_loadbuf_move.up
+                ci      tmp0,key.fctn.x
+                jeq     edy_loadbuf_move.down
+                
                 ; Otherwise assume ENTER (or any other bound key) -> enter path
                 jmp     edy_loadbuf_enter_dispatch
+                
+                ;===========================================================
+                ; ARROW HANDLERS (nav lane)
+                ;===========================================================
+edy_loadbuf_move.up:
+                ; Confirm pending? Every key except the ENTER/F9 pair is
+                ; swallowed (the dialog.bufs M2.4 discipline: moving under
+                ; a pending confirm would act on a slot the user is not
+                ; looking at).
+                mov     @loadbuf.confirm,tmp0
+                ci      tmp0,0
+                jne     edy_loadbuf_key_exit
+                clr     @parm1                ; Move up in the list
+                b       @edy_loadbuf_move.do
+edy_loadbuf_move.down:
+                mov     @loadbuf.confirm,tmp0
+                ci      tmp0,0
+                jne     edy_loadbuf_key_exit
+                seto    @parm1                ; Move down in the list
+edy_loadbuf_move.do:
+                ; Typed text is deliberately NOT cleared here: digits keep
+                ; priority over the highlight (edy_loadbuf_normal_parse),
+                ; and the visible command-line text is what explains the
+                ; next ENTER's outcome - hidden state mutation would lie.
+                bl      @dialog.loadbuf.move  ; Same-bank (bank 9) panel helper:
+                                              ; wrap-at-both-ends move + repaint
+                                              ; of the TAT-only color bar
+edy_loadbuf_key_exit:
+                .popregs 2
                 
                 ;===========================================================
                 ; INTERNAL HANDLER IMPLEMENTATIONS BELOW
@@ -191,10 +276,10 @@ edy_loadbuf_cancel_entry:
                 
 edy_loadbuf_normal_parse:
                 ;=== NORMAL PARSE PATH (not in confirm mode) ===
-                ; Get command length; empty -> auto-load into #1
+                ; Get command length; empty -> highlighted slot or auto (#1)
                 bl      @cmdb.cmd.getlength        ; Bank3 vec.N via existing stub
                 mov     @outparm1,tmp0
-                jeq     edy_loadbuf_auto_slot1     ; Length==0 -> auto (#1 default behavior)
+                jeq     edy_loadbuf_no_digits      ; Length==0 -> nav/auto route below
 
                 ;---------------------------------------------------
                 ; Parse the typed target with the resident packer
@@ -222,16 +307,48 @@ edy_loadbuf_normal_parse:
 edy_parse_bad:
                 b       @edy_loadbuf_invalid_error
 
+edy_loadbuf_no_digits:
+                ;=== NO TYPED TARGET (nav lane) ===
+                ; Command line empty: the HIGHLIGHTED slot picks, routed
+                ; INTO the identical occupancy gate the digits feed - free
+                ; slot loads straight in, occupied slot raises the D2
+                ; confirm and the confirmed ENTER takes the #179 same-slot
+                ; replace path. Under the default-select invariant the
+                ; highlight ALWAYS exists here (init computed it), so the
+                ; jle branch below is UNREACHABLE DEFENCE: a corrupted
+                ; selection word must never reach the gate as an
+                ; out-of-window slot index; the auto-#1 canonicalisation
+                ; route is its safe landing (#179 spec §6 behaviour,
+                ; retained verbatim as the defensive fallback).
+                mov     @cmdb.dialog.var,tmp0
+                c       @edb.table.limit,tmp0 ; Sentinel (>ffff) or past
+                jle     edy_loadbuf_auto_slot1 ; the cap? -> auto (the
+                                              ; bufs/cfg.fav idiom: jle =
+                                              ; sel >= limit)
+                mov     tmp0,@loadbuf.pending.slot
+                b       @edy_loadbuf_check_occupied
+
 edy_loadbuf_slot_ten:
                 ; '0' maps to buffer #10 = slot index 9
                 li      tmp0,9
                 mov     tmp0,@loadbuf.pending.slot
-                ; Fall through to occupancy check
+                ; Do NOT fall through: the next label is
+                ; edy_loadbuf_auto_slot1, whose seto clobbers the 9 back
+                ; to >ffff (auto) - that was the slot-ten defect (a lone
+                ; '0' could never reach buffer #10; wip-loadbufdiag
+                ; REPORT.md §4.2, byte-census chain). Branch past it
+                ; straight into the occupancy gate.
+                b       @edy_loadbuf_check_occupied
 
 edy_loadbuf_auto_slot1:
-                ; Bare ENTER / 'A': auto target = today's behaviour.
-                ; >ffff rides fm.loadfile.slot's canonicalisation into
-                ; the normal (dedupe + first-free) prepare flow - spec §6.
+                ; Auto target fallback: >ffff rides fm.loadfile.slot's
+                ; canonicalisation into the normal (dedupe + first-free)
+                ; prepare flow - spec §6. Under the default-select
+                ; invariant the visible-bare-ENTER route here is
+                ; UNREACHABLE DEFENCE (the no_digits guard above);
+                ; >ffff pending.slot ALSO still serves the internal
+                ; resets (fail_full retry shape, case-C reseed) which do
+                ; not go through this dispatch.
                 seto    @loadbuf.pending.slot
 
 edy_loadbuf_check_occupied:
@@ -251,36 +368,41 @@ edy_loadbuf_check_occupied:
                 
 edy_loadbuf_raise_confirm:
                 ;=== CONFIRM DIALOG STATE (mirror dialog.bufs confirm pattern) ===
-                ; Swap hint to warning naming the target slot
-                ; Compose "#N FILENAME has unsaved changes - ENTER discard F9 cancel"
-                
-                ; First get filename via edb.file.name (@parm2 convention again!)
-                mov     @loadbuf.pending.slot,@parm2
-                bl      @edb.file.name             ; Outputs rambuf+32=[len][filename], @outparm1=0 success
-                
-                ; Check if name retrieval succeeded (free slot shouldn't reach here due to gate above)
-                mov     @outparm1,tmp1
-                ci      tmp1,0
-                jne     edy_loadbuf_confirm_setup   ; Failure -> generic confirm anyway
-                
-                ; Compose confirmation hint text dynamically
-                ; Format: "#<slot+1> <FILENAME> unsaved - ENTER discard F9 cancel"
-                ; This requires string concatenation into scratch area... complex.
-                ; SIMPLIFICATION FOR V1: Use static generic message without filename
-                ; Rationale: Most users understand which buffer they selected; 
-                ; adding dynamic composition adds ~50-80B complexity for marginal UX gain.
-                ; Can enhance in future iteration if needed.
+                ; C2(b) owner addition: the confirm NAMES THE INCOMING FILE -
+                ; the file that will actually load into the in-use buffer.
+                ; Composition rides dialog.loadbuf.confirmmsg (bank 9): the
+                ; staged [len][path] carrier at loadbuf.pending.desc feeds a
+                ; '<INCOMING> -> #N Buffer in use - ENTER replace F9 cancel'
+                ; sentence into the tv.unsaved.msg reservation (WIP §38 third
+                ; tenant - see the equ.asm RAMBUF TENANT MAP row), over the
+                ; static >ffff hint fields wires below.
+                ; The retired V1 plan fetched the OUTGOING slot name via
+                ; edb.file.name for an unrealized "#N <OUTGOING> unsaved"
+                ; message - the fetch died with the plan: the outgoing
+                ; identity is already visible on the panel (its row carries
+                ; the name AND the selection bar marks it), and the owner's
+                ; wording names the INCOMING file, whose carrier needs no
+                ; table query at all. One fewer cross-bank call per confirm.
 edy_loadbuf_confirm_setup:
                 seto    @parm1                     ; Confirm mode
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: re-point the
                                            ; hint at the confirm variant string
+                bl      @dialog.loadbuf.confirmmsg ; C2(b): overwrite the static
+                                           ; hint with the composed incoming-file
+                                           ; sentence (skips defensively on a
+                                           ; zero-length stage - disclosed:
+                                           ; user paths cannot produce one)
+                bl      @dialog.loadbuf.mark       ; The fields call re-rendered the
+                                           ; whole panel snapshot and wiped the
+                                           ; highlight bar - repaint it. Guarded:
+                                           ; the sentinel/past-cap path is now
+                                           ; unreachable defence under the
+                                           ; default-select invariant (every
+                                           ; prompt carries a selection).
                 bl      @pane.cmdb.draw            ; Repaint so the swapped hint is
                                            ; visible without waiting for a cycle
                 ; Set confirm-pending flag (swallow-all-other-keys discipline kicks in next dispatch)
                 seto    @loadbuf.confirm           ; >ffff = confirm active
-                
-                ; Redraw pane to show new hint immediately
-                ; (In v1 relying on natural refresh cycle rather than forcing immediate redraw)
                 
                 ; Return — wait for next keypress (ENTER=discard+proceed, F9=cancel-all)
                 .popregs 2
@@ -312,49 +434,73 @@ edy_loadbuf_proceed:
                 clr     @cmdb.dialog
                 bl      @pane.cmdb.hide
                 ; Replace path only: arriving via the occupied-gate ENTER
-                ; leaves the confirm flag set; close the outgoing buffer
-                ; first (D2) so fm.loadfile.slot loads into a released
-                ; slot. edb.file.close takes @parm1 = slot index.
+                ; leaves the confirm flag set; release the outgoing buffer
+                ; FIRST (D2) so fm.loadfile.slot loads into a released slot.
+                ; edb.file.close takes @parm1 = slot index.
                 mov     @loadbuf.confirm,tmp0
                 ci      tmp0,0
                 jeq     edy_loadbuf_proceed.load    ; Not a replace -> plain proceed
                 clr     @loadbuf.confirm            ; Confirm consumed
-                ; Beside-loading coexists with the outgoing buffer ONLY
-                ; while a free slot remains (the deferred postclose frees
-                ; the target afterwards). Scan the cap for any free slot:
-                ;   free somewhere -> park the outgoing slot and load to
-                ;     the AUTO target beside it (the unchanged V-LTC
-                ;     shape: close-before-load is dead in every nested
-                ;     shape there - measured across four variants);
-                ;   table FULL -> SAME-SLOT TAKEOVER: release the
-                ;     outgoing slot FIRST through the M2.4 teardown
-                ;     (edb.file.close frees its runs and, when it was the
-                ;     active buffer, activates another in its place), then
-                ;     load INTO the freed slot itself. Under a full table
-                ;     the beside shape cannot allocate at all - the auto
-                ;     load died in prepare's fail.noslot and the deferred
-                ;     postclose still destroyed the outgoing buffer with
-                ;     nothing loaded (measured, crux probe) - so the
-                ;     takeover is the honest completion of the confirmed
-                ;     replace. The outgoing buffer dies either way once
-                ;     the user confirmed (today's postclose closes even
-                ;     after a failed load), so the takeover widens no
-                ;     data-loss window.
-                bl      @edy_loadbuf_table_full     ; >ffff full / 0 a slot is free
-                mov     @outparm1,tmp0
-                ci      tmp0,0
-                jeq     edy_loadbuf_proceed.beside
+                ; TRUE same-slot replace (owner ruling): release the target
+                ; slot itself through the M2.4 teardown, then load INTO the
+                ; freed slot - the proven takeover shape that the FULL-table
+                ; path has always completed with (two committed tests pinned
+                ; it; frame-traced working on the current tree before this
+                ; rewiring). The old beside detour (park outgoing, clobber
+                ; pending.slot to auto, close afterwards) made the dialog's
+                ; meaning flip with table fullness: the user targeted #1,
+                ; confirmed replace, and the file landed beside while #1
+                ; ended up FREE (wip-loadbufdiag REPORT.md §4.1, frame-
+                ; traced). The historical "close-before-load is dead in
+                ; every nested shape" claim predates this branch's
+                ; existence; it was re-measured against the current tree
+                ; before shipping (lane report). Data-loss window unchanged:
+                ; the outgoing buffer dies once confirmed either way.
                 mov     @loadbuf.pending.slot,@parm1 ; the digit-targeted slot
                 bl      @edb.file.close              ; M2.4 teardown: runs + slot
                 seto    @loadbuf.outgoing            ; re-arm: nothing to defer
-                b       @edy_loadbuf_proceed.load    ; pending.slot KEEPS the target
-edy_loadbuf_proceed.beside:
-                ; Defer the close until after the load (postclose).
-                ; Park the outgoing slot as the marker; switch the
-                ; load to the auto target so it lands beside the
-                ; outgoing buffer.
-                mov     @loadbuf.pending.slot,@loadbuf.outgoing ; outgoing slot marker
-                seto    @loadbuf.pending.slot       ; auto target for the load
+                ; CASE-C RESULT PROBE (owner-approved option A): closing the
+                ; ACTIVE slot when it is the table's ONLY allocation takes
+                ; edb.file.close's case C - the slot is reseeded IN PLACE as
+                ; a clean [New file] and stays allocated+active (the editor
+                ; always keeps a current buffer; edb.file.close.asm banner:
+                ; "C. active and the last slot -> a New file"). An explicit
+                ; claim on the reseeded slot would then hit _edb.file.claim's
+                ; in-use refusal (prepare fail.busy) - a measured dead end:
+                ; content gone, incoming file never lands. Detect the shape
+                ; by its RESULT through the already-registered slotsDirty
+                ; stub (prediction is impossible from bank 9: edb.tbl.count/
+                ; cur are WINDOWED addresses, unreadable unmapped - Q4 maps
+                ; around its own read): freed (>fffe, cases A/B) -> keep the
+                ; explicit target; still in use -> case C reseeded it, hand
+                ; the load to the AUTO target. At #0 the untouched-sole-
+                ; occupant [New file] then satisfies Q4's reuse conditions
+                ; (prepare step 3: cur==0, edb.dirty==0, filename==txt.newfile,
+                ; count==1 - all read mapped) and the file lands IN the
+                ; replaced slot via the same idiom every session's first open
+                ; rides. A higher reseeded slot skips Q4 (cur!=0) and the
+                ; carve takes the first free slot - no worse than the old
+                ; beside-load for that obscure edge (disclosed limitation;
+                ; the proper fix belongs to a bank-8-scoped lane extending
+                ; claim/Q4 past slot 0).
+                mov     @loadbuf.pending.slot,@parm2   ; slotsDirty reads parm2
+                bl      @edb.file.slotsDirty           ; bank-8 stub (panel idiom)
+                mov     @outparm1,tmp0
+                ci      tmp0,>fffe
+                jeq     edy_loadbuf_proceed.load       ; freed: keep the target
+                ; The reseeded buffer is genuinely clean, but the RESIDENT
+                ; dirty mirror still carries the outgoing buffer's flag:
+                ; tv.reset/edb.init deliberately leave edb.dirty alone
+                ; (edb.file.carve.asm L211-217: "edb.init leaves edb.dirty
+                ; ... alone"), and prepare's carve tail - the code that
+                ; normally clears it - runs AFTER Q4's decision. Q4 would
+                ; read "Edited New file" and reject the reuse, carving
+                ; beside instead (measured: the dirty last-buffer landed
+                ; #2, not #1). Align the mirror with the reality the
+                ; teardown just created before routing auto.
+                clr     @edb.dirty
+                seto    @loadbuf.pending.slot          ; case C reseed: auto route
+                b       @edy_loadbuf_proceed.load
 edy_loadbuf_proceed.load:
                 ; Gold-parity clears (edk.act.cmdb.load.file precedent):
                 clr     @edb.special.file
@@ -372,7 +518,23 @@ edy_loadbuf_proceed.load:
                 bl      @fm.loadfile.slot           ; Generated inline-variant stub
 
                                            ; (@stubs bank9, mirrors stage-2a)
-                
+                ; SESSION END: the marker means "a loadbuf-routed load is
+                ; IN FLIGHT" - it ends here whether the load succeeded OR
+                ; diverted (fail.noslot unwinds prepare -> wrapper -> back
+                ; through this point, fail_full having already run inside
+                ; the farjump). Leaving it set stranded the NEXT explicit
+                ; FCTN/B chord raise in the fail_full error-stay branch:
+                ; cmdb.cmd survived uncleared (the staged filename lingered),
+                ; the wrong hint showed, and typed digits appended to the
+                ; stale name -> silent invalid parse, dead prompt (measured;
+                ; only plain-open entry / cancel / init-on-entry used to
+                ; clear it, so any digit-load followed by another chord
+                ; raise hit this). The entry discriminator reads the marker
+                ; only at ARRIVAL - before this point or deep inside the
+                ; call - so clearing here cannot mask a genuine mid-session
+                ; reroute.
+                clr     @loadbuf.inflight
+
                 ; Status-line dirty flag: the nested caller does not ride
                 ; the classic path's post-action presentation; marking the
                 ; status lines lets the idle pipeline refresh them. (edb.file
@@ -387,21 +549,16 @@ edy_loadbuf_proceed.load:
                 ; just the cursor half inline and keep the return-style
                 ; exit (dialog-action shape) - a full act.top tail-jump
                 ; would expose the stub's farjump plumbing to the
-                ; debounce stack contract. Must run on EVERY proceed
-                ; path (before the replace-only postclose branch!).
+                ; debounce stack contract. Runs on EVERY proceed path.
                 ;---------------------------------------------------
                 bl      @fb.cursor.top
-edy_loadbuf_proceed.postclose:
-                mov     @loadbuf.outgoing,tmp0
-                ci      tmp0,>fffe
-                jhe     edy_loadbuf_proceed.done   ; >ffff = non-replace path
-                                           ; (0 IS valid: digit-'1' targets
-                                           ; slot 0 - never treat it as none)
-                c       @edb.table.limit,tmp0
-                jle     edy_loadbuf_proceed.done   ; defensive
-                mov     tmp0,@parm1
-                bl      @edb.file.close            ; free the outgoing slot
-                seto    @loadbuf.outgoing                      ; re-arm: none pending
+                ; The old deferred-postclose block retired WITH the beside
+                ; branch it served: since the true same-slot replace
+                ; releases the target BEFORE the load, loadbuf.outgoing is
+                ; re-armed (>ffff) on every path by the time control gets
+                ; here, and nothing parks a slot anymore - the deferred
+                ; close could never fire. The outgoing word keeps its
+                ; lifecycle (init/cancel/fail_full/takeover re-arm it).
 edy_loadbuf_proceed.done:
                 .popregs 2
 
@@ -417,57 +574,6 @@ edy_loadbuf_invalid_error:
                 ; Don't change pending state — allow user to correct typing
                 ; Natural return lets them try again without restarting flow
                 .popregs 2
-
-***************************************************************
-* edy_loadbuf_table_full
-* Full-table probe for the confirm-replace takeover decision
-***************************************************************
-*  bl  @edy_loadbuf_table_full      (same bank 9; private)
-*--------------------------------------------------------------
-* OUTPUT
-* @outparm1 = 0     - at least one slot below the cap is free:
-*                    a beside-load can coexist (unchanged D2 shape)
-*            >ffff  - EVERY slot below the cap is occupied: the
-*                    table is full and the replace must take over
-*                    the target slot instead.
-*--------------------------------------------------------------
-* Register usage
-* .pushregs 0 frame + one stack word (the counter).
-*--------------------------------------------------------------
-* Remarks
-* There is no resident count mirror (edb.tbl.count lives behind the
-* table window), so fullness is walked through the public per-slot
-* query - edb.file.slotsDirty (>fffe = free, the same call the
-* occupied gate uses) - stopping at the first free slot. The walk
-* runs once per user action (confirm-proceed), never per keystroke.
-* The counter rides the stack across the farcalls (the driver
-* contract clobbers tmp0-tmp3); both exits pop it balanced.
-********|*****|*********************|**************************
-edy_loadbuf_table_full:
-                .pushregs 0
-                dect    stack
-                li      tmp0,0
-                mov     tmp0,*stack                ; [i] = 0
-edy_lbf_scan:
-                mov     *stack,@parm2              ; peek i (slotsDirty's channel)
-                bl      @edb.file.slotsDirty
-                mov     @outparm1,tmp0
-                ci      tmp0,>fffe
-                jeq     edy_lbf_free               ; Free slot -> not full
-                mov     *stack,tmp0               ; ++i
-                inc     tmp0
-                mov     tmp0,*stack
-                c       @edb.table.limit,tmp0      ; i past the cap? (the
-                jle     edy_lbf_full               ; cfg.fav.drop idiom)
-                b       @edy_lbf_scan
-edy_lbf_free:
-                clr     @outparm1
-                b       @edy_lbf_exit
-edy_lbf_full:
-                seto    @outparm1
-edy_lbf_exit:
-                mov     *stack+,tmp0               ; pop i (balanced)
-                .popregs 0                         ; restores + returns
 
 ***************************************************************
 * edy_loadbuf_fail_full
@@ -495,6 +601,9 @@ edy_loadbuf_fail_full:
                 li      tmp0,>fffe
                 mov     tmp0,@parm1                ; fields: full-table hint variant
                 bl      @dialog.loadbuf.fields     ; Same-bank helper: swap the hint
+                bl      @dialog.loadbuf.mark       ; Repaint the surviving highlight
+                                           ; (error-stay keeps the selection; guarded
+                                           ; for the unselected prompt)
                 bl      @pane.cmdb.show            ; Re-show: proceed hid the pane
                 bl      @pane.cmdb.draw            ; before the load attempt
                 bl      @pane.cursor.blink

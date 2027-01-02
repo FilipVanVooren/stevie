@@ -20,10 +20,14 @@
 //                          never confirms by definition)
 //       digit 1-9 / 0   -> explicit slot (#10 for '0'), parsed via the
 //                          resident tv.uint16.pack (goto precedent)
-//       occupied target -> "Buffer in use" confirm; ENTER loads beside
-//                          the outgoing buffer and closes it AFTERWARDS
-//                          (V-LTC: close-before-load is dead in every
-//                          nested shape; the freed slot keeps its index)
+//       occupied target -> "Buffer in use" confirm; ENTER is a TRUE
+//                          same-slot replace (owner ruling): the target
+//                          is released FIRST through the M2.4 teardown,
+//                          then the file loads INTO the freed slot - the
+//                          proven takeover shape, now unconditional on
+//                          table fullness (the old not-full beside-load
+//                          landed beside and freed the target afterwards;
+//                          wip-loadbufdiag REPORT.md §4.1)
 //       F9              -> cancel everything, editor untouched
 //       invalid char    -> error-stay: prompt survives for a correction
 //   - Full-table routing (owner decision, option A - the deferred T1
@@ -72,6 +76,13 @@ function boot(files) {
 function slotNum(machine) {
     const address = symbolAddress('edb.slot.num');
     assert.notEqual(address, null, 'edb.slot.num is not in build/list.');
+    return machine.peek16(address);
+}
+
+/** The Load-into-Buffer selection word (Item A default-select lane pin). */
+function selVar(machine) {
+    const address = symbolAddress('cmdb.dialog.var');
+    assert.notEqual(address, null, 'cmdb.dialog.var is not in build/list.');
     return machine.peek16(address);
 }
 
@@ -199,7 +210,7 @@ test('FCTN/B raises the picker; bare ENTER inside it auto-carves alongside', () 
     noCrash(machine, 'chord raise + bare-ENTER auto-carve');
 });
 
-test('a digit at an occupied slot confirms; ENTER replaces via deferred close', () => {
+test('a digit at an occupied slot confirms; ENTER replaces in the SAME slot', () => {
     const machine = boot({ALPHA, BETA, GAMMA});
     openAuto(machine, 'DSK1.ALPHA');
 
@@ -208,14 +219,19 @@ test('a digit at an occupied slot confirms; ENTER replaces via deferred close', 
     machine.type('1').run(5);            // buffer #1 = where ALPHA sits
     machine.press('enter').run(30);
     assert.ok(confirmUp(machine), 'an occupied target must raise the confirm');
-    machine.press('enter').run(30);      // discard-and-proceed
+    machine.press('enter').run(30);      // discard-and-proceed (true replace)
     waitLoaded(machine, 'DSK1.BETA');
     machine.waitForText('BETA LINE ONE', {timeout: 1000});
     assert.ok(!/ALPHA LINE/.test(machine.text()),
               'the confirmed outgoing buffer must be gone');
     assert.match(topLineContent(machine), /BETA/,
                  'the view must show the incoming buffer after the replace');
-    noCrash(machine, 'confirm-replace (deferred close)');
+    // True same-slot replace (owner ruling): the landing IS the target.
+    assert.equal(slotNum(machine), 1,
+                 'the confirmed replace must land in the targeted slot #1');
+    assert.equal(slotsInUse(machine), 1,
+                 'replace semantics: ALPHA released, BETA claimed its slot - no growth');
+    noCrash(machine, 'confirm-replace (same-slot)');
 });
 
 test('a digit targets a free slot and both files stay open', () => {
@@ -477,7 +493,21 @@ test('full table: F9 cancels the routed prompt cleanly and state recovers', () =
     noCrash(machine, 'full-table F9 cancel + recovery');
 });
 
-test('full table: bare ENTER inside the routed picker error-stays (no silent loop)', () => {
+// Contract history (Item A / default-select lane rewrite): this test used
+// to pin the sentinel-era flow - bare ENTER on a full table staged the
+// AUTO (>ffff) target, prepare failed noslot, and the fail_full tail kept
+// the prompt alive with the honest 'No free buffers' hint (txt.hint.
+// loadbuf3). Under the owner's default-select ruling a fresh raise ALWAYS
+// carries a highlight - with every slot occupied the fallback is row #1 -
+// and ENTER FOLLOWS THE HIGHLIGHT through the occupancy gate, so bare
+// ENTER now reaches the D2 confirm-replace instead. Disposition of the
+// old route: fail_full / txt.hint.loadbuf3 become DEFENCE-ONLY (they can
+// no longer arise on any user-producible path through this dialog; the
+// string-wording decision rides the C1 pass in data.dialogs.asm).
+// Digit-target gating under a full table keeps its own coverage in
+// freeAHistoryEntryViaTakeover below - the old test's trailing digit leg
+// is retired here, not lost.
+test('full table: bare ENTER follows the default highlight into the D2 confirm-replace', () => {
     const machine = boot({ALPHA, BETA, GAMMA, DELTA});
     setTableCap(machine, 3);
     fillToCap(machine, ['DSK1.ALPHA', 'DSK1.BETA', 'DSK1.GAMMA']);
@@ -485,34 +515,41 @@ test('full table: bare ENTER inside the routed picker error-stays (no silent loo
     submitStraight(machine, 'DSK1.DELTA');
     assert.ok(promptUp(machine), 'the routed picker must be up');
 
-    // Bare ENTER = auto target; under a full table the auto load cannot
-    // allocate. It must NOT silently re-route back into a fresh picker:
-    // the prompt survives with an honest message (wording flagged for
-    // owner review - matches txt.hint.loadbuf3 in data.dialogs.asm).
+    // Item A: every slot occupied -> the fresh raise pre-highlights row #1.
+    assert.equal(selVar(machine), 0,
+                 'a full table must pre-highlight row #1 (owner default-select ruling)');
+
+    // Nothing happens before the user answers - no silent allocation, no
+    // load, no loop (the old test's anti-silent-loop intent survives):
+    assert.ok(!confirmUp(machine), 'the confirm may only arise from an explicit ENTER');
+    assert.equal(slotsInUse(machine), 3);
+    assert.ok(!/DELTA/i.test(topLineContent(machine)),
+              'nothing may load while the prompt waits for the answer');
+
+    // Bare ENTER follows the highlighted occupied row #1 through the
+    // occupancy gate -> the D2 confirm appears; the prompt survives up to
+    // the answer (no silent re-route).
     machine.press('enter').run(40);
     assert.ok(promptUp(machine),
-              `the prompt must SURVIVE the failed auto attempt:\n${machine.text().split('\n').slice(0, 10).join('\n')}`);
-    assert.match(machine.text(), /No free buffers/i,
-                 'the error-stay must carry the honest full-table message');
-    assert.ok(!/loaded|DELTA LINE/i.test(topLineContent(machine)),
-              'the failed auto attempt must not load anything');
-    assert.equal(slotsInUse(machine), 3);
+              `the prompt must SURVIVE up to the confirm answer:\n${machine.text().split('\n').slice(0, 10).join('\n')}`);
+    assert.ok(confirmUp(machine), 'the highlighted occupied row must raise the D2 confirm');
 
-    // A second retry behaves identically (user-driven cycle, not a loop):
-    // prompt alive, message shown, nothing allocated, no crash.
-    machine.press('enter').run(40);
-    assert.ok(promptUp(machine), 'retrying must keep the prompt alive');
-    assert.match(machine.text(), /No free buffers/i);
-    assert.equal(slotsInUse(machine), 3);
-
-    // Digits still work after the error-stay (the prompt never died):
-    machine.type('1').run(5);
-    machine.press('enter').run(30);
-    assert.ok(confirmUp(machine), 'a digit after the error-stay must still gate on occupancy');
-    machine.press('f9').run(30);
-    assert.ok(!promptUp(machine), 'F9 must escape the error-stay cleanly');
-    assert.match(topLineContent(machine), /GAMMA/);
-    noCrash(machine, 'full-table error-stay');
+    // Confirm ENTER: the #179 same-slot replace consumes the target - the
+    // outgoing buffer is released and DELTA lands IN slot #1 itself.
+    machine.press('enter').run(60);
+    waitLoaded(machine, 'DSK1.DELTA');
+    machine.run(120);
+    assert.ok(!promptUp(machine) && !confirmUp(machine), 'the confirmed replace must dismiss both panes');
+    assert.equal(slotsInUse(machine), 3, 'replace semantics: the slot count stays at the cap');
+    assert.equal(slotNum(machine), 1, 'the replaced buffer becomes active slot #1');
+    // White-box: slot #0 itself holds DELTA (true same-slot replace).
+    const ram = machine.memory().sams.ram;
+    const b = 0x1f000 + 8;
+    const len = ram[b + 38];
+    let name0 = '';
+    for (let k = 0; k < len && k < 80; k++) name0 += String.fromCharCode(ram[b + 39 + k]);
+    assert.match(name0.trim(), /DELTA/, 'FCB slot 0 must hold the incoming file after the replace');
+    noCrash(machine, 'full-table default-highlight confirm-replace');
 });
 
 // Shared setup for the picker-routing tests: fill the table to the cap,

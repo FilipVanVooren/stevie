@@ -104,22 +104,49 @@ col.keys.append    equ col.keys.default1
 ; to pages #2/#3 at boot by rom.dialogs2ram) are reachable from
 ; every bank. Bank 8 cannot include this file (residency rules:
 ; no further copies); dialog.loadbuf.fields in bank 9 wires them.
+;
+; Nav-lane wording revision (stacked on #179; owner directive "cursor
+; keys to move up down and enter to pick slot or use the jump shortcut
+; 1-9 and 0"): the hint names all three interaction legs - the FE/X
+; cursor chords (the house spelling, txt.hint.bufs' lead-in), the ENTER
+; pick, and the typed digit shortcuts. Default-select lane correction:
+; the nav-era '(#1 auto if none)' clause described the RETIRED sentinel
+; behavior (fresh prompts opened UNSELECTED and bare ENTER routed
+; auto-#1). Under the default-select ruling a fresh raise ALWAYS
+; pre-highlights - the FIRST FREE slot, or #1 when the table is full -
+; so the parenthetical now discloses THAT truth ('free auto else #1')
+; instead of a statement that is factually false. Byte accounting:
+; 69 -> 66 (shrink-only by design); the live dataset copy sits in
+; bank e's image and the b3/b9 copies are aorg >b000 label-only
+; relocations, so shrinking never risks a headroom guard. The
+; fail_full variant keeps NO 'auto' in its wording - loadbuf-targeting
+; uses that absence as the normal-vs-error-stay discriminator.
+; Hint-honesty law: every clause matches implemented behavior
+; (edy_loadbuf_no_digits follows the highlight;
+; dialog.loadbuf.defaultsel computes the pre-selection).
 ;--------------------------------------------------------------
 txt.head.loadbuf     byte 20,4,1
                      text ' Load into buffer '
-txt.hint.loadbuf     stri 'ENTER=#1(auto) 1-9,0=slot F9=cancel'
+txt.hint.loadbuf     stri 'FE/X select  ENTER pick (free auto else #1)  1-9,0=slot  F9 cancel'
                      even
 txt.hint.loadbuf2    stri 'Buffer in use - ENTER replace F9 cancel'
                      even
 ; Full-table error-stay hint (owner decision, option A): shown when the
 ; bare-ENTER auto target cannot allocate because every buffer is in use;
-; the prompt survives and steers toward a digit target or F9. WORDING
-; FLAGGED FOR OWNER REVIEW. Wired by dialog.loadbuf.fields' >fffe mode.
-txt.hint.loadbuf3    stri 'No free buffers - digit chooses a slot'
+; the prompt survives and steers toward an explicit slot pick or F9.
+; Nav-lane revision: FE/X navigation reaches the same D2 confirm-replace
+; path the digits feed, so the steer names both. WORDING STILL FLAGGED
+; FOR OWNER REVIEW. Wired by dialog.loadbuf.fields' >fffe mode.
+txt.hint.loadbuf3    stri 'No free buffers - FE/X or digit picks a slot to replace'
                      even
-txt.keys.loadbuf     stri 'ENTER Go  F9 Cancel'
+; Legend mirroring the File Buffers composition ('ENTER Switch  FE/X
+; Select  ...'): key tokens ENTER / FE/X / F9, marked below by their
+; (start-column, length) pairs - the col.keys.hist derivation rule.
+txt.keys.loadbuf     stri 'ENTER Pick  FE/X Select  F9 Cancel'
                      even
-col.keys.loadbuf     byte 0,2,>ff
+; Token spans in 'ENTER Pick  FE/X Select  F9 Cancel':
+;   ENTER @0 len 5 | FE/X @12 len 4 | F9 @25 len 2
+col.keys.loadbuf     byte 0,5,12,4,25,2,>ff
                      even
 
 ;--------------------------------------------------------------

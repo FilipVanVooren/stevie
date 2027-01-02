@@ -5,7 +5,7 @@
 #
 # Single source of truth for:
 #   vector slots -> src/modules/rom.vectors.bank[1-f].asm
-#   stub blocks  -> src/modules/rom.stubs.bank[1-9].asm
+#   stub blocks  -> src/modules/rom.stubs.bank[1-9]+c.asm
 #
 # Block order within a @stubs section is significant: it fixes the
 # address of every stub and trampoline helper in the ROM image.
@@ -1009,3 +1009,7 @@ stub edb.file.winrestore bank8 vec.10 lean form=jmp comment="quit-dialog ENTER q
 stub fb.restore bank4 vec.6 lean form=bindirect comment="S1 stage 2: split.paint foreign-activate fallback — full single-view repaint via the standard restore (same bank4 vec.6 target as the existing bank1/3/8 records; multiplicity precedent)"
 
 stub vdp.colors.line bank6 vec.3 trmp helper=_trampoline.bank6.ret form=bindirect comment="split strip/region attribute rows (WIP S1 stage 2; end-of-section + bindirect - the mid-section lean/jmp variant failed trampoline branch range)"
+
+# Bank C: home of the cmdb keyboard-action cluster from reorg stage S2
+# onward (WIP-bank-reorg.md section 6/S1); intentionally empty until S2.
+@stubs bankc

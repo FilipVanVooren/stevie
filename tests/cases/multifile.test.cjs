@@ -198,6 +198,23 @@ test('deleting a file that is not open goes through', () => {
     machine.waitForText('File deleted', {timeout: 300});
     assert.notEqual(slotNum(machine), 0, 'ALPHA must still be open');
     machine.waitForText('ALPHA LINE ONE', {timeout: 300});
+
+    // Outcome proof: the deletion really reached the image - flush the
+    // DSR write cache and ask the disk directly, not just the screen text.
+    // This is the outcome class the pin exists for; two UI-side follow-on
+    // observations were tried during development and deliberately dropped:
+    // re-opening the catalog browser after the delete flow's directory
+    // refresh proved mode-dependent and frame-budget expensive (instant at
+    // 2480, timed out at 6080, cancelled the file at 3080), and re-deleting
+    // the ghost through the dialog produces no complaint within the
+    // observable window in ANY mode - the emulated DSR does not treat an
+    // absent target as an error, which is a DSR behaviour, not a Stevie
+    // contract worth pinning here. The UI-side question (should Stevie or
+    // the harness surface ghost deletes more loudly?) is filed with the
+    // lane report instead.
+    disk.flushWrites(machine);
+    assert.equal(disk.hasFile(machine, 'BETA'), false,
+                 assertions.describe(machine, 'The deleted file must be gone from DSK1.'));
 });
 
 // ---------------------------------------------------------------------------

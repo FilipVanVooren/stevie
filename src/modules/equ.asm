@@ -292,6 +292,18 @@ rambuf            equ  core2.top       ; RAM workbuffer
 ;              at it; dialog.unsaved remains the sole VERB-SUFFIX
 ;              appender. Both tenants keep the fixed-width-move
 ;              discipline and never exceed the reservation.
+;              THIRD tenant since the default-select lane (C2(b)):
+;              loadbuf-confirmmsg - the D2 confirm composes '<INCOMING>
+;              -> #N Buffer in use - ENTER replace F9 cancel' via
+;              dialog.loadbuf.confirmmsg (bank 9,
+;              dialog.loadbuf.panel.asm) and points panhint at it;
+;              bounded <=75B (28-char clamped name field + <=47B fixed
+;              tail + len byte) inside this reservation, compose ->
+;              render -> dismiss lifecycle identical to the quit-mode
+;              second tenant, modally disjoint from both unsaved/quit
+;              tenants (the loadbuf dialog scope owns every key while
+;              its confirm is up). Pinned by loadbuf-nav.test.cjs's
+;              'C2(b)' case (RED seen pre-implementation).
 ;              Nothing else may write here; adding a tenant must respect
 ;              this range or deliberately re-cut it above with this map
 ;              updated. SIZE ACCOUNTING (§38, rationale corrected after
