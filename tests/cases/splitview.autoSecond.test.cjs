@@ -307,3 +307,43 @@ test('P7 interaction: FCTN+N toggle-close collapses the provisioned split, focus
     console.log(`[P7] post-close ring census: ${JSON.stringify(cen)} (observation; standard-machinery expectation)`);
     assertNoCrash(machine, 'through P7 toggle-close');
 });
+// ---------------------------------------------------------------------------
+// P8 — FOCUS-HOLD (orchestrator seq-84 ruling: OPTION (b), commissioned as
+// SPEC-CONFORMANCE). The locked design premise was "provisioning never moves
+// focus"; the runtime diverged (prepare's target path leaves cur ON the carved
+// slot ⇒ resident lens + cursor landed on the NEW empty pane). This pin encodes
+// the RATIFIED semantics: press FCTN+N mid-edit on file A and you KEEP editing
+// A while pane B appears. RED-TODAY against 7d19dff4 = genuine red-green pair;
+// the tail activate(original) hunk flips it green. Settle discipline per E′
+// lesson: provision-completion inherits the 74–96f-variance class ⇒ poll,
+// don't sample once.
+// ---------------------------------------------------------------------------
+function triggerFctnNSettled(machine) {
+    machine.combo('fctn+n').run(30);                       // chord driver incl. release gap
+    machine.waitFor((m) => {
+        try { return sv.readSplitState(m).mode !== 0 || messageOnScreen(m); }
+        catch (e) { return false; }                        // pre-first-frame guards
+    }, {timeout: 400});                                    // cyclechord T-arm precedent scale
+    machine.run(20);                                       // fixed settle tail: strips/paint done
+}
+
+test('P8 focus-hold: provisioning never moves focus off the original buffer (seq-84 option-b)', async () => {
+    const machine = await bootFixture({ALPHA: ONE});
+    machine.openFile('DSK1.ALPHA'); machine.run(40);       // Q4 reseeds boot slot #1
+    assert.equal(machine.peek16(symbolAddress('edb.slot.num')), 1, 'staging: original resident is #1');
+    triggerFctnNSettled(machine);
+    const st = sv.readSplitState(machine);
+    assert.equal(st.mode, 1, 'provision+engage completed (poll predicate settled, not a fixed guess)');
+    // THE SPEC CONTRACT (ratified premise; seq-84: honor spec, do not spend new budget):
+    assert.equal(machine.peek16(symbolAddress('edb.slot.num')), 1,
+        'resident lens STAYS on the ORIGINAL buffer — provisioning must not hijack attention');
+    assert.equal(st.active, 0, 'pane A owns focus');
+    assert.equal(st.aSlot, 0, 'pane A bound to the ORIGINAL (A=cur canon once focus-hold restored)');
+    const rows = sv.rows(machine);
+    assert.ok((rows[0] || '').includes('(here)'), '(here) sits on band A — the focused/original band');
+    assert.ok((rows[0] || '').includes('DSK1.ALPHA'), 'band-A strip renders the ORIGINAL identity');
+    const bandA = rows.slice(1, st.posA + 1);              // stage3 QQ-check idiom
+    assert.ok(bandA.some(r => r.includes('AAA')),
+        `original TEXT visible in band A — render completeness, got: ${JSON.stringify(bandA.map(r => r.slice(0, 12)))}`);
+    assertNoCrash(machine, 'through P8 focus-hold');
+});
