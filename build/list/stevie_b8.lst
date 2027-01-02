@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 270102-0944220
+0002               * BUILD: 270102-1918270
 0003               ***************************************************************
                    < stevie_b8.asm
 0025                       ;-----------------------------------------------------------------------
@@ -18631,12 +18631,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0027 7FAE 6922     vec.20  data  edb.file.name         ; Copy a slot's full filename out of the FCB table (M2.2), bank 8
 0028 7FB0 701A     vec.21  data  edb.file.close        ; Close a buffer slot: free its runs, release it, activate the next (M2.4), bank 8
 0029 7FB2 718E     vec.22  data  edb.file.slotsDirty   ; Report a slot's state/dirty for the close prompt (M2.4), bank 8
-0030 7FB4 0000     vec.23  data  0                     ; fb.get.nonblank moved to bank 9 vec.17 (table-exhaustion reclaim lane bank-8 overflow; TRAP-padding kept for ladder stability)
+0030 7FB4 2026     vec.23  data  cpu.crash             ; fb.get.nonblank moved to bank 9 vec.17 (table-exhaustion reclaim lane bank-8 overflow; TRAP-padding kept for ladder stability)
 0031 7FB6 7206     vec.24  data  edb.file.dirty.list   ; Compose the multi-buffer unsaved-changes message (M2.5), bank 8
 0032 7FB8 7CDA     vec.25  data  edk.act.buf.jump      ; Jump to the numbered buffer (Ctrl+digit chords, §3.8), bank 8
 0033 7FBA 77CA     vec.26  data  edb.file.saveall      ; Bulk-save core: every dirty named buffer to disk (WIP §17); vectorized so the quit-dialog ENTER body in bank 9 can reach it (previously module-internal to bank 8)
 0034 7FBC 7740     vec.27  data  edb.file.showfooter   ; Buffer-list footer: free SAMS page count (moved from bank 3 under the rebalancing playbook), bank 8
-0035 7FBE 0000     vec.28  data  0                     ;
+0035 7FBE 2026     vec.28  data  cpu.crash             ;
 0036 7FC0 78EE     vec.29  data  edk.act.quit.key      ; Quit dialog keys: ENTER save-all+quit, F6 discard+quit, F9 back; SPACE swallowed (WIP §17.5 + quit-dialog UX round), bank 8
 0037 7FC2 6F46     vec.30  data  edb.file.syncactive   ; Refresh the active slot's FCB snapshot (flushrow+save); the buffer dialog opens on live data (WIP §24), bank 8
 0038 7FC4 6F76     vec.31  data  edb.file.tablefresh   ; Force the FCB table back to lazy-init state at boot (WIP §24), bank 8

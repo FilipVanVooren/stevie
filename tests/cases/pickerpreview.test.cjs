@@ -272,7 +272,7 @@ test('preview on after a scrolled multi-column browse renders a single column co
 });
 
 test('toggling preview on with the selection in a later column keeps the marker on the selected file', () => {
-    // Owner report (v2.4.5/2.4.7 hardware): browse into column 2 or 3,
+    // Owner report (v2.4.5/2.4.8 hardware): browse into column 2 or 3,
     // press ^V - the preview of the SELECTED file is right (the prompt
     // filename proves the selection state), but the marker lands on a
     // WRONG file in column 1, and stays wrong until ^V dismisses the

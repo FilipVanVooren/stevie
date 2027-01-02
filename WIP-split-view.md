@@ -1375,7 +1375,7 @@ base override −~24) · b5 266 · b6 38→**14** (CRITICAL — see hunks above;
 next b6 need = relocation-or-cut conversation FIRST) · b7 138 · b8 **10**
 (untouched this stage — end >7F7E identical) · b9 1486→**1426** (paint
 rebuild + staging + hint fix − blank.b removal) · a–d 7998 · bE 3474 ·
-bF 5776. Version stays 2.4.7. Zero artifact commits (working-tree bin/list/
+bF 5776. Version stays 2.4.8. Zero artifact commits (working-tree bin/list/
 .buildinfo churn left for the orchestrator's realign chore per fence #6).
 
 ### §16.9 Stage-4 night package — execution log + analysis bank (this lane)
@@ -1630,14 +1630,14 @@ Hardware-smoke checklist additions (join the §16.8 six-item list):
 Headroom ledger continuation (measured tool tables, clean stage-3c builds):
 b1 38 · b2 6 · b3 70 · b4 222→**170** · b5 266 · b6 14 (CRITICAL, untouched
 this stage) · b7 138 · b8 **10** (untouched — end >7F7E identical) ·
-b9 1426→**1396** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7.
+b9 1426→**1396** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.8.
 Zero artifact commits (working-tree bin/list/.buildinfo churn again left
 for the orchestrator's realign chore).
 
 Headroom ledger continuation (post-4c, measured tool tables):
 b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) ·
 b7 138 · b8 **10** (untouched — end >7F7E) · b9 1396→**1346** · a–d 7998 ·
-bE 3474 · bF 5776. Version stays 2.4.7. Zero artifact commits.
+bE 3474 · bF 5776. Version stays 2.4.8. Zero artifact commits.
 
 **§16.9.3 Stage-4d — special-file auto-collapse (PKG-3, this package).**
 
@@ -1729,7 +1729,7 @@ Headroom ledger continuation (post-4d, measured tool tables):
 b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) ·
 b7 table-138 UNCHANGED but see the semantics finding above (true code gap
 ≈3 KB; pre-anchor terminus >70FE) · b8 **10** (untouched — end >7F7E) ·
-b9 1346→**1310** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7.
+b9 1346→**1310** · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.8.
 Zero artifact commits.
 
 **§16.9.4 PKG-4 — stage-4a open-B seam ANALYSIS ONLY (no implementation; #179/#180 pins pending owner merge).**
@@ -2041,7 +2041,7 @@ rule) — cursor behaviour across a collapse unprobed by this lane either.
 **Headroom ledger continuation (post-fix, measured tool tables).**
 b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) · b7 138 (fixed-tail
 semantics caveat §16.9.3 stands) · b8 **10** (untouched — end >7F7E) · b9 1310→**1294**
-(−16 across the two fixes) · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7 (bugfix
+(−16 across the two fixes) · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.8 (bugfix
 carries no bump per skill §7). Zero artifact commits.
 
  S0 complete: locked geometry (§15.2), allocation
