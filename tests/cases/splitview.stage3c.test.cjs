@@ -202,7 +202,7 @@ test("T2 typing after a walked-down position lands inside the active band only",
     assertNoCrash(machine, 'after type-at-band-floor');
 });
 
-test('T3 up-walk at the band ceiling cannot escape in either pane (regression net)', async () => {
+test('T3 up-walk at the band ceiling cannot escape (pane-A net LIVE; pane-B net deferred to the ^N lane)', async () => {
     // Green pre- AND post-clamp by design: the up-path guards (signed
     // row>0 test + topline==0 stop) already floor fb.row at 0, and the
     // band-local refresh keeps the scroll inside the band. Pinned so a
@@ -217,55 +217,53 @@ test('T3 up-walk at the band ceiling cannot escape in either pane (regression ne
     assert.equal(cur.row, 0, 'pane A: up-walk at the file head stays on row 0');
     assert.equal(cur.topline, 0, 'pane A: no phantom scroll at the file head');
 
-    machine.combo('fctn+n').run(30);          // switch -> pane B
+    // PANE-B CEILING NET — DEFERRED to the split-gated ^N cycle lane.
+    // Supersession lineage: FCTN+N engage -> switch-on-second-press
+    // superseded by toggle-close (Jan-1 amendment) -> cycling revived as
+    // split-gated ^N contextual binding (Jan-2 owner ruling, fast-follow
+    // lane post-green). Lens-B is not user-producible today and committed
+    // tests may not fabricate it (house rule). RESTORE THEN: re-add the
+    // post-switch up-walk ceiling asserts + bandB-content check here
+    // (bandRows/contentOfSlot helpers stay wired). The pane-A ceiling net
+    // above remains fully live meanwhile.
+    machine.combo('fctn+n').run(30);          // CLOSE (toggle contract)
     const post = sv.readSplitState(machine);
-    assert.equal(post.active, 1, 'switched to pane B');
-    for (let i = 0; i < 5; i++) machine.press('up');
-    machine.run(15);
-    cur = readCursor(machine);
-    assert.equal(cur.row, 0, 'pane B: up-walk at the band ceiling stays on row 0');
-    assert.equal(cur.topline, 0, 'pane B: no phantom scroll at the file head');
-
-    const b = bandRows(machine, post);
-    assert.ok(b.bandB.some(r => r.includes(contentOfSlot(post.bSlot))),
-        'pane B band still shows its buffer after the up-walk');
+    assert.equal(post.mode, 0, 'second press closes (parity within the ceiling suite)');
     assertNoCrash(machine, 'after the up-walk ceiling nets');
 });
 
-test('T4 pane-B down-walk pins at its own band floor (past-image-end class)', async () => {
-    // With lens B staged the addressing base carries imgoff: an escaped row
-    // does not merely hit the wrong band — at every mode it addresses PAST
-    // the image end into resident RAM. Walk-only here on purpose (pre-clamp
-    // the escaped rows are read-path territory; typing there would smash
-    // resident state and destabilize the test itself).
+test('T4 toggle-cycle geometry parity keeps budgets anchored (pane-B floor-class coverage deferred to the ^N lane)', async () => {
+    // SUPERSESSION RECORD (worker6 green mission, Jan 2): this leg walked
+    // pane B via the stage-3 SWITCH second-press (the past-image-end /
+    // imgoff addressing class: with lens B staged an escaped row addresses
+    // PAST the image end into resident RAM). Supersession lineage: FCTN+N
+    // engage -> switch-on-second-press superseded by toggle-close (Jan-1
+    // amendment) -> cycling revived as split-gated ^N contextual binding
+    // (Jan-2 owner ruling, fast-follow lane post-green). Lens-B walking is
+    // not user-producible today; RESTORE THEN: re-add the N=budB+5 down-walk
+    // + expectedWalk/floor-pin asserts + bandRows mirror-integrity check
+    // here against the ^N binding once landed (helpers stay wired; the
+    // clamp CODE staying covered is the engine's own gated hunks).
+    // INTERIM VALUE (new-contract parity): repeated open/close rounds must
+    // leave the budget anchor and bindings untouched — a drifted posa or
+    // stale binding across cycles would mis-stage every subsequent engage.
     const machine = await bootFixture();
     machine.combo('fctn+n').run(30);
-    const st = sv.readSplitState(machine);
-    machine.combo('fctn+n').run(30);          // switch -> pane B
-    const post = sv.readSplitState(machine);
-    assert.equal(post.active, 1, 'switched to pane B');
-    const {budB} = budgetsFor(geom);
+    const first = sv.readSplitState(machine);
+    assert.equal(first.mode, 1, 'engaged baseline');
 
-    const N = budB + 5;
-    for (let i = 0; i < N; i++) machine.press('down');
-    machine.run(20);
-
-    const cur = readCursor(machine);
-    const exp = expectedWalk(N, budB - 1);
-    assert.equal(cur.row, exp.row,
-        `fb.row must pin at pane B's floor (budB-1=${budB - 1}); pre-clamp it walks ` +
-        `past the image end (stalling only at the fb.row==edb.lines guard)`);
-    assert.equal(cur.topline, exp.topline,
-        'pane B band scrolls from its own floor');
-
-    // Mirror integrity while lens B is the walker: pane A's band (the
-    // INACTIVE mirror half) must be untouched.
-    const b = bandRows(machine, post);
-    assert.ok(b.bandA.some(r => r.includes(contentOfSlot(post.aSlot))),
-        `inactive pane A band must survive pane B's walk: ${JSON.stringify(b.bandA.map(r => r.slice(0, 10)))}`);
-    assert.ok(b.stripA.startsWith(`#${post.aSlot + 1}`) && b.stripB.startsWith(`#${post.bSlot + 1}`),
-        'strips intact through the B walk');
-    assertNoCrash(machine, 'after the pane-B clamped walk');
+    for (let round = 0; round < 3; round++) {
+        machine.combo('fctn+n').run(30);   // close
+        const closed = sv.readSplitState(machine);
+        assert.equal(closed.mode, 0, `round ${round}: close reachable`);
+        machine.combo('fctn+n').run(30);   // re-open
+        const reopened = sv.readSplitState(machine);
+        assert.equal(reopened.mode, 1, `round ${round}: re-engaged`);
+        assert.equal(reopened.posA, first.posA, `round ${round}: budget anchor stable`);
+        assert.equal(reopened.aSlot, first.aSlot, `round ${round}: pane-A binding stable`);
+        assert.equal(reopened.bSlot, first.bSlot, `round ${round}: pane-B binding stable`);
+    }
+    assertNoCrash(machine, 'through three toggle cycles');
 });
 
 test('T5 bottom-of-screen jump lands inside the band (FCTN+B / FCTN+V)', async () => {
