@@ -277,22 +277,24 @@ test('T3 hold-flap guard: held N across the engage/close boundary fires exactly 
     assertNoCrash(machine, 'through both held chords');
 });
 
-test('T4 refusal interaction: engage refusals unchanged; close always legal; toggle parity', async () => {
-    // (a) Engage-side refusal surface UNCHANGED by the retarget (G4 single-buffer:
-    // honest refusal, no bindings committed, editor keeps working). Wording stays
-    // unfrozen (provisional module-local stria) — asserted behaviourally only.
+test('T4 refusal interaction: single-buffer dead-end REPLACED BY PROVISIONING; close always legal; toggle parity', async () => {
+    // (a) AMENDED under the owner-commissioned AUTO-SECOND-PANE feature
+    // (delegations/split-auto-second/, merged spine incl. splitview.autoSecond suite):
+    // the G4 single-buffer dead-end refusal is exactly what the commission REMOVES —
+    // one buffer + any free ring slot now provisions and engages. The refusal surface
+    // itself survives STRUCTURALLY for the truly-stuck class (limit reached / all
+    // slots allocated), pinned in splitview.autoSecond P3 (FILES=1). This block is
+    // the coexistence witness: provisioning leaves the editor fully usable.
     {
         const machine = await bootFixture({ONE});
         pressToggle(machine);
         const st = sv.readSplitState(machine);
-        assert.equal(st.mode, 0, 'single-buffer disk must refuse engagement');
-        assert.equal(st.aSlot, sv.SENTINEL_UNBOUND, 'no binding committed on refusal');
-        assert.equal(st.bSlot, sv.SENTINEL_UNBOUND, 'no binding committed on refusal');
-        assert.notEqual(st.errorVisible, 0, 'the refusal raises the honest hint pane');
+        assert.equal(st.mode, 1, 'single-buffer disk now provisions the next free slot and engages');
+        assert.ok(rowsHaveStrip(machine, 0), 'split strips stand after auto-provisioning');
         machine.alphaLock(true).type('QQ').run(20);
         assert.ok(sv.rows(machine).slice(1, geom.scrrowsMax).some(r => r.includes('QQ')),
-                  'editor still accepts typing after a refusal');
-        assertNoCrash(machine, 'after the refused chord');
+                  'editor still accepts typing after auto-provisioning');
+        assertNoCrash(machine, 'after the provisioning chord');
     }
 
     // (b) Toggle parity matrix: three fresh presses from clean state = engage,

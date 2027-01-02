@@ -418,6 +418,16 @@ edb.file.winrestore.vector:
         data  vec.10
 
 ***************************************************************
+* Stub for "edb.file.prepare"
+* bank8 vec.7
+********|*****|*********************|**************************
+edb.file.prepare:
+        mov   @edb.file.prepare.vector,@trmpvector
+        jmp   _trampoline.bank8.ret ; Split auto-second-pane: allocate the partner slot before engage re-entry (WIP §15 target path; delegations/split-auto-second/IMPL-DESIGN.md §3) - home vector pre-exists, zero bank-8 additions; shares this helper group (a second helper-bank8 block would duplicate the trampoline def)
+edb.file.prepare.vector:
+        data  vec.7
+
+***************************************************************
 * Stub for "fb.restore"
 * bank4 vec.6
 ********|*****|*********************|**************************
