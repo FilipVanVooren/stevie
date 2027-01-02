@@ -1806,29 +1806,6 @@ fb.dumpdirty.vector:
         data  bankx.exttab+0
 
 ***************************************************************
-* Stub for "edk.act.cmdb.am.toggle"
-* bankc vec.1
-********|*****|*********************|**************************
-edk.act.cmdb.am.toggle:
-        ;------------------------------------------------------
-        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
-        ; the keymap reaches this action as a data-word through
-        ; the bare-tail dispatcher (`b *tmp2`), and the moved
-        ; handler hook-exits without returning - so no frame may
-        ; be pushed here. The call-completing generated stub
-        ; forms invert that contract; this raw block restores
-        ; the pre-move resident-label behaviour exactly.
-        ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank C
-              data bankc.rom        ; | i  p0 = bank address
-              data vec.1            ; | i  p1 = Vector with target address
-              data bankid           ; / i  p2 = Source ROM bank for return
-        ;------------------------------------------------------
-        ; Exit - unreachable while the hook-exit contract holds
-        ;------------------------------------------------------
-        b     @cpu.crash            ; Loud failure if the contract breaks
-
-***************************************************************
 * Stub for "edk.act.cmdb.append"
 * bankc vec.2
 ********|*****|*********************|**************************
@@ -1960,52 +1937,6 @@ edk.act.cmdb.clock:
         bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
               data vec.7            ; | i  p1 = Vector with target address
-              data bankid           ; / i  p2 = Source ROM bank for return
-        ;------------------------------------------------------
-        ; Exit - unreachable while the hook-exit contract holds
-        ;------------------------------------------------------
-        b     @cpu.crash            ; Loud failure if the contract breaks
-
-***************************************************************
-* Stub for "edk.act.cmdb.close.about"
-* bankc vec.8
-********|*****|*********************|**************************
-edk.act.cmdb.close.about:
-        ;------------------------------------------------------
-        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
-        ; the keymap reaches this action as a data-word through
-        ; the bare-tail dispatcher (`b *tmp2`), and the moved
-        ; handler hook-exits without returning - so no frame may
-        ; be pushed here. The call-completing generated stub
-        ; forms invert that contract; this raw block restores
-        ; the pre-move resident-label behaviour exactly.
-        ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank C
-              data bankc.rom        ; | i  p0 = bank address
-              data vec.8            ; | i  p1 = Vector with target address
-              data bankid           ; / i  p2 = Source ROM bank for return
-        ;------------------------------------------------------
-        ; Exit - unreachable while the hook-exit contract holds
-        ;------------------------------------------------------
-        b     @cpu.crash            ; Loud failure if the contract breaks
-
-***************************************************************
-* Stub for "Close dialog" action
-* bankc vec.9
-********|*****|*********************|**************************
-edk.act.cmdb.close.dialog:
-        ;------------------------------------------------------
-        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
-        ; the keymap reaches this action as a data-word through
-        ; the bare-tail dispatcher (`b *tmp2`), and the moved
-        ; handler hook-exits without returning - so no frame may
-        ; be pushed here. The call-completing generated stub
-        ; forms invert that contract; this raw block restores
-        ; the pre-move resident-label behaviour exactly.
-        ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank C
-              data bankc.rom        ; | i  p0 = bank address
-              data vec.9            ; | i  p1 = Vector with target address
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
         ; Exit - unreachable while the hook-exit contract holds
@@ -2680,29 +2611,6 @@ edk.act.cmdb.linelen:
         b     @cpu.crash            ; Loud failure if the contract breaks
 
 ***************************************************************
-* Stub for "edk.act.cmdb.lineterm.toggle"
-* bankc vec.39
-********|*****|*********************|**************************
-edk.act.cmdb.lineterm.toggle:
-        ;------------------------------------------------------
-        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
-        ; the keymap reaches this action as a data-word through
-        ; the bare-tail dispatcher (`b *tmp2`), and the moved
-        ; handler hook-exits without returning - so no frame may
-        ; be pushed here. The call-completing generated stub
-        ; forms invert that contract; this raw block restores
-        ; the pre-move resident-label behaviour exactly.
-        ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank C
-              data bankc.rom        ; | i  p0 = bank address
-              data bankx.exttab+12  ; | i  p1 = Vector in bankx.exttab (slot 39)
-              data bankid           ; / i  p2 = Source ROM bank for return
-        ;------------------------------------------------------
-        ; Exit - unreachable while the hook-exit contract holds
-        ;------------------------------------------------------
-        b     @cpu.crash            ; Loud failure if the contract breaks
-
-***************************************************************
 * Stub for "edk.act.cmdb.lock"
 * bankc vec.42
 ********|*****|*********************|**************************
@@ -2788,29 +2696,6 @@ edk.act.cmdb.print:
         bl    @rom.farjump          ; \ Trampoline jump to bank C
               data bankc.rom        ; | i  p0 = bank address
               data bankx.exttab+24  ; | i  p1 = Vector in bankx.exttab (slot 45)
-              data bankid           ; / i  p2 = Source ROM bank for return
-        ;------------------------------------------------------
-        ; Exit - unreachable while the hook-exit contract holds
-        ;------------------------------------------------------
-        b     @cpu.crash            ; Loud failure if the contract breaks
-
-***************************************************************
-* Stub for "edk.act.cmdb.proceed"
-* bankc vec.46
-********|*****|*********************|**************************
-edk.act.cmdb.proceed:
-        ;------------------------------------------------------
-        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
-        ; the keymap reaches this action as a data-word through
-        ; the bare-tail dispatcher (`b *tmp2`), and the moved
-        ; handler hook-exits without returning - so no frame may
-        ; be pushed here. The call-completing generated stub
-        ; forms invert that contract; this raw block restores
-        ; the pre-move resident-label behaviour exactly.
-        ;------------------------------------------------------
-        bl    @rom.farjump          ; \ Trampoline jump to bank C
-              data bankc.rom        ; | i  p0 = bank address
-              data bankx.exttab+26  ; | i  p1 = Vector in bankx.exttab (slot 46)
               data bankid           ; / i  p2 = Source ROM bank for return
         ;------------------------------------------------------
         ; Exit - unreachable while the hook-exit contract holds
