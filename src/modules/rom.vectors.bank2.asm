@@ -22,7 +22,7 @@ vec.14  data  fh.file.open          ; Open the file the descriptor points at
 vec.15  data  fh.file.read.rec      ; Read one record into RAM
 vec.16  data  fh.file.write.rec     ; Write one record from RAM
 vec.17  data  fh.file.close         ; Close the file and clear up
-vec.18  data  edk.act.cmdb.fav.toggle ; Flag or unflag the picker selection in the favorites
+vec.18  data  cpu.crash             ;
 vec.19  data  fm.resume             ; RESUME boot load of the most recent history file
 vec.20  data  fm.loadfile.slot      ; Load DV80 into a chosen buffer slot (@parm7; >ffff = auto)
 vec.21  data  cpu.crash             ;

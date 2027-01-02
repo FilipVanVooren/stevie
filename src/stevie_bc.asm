@@ -25,8 +25,10 @@
 * edk.cmdb.file.clip.asm (census miss, WIP-bank-reorg.md §10 addendum),
 * edk.cmdb.file.load.asm (F-C nested-farjump ruling) and
 * edk.cmdb.dialog.asm (proceed rerun-contract revert —
-* delegations/f6-regression/ROOT-CAUSE-REPORT.md). Banks B and D remain
-* reserved to extend A and C later.
+* delegations/f6-regression/ROOT-CAUSE-REPORT.md). WAVE-2 consolidation:
+* edk.cmdb.fav.toggle.asm JOINED here from bank 2 (delegations/favtoggle-move/
+* MOVABILITY.md; owner-proposed; recycled extvec.52 under the owner slot-policy
+* clearance regime). Banks B and D remain reserved to extend A and C later.
 ********************************************************************************
         copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
         ;-----------------------------------------------------------------------
@@ -102,6 +104,16 @@ main:
         copy  "edk.cmdb.find.search.asm"  ; Search operation for find dialog
         copy  "edk.cmdb.lock.asm"         ; Lock editor buffer
         copy  "edk.cmdb.unlock.asm"       ; Unlock editor buffer
+        ;-----------------------------------------------------------------------
+        ; Keyboard actions - Command Buffer (wave-2 consolidation)
+        ;-----------------------------------------------------------------------
+        ; edk.cmdb.fav.toggle arrives FROM BANK 2 (owner proposal; study:
+        ; delegations/favtoggle-move/MOVABILITY.md; verdict PROCEED-SOUND-
+        ; WITH-RECYCLE-GATES). Call-form contract preserved verbatim
+        ; (.pushregs/.popregs return discipline; keymap ^K inbound-only;
+        ; deps cfg.fav.toggle b6 + fm.browse.fname.set b3 re-homed as
+        ; caller-side stubs in rom.stubs.bankc via regeneration).
+        copy  "edk.cmdb.fav.toggle.asm"   ; Flag file or directory as favorite
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
