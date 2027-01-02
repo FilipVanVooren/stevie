@@ -61,7 +61,7 @@ extvec.48 data  edk.act.cmdb.save.via ; S2 fleet B4: SP-repair landing; bare-tai
 extvec.49 data  edk.act.cmdb.show.via ; S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 extvec.50 data  edk.act.cmdb.unlock.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
 extvec.51 data  edk.act.cmdb.updir.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
-extvec.52 data  cpu.crash           ;
+extvec.52 data  edk.act.cmdb.fav.toggle ; Flag or unflag the picker selection in the favorites (wave-2 consolidation from bank 2; recycled extvec.52, dated-ledger citation in PR body per owner slot-policy)
 
 *--------------------------------------------------------------
 * ROM identification string for CPU crash

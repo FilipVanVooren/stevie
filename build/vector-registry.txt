@@ -57,7 +57,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bank2   # 16/52 slots used
+@vectors bank2   # 15/52 slots used
 slot  1 fm.loadfile
 slot  2 fm.insertfile
 slot  3 fm.run.ea5
@@ -75,7 +75,6 @@ slot 14 fh.file.open  Open the file the descriptor points at
 slot 15 fh.file.read.rec  Read one record into RAM
 slot 16 fh.file.write.rec  Write one record from RAM
 slot 17 fh.file.close  Close the file and clear up
-slot 18 edk.act.cmdb.fav.toggle  Flag or unflag the picker selection in the favorites
 slot 19 fm.resume  RESUME boot load of the most recent history file
 slot 20 fm.loadfile.slot  Load DV80 into a chosen buffer slot (@parm7; >ffff = auto)
 slot 21 TRAP
@@ -446,7 +445,7 @@ slot 30 TRAP
 slot 31 TRAP
 slot 32 TRAP
 
-@vectors bankc   # 44/52 slots used  [extension island]
+@vectors bankc   # 45/52 slots used  [extension island]
 slot  2 edk.act.cmdb.append.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot  3 edk.act.cmdb.autoinsert.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot  4 edk.act.cmdb.cfg.clip.via  S2 fleet B4: SP-repair landing; bare-tails to moved action
@@ -491,7 +490,7 @@ slot 48 edk.act.cmdb.save.via  S2 fleet B4: SP-repair landing; bare-tails to mov
 slot 49 edk.act.cmdb.show.via  S2 ALT-1 pilot: SP-repair shim landing; repairs rom.farjump temp stranding, then bare-tails to the moved action
 slot 50 edk.act.cmdb.unlock.via  S2 fleet B4: SP-repair landing; bare-tails to moved action
 slot 51 edk.act.cmdb.updir.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
-slot 52 TRAP
+slot 52 edk.act.cmdb.fav.toggle  Flag or unflag the picker selection in the favorites (wave-2 consolidation from bank 2; recycled extvec.52, dated-ledger citation in PR body per owner slot-policy)
 
 @vectors bankd   # 0/52 slots used
 slot  1 TRAP
@@ -605,6 +604,7 @@ stub fm.newfile bank2 vec.5 lean form=jmp
 stub fm.directory bank2 vec.6 lean form=jmp
 helper bank8
 helper bank9
+helper bankc
 stub fm.delfile.guard bank8 vec.13 trmp helper=_trampoline.bank8.ret form=jmp comment="edk.act.cmdb.file.delete: refuse when the file is open in a buffer (Q3)"
 stub edk.act.del_char bank8 vec.14 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: delete character (moved to bank 8)"
 stub edk.act.del_eol bank8 vec.15 trmp helper=_trampoline.bank8.ret form=jmp comment="keymap: delete to end of line (moved to bank 8)"
@@ -651,7 +651,7 @@ stub dialog.hist.delete bank9 vec.4 trmp helper=_trampoline.bank9 form=jmp comme
 stub dialog.fav bank9 vec.5 trmp helper=_trampoline.bank9 form=jmp comment="Show dialog" desc=* Stub for dialog "Favorites"
 stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3 form=jmp comment="Show dialog" desc=* Stub for dialog "File Buffers"
 stub dialog.bufs.key bank3 vec.52 trmp helper=_trampoline.bank3.ret form=bindirect comment="Dialog key dispatch: FCTN E/X select, digits jump, F6 close, F9 back - plain return trampoline: the dialog-show trampoline's trailing pane.cmdb.show would re-show the pane after F9 closed it (and pane.vdpdump skips the framebuffer dump while the pane is visible, stranding the dialog rows on screen)"
-stub edk.act.cmdb.fav.toggle bank2 vec.18 trmp helper=_trampoline.bank2.ret form=bindirect comment="Flag or unflag a favorite"
+stub edk.act.cmdb.fav.toggle bankc vec.52 trmp helper=_trampoline.bankc.ret form=bindirect comment="Flag or unflag a favorite (wave-2 move from bank 2; call-form preserved; recycled extvec.52)"
 stub fm.resume bank2 vec.19 trmp helper=_trampoline.bank2.ret form=bindirect comment="RESUME boot load"
 stub pane.show_hintx bank3 vec.19 lean form=jmp
 stub pane.cmdb.show bank4 vec.41 lean form=bindirect
@@ -842,7 +842,6 @@ stub vdp.dump.patterns bank6 vec.1 lean form=jmp
 stub vdp.colors.line bank6 vec.3 lean form=jmp
 stub vdp.cursor.tat.cmdb.hide bank6 vec.6 inline variant=exitlabel
 stub tv.set.font bank6 vec.7 inline variant=exitlabel
-stub cfg.fav.toggle bank6 vec.12 trmp helper=_trampoline.bank6.ret form=jmp comment="Flag or unflag a favorite"
 stub tv.reset bank7 vec.7 inline variant=exitlabel
 stub mem.run.ea5 bank7 vec.6 inline variant=exitlabel
 stub sams.pool.extend bank6 vec.29 lean form=jmp
@@ -1086,6 +1085,11 @@ stub vdp.colors.line bank6 vec.3 trmp helper=_trampoline.bank6.ret form=bindirec
 # Bank C: home of the cmdb keyboard-action cluster from reorg stage S2
 # onward (WIP-bank-reorg.md section 6/S1); intentionally empty until S2.
 @stubs bankc
+# --- wave-2 consolidation: outbound call-form stubs re-homed from bank 2 with edk.cmdb.fav.toggle ---
+helper bank6
+stub cfg.fav.toggle bank6 vec.12 trmp helper=_trampoline.bank6.ret form=jmp comment="Flag or unflag a favorite"
+helper bank3
+stub fm.browse.fname.set bank3 vec.42 trmp helper=_trampoline.bank3.ret form=jmp comment="catalog filename preset - residual bank-2 caller (edk.cmdb.fav.toggle) after the browse quartet moved to bank 3 (WIP-open-into-buffer rebalance)"
 # --- Wave-1 cmdb reorg (S2): bank-C outbound mirroring the
 # bank-1 records the movers used, grouped per target bank;
 # plus the five new wirings and the dialog.unsaved raw

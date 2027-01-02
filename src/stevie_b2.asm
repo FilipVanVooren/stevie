@@ -92,7 +92,6 @@ main:
         copy  "fm.callbacks.clock.asm"   ; Callbacks for reading date/time
         copy  "fm.callbacks.delfile.asm" ; Callbacks for delete file operations
         copy  "fm.directory.asm"         ; File manager drive/directory listing
-        copy  "edk.cmdb.fav.toggle.asm"  ; Flag file or directory as favorite
         ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------

@@ -146,6 +146,26 @@ _trampoline.bank9.ret:
         b     *r11                  ; Return to caller
 
 ***************************************************************
+* Trampoline bank C with return
+********|*****|*********************|**************************
+_trampoline.bankc.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank C
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bankc.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
 * Stub for "fm.delfile.guard"
 * bank8 vec.13
 ********|*****|*********************|**************************
@@ -659,13 +679,13 @@ dialog.bufs.key.vector:
 
 ***************************************************************
 * Stub for "edk.act.cmdb.fav.toggle"
-* bank2 vec.18
+* bankc vec.52
 ********|*****|*********************|**************************
 edk.act.cmdb.fav.toggle:
         mov   @edk.act.cmdb.fav.toggle.vector,@trmpvector
-        b     @_trampoline.bank2.ret ; Flag or unflag a favorite
+        b     @_trampoline.bankc.ret ; Flag or unflag a favorite (wave-2 move from bank 2; call-form preserved; recycled extvec.52)
 edk.act.cmdb.fav.toggle.vector:
-        data  vec.18
+        data  bankx.exttab+38
 
 ***************************************************************
 * Stub for "fm.resume"
