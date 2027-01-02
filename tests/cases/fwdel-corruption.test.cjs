@@ -125,6 +125,22 @@ test('F1 on the last character (not the append position) keeps the glyph put', (
     assertCursorWordSynced(machine, 'after an in-place EOL F1');
 });
 
+/**
+ * Release the cells holdKey() returned WITHOUT running any frames, so the
+ * caller keeps observing (and counting) every frame up to its sampling point.
+ * Mirrors input.cjs's cell model — the matrix cells are what KSCAN reads back
+ * through the CRU — minus releaseKeys()'s internal run(2), which would sit
+ * blind between the last count and the settle (delegations/fwdel-diag/
+ * REPORT.md §4.1: the @2480 autorepeat blind-window fix). Local to this case
+ * by choice: single consumer today; promote to harness/input.cjs if a second
+ * frame-exact-release test ever appears.
+ */
+function releaseObserved(machine, keys) {
+    const columns = machine.keyboard().columns;
+    for (const key of keys) columns[key.col][key.row] = false;
+    return machine;
+}
+
 test('held F1 at the append position keeps the glyph stepping with the edits', () => {
     // The user's actual flow: the key held down, the engine autorepeating
     // the fast-class action. Every repeat runs the same handler, so the
@@ -145,8 +161,20 @@ test('held F1 at the append position keeps the glyph stepping with the edits', (
         const col = machine.peek16(symbolAddress('fb.column'));
         if (col !== lastCol) { presses++; lastCol = col; }
     }
-    input.releaseKeys(machine, keys);
-    machine.run(40);
+    // Observed release + counting settle: clearing the cells without running
+    // frames keeps EVERY emulated frame between here and the sampling point
+    // inside the counting window. The former releaseKeys()+run(40) left the
+    // release transition uncounted: at 2480 cadence one autorepeat delete
+    // lands exactly at that boundary (rowLen fell one behind 60 - presses;
+    // adjudicated STALE-TEST-ACCOUNTING, REPORT.md §3-§4). 42 counted frames
+    // = the old 2 internal + 40 settle frames: same emulation trajectory,
+    // fully observed.
+    releaseObserved(machine, keys);
+    for (let frame = 0; frame < 42; frame++) {
+        machine.run(1);
+        const col = machine.peek16(symbolAddress('fb.column'));
+        if (col !== lastCol) { presses++; lastCol = col; }
+    }
     assert.ok(presses > 5, `the hold must autorepeat (saw ${presses} steps)`);
     assertCursorWordSynced(machine, 'after the hold settles');
 
