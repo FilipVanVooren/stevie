@@ -486,8 +486,6 @@ slot 36 edk.act.cmdb.insert.via  S2 fleet B1: SP-repair landing; bare-tails to m
 slot 37 edk.act.cmdb.left.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot 38 edk.act.cmdb.linelen.via  S2 fleet B1: SP-repair landing; bare-tails to moved action
 slot 39 edk.act.cmdb.lineterm.toggle.via  S2 fleet B4: SP-repair landing; bare-tails to moved action
-slot 40 edk.act.cmdb.load.via  S2 fleet B3: SP-repair landing; bare-tails to moved action
-slot 41 edk.act.cmdb.load.pick.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
 slot 42 edk.act.cmdb.lock.via  S2 fleet B4: SP-repair landing; bare-tails to moved action
 slot 43 edk.act.cmdb.pick.next.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
 slot 44 edk.act.cmdb.pick.prev.via  S2 fleet B2: SP-repair landing; bare-tails to moved action
@@ -804,8 +802,6 @@ raw  bank1-21-edk.act.cmdb.insert.blk bankc vec.36
 raw  bank1-22-edk.act.cmdb.left.blk bankc vec.37
 raw  bank1-23-edk.act.cmdb.linelen.blk bankc vec.38
 raw  bank1-55-edk.act.cmdb.lineterm.toggle.blk bankc vec.39
-raw  bank1-48-edk.act.cmdb.load.blk bankc vec.40
-raw  bank1-27-edk.act.cmdb.load.pick.blk bankc vec.41
 raw  bank1-56-edk.act.cmdb.lock.blk bankc vec.42
 raw  bank1-25-edk.act.cmdb.pick.next.blk bankc vec.43
 raw  bank1-26-edk.act.cmdb.pick.prev.blk bankc vec.44
@@ -1165,7 +1161,6 @@ raw  bankc-18-edk.act.cmdb.right.via.blk
 # --- S2 fleet B2: 12 SP-repair landing shims (ALT-1 pattern, registry-retargeted slots) ---
 raw  bankc-19-edk.act.cmdb.pick.next.via.blk
 raw  bankc-20-edk.act.cmdb.pick.prev.via.blk
-raw  bankc-21-edk.act.cmdb.load.pick.via.blk
 raw  bankc-22-edk.act.cmdb.file.directory.1.via.blk
 raw  bankc-23-edk.act.cmdb.file.directory.2.via.blk
 raw  bankc-24-edk.act.cmdb.file.directory.3.via.blk
@@ -1187,7 +1182,6 @@ raw  bankc-38-edk.act.cmdb.updir.via.blk
 raw  bankc-39-edk.act.cmdb.file.new.via.blk
 raw  bankc-40-edk.act.cmdb.file.run.via.blk
 raw  bankc-41-edk.act.cmdb.file.delete.via.blk
-raw  bankc-42-edk.act.cmdb.load.via.blk
 # --- S2 fleet B4: 12 SP-repair landing shims (ALT-1 pattern, registry-retargeted slots) ---
 raw  bankc-43-edk.act.cmdb.cfg.clip.via.blk
 raw  bankc-44-edk.act.cmdb.close.about.via.blk

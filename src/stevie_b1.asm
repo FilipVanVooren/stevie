@@ -111,6 +111,26 @@ main:
         ; inbound is keymap-only, deps are common-lib routines + equates.
         copy  "edk.cmdb.file.clip.asm"    ; Copy clipboard to line
         ;-----------------------------------------------------------------------
+        ; Keyboard actions - Command Buffer (wave-1 exception #2 - F-C ruling)
+        ;-----------------------------------------------------------------------
+        ; edk.cmdb.file.load RETURNS TO RESIDENT bank 1 per orchestrator ruling
+        ; seq-37 OPTION F-C. Cause (BATTERY-RECEIPT.md section 15): its load.pick
+        ; handler nests rom.farjump with a bankid return (data bank9.rom,vec.8,
+        ; bankid) - the ONE such site among the moved cmdb modules (nesting
+        ; census, section 15.3 item 6) - and the .via SP-repair shim-mediated
+        ; entry is design-class unsound for nested-farjump consumers (static link
+        ; verification + empirical bisect + exhaustive 4-corner constant matrix;
+        ; crash at rom.farjump.bankswitch.failed2 on the return-path asserts).
+        ; Resident placement restores the mechanics proven green at 7466c218
+        ; byte-for-byte (placement-only law held both directions; every code ref
+        ; to this module's labels is keymap data-word-bound in THIS bank).
+        ; Precedent shape: cfg.clip above (WIP-bank-reorg.md section 10 addendum);
+        ; cause differs - demonstrated nested-farjump unsoundness vs the earlier
+        ; census-miss slot exhaustion. Vindicated coverage-limit disclosure:
+        ; FLEET-REVIEW-PACKAGE item 7 (picker/directory/file-op runtime coverage
+        ; had been "the uniformity argument + build gates" only).
+        copy  "edk.cmdb.file.load.asm"    ; Open file (+ FCTN/B explicit picker raise)
+        ;-----------------------------------------------------------------------
         ; Logic for Editor Buffer
         ;-----------------------------------------------------------------------
         copy  "edb.line.pack.fb.asm"        ; Pack line into editor buffer

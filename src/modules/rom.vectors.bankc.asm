@@ -49,8 +49,8 @@ extvec.36 data  edk.act.cmdb.insert.via ; S2 fleet B1: SP-repair landing; bare-t
 extvec.37 data  edk.act.cmdb.left.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.38 data  edk.act.cmdb.linelen.via ; S2 fleet B1: SP-repair landing; bare-tails to moved action
 extvec.39 data  edk.act.cmdb.lineterm.toggle.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
-extvec.40 data  edk.act.cmdb.load.via ; S2 fleet B3: SP-repair landing; bare-tails to moved action
-extvec.41 data  edk.act.cmdb.load.pick.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
+extvec.40 data  cpu.crash           ;
+extvec.41 data  cpu.crash           ;
 extvec.42 data  edk.act.cmdb.lock.via ; S2 fleet B4: SP-repair landing; bare-tails to moved action
 extvec.43 data  edk.act.cmdb.pick.next.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action
 extvec.44 data  edk.act.cmdb.pick.prev.via ; S2 fleet B2: SP-repair landing; bare-tails to moved action

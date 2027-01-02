@@ -81,7 +81,6 @@ main:
         copy  "edk.cmdb.misc.asm"         ; Miscelanneous actions
         copy  "edk.cmdb.cfg.clip.asm"     ; Configure clipboard
         copy  "edk.cmdb.file.new.asm"     ; New file
-        copy  "edk.cmdb.file.load.asm"    ; Open file
         copy  "edk.cmdb.file.insert.asm"  ; Insert file
         copy  "edk.cmdb.file.append.asm"  ; Append file
         copy  "edk.cmdb.file.save.asm"    ; Save file
