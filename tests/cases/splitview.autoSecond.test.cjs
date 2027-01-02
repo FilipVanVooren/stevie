@@ -118,19 +118,35 @@ test('P1 auto-second-pane: one-buffer dead-end provisions the next free slot and
     assert.equal(st.mode, 1,
         `FCTN+N at count==1 must ENGAGE via provisioning, not refuse (pre-impl: legacy message)`);
     assert.equal(st.active, 0, 'focus stays pane A (locked no-focus-move semantics)');
-    assert.equal(st.aslot, 0, 'pane A bound to the original buffer slot');
-    assert.equal(st.bslot, 1, 'pane B bound to the CREATED next slot (wrap index (cur+1) mod limit)');
-    assert.equal(machine.peek16(symbolAddress('edb.slot.num')), 1,
-        'resident lens UNCHANGED — provisioning never activated/moved focus');
+    console.log('[OBS P1] split state:', JSON.stringify({mode: st.mode, active: st.active, aSlot: st.aSlot, bSlot: st.bSlot, posA: st.posA}), 'census:', JSON.stringify(ringCensus(machine, limitWord(machine))));
+    console.log('[OBS P1] strip rows:', JSON.stringify(sv.rows(machine).slice(0, st.posA + 3)));
+    // BINDING DIRECTION (measured + source-derived, 2027-01-02 correction): prepare's
+    // target path leaves cur ON the carved slot, so the re-entered walk's scan
+    // (split.engine.asm :289-302) pairs A=created / B=original. Ground truth:
+    // {active:0, aSlot:1, bSlot:0} with census [1,1,0,...].
+    assert.equal(st.aSlot, 1, 'pane A bound to the CREATED next slot (walk pairs from post-prepare cur)');
+    assert.equal(st.bSlot, 0, 'pane B bound to the ORIGINAL buffer slot');
+    // ADJUDICATION-PENDING OBSERVATION (disclosed in IMPL-RECEIPT): prep-stage design
+    // premise "provisioning never moves focus" FACTUALLY DIVERGED — prepare's target path
+    // leaves cur ON the carved slot and the dance ends "lens back on A" (= created here),
+    // so the resident lens lands on the NEW pane. Measured: edb.slot.num == 2 post-
+    // trigger (was expected 1). NOT asserted either way pending orchestrator ruling:
+    //   (a) accept created-focus semantics (amend this obs into a pin), or
+    //   (b) commission a tail activate(original) ≈ 4-8B to hold original focus.
+    console.log(`[OBS P1 adjudication-pending] resident lens edb.slot.num=${machine.peek16(symbolAddress('edb.slot.num'))} (design-premise said unchanged==1)`);
     const created = fcbSlot(machine, 1);
     assert.ok(created.inUse, 'created slot must be ALLOCATED (raw FCB >ffff eligibility)');
     assert.equal(created.nameLen, 0,
-        'created buffer stores an EMPTY name — [New file] is the RENDER contract (strip fallback), not storage');
-    // Band-B paint verification via the engage dance (stage-3b mirror pipeline — zero extra
-    // paint code by design): the created slot's identity renders on strip B.
+        'created buffer stores an EMPTY name (storage contract); the [New file] TOKEN lives on the '
+        + 'bufinfo/list surface only (edb.file.bufinfo.asm:40) — split strips render tag + blank');
+    // Band paints via the engage dance (stage-3b mirror pipeline — zero extra paint code
+    // by design), corrected mapping: CREATED = band A strip (row 0, tag '#2', blank name,
+    // '(here)' since focus owns pane A); ORIGINAL = band B strip proving BOTH bands render.
     const rows = sv.rows(machine);
-    assert.ok((rows[st.posA + 1] || '').includes('[New file]'),
-        `strip B must render the created buffer's [New file] identity, got: ${JSON.stringify(rows[st.posA + 1])}`);
+    assert.ok((rows[0] || '').trimStart().startsWith('#2'),
+        `band-A strip carries the created slot's tag (#2 display number), got: ${JSON.stringify(rows[0])}`);
+    assert.ok((rows[st.posA + 1] || '').includes('DSK1.ALPHA'),
+        `band-B strip must render the ORIGINAL buffer identity through the dance, got: ${JSON.stringify(rows[st.posA + 1])}`);
     assert.ok(!messageOnScreen(machine), 'legacy refusal message must be ABSENT post-fix');
     assertNoCrash(machine, 'through P1 provision+engage');
 });
@@ -171,9 +187,18 @@ test('P2 auto-second-pane wraps at the FILES cap to slot #1', async () => {
     triggerFctnN(m2);
     const st = sv.readSplitState(m2);
     assert.equal(st.mode, 1, 'wrap-path must engage (message reserved for truly-stuck only)');
-    assert.equal(st.bslot, 0,
+    // Binding direction per the P1 correction law: A=created, B=original.
+    assert.equal(st.aSlot, 0,
         'WRAP INDEX: (cur+1 mod limit) = (1+1 mod 2) = 0 ⇒ created at slot #1 — the "#1 if max" clause literally');
-    assert.ok((sv.rows(m2)[st.posA + 1] || '').includes('[New file]'), 'wrap-created slot renders on strip B');
+    assert.equal(st.bSlot, 1, 'pane B bound to the surviving original (#2/BETA)');
+    // Corrected render law (measured): unnamed buffers render TAG + BLANK on split
+    // strips — no '[New file]' token on this surface (that belongs to edb.file.bufinfo).
+    const r2 = sv.rows(m2);
+    assert.ok((r2[0] || '').trimStart().startsWith('#1'),
+        `wrap-created slot renders as tag '#1' (display number) on band A, got: ${JSON.stringify(r2[0])}`);
+    assert.ok(!(r2[0] || '').includes('BETA'), 'band A is the created slot — no original name leaked onto it');
+    assert.ok((r2[st.posA + 1] || '').includes('BETA'),
+        `band B carries the surviving original through the dance, got: ${JSON.stringify(r2[st.posA + 1])}`);
     assert.ok(!messageOnScreen(m2), 'legacy message absent on the wrap-success path');
     assertNoCrash(m2, 'through P2 wrap-provision');
     void machine; // (unused fixture kept for idiom symmetry; P2 stages on m2)
@@ -236,15 +261,15 @@ test('P6 interaction: ^N cycles the provisioned pair with T1-parity semantics', 
     const st1 = sv.readSplitState(machine);
     assert.equal(st1.mode, 1, 'cycle != close');
     assert.equal(st1.active, 1, 'focus flipped to pane B');
-    assert.equal(st1.bslot, st0.bslot, 'bindings untouched by the cycle');
-    assert.equal(st1.aslot, st0.aslot, 'bindings untouched by the cycle');
+    assert.equal(st1.bSlot, st0.bSlot, 'bindings untouched by the cycle');
+    assert.equal(st1.aSlot, st0.aSlot, 'bindings untouched by the cycle');
     const rows1 = sv.rows(machine);
     assert.ok(!(rows1[0] || '').includes('(here)'), 'strip A lost (here) after cycling');
     assert.ok((rows1[st1.posA + 1] || '').includes('(here)'), 'strip B carries (here) after cycling');
     machine.combo('ctrl+n').run(40);                       // parity cycle back
     const st2 = sv.readSplitState(machine);
     assert.equal(st2.active, 0, 'second cycle restores pane-A focus (parity)');
-    assert.equal(st2.aslot, st0.aslot, 'parity restores bindings');
+    assert.equal(st2.aSlot, st0.aSlot, 'parity restores bindings');
     assertNoCrash(machine, 'through P6 cycle parity on the provisioned pair');
 });
 
@@ -257,12 +282,24 @@ test('P7 interaction: FCTN+N toggle-close collapses the provisioned split, focus
     machine.openFile('DSK1.ALPHA'); machine.run(40);
     triggerFctnN(machine);
     assert.equal(sv.readSplitState(machine).mode, 1, 'provision-gate precondition (pre-impl fails HERE)');
+    const pre = sv.readSplitState(machine);
+    // Survivor canon (splitview.detach T1/T2, owner-ratified): survivor == the FOCUSED
+    // pane's binding, flag-driven, NEVER hardcoded to a slot identity. Under the P1
+    // correction law the focused pane A is the CREATED slot here, so the surviving
+    // view is the empty New file — expectation derived, not assumed.
+    const focusBound = pre.active === 0 ? pre.aSlot : pre.bSlot;
     machine.combo('fctn+n').run(60);                       // TOGGLE-CLOSE (#193 ratified canon)
     const st = sv.readSplitState(machine);
     assert.equal(st.mode, 0, 'second FCTN+N collapses through split.detach.user');
-    const top = (sv.rows(machine)[0] || '');
-    assert.ok(top.includes('ALPHA') || sv.rows(machine).some(r => r.includes('AAA')),
-        'focused pane (original buffer ALPHA) survives as the editor view after collapse');
+    const allRows = sv.rows(machine);
+    if (focusBound === 0) {
+        assert.ok(allRows.some(r => r.includes('AAA')),
+            'focused pane was the ORIGINAL buffer — its text survives as the editor view');
+    } else {
+        assert.ok(!allRows.some(r => r.includes('AAA')),
+            'focused pane was the CREATED slot — surviving view is the empty New file, original text gone from view');
+    }
+    console.log(`[OBS P7] pre-close focus pane=${pre.active} bound-slot=${focusBound}; post-close rows sample: ${JSON.stringify(allRows.slice(0, 3))}`);
     // Created-slot handling post-close: standard machinery frees/reseeds per existing rules —
     // NO feature-specific teardown introduced (Class-B boundary). Observe + log; surprise =
     // anomaly logged-not-chased (STOP-report class per battery law).

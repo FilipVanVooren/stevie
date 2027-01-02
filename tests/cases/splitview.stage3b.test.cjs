@@ -198,24 +198,26 @@ test('toggle round-trip keeps typing live after re-engage (liveness regression n
               `QQ must land inside pane A's band after the round trip (${JSON.stringify(bandA.map(r => r.slice(0, 10)))})`);
 });
 
-test('single-buffer refusal fires the need2 hint path and stays alive', async () => {
-    // Refusal-hint coverage (previously untested): the need2 guard's
-    // info-pane hint must actually reach the screen. Wording is
-    // PROVISIONAL stria — see the header note. Mechanics re-asserted
-    // here independently of the stage-3 suite (family redundancy is
-    // deliberate: different assertion target — hint TEXT vs state words).
+test('single-buffer no longer fires need2 (auto-second-pane commission); hint coverage rides autoSecond P3', async () => {
+    // AMENDED under the owner-commissioned AUTO-SECOND-PANE feature
+    // (delegations/split-auto-second/): with one buffer the need2 guard no
+    // longer refuses when a free ring slot exists — it provisions. The
+    // MSG_NEED2 hint-text leg keeps its committed coverage in
+    // splitview.autoSecond.test.cjs P3 (FILES=1 truly-stuck staging, which
+    // is now the ONLY user-producible producer of the hint), so family
+    // coverage is preserved, not lost. This block witnesses the transition.
     const machine = await bootFixture({ONE});
     machine.combo('fctn+n').run(30);
     const st = sv.readSplitState(machine);
-    assert.equal(st.mode, 0, 'engagement refused with a single buffer');
-    assert.equal(st.aSlot, sv.SENTINEL_UNBOUND, 'no binding committed on refusal');
-    assert.ok(machine.text().includes(MSG_NEED2),
-              `the need2 hint must be visible (provisional wording) — screen tail:\n${machine.text().split('\n').slice(-8).join('\n')}`);
-    assertNoCrash(machine, 'after the hinted refusal');
+    assert.equal(st.mode, 1, 'single buffer provisions and engages (dead-end removed)');
+    assert.ok(!machine.text().includes(MSG_NEED2),
+              'the need2 hint must NOT fire on the provisioned path (wording constant retained: '
+              + 'autoSecond P3 owns the true-stuck producer)');
+    assertNoCrash(machine, 'after auto-provisioning');
     machine.alphaLock(true).type('QQ').run(20);
     const rows = sv.rows(machine);
     assert.ok(rows.slice(1, geom.scrrowsMax).some(r => r.includes('QQ')),
-              'the editor must still accept typing after a hinted refusal');
+              'the editor must still accept typing after auto-provisioning');
 });
 test('paint stages the mirror geometry words per lens (lens-A half LIVE; lens-B half deferred to the ^N lane)', async () => {
     // The staging contract between split.paint and the three machinery

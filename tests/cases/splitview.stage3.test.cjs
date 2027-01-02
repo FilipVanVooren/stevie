@@ -158,22 +158,24 @@ test('typing after engage lands in pane A (input-pipeline liveness)', async () =
               `QQ must land inside pane A's visible band (${JSON.stringify(band.map(r => r.slice(0, 10)))})`);
 });
 
-test('single-buffer disk refuses engagement honestly and stays alive', async () => {
-    // Native-scan walk consequence: with only ONE genuinely open buffer
-    // the need2 guard refuses (no phantom bindings, no crash) and the
-    // editor keeps working afterwards. Hint wording is provisional
-    // module-local stria (owner review point) — not asserted here.
+test('single-buffer disk provisions instead of refusing (auto-second-pane commission)', async () => {
+    // AMENDED under the owner-commissioned AUTO-SECOND-PANE feature
+    // (delegations/split-auto-second/): the G4 single-buffer dead-end this
+    // pin encoded is exactly what the commission REMOVES. One buffer + any
+    // free ring slot now provisions and engages; the refusal surface survives
+    // STRUCTURALLY for the truly-stuck class — pinned in splitview.autoSecond
+    // P3 (FILES=1 honest refusal, incl. the hint-text leg this file used to
+    // carry behaviorally). This block is the coexistence witness.
     const machine = await bootFixture({ONE});
     machine.combo('fctn+n').run(30);
     const st = sv.readSplitState(machine);
-    assert.equal(st.mode, 0, 'engagement must refuse with a single buffer');
-    assert.equal(st.aSlot, sv.SENTINEL_UNBOUND, 'no binding may be committed on refusal');
-    assert.equal(st.bSlot, sv.SENTINEL_UNBOUND, 'no binding may be committed on refusal');
-    assertNoCrash(machine, 'after the refused chord');
+    assert.equal(st.mode, 1, 'single buffer now provisions the next free slot and engages');
+    assert.notEqual(st.aSlot, sv.SENTINEL_UNBOUND, 'a binding is committed by provisioning');
+    assertNoCrash(machine, 'after the provisioning chord');
 
     machine.alphaLock(true).type('QQ').run(20);
-    assertNoCrash(machine, 'after typing post-refusal');
+    assertNoCrash(machine, 'after typing post-provisioning');
     const rows = sv.rows(machine);
     assert.ok(rows.slice(1, geom.scrrowsMax).some(r => r.includes('QQ')),
-              'the editor must still accept typing after a refusal');
+              'the editor must still accept typing after auto-provisioning');
 });
