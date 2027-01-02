@@ -174,6 +174,33 @@ split.engage.g0ok:
         jeq   split.engage.go         ; mode==0 -> ENGAGE path (short forward)
         b     @split.detach.user      ; mode!=0 -> USER CLOSE (B carries the distance)
         ;------------------------------------------------------
+        ; SPLIT-GATED ^N CONTEXTUAL CYCLE — cycle-chord fast-follow
+        ; lane (Jan-2 owner ratification). Entry contract: the LEGACY
+        ; gutter action's own entry diverts here (tail-hop via the
+        ; registry stub) only when the split is engaged, editor-focused,
+        ; dialog-free and overlay-free; this body then runs the
+        ; preserved stage-3 pane-cycle machinery below. The four gates
+        ; are re-checked engine-side per the engine-owns-gates law
+        ; (states are stable within one key event, so a miss is
+        ; unreachable through shipped callers — but every exit still
+        ; unwinds cleanly: the silent-skip leaves through the very same
+        ; balanced exit engage's own G0 uses).
+        ;------------------------------------------------------
+split.cycle.key:
+        .pushregs 4
+        mov   @tv.pane.focus,tmp0
+        ci    tmp0,pane.focus.fb
+        jne   split.cycle.key.skip          ; editor focus only
+        mov   @cmdb.dialog,tmp0
+        jne   split.cycle.key.skip          ; a dialog owns its keys (T2)
+        abs   @tv.error.visible             ; overlay up: refuse the lens swap
+        jne   split.cycle.key.skip          ; (engage-G2 lineage; T2b proved it)
+        abs   @tv.split.mode
+        jeq   split.cycle.key.skip          ; split off: nothing to cycle
+        b     @split.switch.go              ; CONSUME the dormant machinery
+split.cycle.key.skip:
+        b     @split.engage.exit            ; silent skip, balanced unwind
+        ;------------------------------------------------------
         ; DORMANT SWITCH MACHINERY — owner deferral record: KEPT
         ; VERBATIM below, UNREACHABLE BY CONSTRUCTION since the G1'
         ; retarget (nothing branches to split.switch.* any more).

@@ -25,6 +25,40 @@
 * the settings file (LINENUM, see data.cfg.asm).
 ********|*****|*********************|**************************
 edk.act.toggle.linenum:
+        ;------------------------------------------------------
+        ; CYCLE-CHORD DIVERSION (cycle-chord fast-follow lane, Jan-2
+        ; owner ratification). While the split is ENGAGED and the chord
+        ; arrives editor-focused, dialog-free and overlay-free, this
+        ; action's role is DISPLACED: tail into the bank-9 contextual
+        ; cycle dispatcher (registry stub -> split.cycle.key) instead.
+        ; Every other context -- mode 0, dialogs (replace-walk skip wins
+        ; upstream by map precedence anyway), overlays, the Shortcuts-
+        ; menu consumer of this same action -- falls through to the
+        ; shipped body byte-for-byte unchanged. Design note (measured,
+        ; disclosed): the decision lives HERE, not in the keymap record,
+        ; because the shipped handler is TAIL-FORM (its exit branches
+        ; onward into the keyscan-hook/editor-main chain); a cross-bank
+        ; detour arranged OUTSIDE the handler left stack/context residue
+        ; (two build iterations proved it: toggle parity broke, overlay
+        ; chord crashed). A tail taken BEFORE any prologue keeps the
+        ; native path pristine and the cycle path on the proven
+        ; action-hop contract (identical shape to save.all et al).
+        ; Scratch discipline: tmp0 only -- the shipped body saves and
+        ; restores tmp0 around its own work, so action-context tmp0
+        ; clobbering is the established norm for this entry.
+        ;------------------------------------------------------
+        mov   @tv.split.mode,tmp0
+        jeq   edk.act.toggle.linenum.prologue ; split off: native gutter role
+        mov   @cmdb.dialog,tmp0
+        jne   edk.act.toggle.linenum.prologue ; a dialog owns its keys (T2)
+        abs   @tv.error.visible
+        jne   edk.act.toggle.linenum.prologue ; overlay up: native (G2 lineage;
+                                            ; cyclechord T2b proved the need)
+        mov   @tv.pane.focus,tmp0
+        ci    tmp0,pane.focus.fb
+        jne   edk.act.toggle.linenum.prologue ; non-editor consumer: native
+        b     @edk.act.split.cycle          ; TAIL: the cycle owns this chord
+edk.act.toggle.linenum.prologue:
         dect  stack
         mov   tmp0,*stack           ; Push tmp0
         dect  stack

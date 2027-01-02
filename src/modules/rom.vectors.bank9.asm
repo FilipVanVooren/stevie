@@ -27,7 +27,7 @@ vec.19  data  split.paint           ; Split-view: activate-gate body painting th
 vec.20  data  split.strip.task      ; Split-view: slim per-event dual-strip refresher — pane.topline mode-gate target (WIP S1 stage 3)
 vec.21  data  split.collapse        ; Split-view: auto-collapse an engaged split to a clean single view while a special file displays (WIP S1 stage 4d/PKG-3; tib.uncrunch flow hook — mode-gated, idempotent)
 vec.22  data  split.refresh.task    ; Split-view: whole-frame refresh owner while engaged and dialog-free (WIP S1 stage 2; pane.vdpdump handoff-gate target)
-vec.23  data  cpu.crash             ;
+vec.23  data  split.cycle.key       ; Split-view: contextual ^N pane-cycle dispatcher entry (cycle-chord fast-follow lane; Jan-2 owner ratification) - owns the whole ^N role decision engine-side: cycle when editor-focused + dialog-free + engaged, else fall back to the legacy gutter action via bank1 vec.6; consumes the preserved stage-3 switch machinery
 vec.24  data  cpu.crash             ;
 vec.25  data  cpu.crash             ;
 vec.26  data  cpu.crash             ;

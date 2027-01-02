@@ -216,6 +216,18 @@ keymap_actions.editor:
         data  pane.colorscheme.cycle
 
         byte  key.ctrl.n, pane.focus.fb
+        ; ^N IS CONTEXT-DECIDED since the cycle-chord fast-follow lane
+        ; (Jan-2 owner ratification; lineage: FCTN+N engage shipped ->
+        ; switch-on-second-press superseded by toggle-close, PR #193 ->
+        ; split-gated ^N cycling revived here). This record keeps pointing
+        ; at the LEGACY gutter action: the displacement decision rides
+        ; INSIDE that action's own entry (edk.fb.linenum.asm), which
+        ; tail-hops to the bank-9 cycle dispatcher only while the split is
+        ; engaged, editor-focused, dialog-free and overlay-free. Every
+        ; other context -- including the Shortcuts-menu consumer of the
+        ; same action -- runs the shipped body byte-for-byte unchanged.
+        ; Replace-dialog skip-match keeps winning ABOVE this record by map
+        ; precedence (proved by splitview.cyclechord T2, never assumed).
         data  edk.act.toggle.linenum
 
         byte  key.fctn.0, pane.focus.fb

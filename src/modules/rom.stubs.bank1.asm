@@ -246,6 +246,16 @@ edk.act.save.all.vector:
         data  vec.13
 
 ***************************************************************
+* Stub for "edk.act.split.cycle"
+* bank9 vec.23
+********|*****|*********************|**************************
+edk.act.split.cycle:
+        mov   @edk.act.split.cycle.vector,@trmpvector
+        b     @_trampoline.bank9.ret ; legacy gutter-action entry tail-hop: ^N cycle while split engaged (cycle-chord fast-follow lane, Jan-2 ruling) - shares the _trampoline.bank9.ret helper with save.all; the decision rides in edk.fb.linenum.asm so every non-cycle context runs the shipped body unchanged
+edk.act.split.cycle.vector:
+        data  vec.23
+
+***************************************************************
 * Stub for "edk.act.quit.key"
 * bank8 vec.29
 ********|*****|*********************|**************************
