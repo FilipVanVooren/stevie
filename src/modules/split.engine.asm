@@ -44,8 +44,9 @@
 *      values to RESIDENT words (tv.split.*) before any later
 *      phase can squat the carriers.
 *   3. SINGLE-WORD STACK PARK — dect stack/mov now, *stack+ pop
-*      later (fb.restore's proven shape). Only split.paint uses
-*      it (the cursor YX across the body).
+*      later (fb.restore's proven shape). split.paint uses it (the
+*      cursor YX across the body) and, since WIP §16.10, so does
+*      render.strips (parking @wyx around strip segment draws).
 * ZERO new resident RAM is allocated anywhere in this module.
 *
 * Layout (S0-measured pools, D3 strip-styled separator, D5 floors):
@@ -103,8 +104,9 @@
 *   tv.error.visible / tv.ruler.visible
 * OUTPUT
 * engaged: tv.split.mode=1, aslot=current slot, bslot=first other
-* occupied slot (deterministic v1 rule — PROVISIONAL, owner may
-* revisit; the picker-targeted open-B flow lands at stage 4),
+* occupied slot (deterministic v1 rule — RATIFIED per owner ruling
+* 2027-01-01: accept v1; picker-targeted open-B stays the staged
+* destination, queued as fast-follow),
 * posa=budgetA, active=0 (focus stays where the user was), both
 * pane regions painted, both strips drawn. Refusals leave mode=0
 * untouched and raise an honest info-pane hint (§7 refusal rule).
@@ -784,6 +786,21 @@ split.copy.pane.exit:
 *                            the statlines gate replaces
 *                            pane.topline with this while mode!=0)
 *--------------------------------------------------------------
+* WYX CONTRACT (WIP §16.10 / diagnosis §3.5): strip.one repositions
+* @wyx before EVERY segment draw (tag/name/star/'(here)' — four
+* write points, last writer wins), so this routine PARKS the caller's
+* cursor YX on entry and RESTORES it on exit — the invariant the
+* replaced pane.topline.asm actively kept (:19/:233) and every
+* consumer assumes (@wyx = logical window-relative cursor YX:
+* vdp.cursor.tat.fb draws/hides the block from it, movement keys
+* increment it relatively, and an image-absolute residue plus the
+* wxyoff mirror offset double-counts onto the bottom chrome row at
+* 6080). The wrap sits HERE — not per-segment — so EVERY caller
+* (engage, paint, strip.task, any future one) and any later segment
+* stays covered. Single-word stack park = carry convention 3
+* (fb.restore/cmdb.refresh_prompt proven shape), balanced before
+* .popregs — farjump-target safe (strip.task rides it).
+*--------------------------------------------------------------
 * Plumbing: the PANE IDENTITY bit rides @parm3 (0 = A, 1 = B —
 * carry convention 2; no callee in strip.one's chain writes
 * parm3 contractually). strip.one derives row/slot/flag from
@@ -806,17 +823,25 @@ split.copy.pane.exit:
 *              reused — one spelling per concept)
 *   zone: 67 wide when active ('(here)' owns 70-75), else 80.
 *   Active strip ALSO carries inverted-video TAT (primary
-*              indicator); inactive strips normal tv.topcolor.
+*              indicator); inactive strips the plain live tenant
+*              tv.color & >00ff (WIP §16.10: the dead tv.topcolor
+*              word was the pre-fix reader — black-on-black).
 * Unbound slots (defensive; validation forbids them post-engage)
 * blank their row.
 ********|*****|*********************|**************************
 split.render.strips:
         .pushregs 4
+        dect  stack
+        mov   @wyx,*stack            ; park the caller's cursor YX (contract
+                                     ; above: strip.one's segment writes must
+                                     ; not leak into the cursor machinery)
         clr   @parm3                 ; pane A identity
         bl    @split.strip.one
         li    tmp0,1
         mov   tmp0,@parm3            ; pane B identity
         bl    @split.strip.one
+        mov   *stack+,@wyx           ; restore the caller's cursor YX
+                                     ; (dialog.bufs pop-to-memory form)
         .popregs 4                   ; Pop registers and return to caller
 
 ***************************************************************
@@ -835,9 +860,9 @@ split.render.strips:
 * lives in a tmp register across any call.
 *--------------------------------------------------------------
 * Segment order: blank (xpym2v of the ROM space literal to the
-* row's SIT address, add-loop computed) -> TAT colour (inverted
-* nibble-swap of tv.topcolor when active) -> tag -> name ->
-* star -> '(here)'. Every segment repositions @wyx first. The
+* row's SIT address, add-loop computed) -> TAT colour (live tenant
+* tv.color & >00ff; inverted nibble-swap of it when active) -> tag ->
+* name -> star -> '(here)'. Every segment repositions @wyx first. The
 * dirty star comes from the RESIDENT @edb.dirty gated on
 * lens-match — no stub, no state word.
 ********|*****|*********************|**************************
@@ -892,10 +917,21 @@ split.strip.one.bdone:
         li    tmp1,split.spaces80
         li    tmp2,80
         bl    @xpym2v
-        mov   @tv.topcolor,@parm1
+        mov   @tv.color,tmp0         ; LIVE tenant — see the named-path
+        andi  tmp0,>00ff             ; TAT-colour note above (dead
+        mov   tmp0,@parm1            ; tv.topcolor retired reader-side)
         mov   @parm4,tmp1
         mov   tmp1,@parm2
         bl    @vdp.colors.line
+        ;--- S1 de-smear gate (F1 lane): pane-B renders keep the image's
+        ; exclusion row canonical — see split.sync.imageB. The defensive
+        ; blank keeps the invariant too (cheap; the path is validation-
+        ; unreachable post-bind, but a stale image[posA] would resurrect
+        ; the smear on its first dump).
+        abs   @parm3
+        jeq   split.strip.one.bexit
+        bl    @split.sync.imageB
+split.strip.one.bexit:
         .popregs 4                   ; Pop registers and return to caller
 split.strip.one.named:
         ;------------------------------------------------------
@@ -925,13 +961,21 @@ split.strip.one.ddone:
         li    tmp2,80
         bl    @xpym2v
         ;------------------------------------------------------
-        ; TAT colour: active -> inverted video (swap the F18A
-        ; nibbles of tv.topcolor: high=ink, low=paper), else plain.
+        ; TAT colour: LIVE top-line tenant tv.color & >00ff — the
+        ; mode-0 pane.colorscheme.topline idiom (measured >1e on
+        ; fixtures). NOT the dead word tv.topcolor: no writer exists
+        ; tree-wide (measured >0 -> xfilv filled the attribute rows
+        ; >00 -> black-on-black strips; WIP §16.10 / diagnosis §1.3).
+        ; Active -> inverted video (swap the F18A nibbles: high=ink,
+        ; low=paper), else plain. The masked byte is computed ONCE and
+        ; consumed by both branches without crossing any call (tmp0
+        ; stays live across register-only ops — carry-convention safe).
         ;------------------------------------------------------
+        mov   @tv.color,tmp0
+        andi  tmp0,>00ff             ; the attribute-byte half of the tenant
         mov   @parm6,tmp1
         abs   tmp1
-        jeq   split.strip.one.plain
-        mov   @tv.topcolor,tmp0
+        jeq   split.strip.one.colored ; plain: tmp0 already holds the byte
         mov   tmp0,tmp1
         andi  tmp1,>000f             ; paper nibble
         sla   tmp1,4                 ; ... to the ink position
@@ -939,8 +983,6 @@ split.strip.one.ddone:
         sra   tmp0,4                 ; ... to the paper position
         a     tmp1,tmp0              ; disjoint nibbles: add == or
         jmp   split.strip.one.colored
-split.strip.one.plain:
-        mov   @tv.topcolor,tmp0
 split.strip.one.colored:
         mov   tmp0,@parm1
         mov   @parm4,tmp1            ; row
@@ -1074,6 +1116,75 @@ split.strip.one.hereGate:
         bl    @xutst0
         jmp   split.strip.one.exit
 split.strip.one.exit:
+        ;------------------------------------------------------
+        ; S1 DE-SMEAR GATE (F1 lane, diagnosis REPORT §1.6-S1):
+        ; every pane-B render leaves image row posA canonically equal to
+        ; the strip's just-rendered SIT row, so the full dump's
+        ; unconditional image->SIT pass REPRODUCES the strip instead of
+        ; smearing stale band bytes onto it (§1.3 mechanism). Pane A
+        ; renders skip it — row 0 is never covered by content dumps.
+        ;------------------------------------------------------
+        abs   @parm3
+        jeq   split.strip.one.retn
+        bl    @split.sync.imageB
+split.strip.one.retn:
+        .popregs 4                   ; Pop registers and return to caller
+
+***************************************************************
+* split.sync.imageB
+* S1 de-smear copy: image row posA := strip B's current SIT row
+***************************************************************
+* bl @split.sync.imageB   (LOCAL; called from BOTH strip.one exits,
+*                          gated on parm3 != 0 — every pane-B render
+*                          path: render.strips' B leg, engage, paint,
+*                          and the S2-scoped strip.task active-B leg)
+*--------------------------------------------------------------
+* INVARIANT (maintenance law, diagnosis REPORT §8-3): any consumer that
+* writes screen row posa+1 through the layout mirror must leave canonical
+* bytes at image row posA, or the next full dump reintroduces the smear.
+* This routine IS that maintenance point for the strip-B row.
+*
+* Primitive choice (DISCLOSED per brief): SIT READ-BACK variant —
+*   xpyv2m(SIT row posa+1 -> image row posA, 80 bytes)
+* — over the emit-twice alternative: one proven copy primitive (the
+* spectra2 copy_vram_cpu sibling of the xpym2v blank idiom this module
+* already uses; tree-proven callers fh.file.common/edb.find.replace)
+* versus doubling the segment emitter. Address forms mirror this
+* module's own idioms: SIT src = vdp.sit.base + row*colrow via the
+* strip.one dloop adds; image dst pitch = mpy @fb.colsline (house
+* convention: 16-bit product lands in the NEXT register — fb.refresh's
+* erase_eob comment), base the UNSHIFTED fb.top — the same origin
+* fb.vdpdump's split gate dumps from — so the copy is lens-independent
+* and correct even mid-dance intermediates.
+* Register usage: tmp0-tmp4 (.pushregs 4; xpyv2m eats tmp0-2, dst
+* parks in tmp4 across the src loop). r11 caveat per the engage.hint
+* discipline: nothing between bl @xpyv2m and .popregs relies on r11
+* (popregs reloads it from the stack slot).
+********|*****|*********************|**************************
+split.sync.imageB:
+        .pushregs 4
+        ;--- dst: image row posA = fb.top + posa * colsline ---
+        mov   @tv.split.posa,tmp0
+        mpy   @fb.colsline,tmp0      ; product -> tmp1 (next-register rule)
+        li    tmp0,fb.top
+        a     tmp1,tmp0              ; sum lands in op2 (stage.b idiom)
+        mov   tmp0,tmp4              ; park dst across the src loop
+        ;--- src: SIT address of row posa+1 (strip.one dloop idiom) ---
+        mov   @tv.split.posa,tmp3
+        inc   tmp3                   ; row = posa + 1
+        li    tmp1,vdp.sit.base
+        li    tmp2,colrow
+split.sync.imageB.sloop:
+        abs   tmp3
+        jeq   split.sync.imageB.sdone
+        a     tmp2,tmp1
+        dec   tmp3
+        jmp   split.sync.imageB.sloop
+split.sync.imageB.sdone:
+        mov   tmp1,tmp0              ; xpyv2m: tmp0 = VDP source address
+        mov   tmp4,tmp1              ;               tmp1 = RAM target address
+        li    tmp2,80                ;               tmp2 = bytes to copy
+        bl    @xpyv2m                ; spectra2 copy_vram_cpu (VRAM->CPU)
         .popregs 4                   ; Pop registers and return to caller
 
 ***************************************************************
