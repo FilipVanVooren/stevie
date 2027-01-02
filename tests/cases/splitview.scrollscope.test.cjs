@@ -245,20 +245,31 @@ test('pane-A boundary scroll leaves BOTH strip rows undisturbed (S1 de-smear + S
     assertNoCrash(machine, 'after the pane-A boundary scroll');
 });
 
-test('pane-B boundary scroll leaves BOTH strip rows undisturbed (stale lens-A residue in image[posA])', async () => {
+test('pane-B boundary scroll coverage DEFERRED to the split-gated ^N cycle lane (Jan-2 owner ruling)', async () => {
+    // SUPERSESSION RECORD (worker6 green mission, Jan 2): this leg's setup
+    // pressed FCTN+N a second time expecting the stage-3 SWITCH to pane B.
+    // Owner ruling Jan 1: FCTN+N = OPEN/CLOSE toggle — switch-on-second-press
+    // superseded; cycling revives as a split-gated ^N contextual binding (Jan-2
+    // owner ruling; fast-follow lane post-green). Pane-B interactive operation is
+    // therefore NOT user-producible today (bottom pane view-only under
+    // toggle-only v1), and the house rule forbids fabricating that state
+    // in committed tests.
+    // COVERAGE STATUS: the S1 de-smear mechanism (canonical strip-B bytes in
+    // image row posA so full dumps reproduce the strip instead of smearing)
+    // remains fully exercised TODAY by the pane-A boundary-scroll leg above
+    // (same dump path, same smear window). What waits for the cycle lane is
+    // only the lens-B-era residue ordering (image[posA] holding lens-A band
+    // bytes during B-side scrolls — the pre-fix WORST smear source).
+    // RESTORE THEN: re-add the switch->B setup against the split-gated ^N binding
+    // once that lane lands; helpers stay wired for it: walkToBandBottom /
+    // stripBaseline / scrollEventLeg / assertGeometry.
+    // Interim contract check (still valuable, still user-producible):
     const machine = await bootFixture();
     machine.combo('fctn+n').run(60);           // engage
-    machine.combo('fctn+n').run(60);           // switch -> pane B
     const st = sv.readSplitState(machine);
-    assertGeometry(st, 'switch');
-    assert.equal(st.active, 1, 'pane B owns focus after the switch');
-
-    // Pre-fix this is the WORST smear source: image row posA still holds the
-    // lens-A-era band residue ("AAA nn"), never rewritten by the B-side band
-    // renders (rows posa+1..), so every B-scroll event dumps 'AAA..' onto
-    // strip B's row. Post-S1 the canonical copy tracks the B render itself.
-    walkToBandBottom(machine, st, 'B walk');
-    const base = stripBaseline(machine, st, 'B baseline');
-    scrollEventLeg(machine, st, base, st.posA + 1, 'B scroll');
-    assertNoCrash(machine, 'after the pane-B boundary scroll');
+    assertGeometry(st, 'engaged');
+    machine.combo('fctn+n').run(60);           // CLOSE (toggle contract)
+    const closed = sv.readSplitState(machine);
+    assert.equal(closed.mode, 0, 'toggle-close reachable from the same fixture');
+    assertNoCrash(machine, 'through engage+close in the deferred-scope fixture');
 });
