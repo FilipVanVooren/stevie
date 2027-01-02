@@ -1893,6 +1893,156 @@ with but not proof of the hypothesis; the gen_vectors header-count WARNs
 on banks 3/4/6/8 are PRE-EXISTING tooling debt (§160 story) — only the
 bank-9 header was corrected here (my edit's section).
 
+### §16.10 Defect-fix lane — strip colour tenant + @wyx park/restore (fix-splitview-strips branch, 2027-01-01)
+
+Status: BOTH owner-authorized triage defects FIXED, red-green pinned, family green. Branch
+`fix-splitview-strips` off `origin/feat-split-view` @ fa712972 — deliberately NOT stacked onto
+feat-split-view: #184's reviewed head stays stable; the fixes travel as their own reviewable
+unit (stack-or-rebase later, central decision). Owner hands-on-tested draft #184 and ruled GO
+on the two field-triage defects root-caused by the DIAGNOSTIC lane (REPORT.md, outside the
+tree; cited by section throughout). Worktree `wip-splitview-fix/stevie`, spectra2 sibling
+provisioned per §4. Appended-section discipline honoured: nothing above this line rewritten.
+
+**FIX D1 — strip colour tenant (commit 8ea4b467).** Mechanism (diagnosis §1.3, re-derived in-
+lane): `split.strip.one` read DEAD WORD `tv.topcolor` at three sites (no writer anywhere in
+the tree; measured >0) → `vdp.colors.line`/xfilv filled both strips' VRAM attribute rows >00
+→ black-on-black identity strips ("the header line disappears"). Shipped: reader-side swap to
+the LIVE mode-0 topline idiom `tv.color & >00ff` (pane.colorscheme.load.asm:255-262; measured
+>1e on fixtures). The named-path TAT block computes the masked byte ONCE before the active/
+plain dispatch (two 4B loads replaced by one mov+andi → net ZERO bytes there); the defensive
+unbound/blank path takes the idiom inline (+6B). `tv.topcolor` NOT resurrected as a written
+word; no config surface added; the equ definition stays but is now UNREAD tree-wide — dead-word
+retirement flagged for the S2 cleanup pass (equ.asm sits outside this lane's owned set).
+
+**FIX D2 — @wyx park/restore (commit a729290e).** Mechanism (diagnosis §3.3, shared root of
+owner items 3+4b): `strip.one` writes `@wyx` at four segment points (tag/name/star/'(here)',
+last-writer-wins) with no save/restore — the invariant the REPLACED pane.topline.asm kept
+(:19/:233) was silently dropped. After engage/switch/event-pass repaints `@wyx` held strip
+residue → `vdp.cursor.tat.fb` drew/hid the block from stale coords while fb.row/column told
+the truth: stray blocks (12,4)/(15,4)/(30,4) at engage-settle, column-stuck drift under
+movement, and at 6080 the image-absolute residue + wxyoff DOUBLE-COUNT landed the block on
+the shared bottom chrome row (59,72) — the owner's bottom-row signature, reproduced verbatim
+in-lane (scratch attr-evidence-PRE-final.txt). Shipped: the WHOLE render entry
+(`split.render.strips`) wrapped in the house single-word stack park (carry convention 3;
+cmdb.refresh_prompt/dialog.bufs proven forms) — covers EVERY caller (engage, paint,
+strip.task, future ones) and any later segment write, per the brief's preferred variant;
+cost +10 B (sketch band +8-12). Frame-hop law: untouched — no framing altered, no new
+farjmp; the park is balanced before .popregs and farjump-target safe (strip.task rides the
+existing framed hop; split.paint/vdp.cursor.tat.fb prove the shape in target context).
+
+**Test infrastructure — the family's FIRST colour/TAT assertions.** New suite
+`tests/cases/splitview.fixes.test.cjs` (7 tests: 3× D1 colour class, 4× D2 wyx class) +
+shared helpers in `splitview.lib.cjs` (themeAttr/invertAttr computed from the LIVE tenant
+word — read+derive, no hardcoded constant; attrGrid/attrRow/attrHist scrape aids;
+cellBlinks deterministic single-cell blink probe; logicalCursorYX/expectedDrawnCell derived
+from resident words per the binding-reality lesson). D1 pins: engage/switch/dialog-round-trip
+strip rows themed, inversion tracking tv.split.active. D2 pins per state: (A) user-visible —
+the EXPECTED cell's attribute must BLINK (block signature; bounded 48-frame poll); (B)
+white-box — @wyx == (fb.row<<8)|fb.column (mid-op render is not user-observable; end states
+are chord-producible; peek-only observation per the stage-3b staging-pin precedent). Design
+history disclosed: the first-draft FULL-GRID frame-diff locator was REJECTED for committed
+pins after measuring racy behaviour (dump passes carrying mirror-image attrs overwrite the
+blink cell inside the sampling window — NONE-found flakiness at 2480 switch/navigate legs
+post-fix); it survives only in the untracked scratch evidence tool. Naive fixed-window scans
+are phase-LUCK outright: task.vdp.cursor's measured half-period is ~15 frames on settled
+states (the diagnosis probes' 6-frame windows caught cells by coincidence).
+
+**RED-FIRST evidence (final committed test shapes).** D1 class: 3/3 tests ×3 modes RED on
+the pristine fa712972 composite with the measured black-on-black signature (strip-row
+histograms ">0x80" vs expected >e1/>1e). D2 class: 4/4 ×3 modes RED on BOTH the pristine
+composite AND the Fix-1-only intermediate (commit-8ea4b467) composite — signatures quoted
+from the runs: engage settle wyx=>b04/e04/1d04 vs logical 0 with drawn blocks at (12,4)/
+(15,4); switch wyx=>b48/… vs 0 with the block measured at (59,72)=BOTROW @6080; navigate/
+type legs drew OFF the attribute grid entirely (relative carry: wyx=>e48/2048 vs logical
+300/302). GREEN: 7/7 ×3 modes on the final composite; family 34/34 ×3 = 102/102.
+
+**Bank deltas (build tool tables; guards respected everywhere).** Baseline (pristine
+rebuild-verified): b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 · b7 138 · b8 10 ·
+b9 1310 · a–d 7998 · bE 3474 · bF 5776. After D1: b9 1304 (−6). After D2: b9 1294 (−10
+cumulative −16). EVERY other bank program-end byte-identical throughout (b8 end >7F7E —
+guardrail-2 compliance provable from table AND diff; b6 14 CRITICAL untouched; b4 170
+untouched). The LOW spare warnings (b1/b2/b3/b6/b8) are the branch's disclosed floor and
+were NOT moved by either commit.
+
+**Golden discipline (disclosed-scope result).** Canonical golden capture (the stage-1
+tool, copied verbatim into lane scratch): PRE (pristine composite) vs POST (final composite)
+= BYTE-IDENTICAL ×3 modes. Structural reason, verified not assumed: the capture reads SIT
+TEXT + a fixed peek set (fb.scrrows.max/.scrrows/topline/row/column, edb.lines) and its
+scenarios never engage the split — D1 moves ONLY VRAM attribute bytes and D2 restores a word
+outside the peek set; the tool is blind to both fixed surfaces BY CONSTRUCTION (the same
+blindness diagnosis §1.3 flagged from the defect side). NOTE FOR THE RECORD: no *committed*
+golden baselines exist in ANY branch (`git ls-files` + `git log --all -- "*golden*"` clean) —
+golden artefacts have always been untracked scratch; the PRE/POST pair lives under
+`scratch/splitview-fix/` in the lane worktree for the orchestrator. The pixel-level truth of
+the fixes rides the ATTRIBUTE-EVIDENCE captures instead (same tool, PRE-final vs POST):
+every changed line maps to an authorized fix — D1: strip rows {>0x80}/{>0x80} →
+{>e1x80}/{>1ex80} at engage with the inversion pair swapping to {>1ex80}/{>e1x80} after
+switch (tracks tv.split.active); D2: every polluted wyx => equal to logical, drawn cells
+(12,4)/(15,4)/(30,4)/(23,72)/(29,72)/(59,72) → the expected logical cells, navigate/type
+legs returning from off-grid invisibility to correct draws ((18,0)/(33,0)/(33,2) etc.).
+ZERO unjustified drift; pre-engage lines unchanged. Honest residual: the forensic grid
+locator still prints occasional best-effort NONEs post-fix (window/overwrite luck — its
+own header discloses it); the committed single-cell pins assert and PASS in those exact
+states (suite green ×3).
+
+**Gate tallies (final composite; positive-with-exits).** Build ×3 explicit modes: zero
+error-signature hits (house raw set, case-insensitive), composites 131072 B each,
+gen_vectors "src matches registry", check_structs OK (218 fields). Splitview family:
+stage1 4 · stage2 3 · stage3 5 · stage3b 6 · stage3c 6 · stage4c 3 · fixes 7 = 34/34 per
+mode, exit 0, ×3 modes. Untouched-area batteries vs their recorded floors: kbd-timing
+membership EXACT — {:125,:196,:213}@2480 (5/3), {:196,:213}@3080 (6/2), {:196,:213}@6080
+(6/2); line anchors re-verified in-tree (:125 white-box lifecycle, :196 short taps, :213
+fast-seq) — zero new timing-class reds (both fixes are event-driven b9; zero hot-path
+instructions by construction). slotpanel @6080: 3 pass/4 fail — the disclosed floor-in-this-
+tree quartet (fa712972 predates the #185 heal), membership unchanged. loadbuf @3080: 15/15
+green (this tree's own pre-#179/#180 behaviours; nothing imported from dev expectations).
+linenum @6080: 10/11 — the single disclosed pre-existing "^N leaves the cursor on the row
+it was on" red, signature unchanged. Freshness attestation: composites rebuilt after the
+last source touch (find src -newer → empty); md5 manifest scratch/splitview-fix/
+bins-post-final.md5; pristine-recheck cycle isolated by SOURCE identity (git checkout
+fa712972 -- split.engine.asm; bank table byte-matched the baseline; the only md5 delta
+across rebuilds is the embedded buildinfo timestamp — tracked-artifact churn left for the
+orchestrator's realign chore per branch convention, zero artifact commits from this lane).
+Main-checkout build/ leakage: the 25 modified entries predate this session (mtimes 15:49 vs
+lane builds 17:44+) — same disclosure as the diagnosis lane; untouched by it.
+
+**Baseline citation (pre-edit, pristine fa712972 in-lane).** Family 81/81 green (27 tests ×
+3 modes — exact match with the §16.9 certification record); the three disclosed branch-caused
+timing reds live OUTSIDE the family (kbd-timing/linenum) and their memberships were measured
+above against the §16.7/§16.8 floor records. No new red beyond baseline+floor anywhere in
+this lane's runs.
+
+**Surprises.** (1) The cursor-task blink half-period (~15 frames) makes naive frame-diff
+scrapers phase-dependent — committed tests needed the flip-aware/single-cell redesign (the
+diagnosis probes' 6-frame windows got lucky). (2) Pre-fix deep-state residue draws OFF the
+attribute grid at every mode (row arithmetic walks past the screen bottom) — the user-visible
+symptom there is an INVISIBLE cursor plus transition ghosts, not a misplaced block; the
+invariant layer is what reds those legs. (3) Full-grid attribute diffs race the dump paths'
+mirror-image attribute writes even POST-fix — scrapers for committed pins must be
+single-cell-and-patient. (4) The canonical golden tool's blindness to both defects cuts both
+ways: it could never have caught them, and it cannot certify the fix — the attribute-evidence
+pair is the visual-change receipt the owner-authorized scope required.
+
+**Withheld claims.** Nothing verified on real metal — every rendering claim is emulator-VRAM-
+authoritative (hardware-smoke items below stand; the diagnosis's ink-nibble-0 nuance inherits
+unchanged). The D7 "which member is active" taste question stays open for owner ratification
+NOW THAT THE INVERSION IS ACTUALLY VISIBLE (diagnosis §8: unratifiable-in-practice until D1).
+The special-file collapse transition under split remains harness-unproducible (§16.9.3 house
+rule) — cursor behaviour across a collapse unprobed by this lane either.
+
+**Hardware-smoke checklist additions (join the §16.8/§16.9 lists).**
+10. STRIP VISIBILITY on metal: engage — both identity strips readable in the theme colours
+    with the ACTIVE strip visibly inverted; FCTN+N — the inversion and '(here)' move together
+    to the other pane; ^K round-trip — strips come back themed.
+11. CURSOR TRUTH on metal: after engage, switches, band-edge movement, typing, and jumps the
+    drawn block sits ON the logical cursor cell (status-line L:C agrees); no block ever rests
+    on the shared bottom chrome row; no missing cursor after repeated switches.
+
+**Headroom ledger continuation (post-fix, measured tool tables).**
+b1 38 · b2 6 · b3 70 · b4 170 · b5 266 · b6 14 (CRITICAL, untouched) · b7 138 (fixed-tail
+semantics caveat §16.9.3 stands) · b8 **10** (untouched — end >7F7E) · b9 1310→**1294**
+(−16 across the two fixes) · a–d 7998 · bE 3474 · bF 5776. Version stays 2.4.7 (bugfix
+carries no bump per skill §7). Zero artifact commits.
 
  S0 complete: locked geometry (§15.2), allocation
 verdict (§15.3/R1 closed), lens-swap GO (§15.4/R2), census + picks (§15.5/R6), floors (§15.6),
@@ -1901,3 +2051,111 @@ indicator vocabulary (§15.7), residency plan (§15.8), open items (§15.9). S1 
 (pane B genuinely usable), hint-defect fix. Remaining original-S1 scope: stage-3c band clamping
 (inventoried §16.8), stage 4a/4b/4c-impl (dispositions + 4c hook-site FOUND in §16.8).
 D2–D7/Q4/Q5 ratified ORCHI-ENDORSED (provisional at PR review). Next lane: S1 stage 3.
+
+## §17. Owner field-trial round 2 — DIAG-2 verdicts; fix commissions ON HOLD (2027-01-01 evening)
+
+Owner tested the FIXED-build binaries (PR #189 handoff set) and reported three items: (1) flicker —
+"both header rows are cleared and content rewritten on each scroll ... seems a buffer row too many
+is written. Is there a need to clear and refresh both header lines?"; (2) "pressing ENTER confuses
+splitview and cursor then does not longer respect view boundaries"; (3) question — with 6 buffers
+open, how is the split pair chosen?
+
+Diagnostic lane #2 (read-only; dual-tree attribution PRE fa712972 vs FIXED b2ac9102; composites
+proven code-identical — cmp -l 3-byte diff = build timestamp) resolved all three. Report of record:
+`/Users/filipvv/github/ti994a/wip-splitview-diag2/REPORT.md` (534 lines; probes untracked in that
+worktree; logs preserved). Attribution headline: **none of the three was caused by the fix commits**
+— the strips now render, so pre-existing write-churn and cursor escapes became VISIBLE for the first
+time (PRE-EXISTING-but-now-VISIBLE class; censuses byte-identical on both trees).
+
+### §17.1 F1 — scroll flicker / "row too many": REPRODUCED, PRE-EXISTING, made visible
+Measured frame-by-frame: (a) SMEAR — image row posA canonically holds stale bytes; every event frame
+the full dump writes them onto strip-B's screen row (content-match proven: "AAA 14" == image[13]);
+(b) POLICY — `split.render.strips` (split.engine.asm:831-841) unconditionally clears+rewrites BOTH
+strips per event (strip.task deliberately state-free), though the minimal correct scope for a pure
+scroll is ZERO repaints (invariance argument: strip pixels depend only on tag#/name/active-flag/
+dirty-star-gate, none of which a scroll changes; measured: no strip endpoint ever changed).
+Jump-events additionally fully blank strip-A row 0 for one tick (~16 ms — the visible flicker); that
+writer is NOT instruction-attributed (withheld; do-not-commission-blind rule stands). "Row too many"
+adjudicated literally: no geometry row is written that shouldn't exist (off-by-one candidate classes
+refuted except separator double-write, CONFIRMED as a class), but two extra rows take write traffic
+per event that shouldn't be touched at all. Fix sketches READY, NOT COMMISSIONED (owner hold):
+S1 de-smear (keep image row posA holding strip-B's rendered SIT bytes so the dump reproduces instead
+of smearing; ~+20-30 B, bank 9) → S2 scope the event pass to the ACTIVE strip only (~±0-10 B b9;
+requires S1 first; engage/paint keep dual renders); combined ~+30-50 B all bank 9 (1294 B spare).
+S3 (jump-blank) forensic-first. Pin sketch `splitview.scrollscope`: bounded single-cell polls, RED
+today on both trees, green expected under S1(+S2), modes ×3.
+
+### §17.2 F2 — ENTER boundary escape: REPRODUCED + ROOT-CAUSED, PRE-EXISTING
+Root cause (file:line): `edk.act.newline` (edk.fb.mod.asm:53-75, BANK 1) bounds its row-walk against
+raw `@fb.scrrows` (window), missing the stage-3c band clamp (@tv.split.budlim) that fb.cursor.down /
+fb.goto.toprow / paint-entry carry. Trigger pinned: ENTER with cursor at fb.row == budlim−1 →
+escapes to budlim (drawn block measured ON strip-B's row); repeated ENTER walks the logical cursor
+across pane B's ENTIRE band to scrrows−1 while down-keys stick-scroll the window beneath it;
+recovery via pane-switch or up-key measured empirically. Isolation SEQ A-D deterministic on BOTH
+trees. Keymap binds edk.act.enter twice (fast-repeat :16 + :62) — both routes share the defect.
+Fix sketch READY, NOT COMMISSIONED: fb.cursor.down idiom verbatim (~+8 B) — lands against bank 1's
+38 B LOW-watchlist spare (fits ~30 B over; if bank-reorg S2 proceeds the pressure evaporates);
+scrolled-branch semantics + the second @fb.scrrows read at :64 belong to the commissioned lane;
+mode-0 behaviour provably unchanged (gate reads 0 → classic bound). Pin `splitview.enterband`:
+red-green, user-producible positioning only, fails today on both trees. Same-family audit: 10
+further tenants read @fb.scrrows with zero budlim reads (edk.fb.del/goto/mov.paging/mov.word/
+mov.leftright, fb.cursor.up/home, goto.nextmatch/prevmatch, edk.fb.ruler) — VERIFICATION WORKLIST,
+not findings (some plausibly indirectly protected).
+
+### §17.3 F3 — pane-B pairing rule: ANSWERED (probe-confirmed, 5 setups × both trees)
+Implemented rule (split.engine.asm:221-268/:325-347, engage G4 walk): scan slots ASCENDING; in-use
+iff raw FCB state == >ffff via native table read (NOT slotsDirty — measured phantom-slot corruption);
+**pane B = FIRST in-use slot != current**; pane A = current slot; focus stays A. With 6 buffers open
+(#1..#6 in slots 0..5): sitting on #3 splits **#3 vs #1** (lowest-numbered occupied ≠ current — NOT
+the neighbour); on #6 likewise #1. Refusal hint "Split needs two open buffers." when <2 in-use. The
+bind comment marks the rule PROVISIONAL ("deterministic v1 — owner may revisit; picker-targeted
+open-B flow lands at stage 4") → owner acceptance-or-redesign is a pending product decision
+(interacts with the survivor-choice item: collapse survivor is FLOW-driven; the binding choice has
+no influence on it). Doc divergences flagged: WIP:752 slotsDirty oracle superseded (ledger drift;
+one-line correction when the doc next ships); '(here)' col 70-vs-72 comment staleness (actual 72-77).
+
+### §17.4 Parked alongside + HOLD state
+- Dirty-marker finding (owner, during S1-testing): "file changed marker of the first buffer is not
+  on row 0, near row 12". Triage so far: dirtyrow suite 3/3 green @3080 on dev-equivalent tree;
+  fb.rowdirty = internal partial-dump flag block (invisible plumbing); the visible dirty '*' lives
+  in the strip identity line cols 65-66 (lock 'L' 67-68); **bank-reorg S1 is byte-proven inert**
+  (#188 acceptance: all bins identical ×3 modes except stamps) ⇒ cannot be S1-caused on any build.
+  Awaiting owner: surface identification, producing state, build provenance.
+- **OWNER HOLD (Jan 1 evening): "Do not proceed."** No fix lane commissioned; PR #189 stays draft
+  at b2ac9102; this section is an uncommitted working-tree note (commit decision deferred to owner).
+  Resume protocol: on GO, commission F1 (S1→S2 order, S3 forensic-first) and F2 (clamp + pin +
+  sibling worklist) as disjoint lanes per shipping §2 brief law; red-green pins mandatory.
+
+### §17.5 INTEGRATION RECORD — central assembly of the fork-A landing lineage (orchestrator, 2027-01-01 night; committed with the F3 ratification hunk)
+Lineage (all LOCAL, push-gated behind recert): b2ac9102 (former PR-head) → b4e3fffa
+(§17 ledger harvest — backup at scratch/integration/WIP-preintegration-backup.md, md5
+d0727d32…) → cherry-picked copies, authors/messages preserved, lane branches kept intact
+as provenance: e793c183→d004854f, 7c462cc1→afc33cb0, 988721f7→7474c415 (F1 scrollscope
+trio) · 390c1877→e57ea156, c6b05e4f→db9b4406 (F2 enterband pair). Cumulative surface vs
+b2ac9102: FIVE files, +697/−0 — WIP-split-view.md +74 · edk.fb.mod.asm +30 (band clamp) ·
+split.engine.asm +78 (S1 de-smear) · splitview.enterband.test.cjs +251 ·
+splitview.scrollscope.test.cjs +264. File-disjointness blob-proven (no lane touched
+another's surface; WIP untouched by both lanes).
+Build attestation @ db9b4406: exit 0 recorded NEVER trusted · verify-by-grep ci-group 0
+hits · gen-group 0 hits UNFILTERED (no FINALGROM triage needed) · composites 131072×3
+fresh · gen_vectors "src matches registry". Post-docs-commit rebuild = final-tip
+attestation (receipts appended to the integration log when run).
+Recert expectations (locked for the dispatched lane): family total 40 tests (34 baseline
++ scrollscope 2 + enterband 4) ×3 modes · mode-0 editing subset 8 · goldens compare per
+§16.10 pattern · b9 headroom measured (≈1188 expected excluding detach; ≈1130 if the
+owner opts inclusion — detach branch fix-splitview-detach @22ee6f17 rebases under
+988721f7; cherry-pick of its two commits onto this tip expects NIL conflicts) ·
+WATCHLIST LINE carried verbatim: "edk.act.newline band-bound hunk LANDED +10 B, tightest
+spare 3080=20B" (b1 spares like-modes 26/20/28; old 38B ledger figure was 6080-class).
+F3 RATIFICATION FLIP: the OUTPUT-comment PROVISIONAL marker (engage routine header) is
+now RATIFIED per owner ruling 2027-01-01 ("accept v1 + queue picker"); picker-targeted
+open-B remains the staged destination queued as fast-follow. The OTHER two PROVISIONAL
+markers (:286 restore-dance engineering call, :1332 strings taste note) are deliberately
+UNTOUCHED — separate owner items, scope discipline. Comment-only change, zero code bytes.
+Artifact realignment: DEFERRED to the merge-prep pass alongside the registry EOF
+union-resolve — branch lineage stays source-minimal for reviewability; the 28-file
+unstaged build-artifact churn in this tree is NOT part of any commit here.
+Push-gate law: origin/fix-splitview-strips updates ONLY after integrated recert GREEN;
+then fast-forward push (linear descendant of b2ac9102 ✓), PR-body refresh with all
+receipts, #189 flips READY; #184 central prep (registry union-resolve + body) proceeds
+independently. Detach inclusion = owner call (default D2: fast-follow immediately after).

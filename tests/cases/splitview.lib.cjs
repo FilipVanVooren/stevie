@@ -113,7 +113,121 @@ function rows(machine) {
     return machine.text({trim: false}).split('\n');
 }
 
+// ---------------------------------------------------------------------------
+// Defect-fix lane helpers (WIP §16.10; diagnosis REPORT §§1.5/3.5 pin sketches).
+// The family's FIRST attribute-colour + drawn-cursor-cell assertions live
+// here so every suite shares one spelling of the scrape idioms:
+//   - themeAttr/invertAttr: the LIVE top-line tenant (tv.color & >00ff, the
+//     mode-0 pane.colorscheme.topline idiom) and its D7 inverted-video pair
+//     (F18A nibble swap) — computed from resident state, never hardcoded.
+//   - attrGrid/attrRow/attrHist: raw VRAM attribute-grid scrape (peekVdp8
+//     through vdp().colorTable) + histogram aids for failure output.
+//   - cellBlinks: the deterministic drawn-cursor-block probe (poll ONE cell
+//     until its attribute alternates — the block's signature).
+//   - logicalCursorYX/expectedDrawnCell: the window-relative cursor words
+//     and the physical cell vdp.cursor.tat.fb must draw them into.
+// All reads are white-box OBSERVATION of user-producible states (house rule);
+// nothing here pokes feature state.
+// ---------------------------------------------------------------------------
+const FIX_SYMBOLS = {
+    wyx: 'wyx',
+    fbRow: 'fb.row',
+    fbColumn: 'fb.column',
+    tvColor: 'tv.color',
+};
+
+function resolveFix() {
+    const addr = {};
+    for (const [key, sym] of Object.entries(FIX_SYMBOLS)) {
+        const a = symbolAddress(sym);
+        if (a === null) throw new Error(`splitview.lib: symbol ${sym} missing from build/list`);
+        addr[key] = a;
+    }
+    return addr;
+}
+
+/** Live top-line theme attribute byte: tv.color & >00ff (mode-0 topline idiom). */
+function themeAttr(machine) {
+    return machine.peek16(resolveFix().tvColor) & 0x00ff;
+}
+
+/** D7 inverted-video pair of an attribute byte (F18A ink/paper nibble swap). */
+function invertAttr(attr) {
+    return ((attr & 0x0f) << 4) | ((attr >> 4) & 0x0f);
+}
+
+/** Raw VRAM attribute grid rows (peekVdp8 idiom; 80 columns per row). */
+function attrGrid(machine, rowCount) {
+    const vdp = machine.vdp();
+    const g = [];
+    for (let r = 0; r < rowCount; r++) {
+        const line = new Uint8Array(80);
+        for (let c = 0; c < 80; c++) line[c] = machine.peekVdp8(vdp.colorTable + r * 80 + c);
+        g.push(line);
+    }
+    return g;
+}
+
+/** One attribute row as a plain array (histories/histograms friendly). */
+function attrRow(machine, row) {
+    return Array.from(attrGrid(machine, row + 1)[row]);
+}
+
+/** Histogram summary of an attribute row, e.g. ">e1x80" — failure-output aid. */
+function attrHist(rowAttrs) {
+    const counts = new Map();
+    for (const b of rowAttrs) counts.set(b, (counts.get(b) || 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])
+        .map(([v, n]) => `>${Number(v).toString(16)}x${n}`).join(' ');
+}
+
+/**
+ * Poll ONE screen cell's VRAM attribute for up to maxPollFrames frames;
+ * returns {values, frames}. The drawn cursor block alternates the cell
+ * between block and background on every task.vdp.cursor call (measured
+ * half-period ~15 frames on settled editor states), so >=2 distinct values
+ * means "the block lives HERE". Deterministic replacement for a full-grid
+ * frame-diff scan, which races concurrent attribute writers (dump passes
+ * carrying mirror-image attrs, strip repaints) and can miss the cell
+ * outright. Early-exits on the second distinct value.
+ */
+function cellBlinks(machine, row, col, maxPollFrames = 48) {
+    const vdp = machine.vdp();
+    const addr = vdp.colorTable + row * 80 + col;
+    const seen = new Set([machine.peekVdp8(addr)]);
+    let frames = 0;
+    while (frames < maxPollFrames && seen.size < 2) {
+        machine.run(1);
+        frames++;
+        seen.add(machine.peekVdp8(addr));
+    }
+    return {values: [...seen].map(v => '>' + v.toString(16)), frames};
+}
+
+/** Logical cursor YX, window-relative (the fb.restore-tail @wyx invariant). */
+function logicalCursorYX(machine, addr = resolveFix()) {
+    const row = machine.peek16(addr.fbRow);
+    const col = machine.peek16(addr.fbColumn);
+    return ((row << 8) | col) & 0xffff;
+}
+
+/**
+ * Physical screen cell the drawn cursor block MUST sit at: the TAT conversion
+ * mirrors vdp.cursor.tat.fb (wyx + >0100 topline adjust + wxyoff mirror row
+ * offset). Derived from the resident words, not hardcoded — binding-reality
+ * lesson (§16.8): derive, don't assume.
+ */
+function expectedDrawnCell(machine, st, addr = resolveFix()) {
+    const imgoff = (st.wxyoff >> 8) & 0xff;   // stage-3b staging term; 0 on lens A
+    return {
+        row: machine.peek16(addr.fbRow) + 1 + imgoff,
+        col: machine.peek16(addr.fbColumn),
+    };
+}
+
 module.exports = {
     SPLIT_SYMBOLS, FCB_SYMBOLS, GEOM, SENTINEL_UNBOUND, SPLIT_FLOOR, SPLIT_STRIPS,
     resolve, resolveGuarded, readSplitState, rows,
+    FIX_SYMBOLS, resolveFix, themeAttr, invertAttr, attrGrid, attrRow, attrHist,
+    cellBlinks, logicalCursorYX, expectedDrawnCell,
 };
