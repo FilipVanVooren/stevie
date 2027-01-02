@@ -98,7 +98,25 @@ edb.file.activate:
         sla   tmp0,8
         a     @fb.column,tmp0               ; / A leaves the sum in op2
         mov   tmp0,@parm1                   ; @parm1 = cursor YX
+        ;------------------------------------------------------
+        ; Split gate (WIP-split-view S1 stage 2): while the split
+        ; is engaged, hand the repaint to split.paint (bank 9,
+        ; direct rom.farjump form per the edkey.keyscan.hook
+        ; precedent — no stub record; bank 8 sits at its ceiling,
+        ; so ONLY the mode test and the hop live here). The
+        ; binding-match decision and the foreign-activate fallback
+        ; (plain fb.restore via the existing bank-4 export) moved
+        ; INTO split.paint — it owns them anyway, and the move
+        ; keeps bank 8 inside its guard.
+        ;------------------------------------------------------
+        abs   @tv.split.mode
+        jeq   edb.file.activate.normal
+        bl    @rom.farjump          ; Trampoline jump to bank 9
+              data bank9.rom,vec.19,bankid  ; split.paint
+        jmp   edb.file.activate.done
+edb.file.activate.normal:
         bl    @fb.restore                   ; Redraw the framebuffer
+edb.file.activate.done:
         ;------------------------------------------------------
         ; Exit
         ;------------------------------------------------------

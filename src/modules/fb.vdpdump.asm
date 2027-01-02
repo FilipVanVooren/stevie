@@ -101,6 +101,18 @@ fb.vdpdump:
                                     ; keeps the clean count for the
                                     ; full-dump path.
 fb.vdpdump.partial:
+        ;------------------------------------------------------
+        ; Split mirror staging (stage 3b): hand fb.dumpdirty the SIT
+        ; dst-row offset (@tv.split.dstoff = imgoff * colrow, zero when
+        ; off or lens A) VERBATIM through @parm2 — the §9.1 sanctioned
+        ; crossing pattern (bank 6 does not read tv.* on the dump path,
+        ; WIP-dirtyrow-redraw L7 discipline). Staged ahead of the
+        ; linenum test so BOTH the hidden hot path and the shown
+        ; composite path carry it; restaged fresh every call, never
+        ; consumed here.
+        ;------------------------------------------------------
+        mov   @tv.split.dstoff,tmp0
+        mov   tmp0,@parm2
         bl    @fb.dumpdirty
         mov   *stack+,tmp1          ; Unshield (two-step via tmp1:
         mov   tmp1,@parm1           ; proven store-form family)
@@ -137,7 +149,18 @@ fb.vdpdump.calc:
         mpy   @fb.colsline,tmp1     ; columns per line * number of rows in parm1
                                     ; 16 bit part is in tmp2!
         mov   @fb.top.ptr,tmp1      ; RAM Source address
-
+        ;------------------------------------------------------
+        ; Split gate (stage 3b): the FULL dump always repaints the WHOLE
+        ; layout mirror from the image base. @fb.top.ptr carries the
+        ; engine-staged lens shift, which would drag the active band up
+        ; to single-view coordinates (and past the mirror end); fb.top
+        ; is the unshifted origin the mirror is laid out against.
+        ; Mode=0 keeps the pointer read byte-for-byte.
+        ;------------------------------------------------------
+        abs   @tv.split.mode
+        jeq   fb.vdpdump.srcok
+        li    tmp1,fb.top           ; Unshifted image base
+fb.vdpdump.srcok:
         ci    tmp2,0                ; \ Exit early if nothing to copy
         jeq   fb.vdpdump.exit       ; /         
 

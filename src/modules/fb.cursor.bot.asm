@@ -37,11 +37,31 @@ fb.cursor.bot:
         ; Refresh page
         ;-------------------------------------------------------
 fb.cursor.bot.refresh:        
-        c     @edb.lines,@fb.scrrows                                    
+        ; Stage-3c band clamp (WIP §16.8): page by the EFFECTIVE window
+        ; height — the cached band budget while engaged. Pre-clamp the math
+        ; used fb.scrrows throughout: at 6080-class geometries the
+        ; whole-buffer-fits guard fired against a window taller than the
+        ; band and skipped the jump outright; elsewhere the "last page"
+        ; overshot the band's content. The gated bound is recomputed at the
+        ; subtract (event-driven chord path; tmp0-only per the routine's
+        ; register contract — no stack park needed for two event-path
+        ; instruction pairs).
+        mov   @fb.scrrows,tmp0
+        abs   @tv.split.mode
+        jeq   fb.cursor.bot.h1
+        mov   @tv.split.budlim,tmp0
+fb.cursor.bot.h1:
+        c     @edb.lines,tmp0
         jle   fb.cursor.bot.exit    ; Skip if whole editor buffer on screen
 
         mov   @edb.lines,tmp0
+        abs   @tv.split.mode
+        jeq   fb.cursor.bot.h2
+        s     @tv.split.budlim,tmp0
+        jmp   fb.cursor.bot.h3
+fb.cursor.bot.h2:
         s     @fb.scrrows,tmp0
+fb.cursor.bot.h3:
         mov   tmp0,@parm1           ; Set to last page in editor buffer
         seto  @fb.colorize          ; Colorize M1/M2 marked lines (if present)        
 

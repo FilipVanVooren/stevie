@@ -54,7 +54,19 @@ fb.cursor.down.move:
         ;-------------------------------------------------------
         ; Check if scrolling required
         ;-------------------------------------------------------
+        ; Stage-3c band clamp (WIP §16.8): engaged -> the scroll trigger
+        ; is the cached BAND bound, not the full window: the cursor must
+        ; never walk past the active pane's last row into the strip/mirror
+        ; rows (data-plane corruption class). budlim is staged by
+        ; split.paint on every gated activate; the gate reads 0 when off,
+        ; so mode=0 takes the classic bound with identical values.
+        ; Hot-path disclosure: +2 instructions per down-key event frame
+        ; when off (abs+jeq); zero idle-frame cost.
         mov   @fb.scrrows,tmp0
+        abs   @tv.split.mode
+        jeq   fb.cursor.down.thr      ; Off: classic window bound (short)
+        mov   @tv.split.budlim,tmp0
+fb.cursor.down.thr:
         dec   tmp0
         c     @fb.row,tmp0
         jlt   fb.cursor.down.cursor

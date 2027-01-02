@@ -18,6 +18,31 @@ pane.topline:
         dect  stack        
         mov   @wyx,*stack           ; Push cursor position
         ;------------------------------------------------------
+        ; Split gate (WIP-split-view S1 stage 3): while the stacked
+        ; split is engaged AND no command overlay owns the screen, row
+        ; 0 belongs to pane A's identity strip — hand the redraw to
+        ; the bank-9 strip task instead of painting the single-view
+        ; identity line over it. MEASURED need: an ungated top-line
+        ; pass ran after engage's events and clobbered the strip's
+        ; '(here)' zone. FRAME-WRAP per the stage-3 hop law (r11
+        ; preserved across the jump). Mode=0 and dialog-up frames keep
+        ; the original path byte-for-byte; the Find:-message role
+        ; rides the strips' absence as interim (S2 scope, §16.3).
+        ;------------------------------------------------------
+        abs   @tv.split.mode
+        jeq   pane.topline.normal
+        abs   @cmdb.visible         ; overlay up? (>ffff yes / 0 no)
+        jne   pane.topline.normal
+        dect  stack
+        mov   r11,*stack            ; Preserve r11 across the hop
+        bl    @rom.farjump          ; Trampoline jump to bank 9
+              data bank9.rom,vec.20,bankid  ; split.strip.task
+        mov   *stack+,r11           ; Restore the frame value
+        b     @pane.topline.exit    ; wyx restore + return like any path
+        ; (B carries the distance — the exit sits past the conditional-
+        ; branch range; panel "range relay" rule)
+pane.topline.normal:
+        ;------------------------------------------------------
         ; Any search matches
         ;------------------------------------------------------
         abs   @edb.srch.matches     ; Do we have any search matches?

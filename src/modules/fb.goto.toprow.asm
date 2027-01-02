@@ -26,15 +26,33 @@ fb.goto.toprow:
         ;-------------------------------------------------------
         mov   @parm1,tmp0           ; \ Goto beyond EOF ?
         c     @edb.lines,tmp0       ; / 
-        jh    !                     ; No, keep on going
+        jh    fb.goto.toprow.offa   ; No, keep on going (merge point renamed
+        ; from the '!' numeric label by stage 3c: xas99 rejects a label line
+        ; following another label-only line — "Invalid continuation for
+        ; label" — and the band-gate block below lands exactly there)
         mov   @edb.lines,@parm1     ; \ Goto EOF
         dec   @parm1                ; / Base 0
         ;-------------------------------------------------------        
         ; Assert on row offset in frame buffer
         ;-------------------------------------------------------       
-!       c     @parm2,@fb.scrrows    ; Row offset off page ?
+        ;-------------------------------------------------------
+        ; Stage-3c band clamp (WIP §16.8): the offset asserts against the
+        ; EFFECTIVE window height — the cached band bound while engaged,
+        ; the physical window otherwise (budlim reads 0-guarded through the
+        ; mode gate below; values identical when off). Callers today pass
+        ; row offsets of 0 (file/screen jumps, page moves, match jumps all
+        ; land in-band trivially); this closes the site's contract so any
+        ; future non-zero-offset caller lands in band instead of past it.
+        ; Event-driven chord path — zero idle-frame cost.
+        ;-------------------------------------------------------
+        mov   @fb.scrrows,tmp0
+        abs   @tv.split.mode
+        jeq   fb.goto.toprow.offa
+        mov   @tv.split.budlim,tmp0
+fb.goto.toprow.offa:
+        c     @parm2,tmp0           ; Row offset off page ?
         jlt   fb.goto.toprow.offset ; No, use row offset
-        mov   @fb.scrrows,@fb.row   ; Limit row offset
+        mov   tmp0,@fb.row          ; Limit row offset
         jmp   fb.goto.toprow.line   ; Goto line
 fb.goto.toprow.offset:
         mov   @parm2,@fb.row        ; Set row offset

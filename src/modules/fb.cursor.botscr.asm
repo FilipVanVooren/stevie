@@ -37,9 +37,17 @@ fb.cursor.botscr:
         ;-------------------------------------------------------
 fb.cursor.botscr.cursor:
         seto  @fb.status.dirty      ; Trigger refresh of status lines
-        c     @fb.scrrows,@edb.lines
+        ; Stage-3c band clamp (WIP §16.8): "bottom of screen" is the band
+        ; floor while engaged — the physical-window value escapes the band
+        ; (with lens B staged it addresses past the image end entirely).
+        ; Event-driven chord path — zero idle-frame cost.
+        mov   @fb.scrrows,tmp0
+        abs   @tv.split.mode
+        jeq   fb.cursor.botscr.hb
+        mov   @tv.split.budlim,tmp0
+fb.cursor.botscr.hb:
+        c     tmp0,@edb.lines
         jgt   fb.cursor.botscr.eof
-        mov   @fb.scrrows,tmp0      ; Get bottom row
         jmp   !
         ;-------------------------------------------------------
         ; Cursor at EOF
