@@ -528,6 +528,15 @@ split.paint:
         mov   *stack+,tmp0              ; the state word
         ci    tmp0,>ffff
         jne   split.paint.foreign       ; not in use: honest degradation stands
+        ;--- B2 FIX (informative-red attribution, delegations/stage4a/
+        ;B2-RECEIPT.md §1): re-derive the TARGET SLOT INDEX after the
+        ;verdict — tmp0 carries the raw STATE word now, and the commit
+        ;below must never consume it as an index (carry convention 1:
+        ;nothing rides a carrier across the mapped-table reads). The
+        ;re-derivation shape is the engage-G4 walk's own (same two
+        ;instructions, same source word).
+        mov   @edb.slot.num,tmp0
+        dec   tmp0                      ; cur = target slot index
         ;--- DP-1 commit: the FOCUSED pane follows the target ---
         mov   @tv.split.active,tmp1
         jeq   split.paint.rebind.a
