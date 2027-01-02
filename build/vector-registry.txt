@@ -1078,6 +1078,7 @@ stub edb.file.saveall bank8 vec.26 lean form=jmp comment="quit-dialog ENTER: bul
 stub dialog.bufs bank3 vec.51 trmp helper=_trampoline.bank3.ret form=bindirect comment="quit-dialog ENTER retry re-raise: plain call+return form (NOT the bank1 show-stub - its tail edk.act.cmdb.show hook-exits without returning; dialog.bufs draws everything itself and consumes dialog.quitmode on the way)"
 stub edb.file.dirty.list bank8 vec.24 lean form=jmp comment="quit-dialog ENTER: dirty-slot count after the save-all walk"
 stub edb.file.winrestore bank8 vec.10 lean form=jmp comment="quit-dialog ENTER quit tail: windows to the active file mapping before tv.quit"
+stub edb.file.prepare bank8 vec.7 trmp helper=_trampoline.bank8.ret form=jmp comment="Split auto-second-pane: allocate the partner slot before engage re-entry (WIP §15 target path; delegations/split-auto-second/IMPL-DESIGN.md §3) - home vector pre-exists, zero bank-8 additions; shares this helper group (a second helper-bank8 block would duplicate the trampoline def)"
 stub fb.restore bank4 vec.6 lean form=bindirect comment="S1 stage 2: split.paint foreign-activate fallback — full single-view repaint via the standard restore (same bank4 vec.6 target as the existing bank1/3/8 records; multiplicity precedent)"
 
 stub vdp.colors.line bank6 vec.3 trmp helper=_trampoline.bank6.ret form=bindirect comment="split strip/region attribute rows (WIP S1 stage 2; end-of-section + bindirect - the mid-section lean/jmp variant failed trampoline branch range)"

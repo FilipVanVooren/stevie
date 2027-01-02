@@ -387,6 +387,55 @@ split.engage.next:
         ; Refusal hints (info pane — the save-all channel).
         ;------------------------------------------------------
 split.engage.need2:
+        ;--- AUTO-SECOND-PANE provision detour -----------------------
+        ; Commissioned owner feature (filed request "auto-open second
+        ; pane"; design + pricing: delegations/split-auto-second/
+        ; IMPL-DESIGN.md §3, option (a)). Count<2 at entry means the
+        ; census holds exactly ONE allocated slot - the focused one -
+        ; so every ring neighbour is structurally FREE (P5 census
+        ; proof, tests/cases/splitview.autoSecond.test.cjs).
+        ; Single-step-with-wrap: idx = cur+1 mod limit; the ring
+        ; iterator is unnecessary for the one-free-slot state
+        ; (SEAM-PRICE.md §4 collapse proof). limit==1 self-pair guard
+        ; keeps the legacy refusal STRUCTURAL for FILES=1 - no
+        ; special-case branch (idx can only equal cur when the wrap
+        ; lands on itself).
+        mov   @parm5,tmp0                  ; cur (walk carrier, still live)
+        inc   tmp0                         ; next ring position
+        c     tmp0,@edb.table.limit
+        jlt   split.engage.autosec.idx     ; under limit: keep it
+        clr   tmp0                         ; cur+1 == limit -> #1 (one
+                                           ; subtract suffices: cur < limit)
+split.engage.autosec.idx:
+        c     tmp0,@parm5
+        jeq   split.engage.need2.refuse    ; self-pair (limit==1): legacy
+        mov   tmp0,@parm2                  ; carve request (@parm1 unused
+                                           ; on the target path -
+                                           ; dialog.bufs.asm:455 precedent)
+        bl    @edb.file.prepare            ; home: bank 8, slot 7 - called
+                                           ; via the bank-9 trmp stub
+                                           ; record (WIP §15
+                                           ; target path: flushrow +
+                                           ; snapshot-outgoing + bitmap
+                                           ; rebuild + claim/count++)
+        mov   @outparm1,tmp0
+        ; Sentinel test by EQUALITY, not ordering (fm.loadfile.asm:57-69
+        ; law: the fffe/ffff family straddles the signed boundary; an
+        ; ordering jump misroutes small slot indices). Both sentinels
+        ; mean "no fresh slot" - the refusal below stays reachable for
+        ; the truly-stuck class instead of being deleted.
+        ci    tmp0,>fffe
+        jeq   split.engage.need2.refuse
+        li    tmp1,>ffff
+        c     tmp0,tmp1
+        jeq   split.engage.need2.refuse
+        ; Provisioned: re-enter the walk head, which re-initializes
+        ; every carrier (:265-272) and lets the pairing loop discover
+        ; the new slot by recount - zero pairing logic duplicated, and
+        ; the truly-stuck retention becomes structural rather than
+        ; hoped-for. Long-form unconditional branch (range rule).
+        b     @split.engage.walk
+split.engage.need2.refuse:
         li    tmp0,split.msg.need2
         b     @split.engage.hint       ; B carries the distance (range rule)
 split.engage.room:
