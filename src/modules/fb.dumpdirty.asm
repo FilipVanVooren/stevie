@@ -204,6 +204,15 @@ fb.dumpdirty.partial:
                                      ; restructure; 717f81f8 fixed the same class in
                                      ; the gut loop only.
         li    tmp0,vdp.fb.toprow.sit
+        ;--- Split mirror dst offset (stage 3b): the row offset added
+        ; by fb.vdpdump's @parm2 staging (§9.1 crossing pattern; zero
+        ; when off or lens A => placement byte-identical to before).
+        ; Flag indices stay WINDOW-relative under the mirror scheme
+        ; (markrow untouched): the shifted @fb.top.ptr below already
+        ; sources the active band, so only the SIT destination needs
+        ; the layout-row shift.
+        mov   @parm2,tmp1
+        a     tmp1,tmp0
         mov   tmp0,@rambuf+20       ; VDP target of the current row
         mov   @fb.top.ptr,tmp0
         mov   tmp0,@rambuf+22       ; Frame buffer source of the row
@@ -337,6 +346,14 @@ fb.dumpdirty.gut:
         jeq   fb.dumpdirty.gut.base
         a     @fb.colsline,tmp0     ; Yes: the ruler occupies the row above
 fb.dumpdirty.gut.base:
+        ;--- Split mirror dst offset (stage 3b): same @parm2 staging as
+        ; the raw copier. Defensive reach: engage hides the gutter D4-style
+        ; (the composite cannot number pane-B band rows correctly while the
+        ; mirror offset exists), so this only runs if the user re-toggles
+        ; the gutter mid-split — text then lands at least row-correctly;
+        ; the numbering wart stays disclosed (WIP §16.8).
+        mov   @parm2,tmp1
+        a     tmp1,tmp0
         clr   @parm3                ; Consume (caller restages every call)
         mov   tmp0,@rambuf+52       ; VDP target of the current row
         mov   @fb.top.ptr,tmp0

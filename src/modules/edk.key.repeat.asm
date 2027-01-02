@@ -28,6 +28,58 @@ key.repeat.list.pal    equ  3       ; 17 repeats/second (catalog browsing)
 
 edkey.key.repeat:
         clr   @kb.repeat.emit
+        ;-------------------------------------------------------
+        ; Split-view trigger (WIP-split-view S1 stage 2): FCTN+N
+        ; engages the stacked split while the EDITOR owns focus and
+        ; the split is off. Lives here — not in the bank-1 keymap
+        ; prescan — because bank 1 measures 40 B spare and the
+        ; refresh handoff gate already claims ~30 of them; this hop
+        ; runs once per frame AFTER KSCAN (the hook farjumps here
+        ; before every processed key event), so keycode1 is valid
+        ; and the intercept sees fresh presses plus holds. Engage's
+        ; G1 idempotence makes repeats silent no-ops (FCTN+N types
+        ; nothing — S0 census), and the editor-focus gate keeps
+        ; dialogs/clock out. Direct rom.farjump form, no stub
+        ; record: bank 8 pays ~30 B of its 70 B spare.
+        ;-------------------------------------------------------
+        mov   @keycode1,tmp0
+        ci    tmp0,>c4               ; FCTN+N? (keycode1 byte form — the
+        ; <<8 shift was dropped in the stage-3 slim-down: fewer bank-8
+        ; bytes AND direct byte-unit match against kb.repeat.key, which
+        ; stores the same untranslated-code form .new emits)
+        jne   edkey.key.repeat.modifiers
+        ; FLAP GUARD (stage 3, measured need): this intercept runs once
+        ; per FRAME while any key is held — harmless for the old
+        ; idempotent engage, fatal for the G1' pane toggle. kb.repeat.key
+        ; is the engine's own "first decoded key while held" memory:
+        ; .new stamps it on the firing frame, the release path clears
+        ; it, so exactly one frame per physical press passes (quick
+        ; re-presses pass after the release clear). Verified under a
+        ; healthy pipeline; the earlier failed dedup attempt was
+        ; contaminated by the then-unknown hop-corruption bug.
+        mov   @kb.repeat.key,tmp1
+        c     tmp0,tmp1                ; same press already counted?
+        jeq   edkey.key.repeat.modifiers ; held frame: silent
+        abs   @tv.pane.focus
+        jeq   edkey.key.repeat.split     ; editor focus only
+        jmp   edkey.key.repeat.modifiers
+edkey.key.repeat.split:
+        ; Stage-3 SWITCH lives behind engage's G1' (the intercept fires
+        ; once per processed event from the dispatcher era... see WIP
+        ; §16 for the placement history). FRAME-WRAP (stage 3, measured
+        ; necessity): an UNFRAMED rom.farjump hop from key-handling
+        ; context kills the whole key pipeline afterwards (emit stuck
+        ; >ffff, repeat engine never runs again, no recovery —
+        ; measured for both the process-mid-frame and the repeat-top
+        ; positions). Framed actions (.pushregs 0 "r11 frame", e.g.
+        ; edk.act.cmdb.load.pick) survive their identical hops; the
+        ; save/restore below reproduces that contract around the hop.
+        dect  stack
+        mov   r11,*stack            ; Preserve r11 across the hop
+        bl    @rom.farjump          ; Trampoline jump to bank 9
+              data bank9.rom,vec.18,bankid  ; split.engage / split.switch
+        mov   *stack+,r11           ; Restore the frame value
+edkey.key.repeat.modifiers:
         ; Read physical modifiers. KSCAN's cached byte at >83c7 is
         ; reset by RKSCAN, so it cannot identify held modifiers.
         dect  stack

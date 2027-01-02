@@ -54,13 +54,43 @@ edk.act.newline:
         ;-------------------------------------------------------
         ; Scroll 1 line if cursor at bottom row of screen
         ;-------------------------------------------------------
+        ; Stage-3c band clamp (WIP §16.8; F2 lane, diagnosis REPORT §2):
+        ; engaged -> the scroll trigger is the cached BAND bound, not the
+        ; full window: ENTER on the active pane's last row must scroll the
+        ; band, never walk the logical cursor past it into the strip/mirror
+        ; rows (the escape class). Same idiom as fb.cursor.down.asm; both
+        ; keymap ENTER routes (fast-repeat + normal) share this handler.
+        ; The gate reads 0 when off, so mode=0 takes the classic bound with
+        ; identical values. Hot-path disclosure: +2 instructions per ENTER
+        ; event frame when off (abs+jeq); zero idle-frame cost.
         mov   @fb.scrrows,tmp0
+        abs   @tv.split.mode
+        jeq   edk.act.newline.thr      ; Off: classic window bound (short)
+        mov   @tv.split.budlim,tmp0
+edk.act.newline.thr:
         dec   tmp0
         c     @fb.row,tmp0
         jlt   edk.act.newline.down
         ;-------------------------------------------------------
         ; Scroll
         ;-------------------------------------------------------
+        ; Adjunct decisions (F2 lane, diagnosis REPORT §2.4):
+        ; (a) Band-bottom ENTER lands HERE with parm1 = topline+1: under
+        ;     split fb.refresh's bounded path rebuilds the band from that
+        ;     line and leaves fb.row untouched on budlim-1 — the same
+        ;     floor-scroll shape fb.cursor.down takes (SEQ B measured the
+        ;     bounded walk behaviour as correct). No code change needed;
+        ;     NOTE the deliberate absence of "seto @fb.scroll" here (the
+        ;     cursor.down sibling sets it): newline has always taken the
+        ;     full-rebuild render in mode 0 — adding the fast-path request
+        ;     would CHANGE mode-0 behaviour, which the clamp forbids.
+        ; (b) The @fb.scrrows -> tmp0 load below is a DEAD STORE: every
+        ;     fb.refresh exit rides .popregs 2 (tmp0-2 restored), and no
+        ;     consumer reads tmp0 before edk.act.newline.rest overwrites
+        ;     it via @outparm1 (fb.get.nonblank takes no tmp0 input; the
+        ;     cursor.down sibling's scroll branch never carried such a
+        ;     load either). Left byte-identical on purpose — band-clamping
+        ;     an unconsumed value would be change without effect.
         mov   @fb.scrrows,tmp0
         mov   @fb.topline,@parm1
         inc   @parm1

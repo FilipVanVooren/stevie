@@ -207,3 +207,33 @@ _trampoline.bank6.ret:
         ;------------------------------------------------------
         mov   *stack+,r11           ; Pop r11
         b     *r11                  ; Return to caller
+
+***************************************************************
+* Trampoline bank 9 with return
+********|*****|*********************|**************************
+_trampoline.bank9.ret:
+        dect  stack
+        mov   r11,*stack            ; Save return address
+        ;------------------------------------------------------
+        ; Call routine in bank 9
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank
+              data bank9.rom        ; | i  p0 = bank address
+              data >ffff            ; | i  p1 = Vector with target address
+                                    ; |         (deref @trmpvector)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit
+        ;------------------------------------------------------
+        mov   *stack+,r11           ; Pop r11
+        b     *r11                  ; Return to caller
+
+***************************************************************
+* Stub for "split.collapse"
+* bank9 vec.21
+********|*****|*********************|**************************
+split.collapse:
+        mov   @split.collapse.vector,@trmpvector
+        b     @_trampoline.bank9.ret ; S1 stage 4d/PKG-3: the tib.uncrunch flow (TI BASIC auto-unpack) collapses an engaged split before its special-file redraw — plain call+return form (dialog.bufs precedent); WIP §16.9.3
+split.collapse.vector:
+        data  vec.21

@@ -67,6 +67,22 @@ tib.uncrunch:
         ;------------------------------------------------------
         bl    @cmdb.dialog.close    ; Close dialog
 
+        ; Split auto-collapse (WIP S1 stage 4d/PKG-3, §16.9.3): a TI
+        ; BASIC program arriving mid-split collapses the layout FIRST —
+        ; special files own the full window (§6/§7; G3 refuses engagement
+        ; under one). Hook placement is MEASURED, not the §16.8-recommended
+        ; SET site itself: at tib.uncrunch.prg.done the dialog is still
+        ; mapped (§3.2 forbids activate-class work beneath it), but this
+        ; routine is the SET site's only caller path and the flow converges
+        ; here — dialog closed, editor active — and the fb.refresh below
+        ; then rebuilds the window CLASSIC (single view) through the
+        ; unstaged geometry. Same bindirect call+return shape as the
+        ; dialog.close stub two lines up.
+        abs   @tv.split.mode
+        jeq   tib.uncrunch.nocollapse
+        bl    @split.collapse          ; bank-9 stub (registry slot 21)
+tib.uncrunch.nocollapse:
+
         clr   @parm1                ; Goto line 1
 
         bl    @fb.refresh           ; Refresh frame buffer

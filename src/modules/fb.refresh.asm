@@ -17,6 +17,16 @@
 *              one row, when a row edit is still uncommitted, or when the
 *              row length is odd.
 *--------------------------------------------------------------
+* SPLIT MODE (stage 3b, WIP §16.6/§16.8): while tv.split.mode!=0 the
+* render is BOUNDED to the active lens's band instead of the whole
+* window — @fb.top.ptr carries the engine-staged lens shift (split.paint),
+* parm2 seeds 0 band-relative, and the bound is @tv.split.budlim (the
+* cached budget of the active pane). The one-row-scroll fast path is
+* DISABLED under split (its in-place shift loops would drag the inactive
+* pane's mirror rows): the request is still consumed, the render falls
+* through to the bounded full rebuild. The classic path below is
+* physically untouched for mode=0 (golden invariant).
+*--------------------------------------------------------------
 * OUTPUT
 * none
 *--------------------------------------------------------------
@@ -33,6 +43,60 @@ fb.refresh:
         ;------------------------------------------------------
         mov   @fb.scroll,tmp0       ; Remember the request
         clr   @fb.scroll            ; It is always consumed, also on errors
+        ;------------------------------------------------------
+        ; Split gate (stage 3b): engaged -> bounded band render, scroll
+        ; fast path skipped (request already consumed above — the
+        ; "always consumed" contract holds).
+        ;------------------------------------------------------
+        abs   @tv.split.mode
+        jeq   fb.refresh.classic    ; Off: the legacy path, byte-for-byte
+        ;------------------------------------------------------
+        ; Bounded split render: same loop shape as the classic full
+        ; path, band-relative rows, @tv.split.budlim bound. The unpack
+        ; destination rides @fb.top.ptr (engine-shifted) + parm2*pitch,
+        ; so parm2=0 lands on the band's first image row automatically.
+        ;------------------------------------------------------
+        mov   @parm1,@fb.topline    ; New top line of the window
+        clr   @parm2                ; Band-relative target row
+        c     @parm1,@edb.lines     ; At EOF already? Erase the band tail
+        jeq   fb.refresh.split.eob
+fb.refresh.split.unpack:
+        mov   @fb.vwco,@parm3       ; Column offset
+        bl    @edb.line.unpack.fb   ; Unpack 1 row into the band
+        inc   @parm1                ; Next line in editor buffer
+        inc   @parm2                ; Next band row
+        c     @parm1,@edb.lines     ; BOT reached? Erase to the band end
+        jeq   fb.refresh.split.eob
+        c     @parm2,@tv.split.budlim ; Band full?
+        jlt   fb.refresh.split.unpack
+        jmp   fb.refresh.split.pexit ; Local trampoline (PREXIT is out of
+        ; conditional/unconditional short range from up here — the panel
+        ; "range relay" rule bit the first draft of this hunk: measured
+        ; "Out of range: FB.REFRESH.PREXIT +/- 0x93" at all three modes)
+fb.refresh.split.eob:
+        ; Erase from parm2 to budlim — the classic erase_eob sequence
+        ; verbatim with @tv.split.budlim in place of @fb.scrrows (mpy
+        ; convention: the 16-bit product lands in the NEXT register —
+        ; read off the classic path's own comments).
+        mov   @parm2,tmp0           ; Current band row
+        mov   @tv.split.budlim,tmp1 ; Band rows
+        s     tmp0,tmp1             ; tmp1 = band rows - current row
+        mpy   @fb.colsline,tmp1     ; tmp2 = cols per row * tmp1
+        mov   tmp2,tmp2             ; Band already erased?
+        jeq   fb.refresh.split.pexit ; Yes, so exit (local trampoline)
+        mpy   @fb.colsline,tmp0     ; cols per row * tmp0 (Result in tmp1!)
+        a     @fb.top.ptr,tmp1      ; Add framebuffer base (shifted: band-local)
+        mov   tmp1,tmp0             ; tmp0 = Memory start address
+        clr   tmp1                  ; Clear with >00 character
+        bl    @xfilm                ; Fill memory (same contract as classic)
+        ;--- fall through to the local trampoline ---
+fb.refresh.split.pexit:
+        seto  @fb.dirty             ; Refresh screen (prexit mirror)
+        b     @fb.refresh.exit      ; B carries the distance (range relay)
+        ;------------------------------------------------------
+        ; Classic path — mode=0 only, physically unchanged.
+        ;------------------------------------------------------
+fb.refresh.classic:
         ci    tmp0,>ffff            ; One-row scroll requested?
         jne   fb.refresh.full       ; No, rebuild every row
 
