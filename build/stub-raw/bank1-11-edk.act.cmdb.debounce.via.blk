@@ -1,0 +1,22 @@
+***************************************************************
+* Stub for "debounce SP-repair landing" - S2 ALT-1 pilot
+* bank1 vec.18
+********|*****|*********************|**************************
+edk.act.cmdb.debounce.via:
+        ;------------------------------------------------------
+        ; SP-repair landing shim (S2 wave-1 ALT-1 pilot): the
+        ; bank-C tail-safe debounce mirror farjmps HERE instead
+        ; of straight at tmgr1 (bank-1 slot 12). tmgr1 never
+        ; unwinds - it is the immortal kernel scheduler loop -
+        ; so repair the value-stack temps (+8) and consume the
+        ; farjump-stack words (+4) BEFORE the multi-frame
+        ; kthread walk starts; then bare-tail to the resident
+        ; debounce entry (edk.key.hook.asm equ chain
+        ; hookok -> tmgr1, >2F2E) with pristine-equivalent
+        ; stack state. Slot 18 was TRAP before this pilot.
+        ;------------------------------------------------------
+        ai    r9,>8                    ; Pop the 4 stranded farjump temps
+        mov   @tv.fj.stackpnt,tmp0     ; Consume the 2 farjump-stack words
+        ai    tmp0,>4                  ;   (r11 + source-bank address)
+        mov   tmp0,@tv.fj.stackpnt
+        b     @edkey.keyscan.hook.debounce ; equ -> hookok -> tmgr1

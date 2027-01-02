@@ -1054,3 +1054,85 @@ Commands that produced the evidence (all runnable from the planning
 worktree): `bash build/build.sh 2480 3080 6080` (plus per-mode reruns),
 `python3 build/tools/gen_vectors.py check`, the `scratch/*.py` census
 scripts, targeted greps cited inline throughout.
+## 10. S2 execution log — wave-1 surgery, the regression, mechanism closure, OWNER HOLD (2027-01-01)
+
+Status banner: **OWNER HOLD — DO NOT PROCEED** (Jan 1 evening). The four-door decision (§10.4) is
+pending; no wiring changes since the HOLD; this section is an uncommitted working-tree note
+(commit decision deferred to owner). Findings detail: `scratch/mechanism/s2-p2-findings.md`;
+owner package: `scratch/mechanism/s2-owner-decision-package.md`.
+
+### 10.1 Addendum — the clip leaf-retreat (the §10 reference in the stevie_bc.asm / rom.stubs.bankc.asm headers)
+Mid-wave the census met a blind spot: the colon-less aliases `EDK.ACT.CMDB.CLIP.1/.2/.3`
+(edk.cmdb.file.clip.asm:7/11/15) pushed external-name demand to 54 against the hard cap of 52
+(32 main + 20 island, generator-enforced SLOT_MAX). Ruling: **LEAF RETREAT 25/26** —
+`edk.cmdb.file.clip.asm` (~62 B, true leaf) stays pristine in bank 1; the placement-only law is
+preserved; dispatcher-folding / geometry-extension / raw-thunks were considered and rejected at
+ruling time. Ruling conditions (a)–(g) — including the documented-deviation clause, the 51/52
+slot-ledger entry, and sweep-script persistence — live in the lane's working notes
+(scratch/mechanism/); this subsection is the durable summary. The geometry-headroom conversation
+is DEFERRED-NOT-AVOIDED until S4/S5 carry real numbers.
+
+### 10.2 The regression (found before any commit — containment held)
+After mover surgery + lean-stub wiring the navigation trio went deterministically red and the
+crash banner appeared: `System crashed near >6186, Caller address near >2FDA` (6186 = bank-1
+`edkey.keyscan.hook`@>617C+0xA; 2FDA = exactly `kthread_exit`). 69-unique-red set,
+mode/form-independent; the picker "hang" is a regression-induced js99er event-pump wedge
+(lean@3080 189.6 s / lean@6080 432.6 s / inline@3080 320.3 s; never at 2480, pristine, or V-C).
+ZERO commits past the red set; contaminated vs trustworthy evidence segregated; tree frozen at
+documented experimental state **"build-e"**.
+
+### 10.3 Mechanism closure (sealed arithmetic)
+The ROM's own leak assertion (`ci stack,sp2.stktop` in edkey.keyscan.hook) fires at the first
+menu transition: regressed R9 => **>A8EE = 18 bytes / 9 words** below baseline; pristine A/B
+(stash/pop cycle, timestamp-verified): **ALL legs GREEN** ⇒ every deviation surgery-introduced.
+Chain: `rom.farjump` pushes tmp0–3 onto the value stack; only an **unwinding** target pops them
+(fall-through return protocol, read in full). The trio chain strands 4 (show-farjump into the
+hook-exit action) + 1 (wrapper r11 frame) + 4 (debounce-mirror farjump into the multi-frame
+tmgr1/kthread walk) = **9 words = 18 bytes = A8EE exact**. Raw tail-safe stubs fix the wrapper
+frame but cannot fix the temp-stranding — orthogonal layer ⇒ **no registered AND no raw kind can
+invoke cross-bank stack-neutrally for the tail-exit class**. F-A equ-cure tried and
+**EVIDENCE-KILLED** (bank-C port + local >2F2E fetches invalid bytes under the step-1 library
+layout → silent regime exodus wp>0300, all input dead); reverted; its footprint had been
+wiring-only. Consumer census: 84 data-word + 10 tail-site consumers, zero call-class
+(scratch/mechanism/consumer-audit.txt); extab exonerated. Anomalies logged-not-chased:
+`fj.stackpnt` reads >0000 constantly despite working farjumps; earlier V-C green inconsistent
+with today's model (coverage/timing suspect).
+
+### 10.4 The four doors (owner ruling PENDING) + orchestrator recommendation
+1. **ALT-1** SP/farjump repair shim(s) — hand-authored raw-emitted bank-C shims neutralizing the
+   stranding at every non-unwinding farjump landing; wiring-layer only (stub-raw + registry +
+   generated), zero mover/tooling lines; NEW micro-mechanic needing owner blessing; must sit at
+   every hop of multi-hop chains (51 consumer records + 3 resident mirrors + debounce).
+2. **ALT-2** owner package adjusting the leak-assertion boundary in edk.key.hook.asm (stay-behind,
+   hot-path semantics — weakens a global safety net).
+3. **ALT-3** defer the cluster from wave-1 (audit: zero call-bl refs to the 51 labels ⇒ no safe
+   subset exists; the ~2 KB relief would not materialize; diagnosis preserved).
+4. **ALT-4** owner package = generator tail-safe kind (forbidden F-B′(ii) tier here) and/or a
+   rom.farjump sibling entry skipping the temp pushes for non-unwinding targets (generator
+   architecture).
+Orchestrator recommendation relayed to owner: **BOUNDED ALT-1 PILOT** — shim template on ONE
+chain class only (the converted show/close-dialog trio), stack-parity probe fixture + trio-leg
+validation, composition-cost extrapolation across the 51 records BEFORE any fleet decision;
+explicit falsification criterion (trio still RED with shims ⇒ theory incomplete ⇒ stop, package
+v2 with new evidence) and a rollback recipe. Plain-language explanation delivered to owner
+Jan 1 evening; ruling pending under HOLD.
+
+### 10.5 Frozen-state inventory (resume anchor)
+Tree `wip-bankreorg-s2/stevie`, branch `chore-bank-reorg-s2`, HEAD `7466c218` (= dev tip
+post-#188), **zero commits, nothing staged**. Composition "build-e": frozen V-D surgery +
+show/close-dialog raw-lineage conversions + debounce mirror restored + equ-cure removed. Builds
+green (both grep-signature groups, 0 hits), `python3 build/tools/gen_vectors.py check` clean;
+headroom b1 1142 / b3 108 / bc >6B74. Modified tracked: src/modules/rom.stubs.bank{1,3,c}.asm,
+src/modules/rom.vectors.bank{1,c}.asm, src/stevie_b1.asm, src/stevie_bc.asm,
+build/vector-registry.txt (+ generated listings/binaries/buildinfo). Untracked evidence:
+scratch/baseline/, scratch/mechanism/ (findings, owner package, consumer audit, 65-crash-dump
+corpus), scratch/scripts/s2/ (probe-spdrift.cjs, probe-trio-parity.cjs, watchdog_run.py,
+s2_registry_surgery.py). Predicted committed-lean relief if shipped: **+1492 B worst-mode** b1.
+
+### 10.6 Resume protocol + downstream gating
+On owner ruling: relaunch the S2 lane from build-e (inventoried above); if ALT-3 (stand-down),
+archive the cluster with the diagnosis preserved and re-plan the waves without the ~2 KB
+assumption. Downstream gates unchanged: **S3 digit-hotkey unblock** (ten loadbuf entries, ~40 B
+against freed ≥1.4 KB — slot-headroom precondition applies), then **displayname conversion**
+(A-PATH-PREP ladder D1–D6), then **dialog harmonization**. All await owner GO; none may start
+under HOLD.

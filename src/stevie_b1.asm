@@ -101,34 +101,35 @@ main:
         copy  "edk.fb.find.reset.asm"     ; Reset results of find operation
         copy  "edk.fb.char.asm"           ; Process character
         ;-----------------------------------------------------------------------
-        ; Keyboard actions - Command Buffer
+        ; Keyboard actions - Command Buffer (wave-1 exception)
         ;-----------------------------------------------------------------------
-        copy  "edk.cmdb.mov.asm"          ; Actions for movement keys
-        copy  "edk.cmdb.mod.asm"          ; Actions for modifier keys
-        copy  "edk.cmdb.misc.asm"         ; Miscelanneous actions
-        copy  "edk.cmdb.cfg.clip.asm"     ; Configure clipboard
-        copy  "edk.cmdb.file.new.asm"     ; New file
-        copy  "edk.cmdb.file.load.asm"    ; Open file
-        copy  "edk.cmdb.file.insert.asm"  ; Insert file
-        copy  "edk.cmdb.file.append.asm"  ; Append file
+        ; The 25 sibling edk.cmdb.* modules moved to bank C in the wave-1
+        ; cmdb reorg; this leaf stays. Census miss cause + proof + slot
+        ; ledger: WIP-bank-reorg.md §10 addendum. Its three colon-less alias
+        ; labels (edk.act.cmdb.clip.1/2/3) are keymap-bound and the bank-C
+        ; vector island has no free slots for them (54 externals vs 52);
+        ; inbound is keymap-only, deps are common-lib routines + equates.
         copy  "edk.cmdb.file.clip.asm"    ; Copy clipboard to line
-        copy  "edk.cmdb.file.save.asm"    ; Save file
-        copy  "edk.cmdb.file.print.asm"   ; Print file
-        copy  "edk.cmdb.file.delete.asm"  ; Delete file
-        copy  "edk.cmdb.file.dir.asm"     ; Drive/Directory listing
-        copy  "edk.cmdb.file.run.asm"     ; Run program image (EA5)
-        copy  "edk.cmdb.pick.prev.asm"    ; Pick previous file in catalog
-        copy  "edk.cmdb.pick.next.asm"    ; Pick next file in catalog
-        copy  "edk.cmdb.updir.asm"        ; Go up one directory level
-        copy  "edk.cmdb.dialog.asm"       ; Dialog specific actions
-        copy  "edk.cmdb.autoinsert.asm"   ; Auto insert toggle
-        copy  "edk.cmdb.linelen.asm"      ; Line length display toggle
-        copy  "edk.cmdb.goto.asm"         ; Goto line
-        copy  "edk.cmdb.font.asm"         ; Set font
-        copy  "edk.cmdb.clock.asm"        ; Show clock
-        copy  "edk.cmdb.find.search.asm"  ; Search operation for find dialog
-        copy  "edk.cmdb.lock.asm"         ; Lock editor buffer
-        copy  "edk.cmdb.unlock.asm"       ; Unlock editor buffer
+        ;-----------------------------------------------------------------------
+        ; Keyboard actions - Command Buffer (wave-1 exception #2 - F-C ruling)
+        ;-----------------------------------------------------------------------
+        ; edk.cmdb.file.load RETURNS TO RESIDENT bank 1 per orchestrator ruling
+        ; seq-37 OPTION F-C. Cause (BATTERY-RECEIPT.md section 15): its load.pick
+        ; handler nests rom.farjump with a bankid return (data bank9.rom,vec.8,
+        ; bankid) - the ONE such site among the moved cmdb modules (nesting
+        ; census, section 15.3 item 6) - and the .via SP-repair shim-mediated
+        ; entry is design-class unsound for nested-farjump consumers (static link
+        ; verification + empirical bisect + exhaustive 4-corner constant matrix;
+        ; crash at rom.farjump.bankswitch.failed2 on the return-path asserts).
+        ; Resident placement restores the mechanics proven green at 7466c218
+        ; byte-for-byte (placement-only law held both directions; every code ref
+        ; to this module's labels is keymap data-word-bound in THIS bank).
+        ; Precedent shape: cfg.clip above (WIP-bank-reorg.md section 10 addendum);
+        ; cause differs - demonstrated nested-farjump unsoundness vs the earlier
+        ; census-miss slot exhaustion. Vindicated coverage-limit disclosure:
+        ; FLEET-REVIEW-PACKAGE item 7 (picker/directory/file-op runtime coverage
+        ; had been "the uniformity argument + build gates" only).
+        copy  "edk.cmdb.file.load.asm"    ; Open file (+ FCTN/B explicit picker raise)
         ;-----------------------------------------------------------------------
         ; Logic for Editor Buffer
         ;-----------------------------------------------------------------------

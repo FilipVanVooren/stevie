@@ -9,7 +9,7 @@ vec.1   data  mem.sams.setup.stevie ;
 vec.2   data  tv.clock.start        ; Start clock task
 vec.3   data  edb.line.pack.fb      ;
 vec.4   data  edb.line.unpack.fb    ;
-vec.5   data  edk.act.cmdb.show     ;
+vec.5   data  cpu.crash             ; Wave-1 cmdb reorg (S2): moved to bank C; inbound bank-3 record retargeted there
 vec.6   data  cpu.crash             ;
 vec.7   data  fb.vdpdump            ;
 vec.8   data  pane.errline.hide     ;
@@ -19,10 +19,10 @@ vec.11  data  pane.errline.show     ;
 vec.12  data  edkey.keyscan.hook.debounce ; Keyboard scanning hook
 vec.13  data  edk.act.home          ; Move cursor to the start of the line (bank 9 calls it)
 vec.14  data  edk.act.up            ; Move cursor up one line (bank 9 calls it)
-vec.15  data  cpu.crash             ;
-vec.16  data  cpu.crash             ;
-vec.17  data  cpu.crash             ;
-vec.18  data  cpu.crash             ;
+vec.15  data  edk.act.top.via       ; S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edk.act.top (goto top of file)
+vec.16  data  edkey.fb.goto.toprow.via ; S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edkey.fb.goto.toprow (position cursor at @parm1/@parm2)
+vec.17  data  edk.act.goto.via      ; S2 fleet V-a: SP-repair landing for the bank-C mirror farjump; bare-tails to resident edk.act.goto (goto line numbered in @parm1)
+vec.18  data  edk.act.cmdb.debounce.via ; S2 ALT-1 pilot: SP-repair landing for the bank-C debounce-mirror farjump (tmgr1 never unwinds); bare-tails to the resident debounce entry
 vec.19  data  cpu.crash             ;
 vec.20  data  cpu.crash             ;
 vec.21  data  cpu.crash             ;

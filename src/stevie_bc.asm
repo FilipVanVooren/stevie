@@ -19,7 +19,11 @@
 * File: stevie_bc.asm
 *
 * Bank C "Q"
-* Empty bank for future expansion
+* CMDB keyboard actions (wave-1 cmdb reorg S2: 25 of the 26 edk.cmdb.*
+* handler modules moved here from bank 1; bank 1 reaches them through
+* the vector stub layer. The exception edk.cmdb.file.clip.asm stays in
+* bank 1 — see WIP-bank-reorg.md §10 addendum. Banks B and D remain
+* reserved to extend A and C later.
 ********************************************************************************
         copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
         ;-----------------------------------------------------------------------
@@ -66,6 +70,37 @@ main:
         aorg  kickstart.code2       ; >6000
         bl    @cpu.crash            ; Should never get here
         ;-----------------------------------------------------------------------
+        ; Keyboard actions - Command Buffer
+        ; (25 of 26 modules moved from bank 1 in the wave-1 cmdb reorg;
+        ; edk.cmdb.file.clip.asm stays behind — WIP-bank-reorg.md §10.
+        ; Keymap and other callers resolve the handler labels through the
+        ; generated stubs)
+        ;-----------------------------------------------------------------------
+        copy  "edk.cmdb.mov.asm"          ; Actions for movement keys
+        copy  "edk.cmdb.mod.asm"          ; Actions for modifier keys
+        copy  "edk.cmdb.misc.asm"         ; Miscelanneous actions
+        copy  "edk.cmdb.cfg.clip.asm"     ; Configure clipboard
+        copy  "edk.cmdb.file.new.asm"     ; New file
+        copy  "edk.cmdb.file.insert.asm"  ; Insert file
+        copy  "edk.cmdb.file.append.asm"  ; Append file
+        copy  "edk.cmdb.file.save.asm"    ; Save file
+        copy  "edk.cmdb.file.print.asm"   ; Print file
+        copy  "edk.cmdb.file.delete.asm"  ; Delete file
+        copy  "edk.cmdb.file.dir.asm"     ; Drive/Directory listing
+        copy  "edk.cmdb.file.run.asm"     ; Run program image (EA5)
+        copy  "edk.cmdb.pick.prev.asm"    ; Pick previous file in catalog
+        copy  "edk.cmdb.pick.next.asm"    ; Pick next file in catalog
+        copy  "edk.cmdb.updir.asm"        ; Go up one directory level
+        copy  "edk.cmdb.dialog.asm"       ; Dialog specific actions
+        copy  "edk.cmdb.autoinsert.asm"   ; Auto insert toggle
+        copy  "edk.cmdb.linelen.asm"      ; Line length display toggle
+        copy  "edk.cmdb.goto.asm"         ; Goto line
+        copy  "edk.cmdb.font.asm"         ; Set font
+        copy  "edk.cmdb.clock.asm"        ; Show clock
+        copy  "edk.cmdb.find.search.asm"  ; Search operation for find dialog
+        copy  "edk.cmdb.lock.asm"         ; Lock editor buffer
+        copy  "edk.cmdb.unlock.asm"       ; Unlock editor buffer
+        ;-----------------------------------------------------------------------
         ; Stubs
         ;-----------------------------------------------------------------------
         copy  "rom.stubs.bankc.asm" ; Bank specific stubs
@@ -77,7 +112,7 @@ main:
         ;-----------------------------------------------------------------------
         ; Bank full check
         ;-----------------------------------------------------------------------
-        .ifge $, >7f88
+        .ifge $, >7f60
               .error 'Aborted. Bank C cartridge program too large!'
         .endif
         ;-----------------------------------------------------------------------

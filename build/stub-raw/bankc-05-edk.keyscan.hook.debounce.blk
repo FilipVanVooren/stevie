@@ -1,0 +1,29 @@
+***************************************************************
+* Stub for "edkey.keyscan.hook.debounce" - tail-safe mirror
+* bank1 vec.18
+********|*****|*********************|**************************
+edkey.keyscan.hook.debounce:
+        ;------------------------------------------------------
+        ; Tail-safe debounce mirror (S2 wave-1 ALT-1 pilot;
+        ; replaces the push-framed inline form at this registry
+        ; position): moved bank-C actions reach this local label
+        ; by bare tail (b @edkey.keyscan.hook.debounce), so no
+        ; frame may be pushed here - the inline form's saved-r11
+        ; word stranded on every tail entry (deficit word #5 of
+        ; the sealed 9-word arithmetic). The farjump now lands
+        ; on bank-1 slot 18 - the SP-repair landing shim - NOT
+        ; slot 12/tmgr1 directly: tmgr1 is the immortal kernel
+        ; scheduler loop (timers_tmgr.asm tmgr12 -> jmp tmgr1)
+        ; and never unwinds through rom.farjump.return, so the
+        ; landing shim must restore R9 and the farjump stack
+        ; BEFORE the multi-frame kthread walk starts, or the
+        ; KSCAN leak assertion fires at the next frame boundary.
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank 1
+              data bank1.rom        ; | i  p0 = bank address
+              data vec.18           ; | i  p1 = SP-repair landing (slot 18)
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit - unreachable while the hook-exit contract holds
+        ;------------------------------------------------------
+        b     @cpu.crash            ; Loud failure if the contract breaks

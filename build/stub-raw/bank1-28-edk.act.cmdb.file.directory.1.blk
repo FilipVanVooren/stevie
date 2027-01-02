@@ -1,0 +1,22 @@
+***************************************************************
+* Stub for "edk.act.cmdb.file.directory.1"
+* bankc vec.13
+********|*****|*********************|**************************
+edk.act.cmdb.file.directory.1:
+        ;------------------------------------------------------
+        ; Tail-safe cross-bank entry (S2 wave-1 cmdb reorg):
+        ; the keymap reaches this action as a data-word through
+        ; the bare-tail dispatcher (`b *tmp2`), and the moved
+        ; handler hook-exits without returning - so no frame may
+        ; be pushed here. The call-completing generated stub
+        ; forms invert that contract; this raw block restores
+        ; the pre-move resident-label behaviour exactly.
+        ;------------------------------------------------------
+        bl    @rom.farjump          ; \ Trampoline jump to bank C
+              data bankc.rom        ; | i  p0 = bank address
+              data vec.13            ; | i  p1 = Vector with target address
+              data bankid           ; / i  p2 = Source ROM bank for return
+        ;------------------------------------------------------
+        ; Exit - unreachable while the hook-exit contract holds
+        ;------------------------------------------------------
+        b     @cpu.crash            ; Loud failure if the contract breaks

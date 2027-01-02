@@ -26,7 +26,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       copy  "buildinfo.asm"       ; "build/.buildinfo/buildinfo.asm"
      **** ****     > buildinfo.asm
 0001               ***************************************************************
-0002               * BUILD: 270102-0931190
+0002               * BUILD: 270102-0944220
 0003               ***************************************************************
                    < stevie_b3.asm
 0025                       ;-----------------------------------------------------------------------
@@ -11854,13 +11854,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      B71C 3A20     
 0288                                  copy "buildstr.asm"
      **** ****     > buildstr.asm
-0001 B71E 3237                        text '270102-0931190'
+0001 B71E 3237                        text '270102-0944220'
      B720 3031     
      B722 3032     
      B724 2D30     
-     B726 3933     
-     B728 3131     
-     B72A 3930     
+     B726 3934     
+     B728 3432     
+     B72A 3230     
                    < data.dialogs.asm
 0289 B72C 202D                        text ' - Stevie 2.4.7 - (c)2018-2026 Filip Van Vooren '
      B72E 2053     
@@ -13526,7 +13526,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6034 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6036 7E1E     
+     6036 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; F9 in a dialog opens the menu over it - the menu replaces
 0029                       ; the dialog instead of closing it first (the keymap maps
@@ -13594,7 +13594,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0076                       ; Remove filepicker color bar
 0077                       ;------------------------------------------------------
 0078 6078 06A0  32         bl    @pane.filebrowser.colbar.remove
-     607A 7D98     
+     607A 7DA0     
 0079                                                   ; Remove filepicker color bar
 0080                                                   ; i \  @cat.barpos = YX position color bar
 0081                                                   ;   /
@@ -13607,7 +13607,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0086                       ; Restore current SAMS pages
 0087                       ;------------------------------------------------------
 0088 6084 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6086 7E28     
+     6086 7E30     
 0089                       ;-------------------------------------------------------
 0090                       ; Exit
 0091                       ;-------------------------------------------------------
@@ -13655,7 +13655,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 609A 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     609C 7E1E     
+     609C 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -13722,12 +13722,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      60E8 A72E     
 0073               
 0074 60EA 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     60EC 7CE6     
+     60EC 7CEE     
 0075                       ;------------------------------------------------------
 0076                       ; Restore current SAMS pages
 0077                       ;------------------------------------------------------
 0078 60EE 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     60F0 7E28     
+     60F0 7E30     
 0079                       ;-------------------------------------------------------
 0080                       ; Exit
 0081                       ;-------------------------------------------------------
@@ -13775,7 +13775,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6104 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6106 7E1E     
+     6106 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -13818,12 +13818,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6142 A72E     
 0052               
 0053 6144 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     6146 7CE6     
+     6146 7CEE     
 0054                       ;------------------------------------------------------
 0055                       ; Restore current SAMS pages
 0056                       ;------------------------------------------------------
 0057 6148 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     614A 7E28     
+     614A 7E30     
 0058                       ;-------------------------------------------------------
 0059                       ; Exit
 0060                       ;-------------------------------------------------------
@@ -13871,7 +13871,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 615E 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6160 7E1E     
+     6160 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Show dialog "Unsaved changes" if editor buffer dirty
 0029                       ;-------------------------------------------------------
@@ -13922,7 +13922,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      61A4 A72E     
 0059               
 0060 61A6 06A0  32         bl    @pane.cursor.blink    ; Blink cursor
-     61A8 7CDA     
+     61A8 7CE2     
 0061               
 0062 61AA 06A0  32         bl    @cmdb.cmd.clear       ; Clear current command
      61AC 75D0     
@@ -13939,7 +13939,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0070                       ;------------------------------------------------------
 0071               dialog.cart.fg99.prexit:
 0072 61B8 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     61BA 7E28     
+     61BA 7E30     
 0073                       ;-------------------------------------------------------
 0074                       ; Exit
 0075                       ;-------------------------------------------------------
@@ -13966,7 +13966,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0011                       ; Set SAMS pages that have dialog data
 0012                       ;-------------------------------------------------------
 0013 61C6 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     61C8 7E1E     
+     61C8 7E26     
 0014                       ;-------------------------------------------------------
 0015                       ; Setup dialog
 0016                       ;-------------------------------------------------------
@@ -13976,7 +13976,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      61D0 A71E     
 0019               
 0020 61D2 06A0  32         bl    @dialog.help.content  ; display content in modal dialog
-     61D4 7E44     
+     61D4 7E4C     
 0021               
 0022 61D6 0204  20         li    tmp0,txt.head.about
      61D8 B68E     
@@ -14012,7 +14012,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0040                       ; Restore current SAMS pages
 0041                       ;------------------------------------------------------
 0042 620A 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     620C 7E28     
+     620C 7E30     
 0043                       ;------------------------------------------------------
 0044                       ; Exit
 0045                       ;------------------------------------------------------
@@ -14057,7 +14057,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6220 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6222 7E1E     
+     6222 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Multi-file: opening from a dirty buffer switches without
 0029                       ; a prompt. edb.file.prepare flushes the uncommitted
@@ -14071,7 +14071,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0037                       ;-------------------------------------------------------
 0038               dialog.open.setup:
 0039 6224 06A0  32         bl    @fb.scan.fname        ; Get possible device/filename
-     6226 7D34     
+     6226 7D3C     
 0040               
 0041 6228 0204  20         li    tmp0,id.dialog.open
      622A 000A     
@@ -14163,18 +14163,18 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0103                       ;-------------------------------------------------------
 0104               dialog.open.cursor:
 0105 6290 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     6292 7CDA     
+     6292 7CE2     
 0106                       ;-------------------------------------------------------
 0107                       ; Show file browser
 0108                       ;-------------------------------------------------------
 0109 6294 06A0  32         bl    @pane.filebrowser     ; Show file browser
-     6296 7D74     
+     6296 7D7C     
 0110                       ;------------------------------------------------------
 0111                       ; Restore current SAMS pages
 0112                       ;------------------------------------------------------
 0113               dialog.open.prexit
 0114 6298 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     629A 7E28     
+     629A 7E30     
 0115                       ;-------------------------------------------------------
 0116                       ; Exit
 0117                       ;-------------------------------------------------------
@@ -14238,7 +14238,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0033                       ;-------------------------------------------------------
 0034               dialog.save.map_dialogs:
 0035 62C4 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     62C6 7E1E     
+     62C6 7E26     
 0036                       ;-------------------------------------------------------
 0037                       ; Copy dialog strings to RAM
 0038                       ;-------------------------------------------------------
@@ -14346,17 +14346,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6346 A72E     
 0110               
 0111 6348 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     634A 7CDA     
+     634A 7CE2     
 0112                       ;-------------------------------------------------------
 0113                       ; Show file browser
 0114                       ;-------------------------------------------------------
 0115 634C 06A0  32         bl    @pane.filebrowser     ; Show file browser
-     634E 7D74     
+     634E 7D7C     
 0116                       ;------------------------------------------------------
 0117                       ; Restore current SAMS pages
 0118                       ;------------------------------------------------------
 0119 6350 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6352 7E28     
+     6352 7E30     
 0120                       ;-------------------------------------------------------
 0121                       ; Exit
 0122                       ;-------------------------------------------------------
@@ -14407,13 +14407,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 636C 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     636E 7E1E     
+     636E 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
 0030               dialog.append.setup:
 0031 6370 06A0  32         bl    @fb.scan.fname        ; Get possible device/filename
-     6372 7D34     
+     6372 7D3C     
 0032               
 0033 6374 0204  20         li    tmp0,id.dialog.append
      6376 000C     
@@ -14471,17 +14471,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0069                       ;-------------------------------------------------------
 0070               dialog.append.cursor:
 0071 63BC 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     63BE 7CDA     
+     63BE 7CE2     
 0072                       ;-------------------------------------------------------
 0073                       ; Show file browser
 0074                       ;-------------------------------------------------------
 0075 63C0 06A0  32         bl    @pane.filebrowser     ; Show file browser
-     63C2 7D74     
+     63C2 7D7C     
 0076                       ;------------------------------------------------------
 0077                       ; Restore current SAMS pages
 0078                       ;------------------------------------------------------
 0079 63C4 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     63C6 7E28     
+     63C6 7E30     
 0080                       ;-------------------------------------------------------
 0081                       ; Exit
 0082                       ;-------------------------------------------------------
@@ -14544,13 +14544,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0033                       ;-------------------------------------------------------
 0034               dialog.insert.map_dialogs:
 0035 63EE 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     63F0 7E1E     
+     63F0 7E26     
 0036                       ;-------------------------------------------------------
 0037                       ; Setup dialog
 0038                       ;-------------------------------------------------------
 0039               dialog.insert.setup:
 0040 63F2 06A0  32         bl    @fb.scan.fname        ; Get possible device/filename
-     63F4 7D34     
+     63F4 7D3C     
 0041               
 0042 63F6 0204  20         li    tmp0,id.dialog.insert
      63F8 000B     
@@ -14658,17 +14658,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0112                       ;-------------------------------------------------------
 0113               dialog.insert.cursor:
 0114 647E 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     6480 7CDA     
+     6480 7CE2     
 0115                       ;-------------------------------------------------------
 0116                       ; Show file browser
 0117                       ;-------------------------------------------------------
 0118 6482 06A0  32         bl    @pane.filebrowser     ; Show file browser
-     6484 7D74     
+     6484 7D7C     
 0119                       ;------------------------------------------------------
 0120                       ; Restore current SAMS pages
 0121                       ;------------------------------------------------------
 0122 6486 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6488 7E28     
+     6488 7E30     
 0123                       ;-------------------------------------------------------
 0124                       ; Exit
 0125                       ;-------------------------------------------------------
@@ -14718,13 +14718,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 64A0 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     64A2 7E1E     
+     64A2 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
 0030               dialog.delete.setup:
 0031 64A4 06A0  32         bl    @fb.scan.fname        ; Get possible device/filename
-     64A6 7D34     
+     64A6 7D3C     
 0032               
 0033 64A8 0204  20         li    tmp0,id.dialog.delete
      64AA 000F     
@@ -14816,17 +14816,17 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0095                       ;-------------------------------------------------------
 0096               dialog.delete.cursor:
 0097 6510 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     6512 7CDA     
+     6512 7CE2     
 0098                       ;-------------------------------------------------------
 0099                       ; Show file browser
 0100                       ;-------------------------------------------------------
 0101 6514 06A0  32         bl    @pane.filebrowser     ; Show file browser
-     6516 7D74     
+     6516 7D7C     
 0102                       ;------------------------------------------------------
 0103                       ; Restore current SAMS pages
 0104                       ;------------------------------------------------------
 0105 6518 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     651A 7E28     
+     651A 7E30     
 0106                       ;-------------------------------------------------------
 0107                       ; Exit
 0108                       ;-------------------------------------------------------
@@ -14886,7 +14886,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0031                       ; Set SAMS pages that have dialog data
 0032                       ;-------------------------------------------------------
 0033 6540 06A0  32 !       bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6542 7E1E     
+     6542 7E26     
 0034                       ;-------------------------------------------------------
 0035                       ; Setup dialog
 0036                       ;-------------------------------------------------------
@@ -14985,12 +14985,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0102                       ; Set cursor shape
 0103                       ;-------------------------------------------------------
 0104 65B6 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     65B8 7CDA     
+     65B8 7CE2     
 0105                       ;------------------------------------------------------
 0106                       ; Restore current SAMS pages
 0107                       ;------------------------------------------------------
 0108 65BA 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     65BC 7E28     
+     65BC 7E30     
 0109                       ;-------------------------------------------------------
 0110                       ; Exit
 0111                       ;-------------------------------------------------------
@@ -15039,7 +15039,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 65D2 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     65D4 7E1E     
+     65D4 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Show dialog "Unsaved changes" if editor buffer dirty
 0029                       ;-------------------------------------------------------
@@ -15055,7 +15055,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0037                       ;-------------------------------------------------------
 0038               dialog.run.setup:
 0039 65E2 06A0  32         bl    @fb.scan.fname        ; Get possible device/filename
-     65E4 7D34     
+     65E4 7D3C     
 0040               
 0041 65E6 0204  20         li    tmp0,id.dialog.run
      65E8 001E     
@@ -15147,20 +15147,20 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0103                       ;-------------------------------------------------------
 0104               dialog.run.cursor:
 0105 664E 06A0  32         bl    @pane.cursor.hide   ; No cursor at this time
-     6650 7CE6     
+     6650 7CEE     
 0106 6652 06A0  32         bl    @pane.cursor.blink  ; Show cursor
-     6654 7CDA     
+     6654 7CE2     
 0107                       ;-------------------------------------------------------
 0108                       ; Show file browser
 0109                       ;-------------------------------------------------------
 0110 6656 06A0  32         bl    @pane.filebrowser   ; Show file browser
-     6658 7D74     
+     6658 7D7C     
 0111                       ;------------------------------------------------------
 0112                       ; Restore current SAMS pages
 0113                       ;------------------------------------------------------
 0114               dialog.run.prexit:
 0115 665A 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     665C 7E28     
+     665C 7E30     
 0116                       ;-------------------------------------------------------
 0117                       ; Exit
 0118                       ;-------------------------------------------------------
@@ -15269,7 +15269,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0084                       ; (both enter through here).
 0085                       ;------------------------------------------------------
 0086 6672 06A0  32         bl    @edb.file.syncactive
-     6674 7EB0     
+     6674 7EB8     
 0087                       ;------------------------------------------------------
 0088                       ; The dialog strings live on the SAMS dialog pages (the
 0089                       ; >b000 window), so they must be mapped while they are
@@ -15279,7 +15279,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0093                       ; table window - see show).
 0094                       ;------------------------------------------------------
 0095 6676 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6678 7E1E     
+     6678 7E26     
 0096               
 0097                       ;------------------------------------------------------
 0098                       ; Quit-confirm mode? The quit gate (edk.act.quit.raise)
@@ -15320,7 +15320,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0127                       ; own renderer (WIP §38 P1 lesson). Count 0 keeps the line
 0128                       ; empty (defensive: the gate checks dirtiness first).
 0129 6698 06A0  32         bl    @edb.file.dirty.list  ; existing bank-8 stub (registry vec 24)
-     669A 7E88     
+     669A 7E90     
 0130 669C C120  34         mov   @outparm1,tmp0
      669E A018     
 0131                       ;---- Explainer select + flag consumption (quit-dialog UX round) ----
@@ -15376,7 +15376,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0173                       ; left the wrapper template reading as zeros until the dialog
 0174                       ; pages are explicitly turned back on here.
 0175 66C6 06A0  32         bl    @mem.sams.dialogs.on
-     66C8 7E1E     
+     66C8 7E26     
 0176                       ; Wrapper via the parity-proof pair-copy loop (xpym2m's mixed
 0177                       ; even->odd path proved unreliable here: source even template
 0178                       ; to odd destination). Same idiom as the unsaved-dialog suffix
@@ -15474,7 +15474,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0246 6746 06A0  32         bl    @dialog.bufs.show     ; Header, rule, rows and footer
      6748 699A     
 0247 674A 06A0  32         bl    @pane.cursor.hide     ; No input prompt - hide the cursor
-     674C 7CE6     
+     674C 7CEE     
 0248 674E 0460  28         b     @dialog.bufs.exit
      6750 679E     
 0249               dialog.bufs.list:
@@ -15536,7 +15536,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6798 6A32     
 0288               
 0289 679A 06A0  32         bl    @pane.cursor.hide     ; No input prompt - hide the cursor
-     679C 7CE6     
+     679C 7CEE     
 0290               dialog.bufs.exit:
 0291                       ;------------------------------------------------------
 0292                       ; Exit - show left the dialog pages off (they are off
@@ -15635,7 +15635,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0362 67DA C804  38         mov   tmp0,@parm1           ; the selected slot
      67DC A016     
 0363 67DE 06A0  32         bl    @edb.file.close       ; bank-3 stub: free runs + release
-     67E0 7E74     
+     67E0 7E7C     
 0364               dialog.bufs.key.confirm.cancel:
 0365 67E2 04E0  34         clr   @dialog.bufs.confirm  ; either outcome clears the flag
      67E4 A6E8     
@@ -15656,7 +15656,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0378                       ; strings.
 0379                       ;------------------------------------------------------
 0380 67EE 06A0  32         bl    @edb.file.syncactive
-     67F0 7EB0     
+     67F0 7EB8     
 0381 67F2 06A0  32         bl    @dialog.bufs.show     ; redraw the list with the hint
      67F4 699A     
 0382 67F6 06A0  32         bl    @dialog.bufs.mark     ; selection bar back - show clears
@@ -15727,7 +15727,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0434 683E C804  38         mov   tmp0,@parm2           ; target slot
      6840 A014     
 0435 6842 06A0  32         bl    @edb.file.slotsDirty  ; bank-8 stub
-     6844 7E7E     
+     6844 7E86     
 0436 6846 C160  34         mov   @outparm1,tmp1
      6848 A018     
 0437 684A 0285  22         ci    tmp1,>fffe
@@ -15752,11 +15752,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0453 6858 04E0  34         clr   @cmdb.dialog          ; Leave the dialog
      685A A71E     
 0454 685C 06A0  32         bl    @pane.cmdb.hide       ; Hide the command pane
-     685E 7D68     
+     685E 7D70     
 0455 6860 C804  38         mov   tmp0,@parm2           ; target slot (@parm1 is
      6862 A014     
 0456 6864 06A0  32         bl    @edb.file.prepare     ; unused on the target path)
-     6866 7E92     
+     6866 7E9A     
 0457 6868 C160  34         mov   @outparm1,tmp1
      686A A018     
 0458 686C 0285  22         ci    tmp1,>fffe
@@ -15779,7 +15779,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0472 687C C804  38         mov   tmp0,@parm1           ; cursor YX
      687E A016     
 0473 6880 06A0  32         bl    @fb.restore           ; redraw for the new file
-     6882 7EBA     
+     6882 7EC2     
 0474 6884 104A  14         jmp   dialog.bufs.key.exit
 0475                       ;------------------------------------------------------
 0476                       ; ENTER (the dialog ID is >= 100: no command line): act
@@ -15799,7 +15799,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0488 6890 C804  38         mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
      6892 A014     
 0489 6894 06A0  32         bl    @edb.file.slotsDirty  ; bank-8 stub: >fffe free / 0 / >ffff
-     6896 7E7E     
+     6896 7E86     
 0490 6898 C160  34         mov   @outparm1,tmp1
      689A A018     
 0491 689C 0285  22         ci    tmp1,>fffe
@@ -15808,13 +15808,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0493 68A2 04E0  34         clr   @cmdb.dialog          ; Leave the dialog (ID before hide)
      68A4 A71E     
 0494 68A6 06A0  32         bl    @pane.cmdb.hide       ; Hide the command pane
-     68A8 7D68     
+     68A8 7D70     
 0495 68AA C120  34         mov   @cmdb.dialog.var,tmp0 ; slotsDirty clobbered tmp0
      68AC A720     
 0496 68AE C804  38         mov   tmp0,@parm1           ; target slot
      68B0 A016     
 0497 68B2 06A0  32         bl    @edb.file.activate    ; bank-8 stub: full switch, redraw included
-     68B4 7E9C     
+     68B4 7EA4     
 0498 68B6 1031  14         jmp   dialog.bufs.key.exit
 0499               dialog.bufs.key.enter.free:
 0500 68B8 C120  34         mov   @cmdb.dialog.var,tmp0 ; the selected (free) slot
@@ -15849,7 +15849,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0522 68D8 C804  38         mov   tmp0,@parm2           ; slot -> edb.file.slotsDirty
      68DA A014     
 0523 68DC 06A0  32         bl    @edb.file.slotsDirty  ; bank-3 stub
-     68DE 7E7E     
+     68DE 7E86     
 0524 68E0 C120  34         mov   @outparm1,tmp0
      68E2 A018     
 0525 68E4 0284  22         ci    tmp0,>fffe
@@ -15876,7 +15876,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0538 690A C804  38         mov   tmp0,@parm1           ; the selected slot
      690C A016     
 0539 690E 06A0  32         bl    @edb.file.close       ; bank-3 stub: free runs + release
-     6910 7E74     
+     6910 7E7C     
 0540 6912 0460  28         b     @dialog.bufs.key.redraw
      6914 67EE     
 0541                       ;------------------------------------------------------
@@ -15885,7 +15885,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0544                       ;------------------------------------------------------
 0545               dialog.bufs.key.back:
 0546 6916 06A0  32         bl    @cmdb.dialog.close    ; bank-3 stub
-     6918 7C9E     
+     6918 7CA6     
 0547                       ;------------------------------------------------------
 0548                       ; Exit
 0549                       ;------------------------------------------------------
@@ -16075,7 +16075,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      69C8 A012     
 0665               
 0666 69CA 06A0  32         bl    @pane.colorscheme.load
-     69CC 7D3E     
+     69CC 7D46     
 0667                                                   ; Reload color scheme
 0668                       ;------------------------------------------------------
 0669                       ; The draw above turned the dialog pages off - turn them
@@ -16087,7 +16087,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0675                       ; and the footer work from RAM (edb.diag.rowbuf / rambuf).
 0676                       ;------------------------------------------------------
 0677 69CE 06A0  32         bl    @mem.sams.dialogs.on  ; The draw above turned the pages
-     69D0 7E1E     
+     69D0 7E26     
 0678                                                   ; off - reload them for the strings
 0679                       ;------------------------------------------------------
 0680                       ; Column header and rule
@@ -16109,7 +16109,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0692 69EA FFFF                   data EOL              ; Horizontal line below the header
 0693               
 0694 69EC 06A0  32         bl    @mem.sams.dialogs.off ; The strings are read - free
-     69EE 7E28     
+     69EE 7E30     
 0695                                                   ; >b000 for the table window
 0696                       ;------------------------------------------------------
 0697                       ; The shown slots - one row per slot up to the FILES cap
@@ -16125,7 +16125,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0707 69F2 C808  38         mov   tmp4,@parm2           ; Slot index -> edb.file.bufrow
      69F4 A014     
 0708 69F6 06A0  32         bl    @edb.file.bufrow      ; rowbuf = formatted row (films it first)
-     69F8 7E60     
+     69F8 7E68     
 0709 69FA C108  18         mov   tmp4,tmp0             ; Screen row of the slot
 0710 69FC 0224  22         ai    tmp0,dialog.bufs.first
      69FE 0004     
@@ -16150,7 +16150,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0724                       ; rebalancing playbook: bank 3 sat at its bin limit)
 0725                       ;------------------------------------------------------
 0726 6A1C 06A0  32         bl    @edb.file.showfooter
-     6A1E 7EA6     
+     6A1E 7EAE     
 0727 6A20 C839  42         mov   *stack+,@wyx          ; Restore the caller's cursor position
      6A22 832A     
 0728                       .popregs 4                  ; Pop registers and return to caller
@@ -16344,7 +16344,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6AB8 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6ABA 7E1E     
+     6ABA 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -16408,12 +16408,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6B0A A72E     
 0069               
 0070 6B0C 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     6B0E 7CE6     
+     6B0E 7CEE     
 0071                       ;------------------------------------------------------
 0072                       ; Restore current SAMS pages
 0073                       ;------------------------------------------------------
 0074 6B10 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6B12 7E28     
+     6B12 7E30     
 0075                       ;-------------------------------------------------------
 0076                       ; Exit
 0077                       ;-------------------------------------------------------
@@ -16461,7 +16461,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6B26 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6B28 7E1E     
+     6B28 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -16512,12 +16512,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0058                       ; Set cursor shape
 0059                       ;-------------------------------------------------------
 0060 6B6A 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     6B6C 7CDA     
+     6B6C 7CE2     
 0061                       ;------------------------------------------------------
 0062                       ; Restore current SAMS pages
 0063                       ;------------------------------------------------------
 0064 6B6E 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6B70 7E28     
+     6B70 7E30     
 0065                       ;-------------------------------------------------------
 0066                       ; Exit
 0067                       ;-------------------------------------------------------
@@ -16565,7 +16565,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6B84 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6B86 7E1E     
+     6B86 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -16611,12 +16611,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6BBE A72E     
 0056               
 0057 6BC0 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     6BC2 7CE6     
+     6BC2 7CEE     
 0058                       ;------------------------------------------------------
 0059                       ; Restore current SAMS pages
 0060                       ;------------------------------------------------------
 0061 6BC4 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6BC6 7E28     
+     6BC6 7E30     
 0062                       ;-------------------------------------------------------
 0063                       ; Exit
 0064                       ;-------------------------------------------------------
@@ -16664,7 +16664,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6BDA 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6BDC 7E1E     
+     6BDC 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -16762,12 +16762,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6C5A A72E     
 0090               
 0091 6C5C 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     6C5E 7CE6     
+     6C5E 7CEE     
 0092                       ;------------------------------------------------------
 0093                       ; Restore current SAMS pages
 0094                       ;------------------------------------------------------
 0095 6C60 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6C62 7E28     
+     6C62 7E30     
 0096                       ;-------------------------------------------------------
 0097                       ; Exit
 0098                       ;-------------------------------------------------------
@@ -16825,7 +16825,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034                       ; raiser checks dirtiness first).
 0035                       ;-------------------------------------------------------
 0036 6C76 06A0  32         bl    @edb.file.dirty.list  ; cross-bank: bank 8 slot 24 via the bank3 stub
-     6C78 7E88     
+     6C78 7E90     
 0037                       ;-------------------------------------------------------
 0038                       ; Copy the composed list OUT of the shared compose area into
 0039                       ; dialog-owned stable storage (WIP §38): pane.cmdb.draw stages
@@ -16847,7 +16847,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0051                       ; Set SAMS pages that have dialog data
 0052                       ;-------------------------------------------------------
 0053 6C8A 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6C8C 7E1E     
+     6C8C 7E26     
 0054                       ;-------------------------------------------------------
 0055                       ; Setup dialog
 0056                       ;-------------------------------------------------------
@@ -16900,7 +16900,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0086 6CD2 FFFF                   data EOL              ; Remove markers
 0087               
 0088 6CD4 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     6CD6 7CE6     
+     6CD6 7CEE     
 0089                       ;------------------------------------------------------
 0090                       ; Overwrite the static warning with the composed pending
 0091                       ; list when the table reports dirty slots. @outparm1
@@ -17007,7 +17007,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0169                       ; Restore current SAMS pages
 0170                       ;------------------------------------------------------
 0171 6D52 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6D54 7E28     
+     6D54 7E30     
 0172                       ;-------------------------------------------------------
 0173                       ; Exit
 0174                       ;-------------------------------------------------------
@@ -17055,7 +17055,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6D68 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6D6A 7E1E     
+     6D6A 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -17218,13 +17218,13 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0139 6E3C C805  38         mov   tmp1,@cmdb.keycolors  ; Color position for key markers
      6E3E A72E     
 0140 6E40 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     6E42 7CE6     
+     6E42 7CEE     
 0141                       ;------------------------------------------------------
 0142                       ; Restore current SAMS pages
 0143                       ;------------------------------------------------------
 0144               dialog.basic.prexit:
 0145 6E44 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6E46 7E28     
+     6E46 7E30     
 0146                       ;-------------------------------------------------------
 0147                       ; Exit
 0148                       ;-------------------------------------------------------
@@ -17272,7 +17272,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6E5A 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6E5C 7E1E     
+     6E5C 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -17317,12 +17317,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      6E9C A72E     
 0053               
 0054 6E9E 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     6EA0 7CE6     
+     6EA0 7CEE     
 0055                       ;------------------------------------------------------
 0056                       ; Restore current SAMS pages
 0057                       ;------------------------------------------------------
 0058 6EA2 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6EA4 7E28     
+     6EA4 7E30     
 0059                       ;-------------------------------------------------------
 0060                       ; Exit
 0061                       ;-------------------------------------------------------
@@ -17370,7 +17370,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0024                       ; Set SAMS pages that have dialog data
 0025                       ;-------------------------------------------------------
 0026 6EB8 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6EBA 7E1E     
+     6EBA 7E26     
 0027                       ;-------------------------------------------------------
 0028                       ; Setup dialog
 0029                       ;-------------------------------------------------------
@@ -17422,12 +17422,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0057                       ;-------------------------------------------------------
 0058               dialog.goto.cursor:
 0059 6F02 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     6F04 7CDA     
+     6F04 7CE2     
 0060                       ;------------------------------------------------------
 0061                       ; Restore current SAMS pages
 0062                       ;------------------------------------------------------
 0063 6F06 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6F08 7E28     
+     6F08 7E30     
 0064                       ;-------------------------------------------------------
 0065                       ; Exit
 0066                       ;-------------------------------------------------------
@@ -17492,7 +17492,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034                       ;-------------------------------------------------------
 0035               dialog.find.map_dialogs:
 0036 6F34 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6F36 7E1E     
+     6F36 7E26     
 0037                       ;-------------------------------------------------------
 0038                       ; Setup dialog
 0039                       ;-------------------------------------------------------
@@ -17549,12 +17549,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0070                                                   ; Set input value to search string
 0071               
 0072 6F8A 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     6F8C 7CDA     
+     6F8C 7CE2     
 0073                       ;------------------------------------------------------
 0074                       ; Restore current SAMS pages
 0075                       ;------------------------------------------------------
 0076 6F8E 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     6F90 7E28     
+     6F90 7E30     
 0077                       ;-------------------------------------------------------
 0078                       ; Exit
 0079                       ;-------------------------------------------------------
@@ -17626,7 +17626,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0039                       ;-------------------------------------------------------
 0040               dialog.replace.map_dialogs:
 0041 6FC0 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     6FC2 7E1E     
+     6FC2 7E26     
 0042                       ;-------------------------------------------------------
 0043                       ; Setup dialog
 0044                       ;-------------------------------------------------------
@@ -17681,12 +17681,12 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0074                                                   ; Set input value to search string
 0075               
 0076 7012 06A0  32         bl    @pane.cursor.blink    ; Show cursor
-     7014 7CDA     
+     7014 7CE2     
 0077                       ;------------------------------------------------------
 0078                       ; Restore current SAMS pages
 0079                       ;------------------------------------------------------
 0080 7016 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     7018 7E28     
+     7018 7E30     
 0081                       ;-------------------------------------------------------
 0082                       ; Exit
 0083                       ;-------------------------------------------------------
@@ -17731,7 +17731,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0107                       ; Set SAMS pages that have dialog data
 0108                       ;-------------------------------------------------------
 0109 7030 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     7032 7E1E     
+     7032 7E26     
 0110                       ;-------------------------------------------------------
 0111                       ; Setup dialog
 0112                       ;-------------------------------------------------------
@@ -17793,7 +17793,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0147                       ; Restore current SAMS pages
 0148                       ;------------------------------------------------------
 0149 708A 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     708C 7E28     
+     708C 7E30     
 0150                       ;-------------------------------------------------------
 0151                       ; Exit
 0152                       ;-------------------------------------------------------
@@ -17892,14 +17892,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      70D4 A71E     
 0063               
 0064 70D6 06A0  32         bl    @pane.cmdb.hide       ; Full screen for the matches
-     70D8 7D68     
+     70D8 7D70     
 0065 70DA 0720  34         seto  @fb.status.dirty      ; Show the prompt in the bottom line
      70DC A31C     
 0066                       ;-------------------------------------------------------
 0067                       ; Scan for matches and position on the first one
 0068                       ;-------------------------------------------------------
 0069 70DE 06A0  32         bl    @edb.find.replace.start
-     70E0 7DA4     
+     70E0 7DAC     
 0070               
 0071 70E2 C120  34         mov   @outparm1,tmp0        ; Anything to replace?
      70E4 A018     
@@ -17946,20 +17946,20 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0104                       ; that return, unlike the trampoline's tail jump.
 0105                       ;-------------------------------------------------------
 0106 710E 06A0  32         bl    @pane.cursor.hide     ; Hide cursor while the dialog is set up
-     7110 7CE6     
+     7110 7CEE     
 0107 7112 06A0  32         bl    @dialog.replace       ; Ask for the text to replace
      7114 6F9C     
 0108 7116 04E0  34         clr   @cmdb.column          ; Input column = 0 (see edk.act.cmdb.show)
      7118 A716     
 0109 711A 06A0  32         bl    @pane.cmdb.show       ; Show the dialog pane
-     711C 7CC6     
+     711C 7CCE     
 0110 711E 1002  14         jmp   edk.act.cmdb.replace.enter.exit
 0111                       ;-------------------------------------------------------
 0112                       ; Nothing found to replace
 0113                       ;-------------------------------------------------------
 0114               edk.act.cmdb.replace.nohits:
 0115 7120 06A0  32         bl    @cmdb.dialog.close    ; Back to the editor
-     7122 7C9E     
+     7122 7CA6     
 0116                       ;-------------------------------------------------------
 0117                       ; Exit. R11 points to the keyboard hook, so returning from
 0118                       ; the action resumes scanning the keyboard.
@@ -18002,14 +18002,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0141 713A 1303  14         jeq   edk.act.cmdb.replace.one.disarm
 0142                       ;-------------------------------------------------------
 0143 713C 06A0  32         bl    @edb.find.replace.one ; Replace current match, next match
-     713E 7DB0     
+     713E 7DB8     
 0144 7140 1002  14         jmp   edk.act.cmdb.replace.one.exit
 0145                       ;-------------------------------------------------------
 0146                       ; Nothing left to replace, so give the keys back to the editor
 0147                       ;-------------------------------------------------------
 0148               edk.act.cmdb.replace.one.disarm:
 0149 7142 06A0  32         bl    @cmdb.dialog.close    ; Disarm the prompt
-     7144 7C9E     
+     7144 7CA6     
 0150               edk.act.cmdb.replace.one.exit:
 0151                       .popregs 0                  ; Pop registers and back to editor main
      **** ****     > POPREGS
@@ -18048,14 +18048,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0171 715C 1303  14         jeq   edk.act.cmdb.replace.skip.disarm
 0172                       ;-------------------------------------------------------
 0173 715E 06A0  32         bl    @edb.find.replace.skip; Walk on to the next match
-     7160 7DBC     
+     7160 7DC4     
 0174 7162 1002  14         jmp   edk.act.cmdb.replace.skip.exit
 0175                       ;-------------------------------------------------------
 0176                       ; Nothing left to walk, so give the keys back to the editor
 0177                       ;-------------------------------------------------------
 0178               edk.act.cmdb.replace.skip.disarm:
 0179 7164 06A0  32         bl    @cmdb.dialog.close    ; Disarm the prompt
-     7166 7C9E     
+     7166 7CA6     
 0180               edk.act.cmdb.replace.skip.exit:
 0181                       .popregs 0                  ; Pop registers and back to editor main
      **** ****     > POPREGS
@@ -18094,10 +18094,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0202                       ; result report own the status lines.
 0203                       ;-------------------------------------------------------
 0204 717A 06A0  32         bl    @cmdb.dialog.close    ; Back to the editor
-     717C 7C9E     
+     717C 7CA6     
 0205               
 0206 717E 06A0  32         bl    @edb.find.replace.all ; Replace the remaining matches
-     7180 7DC8     
+     7180 7DD0     
 0207                       .popregs 0                  ; Pop registers and back to editor main
      **** ****     > POPREGS
 0014 7182 C139  30         mov   *stack+,tmp0          ; Pop tmp0
@@ -18383,7 +18383,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0026                       ; Set SAMS pages that have dialog data
 0027                       ;-------------------------------------------------------
 0028 7284 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     7286 7E1E     
+     7286 7E26     
 0029                       ;------------------------------------------------------
 0030                       ; Command buffer header line
 0031                       ;------------------------------------------------------
@@ -18702,7 +18702,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0264                                                   ; / i  parm3 = Pad length
 0265               
 0266 7430 06A0  32         bl    @pane.botline.keycolor ; Colorize key markers using cmdb.keycolors
-     7432 7D4A     
+     7432 7D52     
 0267                       ;------------------------------------------------------
 0268                       ; Display time & date
 0269                       ;------------------------------------------------------
@@ -18717,7 +18717,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7440 A240     
 0276               
 0277 7442 06A0  32         bl    @pane.clock.time      ; Display clock time & date
-     7444 7DE6     
+     7444 7DEE     
 0278                                                   ; \ i  tv.clock.state = Clock on/off flag
 0279                                                   ; /
 0280                       ;------------------------------------------------------
@@ -18803,7 +18803,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0341                       ; Restore current SAMS pages
 0342                       ;------------------------------------------------------
 0343 74AA 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     74AC 7E28     
+     74AC 7E30     
 0344                       ;------------------------------------------------------
 0345                       ; Exit
 0346                       ;------------------------------------------------------
@@ -18883,7 +18883,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      74F4 A72C     
 0041               
 0042 74F6 06A0  32         bl    @pane.cursor.hide     ; Hide cursor
-     74F8 7CE6     
+     74F8 7CEE     
 0043               
 0044 74FA 0649  14         dect  stack
 0045 74FC C660  42         mov   @wyx,*stack           ; Save cursor position
@@ -19619,7 +19619,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0020                       ; Initialize
 0021                       ;-------------------------------------------------------
 0022 77A6 0204  20         li    tmp0,cmdb.cmd.preset.data
-     77A8 7F0E     
+     77A8 7F16     
 0023                                                   ; Load table
 0024 77AA C1A0  34         mov   @keycode1,tmp2        ; Get keyboard code
      77AC A028     
@@ -19717,7 +19717,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0027                       ; Configure
 0028                       ;-------------------------------------------------------
 0029 77EC 06A0  32         bl    @pane.cmdb.hide       ; Hide CMDB pane
-     77EE 7D68     
+     77EE 7D70     
 0030               
 0031 77F0 06A0  32         bl    @cmdb.cmd.getlength   ; Get length of current command
      77F2 75FE     
@@ -19733,7 +19733,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7800 A016     
 0039               
 0040 7802 06A0  32         bl    @error.display        ; Show error message
-     7804 7D56     
+     7804 7D5E     
 0041                                                   ; \ i  @parm1 = Pointer to error message
 0042                                                   ; /
 0043               
@@ -20340,7 +20340,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0026                       ; Set SAMS pages that have dialog data
 0027                       ;-------------------------------------------------------
 0028 7A4A 06A0  32         bl    @mem.sams.dialogs.on  ; Turn on SAMS pages #2 (>b000) and #3 (>c000)
-     7A4C 7E1E     
+     7A4C 7E26     
 0029                       ;------------------------------------------------------
 0030                       ; Toggle AutoUnpack display
 0031                       ;------------------------------------------------------
@@ -20366,7 +20366,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0044                       ; Restore current SAMS pages
 0045                       ;------------------------------------------------------
 0046 7A6E 06A0  32         bl    @mem.sams.dialogs.off ; Turn off SAMS pages #2 (>b000) and #3 (>c000)
-     7A70 7E28     
+     7A70 7E30     
 0047                       ;------------------------------------------------------
 0048                       ; Exit
 0049                       ;------------------------------------------------------
@@ -20625,7 +20625,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0057                                                   ; Calculate 1st filename on page
 0058               
 0059 7B6C 06A0  32         bl    @pane.filebrowser     ; Refresh filebrowser pane
-     7B6E 7D74     
+     7B6E 7D7C     
 0060               
 0061 7B70 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
      7B72 7A7A     
@@ -20756,7 +20756,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
      7BD0 E232     
 0062               
 0063 7BD2 06A0  32         bl    @pane.filebrowser     ; Refresh filebrowser pane
-     7BD4 7D74     
+     7BD4 7D7C     
 0064               
 0065 7BD6 06A0  32         bl    @fm.browse.fname.set  ; Create string with device & filename
      7BD8 7A7A     
@@ -20983,651 +20983,660 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0050               
 0051               ***************************************************************
 0052               * Stub for "edk.act.cmdb.show"
-0053               * bank1 vec.5
+0053               * bankc vec.49
 0054               ********|*****|*********************|**************************
 0055               edk.act.cmdb.show:
-0056 7C94 C820  54         mov   @edk.act.cmdb.show.vector,@trmpvector
-     7C96 7C9C     
-     7C98 A034     
-0057 7C9A 10E9  14         jmp   _trampoline.bank1.ret ; Longjump
-0058               edk.act.cmdb.show.vector:
-0059 7C9C 7F90             data  vec.5
-0060               
-0061               ***************************************************************
-0062               * Stub for "cmdb.dialog.close"
-0063               * bank6 vec.19
-0064               ********|*****|*********************|**************************
-0065               cmdb.dialog.close:
-0066 7C9E C820  54         mov   @cmdb.dialog.close.vector,@trmpvector
-     7CA0 7CA8     
-     7CA2 A034     
-0067 7CA4 0460  28         b     @_trampoline.bank6.ret ; Longjump
-     7CA6 7DF0     
-0068               cmdb.dialog.close.vector:
-0069 7CA8 7FAC             data  vec.19
+0056 7C94 0649  14         dect  stack
+0057 7C96 C64B  30         mov   r11,*stack            ; Save return address
+0058                       ;------------------------------------------------------
+0059                       ; Call function in bank C
+0060                       ;------------------------------------------------------
+0061 7C98 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7C9A 30EA     
+0062 7C9C 6018                   data bankc.rom        ; | i  p0 = bank address
+0063 7C9E 7F80                   data bankx.exttab+32  ; | i  p1 = Vector in bankx.exttab (slot 49)
+0064 7CA0 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0065                       ;------------------------------------------------------
+0066                       ; Exit
+0067                       ;------------------------------------------------------
+0068 7CA2 C2F9  30         mov   *stack+,r11           ; Pop r11
+0069 7CA4 045B  20         b     *r11                  ; Return to caller
 0070               
 0071               ***************************************************************
-0072               * Trampoline bank 4 with return
-0073               ********|*****|*********************|**************************
-0074               _trampoline.bank4.ret:
-0075 7CAA 0649  14         dect  stack
-0076 7CAC C64B  30         mov   r11,*stack            ; Save return address
-0077                       ;------------------------------------------------------
-0078                       ; Call routine in bank 4
-0079                       ;------------------------------------------------------
-0080 7CAE 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7CB0 30EA     
-0081 7CB2 6008                   data bank4.rom        ; | i  p0 = bank address
-0082 7CB4 FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0083                                                   ; |         (deref @trmpvector)
-0084 7CB6 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0085                       ;------------------------------------------------------
-0086                       ; Exit
+0072               * Stub for "cmdb.dialog.close"
+0073               * bank6 vec.19
+0074               ********|*****|*********************|**************************
+0075               cmdb.dialog.close:
+0076 7CA6 C820  54         mov   @cmdb.dialog.close.vector,@trmpvector
+     7CA8 7CB0     
+     7CAA A034     
+0077 7CAC 0460  28         b     @_trampoline.bank6.ret ; Longjump
+     7CAE 7DF8     
+0078               cmdb.dialog.close.vector:
+0079 7CB0 7FAC             data  vec.19
+0080               
+0081               ***************************************************************
+0082               * Trampoline bank 4 with return
+0083               ********|*****|*********************|**************************
+0084               _trampoline.bank4.ret:
+0085 7CB2 0649  14         dect  stack
+0086 7CB4 C64B  30         mov   r11,*stack            ; Save return address
 0087                       ;------------------------------------------------------
-0088 7CB8 C2F9  30         mov   *stack+,r11           ; Pop r11
-0089 7CBA 045B  20         b     *r11                  ; Return to caller
-0090               
-0091               ***************************************************************
-0092               * Stub for "fb.refresh"
-0093               * bank4 vec.7
-0094               ********|*****|*********************|**************************
-0095               fb.refresh:
-0096 7CBC C820  54         mov   @fb.refresh.vector,@trmpvector
-     7CBE 7CC4     
-     7CC0 A034     
-0097 7CC2 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
-0098               fb.refresh.vector:
-0099 7CC4 7F94             data  vec.7
+0088                       ; Call routine in bank 4
+0089                       ;------------------------------------------------------
+0090 7CB6 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7CB8 30EA     
+0091 7CBA 6008                   data bank4.rom        ; | i  p0 = bank address
+0092 7CBC FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0093                                                   ; |         (deref @trmpvector)
+0094 7CBE 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0095                       ;------------------------------------------------------
+0096                       ; Exit
+0097                       ;------------------------------------------------------
+0098 7CC0 C2F9  30         mov   *stack+,r11           ; Pop r11
+0099 7CC2 045B  20         b     *r11                  ; Return to caller
 0100               
 0101               ***************************************************************
-0102               * Stub for "pane.cmdb.show"
-0103               * bank4 vec.41
+0102               * Stub for "fb.refresh"
+0103               * bank4 vec.7
 0104               ********|*****|*********************|**************************
-0105               pane.cmdb.show:
-0106 7CC6 C820  54         mov   @pane.cmdb.show.vector,@trmpvector
-     7CC8 7CCE     
-     7CCA A034     
-0107 7CCC 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
-0108               pane.cmdb.show.vector:
-0109 7CCE 7F70             data  bankx.exttab+16
+0105               fb.refresh:
+0106 7CC4 C820  54         mov   @fb.refresh.vector,@trmpvector
+     7CC6 7CCC     
+     7CC8 A034     
+0107 7CCA 10F3  14         jmp   _trampoline.bank4.ret ; Longjump
+0108               fb.refresh.vector:
+0109 7CCC 7F94             data  vec.7
 0110               
 0111               ***************************************************************
-0112               * Stub for "pane.errline.hide"
-0113               * bank1 vec.8
+0112               * Stub for "pane.cmdb.show"
+0113               * bank4 vec.41
 0114               ********|*****|*********************|**************************
-0115               pane.errline.hide:
-0116 7CD0 C820  54         mov   @pane.errline.hide.vector,@trmpvector
-     7CD2 7CD8     
-     7CD4 A034     
-0117 7CD6 10CB  14         jmp   _trampoline.bank1.ret ; Longjump
-0118               pane.errline.hide.vector:
-0119 7CD8 7F96             data  vec.8
+0115               pane.cmdb.show:
+0116 7CCE C820  54         mov   @pane.cmdb.show.vector,@trmpvector
+     7CD0 7CD6     
+     7CD2 A034     
+0117 7CD4 10EE  14         jmp   _trampoline.bank4.ret ; Longjump
+0118               pane.cmdb.show.vector:
+0119 7CD6 7F70             data  bankx.exttab+16
 0120               
 0121               ***************************************************************
-0122               * Stub for "pane.cursor.blink"
-0123               * bank9 vec.14
+0122               * Stub for "pane.errline.hide"
+0123               * bank1 vec.8
 0124               ********|*****|*********************|**************************
-0125               pane.cursor.blink:
-0126 7CDA C820  54         mov   @pane.cursor.blink.vector,@trmpvector
-     7CDC 7CE4     
-     7CDE A034     
-0127 7CE0 0460  28         b     @_trampoline.bank9.ret ; Longjump
-     7CE2 7D22     
-0128               pane.cursor.blink.vector:
-0129 7CE4 7FA2             data  vec.14
+0125               pane.errline.hide:
+0126 7CD8 C820  54         mov   @pane.errline.hide.vector,@trmpvector
+     7CDA 7CE0     
+     7CDC A034     
+0127 7CDE 10C7  14         jmp   _trampoline.bank1.ret ; Longjump
+0128               pane.errline.hide.vector:
+0129 7CE0 7F96             data  vec.8
 0130               
 0131               ***************************************************************
-0132               * Stub for "pane.cursor.hide"
-0133               * bank9 vec.15
+0132               * Stub for "pane.cursor.blink"
+0133               * bank9 vec.14
 0134               ********|*****|*********************|**************************
-0135               pane.cursor.hide:
-0136 7CE6 C820  54         mov   @pane.cursor.hide.vector,@trmpvector
-     7CE8 7CF0     
-     7CEA A034     
-0137 7CEC 0460  28         b     @_trampoline.bank9.ret ; Longjump
-     7CEE 7D22     
-0138               pane.cursor.hide.vector:
-0139 7CF0 7FA4             data  vec.15
+0135               pane.cursor.blink:
+0136 7CE2 C820  54         mov   @pane.cursor.blink.vector,@trmpvector
+     7CE4 7CEC     
+     7CE6 A034     
+0137 7CE8 0460  28         b     @_trampoline.bank9.ret ; Longjump
+     7CEA 7D2A     
+0138               pane.cursor.blink.vector:
+0139 7CEC 7FA2             data  vec.14
 0140               
 0141               ***************************************************************
-0142               * Stub for "pane.errline.show"
-0143               * bank1 vec.11
+0142               * Stub for "pane.cursor.hide"
+0143               * bank9 vec.15
 0144               ********|*****|*********************|**************************
-0145               pane.errline.show:
-0146 7CF2 C820  54         mov   @pane.errline.show.vector,@trmpvector
-     7CF4 7CFA     
-     7CF6 A034     
-0147 7CF8 10BA  14         jmp   _trampoline.bank1.ret ; Longjump
-0148               pane.errline.show.vector:
-0149 7CFA 7F9C             data  vec.11
+0145               pane.cursor.hide:
+0146 7CEE C820  54         mov   @pane.cursor.hide.vector,@trmpvector
+     7CF0 7CF8     
+     7CF2 A034     
+0147 7CF4 0460  28         b     @_trampoline.bank9.ret ; Longjump
+     7CF6 7D2A     
+0148               pane.cursor.hide.vector:
+0149 7CF8 7FA4             data  vec.15
 0150               
 0151               ***************************************************************
-0152               * Trampoline bank 2 with return
-0153               ********|*****|*********************|**************************
-0154               _trampoline.bank2.ret:
-0155 7CFC 0649  14         dect  stack
-0156 7CFE C64B  30         mov   r11,*stack            ; Save return address
-0157                       ;------------------------------------------------------
-0158                       ; Call routine in bank 2
-0159                       ;------------------------------------------------------
-0160 7D00 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D02 30EA     
-0161 7D04 6004                   data bank2.rom        ; | i  p0 = bank address
-0162 7D06 FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0163                                                   ; |         (deref @trmpvector)
-0164 7D08 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0165                       ;------------------------------------------------------
-0166                       ; Exit
+0152               * Stub for "pane.errline.show"
+0153               * bank1 vec.11
+0154               ********|*****|*********************|**************************
+0155               pane.errline.show:
+0156 7CFA C820  54         mov   @pane.errline.show.vector,@trmpvector
+     7CFC 7D02     
+     7CFE A034     
+0157 7D00 10B6  14         jmp   _trampoline.bank1.ret ; Longjump
+0158               pane.errline.show.vector:
+0159 7D02 7F9C             data  vec.11
+0160               
+0161               ***************************************************************
+0162               * Trampoline bank 2 with return
+0163               ********|*****|*********************|**************************
+0164               _trampoline.bank2.ret:
+0165 7D04 0649  14         dect  stack
+0166 7D06 C64B  30         mov   r11,*stack            ; Save return address
 0167                       ;------------------------------------------------------
-0168 7D0A C2F9  30         mov   *stack+,r11           ; Pop r11
-0169 7D0C 045B  20         b     *r11                  ; Return to caller
-0170               
-0171               ***************************************************************
-0172               * Stub for "fm.directory"
-0173               * bank2 vec.6
-0174               ********|*****|*********************|**************************
-0175               fm.directory:
-0176 7D0E C820  54         mov   @fm.directory.vector,@trmpvector
-     7D10 7D16     
-     7D12 A034     
-0177 7D14 10F3  14         jmp   _trampoline.bank2.ret ; Longjump
-0178               fm.directory.vector:
-0179 7D16 7F92             data  vec.6
+0168                       ; Call routine in bank 2
+0169                       ;------------------------------------------------------
+0170 7D08 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D0A 30EA     
+0171 7D0C 6004                   data bank2.rom        ; | i  p0 = bank address
+0172 7D0E FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0173                                                   ; |         (deref @trmpvector)
+0174 7D10 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0175                       ;------------------------------------------------------
+0176                       ; Exit
+0177                       ;------------------------------------------------------
+0178 7D12 C2F9  30         mov   *stack+,r11           ; Pop r11
+0179 7D14 045B  20         b     *r11                  ; Return to caller
 0180               
 0181               ***************************************************************
-0182               * Stub for "fm.clock.read"
-0183               * bank2 vec.11
+0182               * Stub for "fm.directory"
+0183               * bank2 vec.6
 0184               ********|*****|*********************|**************************
-0185               fm.clock.read:
-0186 7D18 C820  54         mov   @fm.clock.read.vector,@trmpvector
-     7D1A 7D20     
-     7D1C A034     
-0187 7D1E 10EE  14         jmp   _trampoline.bank2.ret ; Longjump
-0188               fm.clock.read.vector:
-0189 7D20 7F9C             data  vec.11
+0185               fm.directory:
+0186 7D16 C820  54         mov   @fm.directory.vector,@trmpvector
+     7D18 7D1E     
+     7D1A A034     
+0187 7D1C 10F3  14         jmp   _trampoline.bank2.ret ; Longjump
+0188               fm.directory.vector:
+0189 7D1E 7F92             data  vec.6
 0190               
 0191               ***************************************************************
-0192               * Trampoline bank 9 with return
-0193               ********|*****|*********************|**************************
-0194               _trampoline.bank9.ret:
-0195 7D22 0649  14         dect  stack
-0196 7D24 C64B  30         mov   r11,*stack            ; Save return address
-0197                       ;------------------------------------------------------
-0198                       ; Call routine in bank 9
-0199                       ;------------------------------------------------------
-0200 7D26 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D28 30EA     
-0201 7D2A 6012                   data bank9.rom        ; | i  p0 = bank address
-0202 7D2C FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0203                                                   ; |         (deref @trmpvector)
-0204 7D2E 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0205                       ;------------------------------------------------------
-0206                       ; Exit
+0192               * Stub for "fm.clock.read"
+0193               * bank2 vec.11
+0194               ********|*****|*********************|**************************
+0195               fm.clock.read:
+0196 7D20 C820  54         mov   @fm.clock.read.vector,@trmpvector
+     7D22 7D28     
+     7D24 A034     
+0197 7D26 10EE  14         jmp   _trampoline.bank2.ret ; Longjump
+0198               fm.clock.read.vector:
+0199 7D28 7F9C             data  vec.11
+0200               
+0201               ***************************************************************
+0202               * Trampoline bank 9 with return
+0203               ********|*****|*********************|**************************
+0204               _trampoline.bank9.ret:
+0205 7D2A 0649  14         dect  stack
+0206 7D2C C64B  30         mov   r11,*stack            ; Save return address
 0207                       ;------------------------------------------------------
-0208 7D30 C2F9  30         mov   *stack+,r11           ; Pop r11
-0209 7D32 045B  20         b     *r11                  ; Return to caller
-0210               
-0211               ***************************************************************
-0212               * Stub for "fb.scan.fname"
-0213               * bank9 vec.11
-0214               ********|*****|*********************|**************************
-0215               fb.scan.fname:
-0216 7D34 C820  54         mov   @fb.scan.fname.vector,@trmpvector
-     7D36 7D3C     
-     7D38 A034     
-0217 7D3A 10F3  14         jmp   _trampoline.bank9.ret ; file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim; slot bumped 10->11 when #147 took vec.10
-0218               fb.scan.fname.vector:
-0219 7D3C 7F9C             data  vec.11
+0208                       ; Call routine in bank 9
+0209                       ;------------------------------------------------------
+0210 7D2E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D30 30EA     
+0211 7D32 6012                   data bank9.rom        ; | i  p0 = bank address
+0212 7D34 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0213                                                   ; |         (deref @trmpvector)
+0214 7D36 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0215                       ;------------------------------------------------------
+0216                       ; Exit
+0217                       ;------------------------------------------------------
+0218 7D38 C2F9  30         mov   *stack+,r11           ; Pop r11
+0219 7D3A 045B  20         b     *r11                  ; Return to caller
 0220               
 0221               ***************************************************************
-0222               * Stub for "pane.colorscheme.load"
-0223               * bank4 vec.31
+0222               * Stub for "fb.scan.fname"
+0223               * bank9 vec.11
 0224               ********|*****|*********************|**************************
-0225               pane.colorscheme.load:
-0226 7D3E C820  54         mov   @pane.colorscheme.load.vector,@trmpvector
-     7D40 7D48     
-     7D42 A034     
-0227 7D44 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7D46 7CAA     
-0228               pane.colorscheme.load.vector:
-0229 7D48 7FC4             data  vec.31
+0225               fb.scan.fname:
+0226 7D3C C820  54         mov   @fb.scan.fname.vector,@trmpvector
+     7D3E 7D44     
+     7D40 A034     
+0227 7D42 10F3  14         jmp   _trampoline.bank9.ret ; file dialogs (bank 3): default-filename scan - impl moved bank4->bank9 for the bank-4 reclaim; slot bumped 10->11 when #147 took vec.10
+0228               fb.scan.fname.vector:
+0229 7D44 7F9C             data  vec.11
 0230               
 0231               ***************************************************************
-0232               * Stub for "pane.botline.keycolor"
-0233               * bank4 vec.34
+0232               * Stub for "pane.colorscheme.load"
+0233               * bank4 vec.31
 0234               ********|*****|*********************|**************************
-0235               pane.botline.keycolor:
-0236 7D4A C820  54         mov   @pane.botline.keycolor.vector,@trmpvector
-     7D4C 7D54     
-     7D4E A034     
-0237 7D50 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7D52 7CAA     
-0238               pane.botline.keycolor.vector:
-0239 7D54 7F62             data  bankx.exttab+2
+0235               pane.colorscheme.load:
+0236 7D46 C820  54         mov   @pane.colorscheme.load.vector,@trmpvector
+     7D48 7D50     
+     7D4A A034     
+0237 7D4C 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7D4E 7CB2     
+0238               pane.colorscheme.load.vector:
+0239 7D50 7FC4             data  vec.31
 0240               
 0241               ***************************************************************
-0242               * Stub for "error.display"
-0243               * bank6 vec.36
+0242               * Stub for "pane.botline.keycolor"
+0243               * bank4 vec.34
 0244               ********|*****|*********************|**************************
-0245               error.display:
-0246 7D56 0649  14         dect  stack
-0247 7D58 C64B  30         mov   r11,*stack            ; Save return address
-0248                       ;------------------------------------------------------
-0249                       ; Call function in bank 6
-0250                       ;------------------------------------------------------
-0251 7D5A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7D5C 30EA     
-0252 7D5E 600C                   data bank6.rom        ; | i  p0 = bank address
-0253 7D60 7F66                   data bankx.exttab+6   ; | i  p1 = Vector in bankx.exttab (slot 36)
-0254 7D62 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0255                       ;------------------------------------------------------
-0256                       ; Exit
-0257                       ;------------------------------------------------------
-0258 7D64 C2F9  30         mov   *stack+,r11           ; Pop r11
-0259 7D66 045B  20         b     *r11                  ; Return to caller
-0260               
-0261               ***************************************************************
-0262               * Stub for "pane.cmdb.hide"
-0263               * bank4 vec.36
-0264               ********|*****|*********************|**************************
-0265               pane.cmdb.hide:
-0266 7D68 C820  54         mov   @pane.cmdb.hide.vector,@trmpvector
-     7D6A 7D72     
-     7D6C A034     
-0267 7D6E 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7D70 7CAA     
-0268               pane.cmdb.hide.vector:
-0269 7D72 7F66             data  bankx.exttab+6
+0245               pane.botline.keycolor:
+0246 7D52 C820  54         mov   @pane.botline.keycolor.vector,@trmpvector
+     7D54 7D5C     
+     7D56 A034     
+0247 7D58 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7D5A 7CB2     
+0248               pane.botline.keycolor.vector:
+0249 7D5C 7F62             data  bankx.exttab+2
+0250               
+0251               ***************************************************************
+0252               * Stub for "error.display"
+0253               * bank6 vec.36
+0254               ********|*****|*********************|**************************
+0255               error.display:
+0256 7D5E 0649  14         dect  stack
+0257 7D60 C64B  30         mov   r11,*stack            ; Save return address
+0258                       ;------------------------------------------------------
+0259                       ; Call function in bank 6
+0260                       ;------------------------------------------------------
+0261 7D62 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7D64 30EA     
+0262 7D66 600C                   data bank6.rom        ; | i  p0 = bank address
+0263 7D68 7F66                   data bankx.exttab+6   ; | i  p1 = Vector in bankx.exttab (slot 36)
+0264 7D6A 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0265                       ;------------------------------------------------------
+0266                       ; Exit
+0267                       ;------------------------------------------------------
+0268 7D6C C2F9  30         mov   *stack+,r11           ; Pop r11
+0269 7D6E 045B  20         b     *r11                  ; Return to caller
 0270               
 0271               ***************************************************************
-0272               * Stub for "pane.filebrowser"
-0273               * bank4 vec.37
+0272               * Stub for "pane.cmdb.hide"
+0273               * bank4 vec.36
 0274               ********|*****|*********************|**************************
-0275               pane.filebrowser:
-0276 7D74 C820  54         mov   @pane.filebrowser.vector,@trmpvector
-     7D76 7D7E     
-     7D78 A034     
-0277 7D7A 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7D7C 7CAA     
-0278               pane.filebrowser.vector:
-0279 7D7E 7F68             data  bankx.exttab+8
+0275               pane.cmdb.hide:
+0276 7D70 C820  54         mov   @pane.cmdb.hide.vector,@trmpvector
+     7D72 7D7A     
+     7D74 A034     
+0277 7D76 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7D78 7CB2     
+0278               pane.cmdb.hide.vector:
+0279 7D7A 7F66             data  bankx.exttab+6
 0280               
 0281               ***************************************************************
-0282               * Stub for "pane.filebrowser.hilight"
-0283               * bank4 vec.38
+0282               * Stub for "pane.filebrowser"
+0283               * bank4 vec.37
 0284               ********|*****|*********************|**************************
-0285               pane.filebrowser.hilight:
-0286 7D80 C820  54         mov   @pane.filebrowser.hilight.vector,@trmpvector
-     7D82 7D8A     
-     7D84 A034     
-0287 7D86 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7D88 7CAA     
-0288               pane.filebrowser.hilight.vector:
-0289 7D8A 7F6A             data  bankx.exttab+10
+0285               pane.filebrowser:
+0286 7D7C C820  54         mov   @pane.filebrowser.vector,@trmpvector
+     7D7E 7D86     
+     7D80 A034     
+0287 7D82 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7D84 7CB2     
+0288               pane.filebrowser.vector:
+0289 7D86 7F68             data  bankx.exttab+8
 0290               
 0291               ***************************************************************
-0292               * Stub for "pane.filebrowser.colbar"
-0293               * bank4 vec.39
+0292               * Stub for "pane.filebrowser.hilight"
+0293               * bank4 vec.38
 0294               ********|*****|*********************|**************************
-0295               pane.filebrowser.colbar:
-0296 7D8C C820  54         mov   @pane.filebrowser.colbar.vector,@trmpvector
-     7D8E 7D96     
-     7D90 A034     
-0297 7D92 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7D94 7CAA     
-0298               pane.filebrowser.colbar.vector:
-0299 7D96 7F6C             data  bankx.exttab+12
+0295               pane.filebrowser.hilight:
+0296 7D88 C820  54         mov   @pane.filebrowser.hilight.vector,@trmpvector
+     7D8A 7D92     
+     7D8C A034     
+0297 7D8E 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7D90 7CB2     
+0298               pane.filebrowser.hilight.vector:
+0299 7D92 7F6A             data  bankx.exttab+10
 0300               
 0301               ***************************************************************
-0302               * Stub for "pane.filebrowser.colbar.remove"
-0303               * bank4 vec.40
+0302               * Stub for "pane.filebrowser.colbar"
+0303               * bank4 vec.39
 0304               ********|*****|*********************|**************************
-0305               pane.filebrowser.colbar.remove:
-0306 7D98 C820  54         mov   @pane.filebrowser.colbar.remove.vector,@trmpvector
-     7D9A 7DA2     
-     7D9C A034     
-0307 7D9E 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7DA0 7CAA     
-0308               pane.filebrowser.colbar.remove.vector:
-0309 7DA2 7F6E             data  bankx.exttab+14
+0305               pane.filebrowser.colbar:
+0306 7D94 C820  54         mov   @pane.filebrowser.colbar.vector,@trmpvector
+     7D96 7D9E     
+     7D98 A034     
+0307 7D9A 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7D9C 7CB2     
+0308               pane.filebrowser.colbar.vector:
+0309 7D9E 7F6C             data  bankx.exttab+12
 0310               
 0311               ***************************************************************
-0312               * Stub for "edb.find.replace.start"
-0313               * bank4 vec.43
+0312               * Stub for "pane.filebrowser.colbar.remove"
+0313               * bank4 vec.40
 0314               ********|*****|*********************|**************************
-0315               edb.find.replace.start:
-0316 7DA4 C820  54         mov   @edb.find.replace.start.vector,@trmpvector
-     7DA6 7DAE     
-     7DA8 A034     
-0317 7DAA 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7DAC 7CAA     
-0318               edb.find.replace.start.vector:
-0319 7DAE 7F74             data  bankx.exttab+20
+0315               pane.filebrowser.colbar.remove:
+0316 7DA0 C820  54         mov   @pane.filebrowser.colbar.remove.vector,@trmpvector
+     7DA2 7DAA     
+     7DA4 A034     
+0317 7DA6 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7DA8 7CB2     
+0318               pane.filebrowser.colbar.remove.vector:
+0319 7DAA 7F6E             data  bankx.exttab+14
 0320               
 0321               ***************************************************************
-0322               * Stub for "edb.find.replace.one"
-0323               * bank4 vec.44
+0322               * Stub for "edb.find.replace.start"
+0323               * bank4 vec.43
 0324               ********|*****|*********************|**************************
-0325               edb.find.replace.one:
-0326 7DB0 C820  54         mov   @edb.find.replace.one.vector,@trmpvector
-     7DB2 7DBA     
-     7DB4 A034     
-0327 7DB6 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7DB8 7CAA     
-0328               edb.find.replace.one.vector:
-0329 7DBA 7F76             data  bankx.exttab+22
+0325               edb.find.replace.start:
+0326 7DAC C820  54         mov   @edb.find.replace.start.vector,@trmpvector
+     7DAE 7DB6     
+     7DB0 A034     
+0327 7DB2 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7DB4 7CB2     
+0328               edb.find.replace.start.vector:
+0329 7DB6 7F74             data  bankx.exttab+20
 0330               
 0331               ***************************************************************
-0332               * Stub for "edb.find.replace.skip"
-0333               * bank4 vec.45
+0332               * Stub for "edb.find.replace.one"
+0333               * bank4 vec.44
 0334               ********|*****|*********************|**************************
-0335               edb.find.replace.skip:
-0336 7DBC C820  54         mov   @edb.find.replace.skip.vector,@trmpvector
-     7DBE 7DC6     
-     7DC0 A034     
-0337 7DC2 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7DC4 7CAA     
-0338               edb.find.replace.skip.vector:
-0339 7DC6 7F78             data  bankx.exttab+24
+0335               edb.find.replace.one:
+0336 7DB8 C820  54         mov   @edb.find.replace.one.vector,@trmpvector
+     7DBA 7DC2     
+     7DBC A034     
+0337 7DBE 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7DC0 7CB2     
+0338               edb.find.replace.one.vector:
+0339 7DC2 7F76             data  bankx.exttab+22
 0340               
 0341               ***************************************************************
-0342               * Stub for "edb.find.replace.all"
-0343               * bank4 vec.46
+0342               * Stub for "edb.find.replace.skip"
+0343               * bank4 vec.45
 0344               ********|*****|*********************|**************************
-0345               edb.find.replace.all:
-0346 7DC8 C820  54         mov   @edb.find.replace.all.vector,@trmpvector
-     7DCA 7DD2     
-     7DCC A034     
-0347 7DCE 0460  28         b     @_trampoline.bank4.ret ; Longjump
-     7DD0 7CAA     
-0348               edb.find.replace.all.vector:
-0349 7DD2 7F7A             data  bankx.exttab+26
+0345               edb.find.replace.skip:
+0346 7DC4 C820  54         mov   @edb.find.replace.skip.vector,@trmpvector
+     7DC6 7DCE     
+     7DC8 A034     
+0347 7DCA 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7DCC 7CB2     
+0348               edb.find.replace.skip.vector:
+0349 7DCE 7F78             data  bankx.exttab+24
 0350               
 0351               ***************************************************************
-0352               * Trampoline bank 5 with return
-0353               ********|*****|*********************|**************************
-0354               _trampoline.bank5.ret:
-0355 7DD4 0649  14         dect  stack
-0356 7DD6 C64B  30         mov   r11,*stack            ; Save return address
-0357                       ;------------------------------------------------------
-0358                       ; Call routine in bank 5
-0359                       ;------------------------------------------------------
-0360 7DD8 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7DDA 30EA     
-0361 7DDC 600A                   data bank5.rom        ; | i  p0 = bank address
-0362 7DDE FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0363                                                   ; |         (deref @trmpvector)
-0364 7DE0 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0365                       ;------------------------------------------------------
-0366                       ; Exit
+0352               * Stub for "edb.find.replace.all"
+0353               * bank4 vec.46
+0354               ********|*****|*********************|**************************
+0355               edb.find.replace.all:
+0356 7DD0 C820  54         mov   @edb.find.replace.all.vector,@trmpvector
+     7DD2 7DDA     
+     7DD4 A034     
+0357 7DD6 0460  28         b     @_trampoline.bank4.ret ; Longjump
+     7DD8 7CB2     
+0358               edb.find.replace.all.vector:
+0359 7DDA 7F7A             data  bankx.exttab+26
+0360               
+0361               ***************************************************************
+0362               * Trampoline bank 5 with return
+0363               ********|*****|*********************|**************************
+0364               _trampoline.bank5.ret:
+0365 7DDC 0649  14         dect  stack
+0366 7DDE C64B  30         mov   r11,*stack            ; Save return address
 0367                       ;------------------------------------------------------
-0368 7DE2 C2F9  30         mov   *stack+,r11           ; Pop r11
-0369 7DE4 045B  20         b     *r11                  ; Return to caller
-0370               
-0371               ***************************************************************
-0372               * Stub for "pane.clock.time"
-0373               * bank5 vec.15
-0374               ********|*****|*********************|**************************
-0375               pane.clock.time:
-0376 7DE6 C820  54         mov   @pane.clock.time.vector,@trmpvector
-     7DE8 7DEE     
-     7DEA A034     
-0377 7DEC 10F3  14         jmp   _trampoline.bank5.ret ; Longjump
-0378               pane.clock.time.vector:
-0379 7DEE 7FA4             data  vec.15
+0368                       ; Call routine in bank 5
+0369                       ;------------------------------------------------------
+0370 7DE0 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7DE2 30EA     
+0371 7DE4 600A                   data bank5.rom        ; | i  p0 = bank address
+0372 7DE6 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0373                                                   ; |         (deref @trmpvector)
+0374 7DE8 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0375                       ;------------------------------------------------------
+0376                       ; Exit
+0377                       ;------------------------------------------------------
+0378 7DEA C2F9  30         mov   *stack+,r11           ; Pop r11
+0379 7DEC 045B  20         b     *r11                  ; Return to caller
 0380               
 0381               ***************************************************************
-0382               * Trampoline bank 6 with return
-0383               ********|*****|*********************|**************************
-0384               _trampoline.bank6.ret:
-0385 7DF0 0649  14         dect  stack
-0386 7DF2 C64B  30         mov   r11,*stack            ; Save return address
-0387                       ;------------------------------------------------------
-0388                       ; Call routine in bank 6
-0389                       ;------------------------------------------------------
-0390 7DF4 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7DF6 30EA     
-0391 7DF8 600C                   data bank6.rom        ; | i  p0 = bank address
-0392 7DFA FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0393                                                   ; |         (deref @trmpvector)
-0394 7DFC 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0395                       ;------------------------------------------------------
-0396                       ; Exit
+0382               * Stub for "pane.clock.time"
+0383               * bank5 vec.15
+0384               ********|*****|*********************|**************************
+0385               pane.clock.time:
+0386 7DEE C820  54         mov   @pane.clock.time.vector,@trmpvector
+     7DF0 7DF6     
+     7DF2 A034     
+0387 7DF4 10F3  14         jmp   _trampoline.bank5.ret ; Longjump
+0388               pane.clock.time.vector:
+0389 7DF6 7FA4             data  vec.15
+0390               
+0391               ***************************************************************
+0392               * Trampoline bank 6 with return
+0393               ********|*****|*********************|**************************
+0394               _trampoline.bank6.ret:
+0395 7DF8 0649  14         dect  stack
+0396 7DFA C64B  30         mov   r11,*stack            ; Save return address
 0397                       ;------------------------------------------------------
-0398 7DFE C2F9  30         mov   *stack+,r11           ; Pop r11
-0399 7E00 045B  20         b     *r11                  ; Return to caller
-0400               
-0401               ***************************************************************
-0402               * Stub for "vdp.cursor.tat.fb"
-0403               * bank6 vec.4
-0404               ********|*****|*********************|**************************
-0405               vdp.cursor.tat.fb:
-0406 7E02 C820  54         mov   @vdp.cursor.tat.fb.vector,@trmpvector
-     7E04 7E0A     
-     7E06 A034     
-0407 7E08 10F3  14         jmp   _trampoline.bank6.ret ; Longjump
-0408               vdp.cursor.tat.fb.vector:
-0409 7E0A 7F8E             data  vec.4
+0398                       ; Call routine in bank 6
+0399                       ;------------------------------------------------------
+0400 7DFC 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7DFE 30EA     
+0401 7E00 600C                   data bank6.rom        ; | i  p0 = bank address
+0402 7E02 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0403                                                   ; |         (deref @trmpvector)
+0404 7E04 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0405                       ;------------------------------------------------------
+0406                       ; Exit
+0407                       ;------------------------------------------------------
+0408 7E06 C2F9  30         mov   *stack+,r11           ; Pop r11
+0409 7E08 045B  20         b     *r11                  ; Return to caller
 0410               
 0411               ***************************************************************
-0412               * Trampoline bank E with return
-0413               ********|*****|*********************|**************************
-0414               _trampoline.banke.ret:
-0415 7E0C 0649  14         dect  stack
-0416 7E0E C64B  30         mov   r11,*stack            ; Save return address
-0417                       ;------------------------------------------------------
-0418                       ; Call routine in bank E
-0419                       ;------------------------------------------------------
-0420 7E10 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7E12 30EA     
-0421 7E14 601C                   data banke.rom        ; | i  p0 = bank address
-0422 7E16 FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0423                                                   ; |         (deref @trmpvector)
-0424 7E18 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0425                       ;------------------------------------------------------
-0426                       ; Exit
+0412               * Stub for "vdp.cursor.tat.fb"
+0413               * bank6 vec.4
+0414               ********|*****|*********************|**************************
+0415               vdp.cursor.tat.fb:
+0416 7E0A C820  54         mov   @vdp.cursor.tat.fb.vector,@trmpvector
+     7E0C 7E12     
+     7E0E A034     
+0417 7E10 10F3  14         jmp   _trampoline.bank6.ret ; Longjump
+0418               vdp.cursor.tat.fb.vector:
+0419 7E12 7F8E             data  vec.4
+0420               
+0421               ***************************************************************
+0422               * Trampoline bank E with return
+0423               ********|*****|*********************|**************************
+0424               _trampoline.banke.ret:
+0425 7E14 0649  14         dect  stack
+0426 7E16 C64B  30         mov   r11,*stack            ; Save return address
 0427                       ;------------------------------------------------------
-0428 7E1A C2F9  30         mov   *stack+,r11           ; Pop r11
-0429 7E1C 045B  20         b     *r11                  ; Return to caller
-0430               
-0431               ***************************************************************
-0432               * Stub for "mem.sams.dialogs.on"
-0433               * banke vec.2
-0434               ********|*****|*********************|**************************
-0435               mem.sams.dialogs.on:
-0436 7E1E C820  54         mov   @mem.sams.dialogs.on.vector,@trmpvector
-     7E20 7E26     
-     7E22 A034     
-0437 7E24 10F3  14         jmp   _trampoline.banke.ret ; Longjump
-0438               mem.sams.dialogs.on.vector:
-0439 7E26 7F8A             data  vec.2
+0428                       ; Call routine in bank E
+0429                       ;------------------------------------------------------
+0430 7E18 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7E1A 30EA     
+0431 7E1C 601C                   data banke.rom        ; | i  p0 = bank address
+0432 7E1E FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0433                                                   ; |         (deref @trmpvector)
+0434 7E20 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0435                       ;------------------------------------------------------
+0436                       ; Exit
+0437                       ;------------------------------------------------------
+0438 7E22 C2F9  30         mov   *stack+,r11           ; Pop r11
+0439 7E24 045B  20         b     *r11                  ; Return to caller
 0440               
 0441               ***************************************************************
-0442               * Stub for "mem.sams.dialogs.off"
-0443               * banke vec.3
+0442               * Stub for "mem.sams.dialogs.on"
+0443               * banke vec.2
 0444               ********|*****|*********************|**************************
-0445               mem.sams.dialogs.off:
-0446 7E28 C820  54         mov   @mem.sams.dialogs.off.vector,@trmpvector
-     7E2A 7E30     
-     7E2C A034     
-0447 7E2E 10EE  14         jmp   _trampoline.banke.ret ; Longjump
-0448               mem.sams.dialogs.off.vector:
-0449 7E30 7F8C             data  vec.3
+0445               mem.sams.dialogs.on:
+0446 7E26 C820  54         mov   @mem.sams.dialogs.on.vector,@trmpvector
+     7E28 7E2E     
+     7E2A A034     
+0447 7E2C 10F3  14         jmp   _trampoline.banke.ret ; Longjump
+0448               mem.sams.dialogs.on.vector:
+0449 7E2E 7F8A             data  vec.2
 0450               
 0451               ***************************************************************
-0452               * Trampoline bank F with return
-0453               ********|*****|*********************|**************************
-0454               _trampoline.bankf.ret:
-0455 7E32 0649  14         dect  stack
-0456 7E34 C64B  30         mov   r11,*stack            ; Save return address
-0457                       ;------------------------------------------------------
-0458                       ; Call routine in bank F
-0459                       ;------------------------------------------------------
-0460 7E36 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7E38 30EA     
-0461 7E3A 601E                   data bankf.rom        ; | i  p0 = bank address
-0462 7E3C FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0463                                                   ; |         (deref @trmpvector)
-0464 7E3E 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0465                       ;------------------------------------------------------
-0466                       ; Exit
+0452               * Stub for "mem.sams.dialogs.off"
+0453               * banke vec.3
+0454               ********|*****|*********************|**************************
+0455               mem.sams.dialogs.off:
+0456 7E30 C820  54         mov   @mem.sams.dialogs.off.vector,@trmpvector
+     7E32 7E38     
+     7E34 A034     
+0457 7E36 10EE  14         jmp   _trampoline.banke.ret ; Longjump
+0458               mem.sams.dialogs.off.vector:
+0459 7E38 7F8C             data  vec.3
+0460               
+0461               ***************************************************************
+0462               * Trampoline bank F with return
+0463               ********|*****|*********************|**************************
+0464               _trampoline.bankf.ret:
+0465 7E3A 0649  14         dect  stack
+0466 7E3C C64B  30         mov   r11,*stack            ; Save return address
 0467                       ;------------------------------------------------------
-0468 7E40 C2F9  30         mov   *stack+,r11           ; Pop r11
-0469 7E42 045B  20         b     *r11                  ; Return to caller
-0470               
-0471               ***************************************************************
-0472               * Stub for "dialog.help.content"
-0473               * bankf vec.1
-0474               ********|*****|*********************|**************************
-0475               dialog.help.content:
-0476 7E44 C820  54         mov   @dialog.help.content.vector,@trmpvector
-     7E46 7E4C     
-     7E48 A034     
-0477 7E4A 10F3  14         jmp   _trampoline.bankf.ret ; Longjump
-0478               dialog.help.content.vector:
-0479 7E4C 7F88             data  vec.1
+0468                       ; Call routine in bank F
+0469                       ;------------------------------------------------------
+0470 7E3E 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7E40 30EA     
+0471 7E42 601E                   data bankf.rom        ; | i  p0 = bank address
+0472 7E44 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0473                                                   ; |         (deref @trmpvector)
+0474 7E46 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0475                       ;------------------------------------------------------
+0476                       ; Exit
+0477                       ;------------------------------------------------------
+0478 7E48 C2F9  30         mov   *stack+,r11           ; Pop r11
+0479 7E4A 045B  20         b     *r11                  ; Return to caller
 0480               
 0481               ***************************************************************
-0482               * Trampoline bank 8 with return
-0483               ********|*****|*********************|**************************
-0484               _trampoline.bank8.ret:
-0485 7E4E 0649  14         dect  stack
-0486 7E50 C64B  30         mov   r11,*stack            ; Save return address
-0487                       ;------------------------------------------------------
-0488                       ; Call routine in bank 8
-0489                       ;------------------------------------------------------
-0490 7E52 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7E54 30EA     
-0491 7E56 6010                   data bank8.rom        ; | i  p0 = bank address
-0492 7E58 FFFF                   data >ffff            ; | i  p1 = Vector with target address
-0493                                                   ; |         (deref @trmpvector)
-0494 7E5A 6006                   data bankid           ; / i  p2 = Source ROM bank for return
-0495                       ;------------------------------------------------------
-0496                       ; Exit
+0482               * Stub for "dialog.help.content"
+0483               * bankf vec.1
+0484               ********|*****|*********************|**************************
+0485               dialog.help.content:
+0486 7E4C C820  54         mov   @dialog.help.content.vector,@trmpvector
+     7E4E 7E54     
+     7E50 A034     
+0487 7E52 10F3  14         jmp   _trampoline.bankf.ret ; Longjump
+0488               dialog.help.content.vector:
+0489 7E54 7F88             data  vec.1
+0490               
+0491               ***************************************************************
+0492               * Trampoline bank 8 with return
+0493               ********|*****|*********************|**************************
+0494               _trampoline.bank8.ret:
+0495 7E56 0649  14         dect  stack
+0496 7E58 C64B  30         mov   r11,*stack            ; Save return address
 0497                       ;------------------------------------------------------
-0498 7E5C C2F9  30         mov   *stack+,r11           ; Pop r11
-0499 7E5E 045B  20         b     *r11                  ; Return to caller
-0500               
-0501               ***************************************************************
-0502               * Stub for "edb.file.bufrow"
-0503               * bank8 vec.19
-0504               ********|*****|*********************|**************************
-0505               edb.file.bufrow:
-0506 7E60 C820  54         mov   @edb.file.bufrow.vector,@trmpvector
-     7E62 7E68     
-     7E64 A034     
-0507 7E66 10F3  14         jmp   _trampoline.bank8.ret ; Longjump
-0508               edb.file.bufrow.vector:
-0509 7E68 7FAC             data  vec.19
+0498                       ; Call routine in bank 8
+0499                       ;------------------------------------------------------
+0500 7E5A 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7E5C 30EA     
+0501 7E5E 6010                   data bank8.rom        ; | i  p0 = bank address
+0502 7E60 FFFF                   data >ffff            ; | i  p1 = Vector with target address
+0503                                                   ; |         (deref @trmpvector)
+0504 7E62 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0505                       ;------------------------------------------------------
+0506                       ; Exit
+0507                       ;------------------------------------------------------
+0508 7E64 C2F9  30         mov   *stack+,r11           ; Pop r11
+0509 7E66 045B  20         b     *r11                  ; Return to caller
 0510               
 0511               ***************************************************************
-0512               * Stub for "edb.file.name"
-0513               * bank8 vec.20
+0512               * Stub for "edb.file.bufrow"
+0513               * bank8 vec.19
 0514               ********|*****|*********************|**************************
-0515               edb.file.name:
-0516 7E6A C820  54         mov   @edb.file.name.vector,@trmpvector
-     7E6C 7E72     
-     7E6E A034     
-0517 7E70 10EE  14         jmp   _trampoline.bank8.ret ; Longjump
-0518               edb.file.name.vector:
-0519 7E72 7FAE             data  vec.20
+0515               edb.file.bufrow:
+0516 7E68 C820  54         mov   @edb.file.bufrow.vector,@trmpvector
+     7E6A 7E70     
+     7E6C A034     
+0517 7E6E 10F3  14         jmp   _trampoline.bank8.ret ; Longjump
+0518               edb.file.bufrow.vector:
+0519 7E70 7FAC             data  vec.19
 0520               
 0521               ***************************************************************
-0522               * Stub for "edb.file.close"
-0523               * bank8 vec.21
+0522               * Stub for "edb.file.name"
+0523               * bank8 vec.20
 0524               ********|*****|*********************|**************************
-0525               edb.file.close:
-0526 7E74 C820  54         mov   @edb.file.close.vector,@trmpvector
-     7E76 7E7C     
-     7E78 A034     
-0527 7E7A 10E9  14         jmp   _trampoline.bank8.ret ; Longjump
-0528               edb.file.close.vector:
-0529 7E7C 7FB0             data  vec.21
+0525               edb.file.name:
+0526 7E72 C820  54         mov   @edb.file.name.vector,@trmpvector
+     7E74 7E7A     
+     7E76 A034     
+0527 7E78 10EE  14         jmp   _trampoline.bank8.ret ; Longjump
+0528               edb.file.name.vector:
+0529 7E7A 7FAE             data  vec.20
 0530               
 0531               ***************************************************************
-0532               * Stub for "edb.file.slotsDirty"
-0533               * bank8 vec.22
+0532               * Stub for "edb.file.close"
+0533               * bank8 vec.21
 0534               ********|*****|*********************|**************************
-0535               edb.file.slotsDirty:
-0536 7E7E C820  54         mov   @edb.file.slotsDirty.vector,@trmpvector
-     7E80 7E86     
-     7E82 A034     
-0537 7E84 10E4  14         jmp   _trampoline.bank8.ret ; Longjump
-0538               edb.file.slotsDirty.vector:
-0539 7E86 7FB2             data  vec.22
+0535               edb.file.close:
+0536 7E7C C820  54         mov   @edb.file.close.vector,@trmpvector
+     7E7E 7E84     
+     7E80 A034     
+0537 7E82 10E9  14         jmp   _trampoline.bank8.ret ; Longjump
+0538               edb.file.close.vector:
+0539 7E84 7FB0             data  vec.21
 0540               
 0541               ***************************************************************
-0542               * Stub for "edb.file.dirty.list"
-0543               * bank8 vec.24
+0542               * Stub for "edb.file.slotsDirty"
+0543               * bank8 vec.22
 0544               ********|*****|*********************|**************************
-0545               edb.file.dirty.list:
-0546 7E88 C820  54         mov   @edb.file.dirty.list.vector,@trmpvector
-     7E8A 7E90     
-     7E8C A034     
-0547 7E8E 10DF  14         jmp   _trampoline.bank8.ret ; Unsaved-changes dialog: dynamic pending list reuses the M2.5 composer (user prompt enrichment). NOT a duplicate of the bank1 record above: bank1 retains the quit-gate caller (trmp form), this lean record feeds the bank3 dialog stub - both are live, reap neither
-0548               edb.file.dirty.list.vector:
-0549 7E90 7FB6             data  vec.24
+0545               edb.file.slotsDirty:
+0546 7E86 C820  54         mov   @edb.file.slotsDirty.vector,@trmpvector
+     7E88 7E8E     
+     7E8A A034     
+0547 7E8C 10E4  14         jmp   _trampoline.bank8.ret ; Longjump
+0548               edb.file.slotsDirty.vector:
+0549 7E8E 7FB2             data  vec.22
 0550               
 0551               ***************************************************************
-0552               * Stub for "edb.file.prepare"
-0553               * bank8 vec.7
+0552               * Stub for "edb.file.dirty.list"
+0553               * bank8 vec.24
 0554               ********|*****|*********************|**************************
-0555               edb.file.prepare:
-0556 7E92 C820  54         mov   @edb.file.prepare.vector,@trmpvector
-     7E94 7E9A     
-     7E96 A034     
-0557 7E98 10DA  14         jmp   _trampoline.bank8.ret ; Dialog digit on a free slot: carve it as a New file (target path, WIP §15)
-0558               edb.file.prepare.vector:
-0559 7E9A 7F94             data  vec.7
+0555               edb.file.dirty.list:
+0556 7E90 C820  54         mov   @edb.file.dirty.list.vector,@trmpvector
+     7E92 7E98     
+     7E94 A034     
+0557 7E96 10DF  14         jmp   _trampoline.bank8.ret ; Unsaved-changes dialog: dynamic pending list reuses the M2.5 composer (user prompt enrichment). NOT a duplicate of the bank1 record above: bank1 retains the quit-gate caller (trmp form), this lean record feeds the bank3 dialog stub - both are live, reap neither
+0558               edb.file.dirty.list.vector:
+0559 7E98 7FB6             data  vec.24
 0560               
 0561               ***************************************************************
-0562               * Stub for "edb.file.activate"
-0563               * bank8 vec.6
+0562               * Stub for "edb.file.prepare"
+0563               * bank8 vec.7
 0564               ********|*****|*********************|**************************
-0565               edb.file.activate:
-0566 7E9C C820  54         mov   @edb.file.activate.vector,@trmpvector
-     7E9E 7EA4     
-     7EA0 A034     
-0567 7EA2 10D5  14         jmp   _trampoline.bank8.ret ; ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)
-0568               edb.file.activate.vector:
-0569 7EA4 7F92             data  vec.6
+0565               edb.file.prepare:
+0566 7E9A C820  54         mov   @edb.file.prepare.vector,@trmpvector
+     7E9C 7EA2     
+     7E9E A034     
+0567 7EA0 10DA  14         jmp   _trampoline.bank8.ret ; Dialog digit on a free slot: carve it as a New file (target path, WIP §15)
+0568               edb.file.prepare.vector:
+0569 7EA2 7F94             data  vec.7
 0570               
 0571               ***************************************************************
-0572               * Stub for "edb.file.showfooter"
-0573               * bank8 vec.27
+0572               * Stub for "edb.file.activate"
+0573               * bank8 vec.6
 0574               ********|*****|*********************|**************************
-0575               edb.file.showfooter:
-0576 7EA6 C820  54         mov   @edb.file.showfooter.vector,@trmpvector
-     7EA8 7EAE     
-     7EAA A034     
-0577 7EAC 10D0  14         jmp   _trampoline.bank8.ret ; Buffer-list footer: free SAMS page count (moved from bank 3 - rebalancing playbook)
-0578               edb.file.showfooter.vector:
-0579 7EAE 7FBC             data  vec.27
+0575               edb.file.activate:
+0576 7EA4 C820  54         mov   @edb.file.activate.vector,@trmpvector
+     7EA6 7EAC     
+     7EA8 A034     
+0577 7EAA 10D5  14         jmp   _trampoline.bank8.ret ; ENTER on an in-use slot: pure activate - the dialog has no command line (WIP dialog rework)
+0578               edb.file.activate.vector:
+0579 7EAC 7F92             data  vec.6
 0580               
 0581               ***************************************************************
-0582               * Stub for "edb.file.syncactive"
-0583               * bank8 vec.30
+0582               * Stub for "edb.file.showfooter"
+0583               * bank8 vec.27
 0584               ********|*****|*********************|**************************
-0585               edb.file.syncactive:
-0586 7EB0 C820  54         mov   @edb.file.syncactive.vector,@trmpvector
-     7EB2 7EB8     
-     7EB4 A034     
-0587 7EB6 10CB  14         jmp   _trampoline.bank8.ret ; Buffer dialog opens on live data: refresh the active slot's snapshot first (WIP §24)
-0588               edb.file.syncactive.vector:
-0589 7EB8 7FC2             data  vec.30
+0585               edb.file.showfooter:
+0586 7EAE C820  54         mov   @edb.file.showfooter.vector,@trmpvector
+     7EB0 7EB6     
+     7EB2 A034     
+0587 7EB4 10D0  14         jmp   _trampoline.bank8.ret ; Buffer-list footer: free SAMS page count (moved from bank 3 - rebalancing playbook)
+0588               edb.file.showfooter.vector:
+0589 7EB6 7FBC             data  vec.27
 0590               
 0591               ***************************************************************
-0592               * Stub for "fb.restore"
-0593               * bank4 vec.6
+0592               * Stub for "edb.file.syncactive"
+0593               * bank8 vec.30
 0594               ********|*****|*********************|**************************
-0595               fb.restore:
-0596 7EBA C820  54         mov   @fb.restore.vector,@trmpvector
-     7EBC 7EC4     
-     7EBE A034     
-0597 7EC0 0460  28         b     @_trampoline.bank4.ret ; Carve redraw: fb.restore after prepare's target path (bindirect: the jmp form is out of trampoline range at the section's tail)
-     7EC2 7CAA     
-0598               fb.restore.vector:
-0599 7EC4 7F92             data  vec.6
+0595               edb.file.syncactive:
+0596 7EB8 C820  54         mov   @edb.file.syncactive.vector,@trmpvector
+     7EBA 7EC0     
+     7EBC A034     
+0597 7EBE 10CB  14         jmp   _trampoline.bank8.ret ; Buffer dialog opens on live data: refresh the active slot's snapshot first (WIP §24)
+0598               edb.file.syncactive.vector:
+0599 7EC0 7FC2             data  vec.30
+0600               
+0601               ***************************************************************
+0602               * Stub for "fb.restore"
+0603               * bank4 vec.6
+0604               ********|*****|*********************|**************************
+0605               fb.restore:
+0606 7EC2 C820  54         mov   @fb.restore.vector,@trmpvector
+     7EC4 7ECC     
+     7EC6 A034     
+0607 7EC8 0460  28         b     @_trampoline.bank4.ret ; Carve redraw: fb.restore after prepare's target path (bindirect: the jmp form is out of trampoline range at the section's tail)
+     7ECA 7CB2     
+0608               fb.restore.vector:
+0609 7ECC 7F92             data  vec.6
                    < stevie_b3.asm
 0130                       copy  "rom.stubs.bankx.asm"     ; Stubs to include in all banks
      **** ****     > rom.stubs.bankx.asm
@@ -21641,21 +21650,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0009               * bank1 vec.1
 0010               ********|*****|*********************|**************************
 0011               mem.sams.setup.stevie:
-0012 7EC6 0649  14         dect  stack
-0013 7EC8 C64B  30         mov   r11,*stack            ; Save return address
+0012 7ECE 0649  14         dect  stack
+0013 7ED0 C64B  30         mov   r11,*stack            ; Save return address
 0014                       ;------------------------------------------------------
 0015                       ; Call function in bank 1
 0016                       ;------------------------------------------------------
-0017 7ECA 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7ECC 30EA     
-0018 7ECE 6002                   data bank1.rom        ; | i  p0 = bank address
-0019 7ED0 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0020 7ED2 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0017 7ED2 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7ED4 30EA     
+0018 7ED6 6002                   data bank1.rom        ; | i  p0 = bank address
+0019 7ED8 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0020 7EDA 6006                   data bankid           ; / i  p2 = Source ROM bank for return
 0021                       ;------------------------------------------------------
 0022                       ; Exit
 0023                       ;------------------------------------------------------
-0024 7ED4 C2F9  30         mov   *stack+,r11           ; Pop r11
-0025 7ED6 045B  20         b     *r11                  ; Return to caller
+0024 7EDC C2F9  30         mov   *stack+,r11           ; Pop r11
+0025 7EDE 045B  20         b     *r11                  ; Return to caller
 0027               
 0028               
 0031               
@@ -21664,21 +21673,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0034               * bank7 vec.1
 0035               ********|*****|*********************|**************************
 0036               mem.sams.set.legacy:
-0037 7ED8 0649  14         dect  stack
-0038 7EDA C64B  30         mov   r11,*stack            ; Save return address
+0037 7EE0 0649  14         dect  stack
+0038 7EE2 C64B  30         mov   r11,*stack            ; Save return address
 0039                       ;------------------------------------------------------
 0040                       ; Dump VDP patterns
 0041                       ;------------------------------------------------------
-0042 7EDC 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7EDE 30EA     
-0043 7EE0 600E                   data bank7.rom        ; | i  p0 = bank address
-0044 7EE2 7F88                   data vec.1            ; | i  p1 = Vector with target address
-0045 7EE4 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0042 7EE4 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7EE6 30EA     
+0043 7EE8 600E                   data bank7.rom        ; | i  p0 = bank address
+0044 7EEA 7F88                   data vec.1            ; | i  p1 = Vector with target address
+0045 7EEC 6006                   data bankid           ; / i  p2 = Source ROM bank for return
 0046                       ;------------------------------------------------------
 0047                       ; Exit
 0048                       ;------------------------------------------------------
-0049 7EE6 C2F9  30         mov   *stack+,r11           ; Pop r11
-0050 7EE8 045B  20         b     *r11                  ; Return to caller
+0049 7EEE C2F9  30         mov   *stack+,r11           ; Pop r11
+0050 7EF0 045B  20         b     *r11                  ; Return to caller
 0051               
 0052               
 0053               ***************************************************************
@@ -21687,21 +21696,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0056               * bank7 vec.2
 0057               ********|*****|*********************|**************************
 0058               mem.sams.set.boot:
-0059 7EEA 0649  14         dect  stack
-0060 7EEC C64B  30         mov   r11,*stack            ; Save return address
+0059 7EF2 0649  14         dect  stack
+0060 7EF4 C64B  30         mov   r11,*stack            ; Save return address
 0061                       ;------------------------------------------------------
 0062                       ; Dump VDP patterns
 0063                       ;------------------------------------------------------
-0064 7EEE 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7EF0 30EA     
-0065 7EF2 600E                   data bank7.rom        ; | i  p0 = bank address
-0066 7EF4 7F8A                   data vec.2            ; | i  p1 = Vector with target address
-0067 7EF6 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0064 7EF6 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7EF8 30EA     
+0065 7EFA 600E                   data bank7.rom        ; | i  p0 = bank address
+0066 7EFC 7F8A                   data vec.2            ; | i  p1 = Vector with target address
+0067 7EFE 6006                   data bankid           ; / i  p2 = Source ROM bank for return
 0068                       ;------------------------------------------------------
 0069                       ; Exit
 0070                       ;------------------------------------------------------
-0071 7EF8 C2F9  30         mov   *stack+,r11           ; Pop r11
-0072 7EFA 045B  20         b     *r11                  ; Return to caller
+0071 7F00 C2F9  30         mov   *stack+,r11           ; Pop r11
+0072 7F02 045B  20         b     *r11                  ; Return to caller
 0073               
 0074               
 0075               ***************************************************************
@@ -21709,21 +21718,21 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0077               * bank7 vec.3
 0078               ********|*****|*********************|**************************
 0079               mem.sams.set.stevie:
-0080 7EFC 0649  14         dect  stack
-0081 7EFE C64B  30         mov   r11,*stack            ; Save return address
+0080 7F04 0649  14         dect  stack
+0081 7F06 C64B  30         mov   r11,*stack            ; Save return address
 0082                       ;------------------------------------------------------
 0083                       ; Dump VDP patterns
 0084                       ;------------------------------------------------------
-0085 7F00 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
-     7F02 30EA     
-0086 7F04 600E                   data bank7.rom        ; | i  p0 = bank address
-0087 7F06 7F8C                   data vec.3            ; | i  p1 = Vector with target address
-0088 7F08 6006                   data bankid           ; / i  p2 = Source ROM bank for return
+0085 7F08 06A0  32         bl    @rom.farjump          ; \ Trampoline jump to bank
+     7F0A 30EA     
+0086 7F0C 600E                   data bank7.rom        ; | i  p0 = bank address
+0087 7F0E 7F8C                   data vec.3            ; | i  p1 = Vector with target address
+0088 7F10 6006                   data bankid           ; / i  p2 = Source ROM bank for return
 0089                       ;------------------------------------------------------
 0090                       ; Exit
 0091                       ;------------------------------------------------------
-0092 7F0A C2F9  30         mov   *stack+,r11           ; Pop r11
-0093 7F0C 045B  20         b     *r11                  ; Return to caller
+0092 7F12 C2F9  30         mov   *stack+,r11           ; Pop r11
+0093 7F14 045B  20         b     *r11                  ; Return to caller
 0094               
                    < stevie_b3.asm
 0131                       ;-----------------------------------------------------------------------
@@ -21741,16 +21750,16 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
 0008                       ;-------------------------------------------------------
 0009                       ; Dialog "Configure clipboard"
 0010                       ;-------------------------------------------------------
-0011 7F0E 0014             data  id.dialog.opt.clip, key.ctrl.a, def.clip.fname.a
-     7F10 0081     
-     7F12 3E59     
-0012 7F14 0014             data  id.dialog.opt.clip, key.ctrl.b, def.clip.fname.b
-     7F16 0082     
-     7F18 3E64     
+0011 7F16 0014             data  id.dialog.opt.clip, key.ctrl.a, def.clip.fname.a
+     7F18 0081     
+     7F1A 3E59     
+0012 7F1C 0014             data  id.dialog.opt.clip, key.ctrl.b, def.clip.fname.b
+     7F1E 0082     
+     7F20 3E64     
 0013                       ;-------------------------------------------------------
 0014                       ; End of list
 0015                       ;-------------------------------------------------------
-0016 7F1A FFFF             data  EOL                   ; EOL
+0016 7F22 FFFF             data  EOL                   ; EOL
                    < stevie_b3.asm
 0135                       ;-----------------------------------------------------------------------
 0136                       ; Bank full check
@@ -22181,7 +22190,7 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.cmd.insert.exit >7692 :     
     cmdb.cmd.insert.shift >764e :     
     cmdb.cmd.preset..... >7796 :     
-    cmdb.cmd.preset.data >7f0e :     
+    cmdb.cmd.preset.data >7f16 :     
     cmdb.cmd.preset.exit >77d2 :     
     cmdb.cmd.preset.loop >77ae :     
     cmdb.cmd.preset.next >77c6 :     
@@ -22195,8 +22204,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     cmdb.default........ >a708 :     
     cmdb.dflt.fname..... >a7b6 :     
     cmdb.dialog......... >a71e :     
-    cmdb.dialog.close... >7c9e :     
-    cmdb.dialog.close.vector >7ca8 :     
+    cmdb.dialog.close... >7ca6 :     
+    cmdb.dialog.close.vector >7cb0 :     
     cmdb.dialog.var..... >a720 :     
     cmdb.dirty.......... >a71c :     
     cmdb.fb.yxsave...... >a704 :     
@@ -22433,8 +22442,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     dialog.goto.cursor.. >6f02 :     
     dialog.goto.exit.... >6f0a :     
     dialog.help......... >61c2 :     
-    dialog.help.content. >7e44 :     
-    dialog.help.content.vector >7e4c :     
+    dialog.help.content. >7e4c :     
+    dialog.help.content.vector >7e54 :     
     dialog.help.exit.... >620e :     
     dialog.insert....... >63d0 :     
     dialog.insert.cursor >647e :     
@@ -22565,35 +22574,35 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edb.fcb.txlen....... >00f0 :     
     edb.fcb.txstart..... >00ee :     
     edb.fcb.vwco........ >00ec :     
-    edb.file.activate... >7e9c :     
-    edb.file.activate.vector >7ea4 :     
-    edb.file.bufrow..... >7e60 :     
-    edb.file.bufrow.vector >7e68 :     
-    edb.file.close...... >7e74 :     
-    edb.file.close.vector >7e7c :     
-    edb.file.dirty.list. >7e88 :     
-    edb.file.dirty.list.vector >7e90 :     
-    edb.file.name....... >7e6a :     
-    edb.file.name.vector >7e72 :     
-    edb.file.prepare.... >7e92 :     
-    edb.file.prepare.vector >7e9a :     
-    edb.file.showfooter. >7ea6 :     
-    edb.file.showfooter.vector >7eae :     
-    edb.file.slotsdirty. >7e7e :     
-    edb.file.slotsdirty.vector >7e86 :     
-    edb.file.syncactive. >7eb0 :     
-    edb.file.syncactive.vector >7eb8 :     
+    edb.file.activate... >7ea4 :     
+    edb.file.activate.vector >7eac :     
+    edb.file.bufrow..... >7e68 :     
+    edb.file.bufrow.vector >7e70 :     
+    edb.file.close...... >7e7c :     
+    edb.file.close.vector >7e84 :     
+    edb.file.dirty.list. >7e90 :     
+    edb.file.dirty.list.vector >7e98 :     
+    edb.file.name....... >7e72 :     
+    edb.file.name.vector >7e7a :     
+    edb.file.prepare.... >7e9a :     
+    edb.file.prepare.vector >7ea2 :     
+    edb.file.showfooter. >7eae :     
+    edb.file.showfooter.vector >7eb6 :     
+    edb.file.slotsdirty. >7e86 :     
+    edb.file.slotsdirty.vector >7e8e :     
+    edb.file.syncactive. >7eb8 :     
+    edb.file.syncactive.vector >7ec0 :     
     edb.filename........ >a526 :     
     edb.filename.ptr.... >a514 :     
     edb.filetype.ptr.... >a516 :     
-    edb.find.replace.all >7dc8 :     
-    edb.find.replace.all.vector >7dd2 :     
-    edb.find.replace.one >7db0 :     
-    edb.find.replace.one.vector >7dba :     
-    edb.find.replace.skip >7dbc :     
-    edb.find.replace.skip.vector >7dc6 :     
-    edb.find.replace.start >7da4 :     
-    edb.find.replace.start.vector >7dae :     
+    edb.find.replace.all >7dd0 :     
+    edb.find.replace.all.vector >7dda :     
+    edb.find.replace.one >7db8 :     
+    edb.find.replace.one.vector >7dc2 :     
+    edb.find.replace.skip >7dc4 :     
+    edb.find.replace.skip.vector >7dce :     
+    edb.find.replace.start >7dac :     
+    edb.find.replace.start.vector >7db6 :     
     edb.free............ >a5de :     
     edb.hipage.alloc.... >3802 :     
     edb.hipage.alloc.check_setpage >3810 :     
@@ -22693,11 +22702,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     edk.act.cmdb.replace.skip.disarm >7164 :     
     edk.act.cmdb.replace.skip.exit >7168 :     
     edk.act.cmdb.show... >7c94 :     
-    edk.act.cmdb.show.vector >7c9c :     
     enknl............... >200e :     
     enusr............... >2012 :     
     eol................. >ffff :     
-    error.display....... >7d56 :     
+    error.display....... >7d5e :     
     errpane.exit........ >33d8 :     
     errpane.init........ >33ae :     
     extvec.33........... >7f60 :     
@@ -22749,10 +22757,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fb.init............. >319a :     
     fb.init.exit........ >31ee :     
     fb.prevcursor....... >a316 :     
-    fb.refresh.......... >7cbc :     
-    fb.refresh.vector... >7cc4 :     
-    fb.restore.......... >7eba :     
-    fb.restore.vector... >7ec4 :     
+    fb.refresh.......... >7cc4 :     
+    fb.refresh.vector... >7ccc :     
+    fb.restore.......... >7ec2 :     
+    fb.restore.vector... >7ecc :     
     fb.row.............. >a306 :     
     fb.row.dirty........ >a30a :     
     fb.row.length....... >a308 :     
@@ -22761,8 +22769,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fb.rowdirty......... >a3c6 :     
     fb.ruler.sit........ >a322 :     
     fb.ruler.tat........ >a372 :     
-    fb.scan.fname....... >7d34 :     
-    fb.scan.fname.vector >7d3c :     
+    fb.scan.fname....... >7d3c :     
+    fb.scan.fname.vector >7d44 :     
     fb.scroll........... >a3c2 :     
     fb.scrrows.......... >a31e :     
     fb.scrrows.max...... >a320 :     
@@ -22869,10 +22877,10 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     fm.browse.updir.exit >7c62 :     
     fm.browse.updir.loop1 >7c1c :     
     fm.browse.updir.loop1.cont >7c2c :     
-    fm.clock.read....... >7d18 :     
-    fm.clock.read.vector >7d20 :     
-    fm.directory........ >7d0e :     
-    fm.directory.vector. >7d16 :     
+    fm.clock.read....... >7d20 :     
+    fm.clock.read.vector >7d28 :     
+    fm.directory........ >7d16 :     
+    fm.directory.vector. >7d1e :     
     fm.lineterm......... >784c :     
     fm.lineterm.exit.... >7902 :     
     fm.lineterm.keylist. >78fe :     
@@ -23237,14 +23245,14 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     mccode.............. >2210 :     
     mcloop.............. >8320 :     
     mcsprd.............. >8322 :     
-    mem.sams.dialogs.off >7e28 :     
-    mem.sams.dialogs.off.vector >7e30 :     
-    mem.sams.dialogs.on. >7e1e :     
-    mem.sams.dialogs.on.vector >7e26 :     
-    mem.sams.set.boot... >7eea :     
-    mem.sams.set.legacy. >7ed8 :     
-    mem.sams.set.stevie. >7efc :     
-    mem.sams.setup.stevie >7ec6 :     
+    mem.sams.dialogs.off >7e30 :     
+    mem.sams.dialogs.off.vector >7e38 :     
+    mem.sams.dialogs.on. >7e26 :     
+    mem.sams.dialogs.on.vector >7e2e :     
+    mem.sams.set.boot... >7ef2 :     
+    mem.sams.set.legacy. >7ee0 :     
+    mem.sams.set.stevie. >7f04 :     
+    mem.sams.setup.stevie >7ece :     
     mkhex............... >29c8 :     
     mkhex1.............. >29e0 :     
     mkhex1.digit09...... >29f6 :     
@@ -23279,11 +23287,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     outparm6............ >a022 :     
     outparm7............ >a024 :     
     palon............... >201c :     
-    pane.botline.keycolor >7d4a :     
-    pane.botline.keycolor.vector >7d54 :     
+    pane.botline.keycolor >7d52 :     
+    pane.botline.keycolor.vector >7d5c :     
     pane.botrow......... >003b :     
-    pane.clock.time..... >7de6 :     
-    pane.clock.time.vector >7dee :     
+    pane.clock.time..... >7dee :     
+    pane.clock.time.vector >7df6 :     
     pane.cmdb.draw...... >7274 :     
     pane.cmdb.draw.alpha >7446 :     
     pane.cmdb.draw.alpha.down >7456 :     
@@ -23300,30 +23308,30 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     pane.cmdb.draw.promptcmd >745e :     
     pane.cmdb.draw.render >7380 :     
     pane.cmdb.draw.timedate >7434 :     
-    pane.cmdb.hide...... >7d68 :     
-    pane.cmdb.hide.vector >7d72 :     
-    pane.cmdb.show...... >7cc6 :     
-    pane.cmdb.show.vector >7cce :     
+    pane.cmdb.hide...... >7d70 :     
+    pane.cmdb.hide.vector >7d7a :     
+    pane.cmdb.show...... >7cce :     
+    pane.cmdb.show.vector >7cd6 :     
     pane.cmdb.statlines. >74b8 :     
     pane.cmdb.statlines.exit >7568 :     
-    pane.colorscheme.load >7d3e :     
-    pane.colorscheme.load.vector >7d48 :     
-    pane.cursor.blink... >7cda :     
-    pane.cursor.blink.vector >7ce4 :     
-    pane.cursor.hide.... >7ce6 :     
-    pane.cursor.hide.vector >7cf0 :     
-    pane.errline.hide... >7cd0 :     
-    pane.errline.hide.vector >7cd8 :     
-    pane.errline.show... >7cf2 :     
-    pane.errline.show.vector >7cfa :     
-    pane.filebrowser.... >7d74 :     
-    pane.filebrowser.colbar >7d8c :     
-    pane.filebrowser.colbar.remove >7d98 :     
-    pane.filebrowser.colbar.remove.vector >7da2 :     
-    pane.filebrowser.colbar.vector >7d96 :     
-    pane.filebrowser.hilight >7d80 :     
-    pane.filebrowser.hilight.vector >7d8a :     
-    pane.filebrowser.vector >7d7e :     
+    pane.colorscheme.load >7d46 :     
+    pane.colorscheme.load.vector >7d50 :     
+    pane.cursor.blink... >7ce2 :     
+    pane.cursor.blink.vector >7cec :     
+    pane.cursor.hide.... >7cee :     
+    pane.cursor.hide.vector >7cf8 :     
+    pane.errline.hide... >7cd8 :     
+    pane.errline.hide.vector >7ce0 :     
+    pane.errline.show... >7cfa :     
+    pane.errline.show.vector >7d02 :     
+    pane.filebrowser.... >7d7c :     
+    pane.filebrowser.colbar >7d94 :     
+    pane.filebrowser.colbar.remove >7da0 :     
+    pane.filebrowser.colbar.remove.vector >7daa :     
+    pane.filebrowser.colbar.vector >7d9e :     
+    pane.filebrowser.hilight >7d88 :     
+    pane.filebrowser.hilight.vector >7d92 :     
+    pane.filebrowser.vector >7d86 :     
     pane.focus.cmdb..... >0001 :     
     pane.focus.fb....... >0000 :     
     pane.show_hintx..... >720a :     
@@ -23955,8 +23963,8 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     vchar3.............. >2886 :     
     vdp.botrow.sit...... >1270 :     
     vdp.botrow.tat...... >2530 :     
-    vdp.cursor.tat.fb... >7e02 :     
-    vdp.cursor.tat.fb.vector >7e0a :     
+    vdp.cursor.tat.fb... >7e0a :     
+    vdp.cursor.tat.fb.vector >7e12 :     
     vdp.fb.toprow.sit... >0050 :     
     vdp.fb.toprow.tat... >1310 :     
     vdp.pdt.base........ >2800 :     
@@ -24114,11 +24122,11 @@ XAS99 CROSS-ASSEMBLER   VERSION 3.6.5
     _idx.samspage.get... >32a8 :     
     _idx.samspage.get.exit >32ee :     
     _trampoline.bank1.ret >7c6e :     
-    _trampoline.bank2.ret >7cfc :     
-    _trampoline.bank4.ret >7caa :     
-    _trampoline.bank5.ret >7dd4 :     
-    _trampoline.bank6.ret >7df0 :     
-    _trampoline.bank8.ret >7e4e :     
-    _trampoline.bank9.ret >7d22 :     
-    _trampoline.banke.ret >7e0c :     
-    _trampoline.bankf.ret >7e32 :     
+    _trampoline.bank2.ret >7d04 :     
+    _trampoline.bank4.ret >7cb2 :     
+    _trampoline.bank5.ret >7ddc :     
+    _trampoline.bank6.ret >7df8 :     
+    _trampoline.bank8.ret >7e56 :     
+    _trampoline.bank9.ret >7d2a :     
+    _trampoline.banke.ret >7e14 :     
+    _trampoline.bankf.ret >7e3a :     
