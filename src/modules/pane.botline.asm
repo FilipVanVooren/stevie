@@ -271,7 +271,7 @@ pane.botline.show_mode.insert.noauto:
         ;------------------------------------------------------        
 pane.botline.show_dirty:
         mov   @edb.dirty,tmp0 
-        jeq   pane.botline.locked
+        jeq   pane.botline.dirtyHide
         ;------------------------------------------------------
         ; Show "*" 
         ;------------------------------------------------------        
@@ -288,6 +288,25 @@ pane.botline.locked:
                byte pane.botrow,57
                data txt.lockicon    ; Show locked icon
         jmp    pane.botline.show_linecol
+        ;------------------------------------------------------
+        ; Hide "*" when clean -- D-1b fix (worker5 indicator-fix lane,
+        ; orchestrator seq-51 F-1b): exact mirror of the lock-icon hide
+        ; idiom below (col 57 writes txt.ws1 when unlocked). The botline
+        ; star was DRAW-ONLY: show_dirty skipped the putat when edb.dirty
+        ; == 0 and NOTHING rewrote col 64, so a stale '*' persisted at
+        ; (botrow,64) through dirty->clean transitions (DIAGNOSTIC-REPORT
+        ; §4 D-1b: S3-parity x3 modes; pin T3 red-proven pre-fix on this
+        ; tree). Erasure otherwise occurred only incidentally (key-marker
+        ; hchar clears / save-flow repaints). Idempotent w.r.t. those paths;
+        ; no geometry change. Placement after the unconditional jmp keeps
+        ; the dirty-path fall-through untouched. Byte cost ~8 B bank-4
+        ; (pre-fix walls b4 free 180/180/176 @2480/3080/6080).
+        ;------------------------------------------------------
+pane.botline.dirtyHide:
+        bl    @putat
+              byte pane.botrow,64
+              data txt.ws1
+        jmp   pane.botline.locked
         ;------------------------------------------------------
         ; Hide locked icon
         ;------------------------------------------------------        
