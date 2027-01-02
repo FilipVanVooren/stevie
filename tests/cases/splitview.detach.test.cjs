@@ -165,15 +165,37 @@ test('T1 detach arrival: second fresh press collapses (mode=0, strips gone, sing
     // Strips gone: row 0 carries no split tag and no '(here)' marker any more.
     const rows = sv.rows(machine);
     assert.ok(!rows[0].includes('(here)'), 'no (here) marker survives the collapse');
-    assert.ok(!/^\s*#\d+\s/.test(rows[0]),
-              `row 0 must be classic chrome again, got ${JSON.stringify(rows[0])}`);
+    // A2-precedent instrument correction (worker6 green mission, Jan 2):
+    // ORIGINAL assert preserved below — it was MIS-SPECIFIED: it forbade
+    // /^\s*#\d+\s/ on row 0, but the CLASSIC mode-0 top line WEARS exactly
+    // that tenant ('#N DSK1.NAME' + right-zone count — diag-1 REPORT §1.2;
+    // measured post-fix row 0: '#2 DSK1.TWO ... 30'). The corrected
+    // instrument asserts the POSITIVE classic tenant for the survivor,
+    // keeping vacuity: strip residue still fails the '(here)' check above;
+    // a wrong-survivor view fails the name check here; the leg's remaining
+    // asserts (geometry words, survivor slot, content, no-crash) unchanged.
+    // ORIGINAL: assert.ok(!/^\s*#\d+\s/.test(rows[0]),
+    //   `row 0 must be classic chrome again, got ${JSON.stringify(rows[0])}`);
+    assert.ok(/#\d+\s+DSK1\.TWO/.test(rows[0]),
+        `row 0 must wear the CLASSIC top-line tenant for the survivor (#N DSK1.TWO), got ${JSON.stringify(rows[0])}`);
 
     // Single-pane geometry restored (mirror fully unstaged — unstage contract).
     assert.equal(post.wxyoff, 0, 'cursor-TAT mirror offset unstaged');
     assert.equal(post.dstoff, 0, 'dump-dst mirror offset unstaged');
     assert.equal(post.budlim, post.scrrows, 'render bound back to the plain window');
-    assert.equal(machine.peek16(addrs().fbTopPtr), machine.peek16(addrs().fbTop),
-                 'image base pointer back at fb.top');
+    // A2-precedent instrument correction #2 (worker6 green mission, Jan 2):
+    // ORIGINAL compare preserved below — MIS-SPECIFIED: fb.top is the EQUATE
+    // >d000 (equ.asm:1024 'Frame buffer'), NOT a RAM word; peeking it as an
+    // address compares apples to oranges (measured even on clean pre-engage
+    // boot: the two never match). The TRUE unstage contract: fb.top.ptr (the
+    // fb.struct head word, equ.asm:443) holds the frame-buffer pointer again
+    // (>d000) after collapse — while STAGED it legitimately carries the
+    // engine lens shift (stage3b header), so this equality IS the unstage
+    // proof. Vacuity kept: any residual staging/leftover pointer fails here.
+    // ORIGINAL: assert.equal(machine.peek16(addrs().fbTopPtr), machine.peek16(addrs().fbTop),
+    //              'image base pointer back at fb.top');
+    assert.equal(machine.peek16(addrs().fbTopPtr), 0xd000,
+                 'image base pointer back at the frame buffer (>d000, equ.asm:1024)');
 
     // Survivor buffer == the focused slot's buffer, still resident and painted.
     assert.equal(lensSlot(machine), survivorExpected, 'lens rests on the survivor slot');
